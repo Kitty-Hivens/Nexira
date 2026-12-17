@@ -175,6 +175,7 @@ kotlin {
                 // The launcher's own update, the same way: its API for the widgets that draw it.
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:update"))
+                implementation(project(":modules:update-sets"))
                 // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
                 implementation(project(":modules:boot-api"))
                 implementation(project(":modules:boot-screen"))
@@ -386,7 +387,6 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
 
-                implementation(project(":engine:client-update"))
                 implementation(project(":engine:client-tray"))
                 implementation(project(":host:client-window"))
 

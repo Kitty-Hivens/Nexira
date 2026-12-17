@@ -135,10 +135,6 @@ include(":engine:client-auth-smartycraft")
 include(":engine:client-auth-offline")
 include(":engine:client-auth-microsoft")
 include(":engine:client-launcher")
-// The launcher's self-update: release check, delta bundle, binary patch and the
-// per-platform applicators. Split from pack update, which shared the package name
-// and nothing else and stays in :client-launcher next to the mirror client.
-include(":engine:client-update")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an
 // engine. Shared by the desktop and Android builds; the engines are handed in.
 include(":engine:client-playback")
@@ -236,6 +232,8 @@ include(":modules:packs-api")
 include(":modules:packs")
 // The launcher's own update: every state it passes through, as keys any visual reads.
 include(":modules:update-api")
+// The launcher as a set on disk, read by the update and by the bootstrapper alike.
+include(":modules:update-sets")
 include(":modules:update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
 include(":modules:boot-api")

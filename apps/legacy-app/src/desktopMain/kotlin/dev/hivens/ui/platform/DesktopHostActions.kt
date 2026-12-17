@@ -5,7 +5,6 @@ import dev.hivens.system.api.HostActions
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.ui.bootstrap.RecoveryEntry
-import dev.hivens.update.DesktopIntegration
 import java.nio.file.Path
 import kotlin.system.exitProcess
 

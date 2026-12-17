@@ -95,7 +95,6 @@ kotlin {
 
         getByName("jvmMain") {
             dependencies {
-                implementation(project(":engine:client-update"))
                 implementation(libs.commons.compress)
                 implementation(libs.jbsdiff)
                 // The secret store the desktop opens: libvault's OS keyring tier with its

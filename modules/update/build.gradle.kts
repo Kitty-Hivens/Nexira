@@ -38,6 +38,7 @@ kotlin {
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
                 api(project(":modules:update-api"))
+                implementation(project(":modules:update-sets"))
                 api(project(":kernel:module-api"))
                 api(project(":kernel:module-model"))
                 api(project(":kernel:scope"))

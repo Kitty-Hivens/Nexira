@@ -4,7 +4,7 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.release.SetStore
+import dev.hivens.update.sets.SetStore
 import dev.hivens.test.buildMockClient
 import dev.hivens.update.api.UpdatePhase
 import kotlinx.coroutines.CoroutineScope

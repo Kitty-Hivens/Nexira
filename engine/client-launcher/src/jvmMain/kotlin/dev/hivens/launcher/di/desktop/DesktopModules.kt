@@ -26,7 +26,6 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.api.loader.InstallerRunner
 import dev.hivens.launch.runtime.loader.ProcessInstallerRunner
-import dev.hivens.update.DesktopIntegration
 import dev.hivens.services.Declarations
 import java.nio.file.Path
 
@@ -92,15 +91,6 @@ fun Declarations.desktopHost() {
 }
 
 /**
- * The desktop's own place in the system: the menu entry of a Linux AppImage, which the .desktop button in Advanced
- * installs and the launcher points back at itself where it was moved. Reports unsupported off Linux. The launcher's own
- * update is the update module's, over the host's sets.
- */
-fun Declarations.desktopEntry() {
-    single { DesktopIntegration() }
-}
-
-/**
  * Reading what other launchers left behind, and adopting the clients the retired
  * SmartyCraft server path wrote. Both look in directories that exist on a desktop.
  */
@@ -149,6 +139,5 @@ fun Declarations.desktopImport() {
 /** Everything the desktop adds to [dev.hivens.launcher.di.launcher]. */
 fun Declarations.desktop() {
     desktopHost()
-    desktopEntry()
     desktopImport()
 }

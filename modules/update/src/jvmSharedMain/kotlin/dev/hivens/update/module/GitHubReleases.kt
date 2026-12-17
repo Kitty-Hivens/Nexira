@@ -5,7 +5,7 @@ import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.core.data.ReleaseManifest
 import dev.hivens.core.data.UpdateChannelMeta
 import dev.hivens.transfer.metadataTimeout
-import dev.hivens.core.update.release.LauncherVersions
+import dev.hivens.update.sets.LauncherVersions
 import dev.hivens.update.api.UpdateUrgency
 import io.ktor.client.request.get
 import io.ktor.client.request.header

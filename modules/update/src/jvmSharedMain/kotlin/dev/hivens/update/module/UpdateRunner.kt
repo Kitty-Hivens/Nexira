@@ -6,10 +6,10 @@ import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.release.Layer
-import dev.hivens.core.update.release.SetStore
-import dev.hivens.core.update.release.SignedIndex
-import dev.hivens.core.update.release.TrustedKey
+import dev.hivens.update.sets.Layer
+import dev.hivens.update.sets.SetStore
+import dev.hivens.update.sets.SignedIndex
+import dev.hivens.update.sets.TrustedKey
 import dev.hivens.update.api.LayerState
 import dev.hivens.update.api.LayerView
 import dev.hivens.update.api.UpdatePhase

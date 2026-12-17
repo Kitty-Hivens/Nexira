@@ -91,15 +91,15 @@ import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
 import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateStore
-import dev.hivens.update.DesktopIntegration
-import dev.hivens.update.SetHandOff
+import dev.hivens.ui.platform.DesktopIntegration
+import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.module.UpdateHost
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
 import dev.hivens.ui.update.LauncherUpdateHost
-import dev.hivens.core.update.release.ReleasePlatform
+import dev.hivens.update.sets.ReleasePlatform
 import dev.hivens.launcher.di.DirectChannel
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.scope.CommandRegistry
@@ -293,6 +293,9 @@ fun Declarations.ui(
     }
     // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
     single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
+    // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
+    // and the launcher points back at itself where it was moved. Unsupported off Linux.
+    single { DesktopIntegration() }
     single<HostActions> { DesktopHostActions(get()) }
 }
 

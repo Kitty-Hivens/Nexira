@@ -34,7 +34,6 @@
 :engine:client-playback
 :engine:client-render3d
 :engine:client-tray
-:engine:client-update
 :host:client-window
 :host:clipboard-api
 :host:clipboard-sdl
@@ -180,6 +179,7 @@
 :ui:ui-layers
 :modules:update
 :modules:update-api
+:modules:update-sets
 :modules:village
 :modules:wardrobe
 :modules:wardrobe-api

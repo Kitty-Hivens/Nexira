@@ -6,8 +6,8 @@ import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.release.ReleaseKeys
-import dev.hivens.core.update.release.SetStore
+import dev.hivens.update.sets.ReleaseKeys
+import dev.hivens.update.sets.SetStore
 import dev.hivens.services.get
 import dev.hivens.module.api.HostGates
 import dev.hivens.update.api.UpdateApi

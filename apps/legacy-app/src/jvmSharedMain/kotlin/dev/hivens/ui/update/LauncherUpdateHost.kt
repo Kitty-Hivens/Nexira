@@ -4,8 +4,8 @@ import dev.hivens.app.information.api.AppInformation
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.release.ReleaseKeys
-import dev.hivens.core.update.release.SetStore
+import dev.hivens.update.sets.ReleaseKeys
+import dev.hivens.update.sets.SetStore
 import dev.hivens.update.module.NetworkWatch
 import dev.hivens.update.module.ResolvingNetworkWatch
 import dev.hivens.update.module.UpdateHost
@@ -26,7 +26,7 @@ class LauncherUpdateHost(
     override val running: String = AppInformation.found.version.removePrefix("v"),
     override val network: NetworkWatch = ResolvingNetworkWatch(),
 ) : UpdateHost {
-    override val store: SetStore = SetStore(dataDir.resolve(SETS_DIR))
+    override val store: SetStore = SetStore(dataDir.resolve(SetStore.DIR))
 
     override val withoutUpdates: String? = when {
         ReleaseChannel.classify(running).isSourceBuild || running.substringBefore('-') == "0.0.0" -> "this launcher was built from source"
@@ -35,9 +35,4 @@ class LauncherUpdateHost(
     }
 
     override fun restart() = restartWith()
-
-    companion object {
-        /** Where under the data directory the sets of the launcher are kept. */
-        const val SETS_DIR = "app"
-    }
 }
