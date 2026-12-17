@@ -124,8 +124,11 @@ jobs:
           if [ "${{ runner.os }}" = "Windows" ]; then base="$(pwd -W)"; fi
           # -PresvgBundle=off so the only library in the run is the one just built: with it on, the
           # module would also fetch the released bundle, which is the thing being replaced.
+          #
+          # No configuration cache: Gradle runs once here, so it saves nothing, and on windows-11-arm
+          # storing it ended the build twice with "Timeout waiting for concurrent jobs to complete".
           NEXIRA_RESVG_LIBRARY="$base/natives/${{ matrix.platform }}" \
-            ./gradlew :modules:vector-resvg:test --rerun-tasks -PresvgBundle=off
+            ./gradlew :modules:vector-resvg:test --rerun-tasks -PresvgBundle=off --no-configuration-cache --stacktrace
 
       - name: Pack the bundle
         if: steps.wanted.outputs.build == 'true'
