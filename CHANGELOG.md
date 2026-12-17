@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### What stands in the way of arm64 on Windows and Linux, the short half
+
+- `platform-sdl` brings the one native library of LWJGL the building machine is on. It brought four and no arm64 but the Mac's, under a comment that said the packaging drops the foreign ones, which nothing did. A release carries some 3.4 MB less, and an arm64 build finds its window.
+- `JdkCatalog` has Java 17, 21 and 25 for Windows on arm64. There is no Java 8 for it anywhere.
+- `build-appimage.sh` keeps the JNA dispatcher of `ARCH`, where it kept the x86-64 one whatever it was building for.
+
 ### A pack that names nobody wants a licence, and nobody plays under a name alone
 
 - A pack with no `auth` block is launched as the player's own Microsoft account, and `LauncherController` refuses it with `MissingAuthProvider` where there is none. It went on with no token under whatever name was signed in. An `auth` block this build does not know, or one that does not decode, falls to the same answer, where it used to open the pack to anybody. A build that carries no Microsoft provider starts such a pack with no token, as before.

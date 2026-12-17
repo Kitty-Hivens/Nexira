@@ -131,8 +131,8 @@ mkdir -p \
 # ── 3. Copy assets ──────────────────────────────────────────────────────────
 cp "$JAR" "$APPDIR/usr/lib/nexira.jar"
 
-# Strip foreign JNA dispatchers. This is a linux-x86-64 AppImage, and JNA (pulled
-# by FileKit for native file dialogs) only ever loads com/sun/jna/linux-x86-64/.
+# Strip foreign JNA dispatchers. JNA (pulled by FileKit for native file dialogs)
+# only ever loads the one of the system it runs on, under its own name for the CPU.
 # The jar bundles ~30 platforms of libjnidispatch (~5 MB of incompressible .so);
 # drop every one but the host. `zip -d` rewrites the central directory and copies
 # the remaining entries' bytes verbatim, so the STORED method the gradle uber-jar
@@ -140,10 +140,15 @@ cp "$JAR" "$APPDIR/usr/lib/nexira.jar"
 # Match only the native dispatcher blobs (libjnidispatch.so / .jnilib / .a,
 # jnidispatch.dll), NOT the com/sun/jna/{platform,internal,win32,...} Java
 # packages that also live one level under com/sun/jna/.
+case "$ARCH" in
+    x86_64)  _jna_host="linux-x86-64" ;;
+    aarch64) _jna_host="linux-aarch64" ;;
+    *) echo "error: no JNA dispatcher is known for ARCH=$ARCH" >&2; exit 1 ;;
+esac
 mapfile -t _jna_foreign < <(
     unzip -Z1 "$APPDIR/usr/lib/nexira.jar" 'com/sun/jna/*' 2>/dev/null \
         | grep -E '/(libjnidispatch\.(so|jnilib|a)|jnidispatch\.dll)$' \
-        | grep -v '^com/sun/jna/linux-x86-64/' || true
+        | grep -v "^com/sun/jna/${_jna_host}/" || true
 )
 if [ "${#_jna_foreign[@]}" -gt 0 ]; then
     zip -q -d "$APPDIR/usr/lib/nexira.jar" "${_jna_foreign[@]}"

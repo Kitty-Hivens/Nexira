@@ -63,6 +63,9 @@ internal object BellSoftSource : JdkSource {
      * game does not use) and the aarch64 ones are the plain JDK throughout, so the
      * names below are the ones that exist for every pinned major.
      *
+     * Windows on arm64 has no Java 8: nobody builds one, so the Minecraft that needs it
+     * has nothing to run on there.
+     *
      * No 32-bit entry, on any system: the launcher runs on the 64-bit runtime it ships
      * with, so the architecture it reads of itself cannot say otherwise. The two Windows
      * i586 archives that used to be here were unreachable for that reason.
@@ -90,6 +93,7 @@ internal object BellSoftSource : JdkSource {
             }
             17 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-amd64-full.zip"
+                "win" if arch == "arm64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-aarch64.zip"
                 "linux" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-linux-amd64-full.tar.gz"
                 "linux" if arch == "arm64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-linux-aarch64.tar.gz"
                 "mac" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-macos-amd64-full.tar.gz"
@@ -98,6 +102,7 @@ internal object BellSoftSource : JdkSource {
             }
             21 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/21.0.9+15/bellsoft-jdk21.0.9+15-windows-amd64-full.zip"
+                "win" if arch == "arm64" -> "$ROOT/21.0.9+15/bellsoft-jdk21.0.9+15-windows-aarch64.zip"
                 "linux" if arch == "x64" -> "$ROOT/21.0.9+15/bellsoft-jdk21.0.9+15-linux-amd64-full.tar.gz"
                 "linux" if arch == "arm64" -> "$ROOT/21.0.9+15/bellsoft-jdk21.0.9+15-linux-aarch64.tar.gz"
                 "mac" if arch == "x64" -> "$ROOT/21.0.9+15/bellsoft-jdk21.0.9+15-macos-amd64-full.tar.gz"
@@ -106,6 +111,7 @@ internal object BellSoftSource : JdkSource {
             }
             25 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/25.0.3+11/bellsoft-jdk25.0.3+11-windows-amd64-full.zip"
+                "win" if arch == "arm64" -> "$ROOT/25.0.3+11/bellsoft-jdk25.0.3+11-windows-aarch64.zip"
                 "linux" if arch == "x64" -> "$ROOT/25.0.3+11/bellsoft-jdk25.0.3+11-linux-amd64-full.tar.gz"
                 "linux" if arch == "arm64" -> "$ROOT/25.0.3+11/bellsoft-jdk25.0.3+11-linux-aarch64.tar.gz"
                 "mac" if arch == "x64" -> "$ROOT/25.0.3+11/bellsoft-jdk25.0.3+11-macos-amd64-full.tar.gz"
@@ -133,6 +139,7 @@ internal object BellSoftSource : JdkSource {
  *
  * Alpine is how Adoptium names its musl builds. They exist for aarch64 from 21 on
  * only: the older majors were never built for it.
+ * Windows on arm64 has one at the pin of 21 and at none of the others.
  */
 internal object AdoptiumSource : JdkSource {
 
@@ -153,6 +160,7 @@ internal object AdoptiumSource : JdkSource {
         if (os == "linux" && target.linuxLibc == Libc.BIONIC) return null
         return when {
             os == "win" && arch == "x64" -> adoptium(major, pin, "x64", "windows", "zip")
+            os == "win" && arch == "arm64" && major == 21 -> adoptium(major, pin, "aarch64", "windows", "zip")
             os == "mac" && arch == "x64" -> adoptium(major, pin, "x64", "mac", "tar.gz")
             os == "mac" && arch == "arm64" -> adoptium(major, pin, "aarch64", "mac", "tar.gz")
             musl && arch == "x64" -> adoptium(major, pin, "x64", "alpine-linux", "tar.gz")
