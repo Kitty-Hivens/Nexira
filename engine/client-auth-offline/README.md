@@ -4,7 +4,7 @@ Playing under a name alone, behind the contracts of [`client-auth`](../client-au
 
 ## Putting it into an assembly
 
-Make an `OfflineAuthProvider`, offer it as a `NameAuthProvider` and put it into `AuthProviderRegistry`. An assembly that leaves it out offers no playing under a name, and nothing else changes.
+**Neither Andromeda nor Mottie carries it.** To have it in an assembly of your own, make an `OfflineAuthProvider`, offer it as a `NameAuthProvider` and put it into `AuthProviderRegistry`. An assembly that leaves it out offers no playing under a name, and nothing else changes.
 
 ## What to know
 

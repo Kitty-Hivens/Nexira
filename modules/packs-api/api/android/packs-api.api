@@ -255,35 +255,6 @@ public abstract interface class dev/hivens/packs/api/PackAuthRequirement {
 	public abstract fun getScServerId ()Ljava/lang/String;
 }
 
-public final class dev/hivens/packs/api/PackAuthRequirement$Both : dev/hivens/packs/api/PackAuthRequirement {
-	public static final field Companion Ldev/hivens/packs/api/PackAuthRequirement$Both$Companion;
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/PackAuthRequirement$Both;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackAuthRequirement$Both;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/PackAuthRequirement$Both;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getProviderKeys ()Ljava/util/List;
-	public fun getScServerId ()Ljava/lang/String;
-	public final fun getServerId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class dev/hivens/packs/api/PackAuthRequirement$Both$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Ldev/hivens/packs/api/PackAuthRequirement$Both$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/packs/api/PackAuthRequirement$Both;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/packs/api/PackAuthRequirement$Both;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/hivens/packs/api/PackAuthRequirement$Both$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class dev/hivens/packs/api/PackAuthRequirement$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }

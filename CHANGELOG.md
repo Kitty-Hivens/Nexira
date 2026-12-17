@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A pack that names nobody wants a licence, and nobody plays under a name alone
+
+- A pack with no `auth` block is launched as the player's own Microsoft account, and `LauncherController` refuses it with `MissingAuthProvider` where there is none. It went on with no token under whatever name was signed in. An `auth` block this build does not know, or one that does not decode, falls to the same answer, where it used to open the pack to anybody. A build that carries no Microsoft provider starts such a pack with no token, as before.
+- `client-auth-offline` is carried by neither launcher. The sign-in form, the launch control and the notice of a failed launch offer playing under a name only where a provider of it is there.
+- Offline mode takes the token off the session and does not stand in for a licence. Its description and the troubleshooting page say what it does.
+- `PackAuthRequirement.Both` is gone. No build ever made one.
+
 ### Playing under a name is a provider of its own
 
 - `OfflineAuthProvider` lives in `engine/client-auth-offline`, and an assembly may leave it out. It stood in `engine/client-auth`, the contract every other provider is written against, so it came with each of them. Both launchers carry it as before.

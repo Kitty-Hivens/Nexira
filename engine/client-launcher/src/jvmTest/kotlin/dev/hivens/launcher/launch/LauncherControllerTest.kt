@@ -1160,28 +1160,17 @@ class LauncherControllerTest {
         assertEquals("licensed", captured.captured.playerName)
     }
 
-    /**
-     * Signed in to Microsoft or not, an unbound pack launches. The derived Microsoft
-     * requirement used to fail such a launch with MissingAuthProvider once the
-     * provider was registered, for a pack that had never asked for an account.
-     */
+    /** A pack that names nobody wants a licence, and a SmartyCraft account is none. Offline mode does not stand in for one. */
     @Test
-    fun `an unbound pack is not refused when Microsoft is registered with no account`() = runTest {
+    fun `an unbound pack is refused by name where nobody is signed in with Microsoft`() = runTest {
+        for (offlineMode in listOf(false, true)) refusesUnlicensed(offlineMode)
+    }
+
+    private suspend fun TestScope.refusesUnlicensed(offlineMode: Boolean) {
         val msa = mockk<AuthProvider>()
         every { msa.id } returns PackAuthRequirement.Microsoft.PROVIDER_KEY
-        every { settingsService.getSettings() } returns SettingsData()
+        every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
         coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val captured = slot<SessionData>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
         val controller = newController(this, AuthProviderRegistry(listOf(authService, msa)))
@@ -1191,8 +1180,10 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        assertEquals(LaunchState.Idle, controller.state.value, "the launch goes ahead")
-        assertEquals("", captured.captured.accessToken, "offline, since there is no licence to carry")
+        assertEquals(
+            LaunchState.Error(LaunchError.MissingAuthProvider(PackAuthRequirement.Microsoft.PROVIDER_KEY)), controller.state.value,
+            "offline mode $offlineMode",
+        )
     }
 
     /**

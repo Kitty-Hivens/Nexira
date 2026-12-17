@@ -7,7 +7,6 @@ import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.libvault.SecretVault
 import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
 import dev.hivens.launch.ILauncherService
@@ -416,13 +415,12 @@ fun Declarations.auth() {
         SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
     }
 
-    // Offline-play provider + the Microsoft provider + the registry the content
+    // The Microsoft provider + the registry the content
     // router and launch gate consult. Microsoft is always constructible but only
     // JOINS the registry -- and so surfaces in the login UI and activates its
     // launch gate -- when a client id is configured. It uses the "direct" HTTP
     // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
     // bypass the user granted for the SC host.
-    single<NameAuthProvider> { OfflineAuthProvider() }
     single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
 
     // How the accounts look and what dresses them, each asked of the service that holds the account.
@@ -447,7 +445,7 @@ fun Declarations.auth() {
         AuthProviderRegistry(
             buildList {
                 add(get<AuthProvider>())
-                add(get<NameAuthProvider>())
+                find<NameAuthProvider>()?.let(::add)
                 if (get<MsaConfig>().enabled) add(get<MsaAuthProvider>())
             },
         )

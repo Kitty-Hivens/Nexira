@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.PasswordSignIn
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.i18n.api.strings
@@ -39,8 +40,8 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
 /**
- * The SmartyCraft sign-in form, with offline play and, where [showMicrosoft], the
- * Microsoft button under it.
+ * The SmartyCraft sign-in form, with offline play where the build carries a provider
+ * of it and, where [showMicrosoft], the Microsoft button under it.
  *
  * Everything it does goes through the accounts module's keys: the sign-in, the second
  * factor the provider may ask for, offline play and the remember choice. It keeps the
@@ -50,7 +51,6 @@ import dev.hivens.scope.valueOrNull
  */
 @Composable
 fun LoginPanel(
-    showOffline: Boolean = true,
     showMicrosoft: Boolean = true,
 ) {
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull() ?: return
@@ -217,7 +217,7 @@ fun LoginPanel(
 
         // PLAY OFFLINE -- offline identity, no network. Reuses the username field
         // as the offline name, which the module keeps for next time.
-        if (showOffline) {
+        if (providers.any { it.kind == ProviderView.OFFLINE }) {
             NxButton(
                 label     = s.text("loginPlayOffline"),
                 onClick   = { playOffline() },

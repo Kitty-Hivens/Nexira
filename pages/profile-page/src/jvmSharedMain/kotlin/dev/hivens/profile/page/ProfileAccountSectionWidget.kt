@@ -85,7 +85,7 @@ fun ProfileAccountSectionWidget() {
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.widthIn(max = 520.dp)) {
             if (sc == null) {
-                // SmartyCraft uses the username/password form (plus offline); the
+                // SmartyCraft uses the username/password form (plus offline where there is one); the
                 // Microsoft button is suppressed, since it has its own section. A sign-in
                 // that works signs the launcher in, as the face the accounts give.
                 LoginPanel(showMicrosoft = false)

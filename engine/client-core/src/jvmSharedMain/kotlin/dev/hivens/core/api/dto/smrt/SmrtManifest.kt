@@ -47,14 +47,14 @@ data class SmrtPackManifest(
     val java: SmrtJava,
     /**
      * Auth provider the pack requires the user to be signed in with
-     * before launch. Absent for vanilla / offline-only packs; present
+     * before launch. Absent for a pack that wants a licence alone; present
      * (today only `smartycraft`) for packs bound to a specific game
      * server. The launcher uses this to (a) gate Play on the right
      * sign-in and (b) refresh the session right before spawn so a
      * cold mod-load does not age the token out. A future
      * `kind` value the client does not recognise decodes to null
-     * (see [SmrtAuthLenientSerializer]) -- the launcher then treats
-     * the pack as unrestricted rather than failing the whole
+     * (see [SmrtAuthLenientSerializer]) -- the launcher then wants
+     * a licence for the pack rather than failing the whole
      * manifest parse.
      */
     @Serializable(with = SmrtAuthLenientSerializer::class)
@@ -120,12 +120,12 @@ object SmrtAuthLenientSerializer : KSerializer<SmrtAuth?> {
         return when (kind) {
             // Same reading as the unknown kind, and for the same reason as in
             // [SmrtSourceLenientSerializer]: a block this client cannot make sense
-            // of leaves the pack unrestricted rather than unopenable. The launcher
-            // then asks for no sign-in where the mirror wanted one, so it is logged
+            // of leaves the pack wanting a licence rather than unopenable. The launcher
+            // then asks for another sign-in than the mirror wanted, so it is logged
             // at a level somebody reads.
             "smartycraft" -> runCatching {
                 jsonDecoder.json.decodeFromJsonElement(SmrtAuth.Smartycraft.serializer(), obj)
-            }.onFailure { log.warn("smrt manifest: a {} auth block did not decode, the pack is read as unrestricted", kind, it) }
+            }.onFailure { log.warn("smrt manifest: a {} auth block did not decode, the pack is read as one that wants a licence", kind, it) }
                 .getOrNull()
             else          -> null
         }

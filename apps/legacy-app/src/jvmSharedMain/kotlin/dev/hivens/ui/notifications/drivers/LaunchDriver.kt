@@ -279,9 +279,7 @@ class LaunchDriver(
             indications.setLaunchIndication(target.id, null)
             activities.dismiss(launchKey(target))
             val requirement = target.instance.cachedManifest?.authRequirement
-            val serverId = (requirement as? PackAuthRequirement.SmartyCraft)?.serverId
-                ?: (requirement as? PackAuthRequirement.Both)?.serverId
-                ?: ""
+            val serverId = requirement?.scServerId.orEmpty()
             twoFactorGate.request(target.displayName, PackAuthRequirement.SmartyCraft.PROVIDER_KEY, serverId) { session ->
                 appScope.launch {
                     if (controller.launchPackInstance(session, target.instance, sessionMintedForLaunch = true)) observe(target)

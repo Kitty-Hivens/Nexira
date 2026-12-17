@@ -703,7 +703,20 @@ class LauncherController(
         }
 
         var session = currentSession
-        if (settings.isOfflineMode || !verdict.verified) {
+        if (!serverBound) {
+            // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
+            // game runs and not who may play it. No SmartyCraft session goes to such a launch. The guards above are
+            // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
+            // scoped to one server.
+            session = if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {
+                emit(LaunchLogEvent.UnboundOffline)
+                currentSession.toOffline()
+            } else {
+                val licensed = preparePackAuth(attempt, PackAuthRequirement.Microsoft, currentSession, refreshedInstance, sessionMintedForLaunch)
+                    ?: return Prepared.Bail
+                if (settings.isOfflineMode) licensed.toOffline().also { emit(LaunchLogEvent.OfflineSkipAuth) } else licensed
+            }
+        } else if (settings.isOfflineMode || !verdict.verified) {
             if (verdict.verified) {
                 emit(LaunchLogEvent.OfflineSkipAuth)
             } else {
@@ -711,15 +724,6 @@ class LauncherController(
                 emit(LaunchLogEvent.InstanceUnverified)
             }
             session = session.toOffline()
-        } else if (!serverBound) {
-            // The guards above are armed by the binding, so the token has to follow the
-            // same answer. Handing the session in hand to an unbound launch put a live
-            // SmartyCraft token on the command line of a game whose mods/ nobody had
-            // checked, and that token is not scoped to one server.
-            session = licensedSession() ?: run {
-                emit(LaunchLogEvent.UnboundOffline)
-                currentSession.toOffline()
-            }
         } else {
             attempt.setStage(PrepareStage.AUTH, 0.4f)
             session = preparePackAuth(attempt, authRequirement, currentSession, refreshedInstance, sessionMintedForLaunch)
@@ -1028,23 +1032,10 @@ class LauncherController(
     }
 
     /**
-     * The signed-in Microsoft session, when the provider is registered and has one.
-     *
-     * The only token an unbound launch may carry: it is the player's own licence,
-     * valid wherever they take it, rather than a session minted for somebody's
-     * server. Null means the launch goes offline.
-     */
-    private fun licensedSession(): SessionData? {
-        if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) return null
-        return credentialsManager.accountFor(PackAuthRequirement.Microsoft.PROVIDER_KEY)
-    }
-
-    /**
      * Pack-side pre-spawn auth for a server-bound pack, dispatched by its
      * [PackAuthRequirement]. A requirement is enforced only for a provider the
-     * [authProviderRegistry] can satisfy: SC-bound requirements
-     * ([PackAuthRequirement.SmartyCraft], and the SC half of
-     * [PackAuthRequirement.Both]) re-auth via [prepareScAuth] when SC is registered.
+     * [authProviderRegistry] can satisfy: [PackAuthRequirement.SmartyCraft] re-auths
+     * via [prepareScAuth] when SC is registered.
      * A declared [PackAuthRequirement.Microsoft] whose provider is not registered is
      * advisory: the pack launches, offline, since nothing here holds a session that
      * was earned for it. A newly registered provider activates its gate on its own.
@@ -1059,8 +1050,6 @@ class LauncherController(
         val scSatisfiable = authProviderRegistry.contains(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
         return when (requirement) {
             is PackAuthRequirement.SmartyCraft ->
-                if (scSatisfiable) prepareScAuth(attempt, requirement.serverId, currentSession, instance, sessionMintedForLaunch) else currentSession
-            is PackAuthRequirement.Both ->
                 if (scSatisfiable) prepareScAuth(attempt, requirement.serverId, currentSession, instance, sessionMintedForLaunch) else currentSession
             PackAuthRequirement.Microsoft ->
                 if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {

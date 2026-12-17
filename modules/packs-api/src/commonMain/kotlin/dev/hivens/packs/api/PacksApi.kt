@@ -52,7 +52,7 @@ object PacksApi {
      *
      * 7.0: `InstanceRuntime` says whether its heap and its window are the pack's own answer (`ownMemory`,
      * `ownWindow`), which the launch fills in from its defaults where they are not. Its constructor changed. [InstallStatus.Failed]
-     * names a loader the device cannot install.
+     * names a loader the device cannot install. `PackAuthRequirement.Both` is gone: nothing ever made one.
      */
     val VERSION: ApiVersion = ApiVersion(7, 0)
 }

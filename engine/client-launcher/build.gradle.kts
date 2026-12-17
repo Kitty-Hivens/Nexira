@@ -57,7 +57,6 @@ kotlin {
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
                 implementation(project(":engine:client-auth-smartycraft"))
-                implementation(project(":engine:client-auth-offline"))
                 implementation(project(":engine:client-auth-microsoft"))
 
                 // XML for the syndication news channel. jsoup's XML parser resolves no DTD and
