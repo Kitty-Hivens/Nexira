@@ -36,6 +36,14 @@ class LwjglNativesTest {
     }
 
     @Test
+    fun `a game on SDL has its natives named, Mojang's variant by its release, and Vulkan has none to name`() {
+        assertEquals(
+            listOf("lwjgl-3.4.3-natives-linux-arm64.jar", "lwjgl-sdl-3.4.3-natives-linux-arm64.jar", "lwjgl-freetype-3.4.3-natives-linux-arm64.jar"),
+            missing(listOf("org.lwjgl:lwjgl:3.4.3-mojang", "org.lwjgl:lwjgl-sdl:3.4.3-mojang", "org.lwjgl:lwjgl-freetype:3.4.3-mojang-2.15.0", "org.lwjgl:lwjgl-vulkan:3.4.3-mojang")),
+        )
+    }
+
+    @Test
     fun `nothing is named where LWJGL publishes none, or where there is no LWJGL 3`() {
         assertEquals(emptyList(), missing(listOf("org.lwjgl:lwjgl:3.2.2")))
         assertEquals(emptyList(), missing(listOf("org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209")))

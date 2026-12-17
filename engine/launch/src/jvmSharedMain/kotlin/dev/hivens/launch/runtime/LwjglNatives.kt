@@ -11,12 +11,14 @@ import dev.hivens.launch.runtime.loader.ResolvedRuntime
  * beside the loader's own is two of one module to the game. The release is the one of the jar on the classpath,
  * since the native half has to match it, and a variant of it, `3.4.1-unsafe`, has the natives of its release.
  *
- * Nothing is named for a release before 3.3: LWJGL publishes no arm64 for those, on any system.
+ * Nothing is named for a release before 3.3: LWJGL publishes no arm64 for those, on any system. Nor for Vulkan, whose
+ * module has a native half on macOS alone and opens the system's own elsewhere. Asked for, it would be asked for again
+ * at every launch, and a launch with no network would fail on it.
  */
 internal fun missingLwjglNatives(runtime: ResolvedRuntime, classifier: String): List<MavenCoord> {
     val brought = runtime.natives.map { it.fileName.toString() } + runtime.libraries.filter { it.coord.nativeClassifier != null }.map { it.path.fileName.toString() }
     return runtime.libraries.map { it.coord }
-        .filter { it.group == "org.lwjgl" && it.nativeClassifier == null }
+        .filter { it.group == "org.lwjgl" && it.nativeClassifier == null && it.artifact != "lwjgl-vulkan" }
         .mapNotNull { module ->
             val release = module.version.substringBefore('-')
             // A native is told by the name of its jar, the platform behind the version or in the name of the artifact.
