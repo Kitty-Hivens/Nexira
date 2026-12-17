@@ -106,8 +106,8 @@ jobs:
   # while Windows and macOS were first started by the release job, which is the last possible moment. A break
   # there stops a release instead of a pull request.
   #
-  # Windows is started the way a person running from source does, so it costs a build and no jlink or jpackage, on
-  # SDL's dummy video driver. macOS is started as the PACKAGE and on the real driver, since what stopped it there was
+  # Windows and Linux on arm64 are started the way a person running from source does, so it costs a build and no jlink
+  # or jpackage, on SDL's dummy video driver. macOS is started as the PACKAGE and on the real driver, since what stopped it there was
   # in the package's own arguments, and the dummy driver answered that all was well while no Mac could open a window.
   # The launcher writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the
   # installed launcher waits for when it hands a start over.
@@ -118,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-26]
+        os: [windows-2025, windows-11-arm, ubuntu-22.04-arm, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

@@ -12,7 +12,7 @@ Nexira's Windows builds are not code signed with a certificate of the project ye
 
 ## What is not signed
 
-- `Nexira.exe` and the installer (`Nexira-*-Setup.exe`).
+- `Nexira.exe` and the installer (`Nexira-*-Setup.exe`, `Nexira-*-Windows-arm64-Installer.exe`).
 - The graphics library the interface draws with, unpacked on first start.
 - The video decoding libraries (FFmpeg) that play moving wallpapers and videos, unpacked on first use.
 - Files a game downloads for itself, such as the native libraries of its mod loader.

@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Windows and Linux on arm64 have builds of their own, in beta
+
+- `build_release.yml` builds an installer, a portable archive and an AppImage for arm64, each with its update set, on GitHub's arm64 runners. A failed leg leaves its files out and holds no release back, the way the APK does. The AppImage passes a portability gate of its own, on Fedora, Debian and Ubuntu 22.04.
+- The files are named so that no older launcher takes them. Up to 2.4.5 the first asset ending in `.AppImage` was the update on Linux, and up to 2.4.7 the first `.exe` with "Setup" in its name was the one on Windows, whatever the machine. So the image is `Nexira-aarch64.appimage`, in lower case, and the installer is `Nexira-*-Windows-arm64-Installer.exe`. `verify-release.sh` fails a release where two files answer either pattern.
+- The launcher is started on both systems at every push to `dev`, beside Windows and macOS.
+- `resvg-natives.yml` builds the vector library for both, and `refreshBundleChecksums` reads them.
+
 ### Minecraft 1.12.2 and older gets natives on an ARM Mac and on ARM Linux, or says that there are none
 
 - `RuntimeProvisioner` gives a game on LWJGL 2 the arm64 natives HMCL builds (`org.glavo.hmcl:lwjgl2-natives`), pinned by digest, where no loader brought any. Mojang lists three builds of LWJGL 2 and none is for arm64, so a plain 1.12.2 and one with Forge had nothing to open a window with. Windows on arm64 has no Java 8 and is left out.

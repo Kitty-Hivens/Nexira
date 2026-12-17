@@ -13,6 +13,7 @@
 #   OUTPUT=<derived>      final .AppImage path; defaults to
 #                         Nexira-<arch>.AppImage in CWD, or
 #                         Nexira-nightly-<arch>.AppImage for a nightly.
+#                         An aarch64 one ends in .appimage, see below.
 #                         Also written to $GITHUB_OUTPUT as `path` when
 #                         that is set, so a workflow reads the name
 #                         from here instead of deriving it again. A
@@ -56,7 +57,14 @@ if [ "$VERSION_SUFFIX" != "$APP_VERSION" ]; then
         nightly*) CHANNEL_PART="-nightly" ;;
     esac
 fi
-OUTPUT="${OUTPUT:-Nexira${CHANNEL_PART}-${ARCH}.AppImage}"
+# Launchers up to 2.4.5 update to the first asset ending in ".AppImage", and GitHub
+# lists assets by name, so an aarch64 image spelled that way would replace the
+# launcher of an x86_64 machine. They compare the case, so the ending differs by it.
+case "$ARCH" in
+    aarch64) SUFFIX=".appimage" ;;
+    *)       SUFFIX=".AppImage" ;;
+esac
+OUTPUT="${OUTPUT:-Nexira${CHANNEL_PART}-${ARCH}${SUFFIX}}"
 
 # Update information for AppImageUpdate and the tools built on it. They decide
 # that an update exists by comparing the file's hash with the .zsync, not by

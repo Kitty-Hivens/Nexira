@@ -21,6 +21,10 @@ Windows releases are not code signed yet. On a system with Smart App Control tur
 2. Extract anywhere
 3. Run `Nexira.exe`
 
+**Windows on arm64 (beta)**
+
+Take `Nexira-*-Windows-arm64-Installer.exe` or `Nexira-*-Windows-arm64-Portable.zip` instead. The x64 files work there too, through the emulation Windows has, and slower.
+
 ## Linux
 
 1. Download `Nexira-x86_64.AppImage` (a nightly build is `Nexira-nightly-x86_64.AppImage`)
@@ -32,6 +36,8 @@ chmod +x Nexira-x86_64.AppImage
 ```
 
 The launcher updates itself into its data directory and leaves this file as it is, so it keeps its name and location. A nightly kept in the same folder is a separate file, and the two never touch each other.
+
+On a 64-bit ARM machine take `Nexira-aarch64.appimage` (beta, a nightly build is `Nexira-nightly-aarch64.appimage`). Its ending is in lower case on purpose, so that an older launcher does not take it for its own update.
 
 :::tip
 Most desktop environments let you right-click → Properties → Allow executing as program.

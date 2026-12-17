@@ -53,6 +53,9 @@ CHANGELOG_DETAILS="$(cat "$CHANGELOG_NOTES_FILE")"
 # Build the SHA256 checksum table by walking dist/SHA256SUMS.txt.
 CHECKSUMS=""
 APPIMAGE_FILE=""
+APPIMAGE_ARM_FILE=""
+INSTALLER_ARM_FILE=""
+PORTABLE_ARM_FILE=""
 APK_FILE=""
 while IFS= read -r line; do
   hash=$(echo "$line" | awk '{print $1}')
@@ -61,11 +64,14 @@ while IFS= read -r line; do
   CHECKSUMS="${CHECKSUMS}| \`${file}\` | \`${hash}\` |"$'\n'
   # The AppImage is named by channel rather than version (see build-appimage.sh),
   # so it is read off the list of what was built instead of being spelled here.
-  # The APK is read off the same list, since a release may go out without it
-  # while Android is in beta.
+  # The APK and the arm64 builds are read off the same list, since a release may
+  # go out without them while they are in beta.
   case "$file" in
-    *.AppImage) APPIMAGE_FILE="$file" ;;
-    *.apk)      APK_FILE="$file" ;;
+    *.AppImage)                   APPIMAGE_FILE="$file" ;;
+    *-aarch64.appimage)           APPIMAGE_ARM_FILE="$file" ;;
+    *-Windows-arm64-Installer.exe) INSTALLER_ARM_FILE="$file" ;;
+    *-Windows-arm64-Portable.zip) PORTABLE_ARM_FILE="$file" ;;
+    *.apk)                        APK_FILE="$file" ;;
   esac
 done < "$CHECKSUMS_FILE"
 
@@ -88,6 +94,15 @@ compose() {
   printf '| Windows Portable  | [`Nexira-%s-Windows-Portable.zip`](%s/Nexira-%s-Windows-Portable.zip) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"
   if [ -n "$APPIMAGE_FILE" ]; then
     printf '| Linux AppImage    | [`%s`](%s/%s) |\n' "$APPIMAGE_FILE" "$REPO_BASE" "$APPIMAGE_FILE"
+  fi
+  if [ -n "$INSTALLER_ARM_FILE" ]; then
+    printf '| Windows Installer (beta, arm64) | [`%s`](%s/%s) |\n' "$INSTALLER_ARM_FILE" "$REPO_BASE" "$INSTALLER_ARM_FILE"
+  fi
+  if [ -n "$PORTABLE_ARM_FILE" ]; then
+    printf '| Windows Portable (beta, arm64) | [`%s`](%s/%s) |\n' "$PORTABLE_ARM_FILE" "$REPO_BASE" "$PORTABLE_ARM_FILE"
+  fi
+  if [ -n "$APPIMAGE_ARM_FILE" ]; then
+    printf '| Linux AppImage (beta, arm64) | [`%s`](%s/%s) |\n' "$APPIMAGE_ARM_FILE" "$REPO_BASE" "$APPIMAGE_ARM_FILE"
   fi
   printf '| macOS Apple Silicon | [`Nexira-%s-aarch64.dmg`](%s/Nexira-%s-aarch64.dmg) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"
   if [ -n "$APK_FILE" ]; then
