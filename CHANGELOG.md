@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The page cache of Xodus is bounded
+
+- `xodusConfig` is what both databases are opened with, and it gives the page cache 32 MB. With no bound of its own Xodus takes half of the maximum heap, and the Linux profile sets none, so the cache could grow to gigabytes, a page of 64 KB at a time. On a registry of 15 MB and caches of 150 MB, reading everything once leaves 58 MB of live heap where it left 146. Keys read again take 9 ms for 300, against 5 without a bound and 38 at 8 MB.
+
 ### A workflow filter that matches nothing is refused
 
 - `pr-portability.yml` names the folders the AppImage is built from. It named `client-**`, which matched nothing once the projects moved into folders by subject, so a pull request that changed only code was tried on no distribution and the check was absent rather than red.

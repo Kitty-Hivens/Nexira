@@ -10,7 +10,6 @@ import jetbrains.exodus.ArrayByteIterable
 import jetbrains.exodus.ByteIterable
 import jetbrains.exodus.bindings.StringBinding
 import jetbrains.exodus.env.Environment
-import jetbrains.exodus.env.EnvironmentConfig
 import jetbrains.exodus.env.Environments
 import jetbrains.exodus.env.Store
 import jetbrains.exodus.env.StoreConfig
@@ -105,13 +104,8 @@ class XodusPackRepository(
         Files.createDirectories(dbDir)
         // Durable (fsync'd) commits: the registry is the user's installed-pack library,
         // so an install must survive a power loss -- unlike the disposable caches.
-        // Management off: Xodus registers a reflection-only Standard MBean we never
-        // consume, and a classpath shrinker that strips its by-name MBean interface
-        // (as the old release ProGuard pass did) makes registration throw
-        // NotCompliantMBeanException before the shell starts. Disabling it sidesteps both.
-        val config = EnvironmentConfig()
+        val config = xodusConfig()
             .setLogDurableWrite(true)
-            .setManagementEnabled(false)
             .setLogLockTimeout(LOCK_WAIT_MS)
         val env = Environments.newInstance(dbDir.toFile(), config)
         if (holdOpen && !hookInstalled) {
