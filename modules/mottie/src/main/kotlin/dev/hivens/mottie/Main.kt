@@ -12,7 +12,7 @@ import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.platform.SingleInstance
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility

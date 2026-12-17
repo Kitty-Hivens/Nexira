@@ -5,7 +5,7 @@ import dev.hivens.update.sets.ReleaseKeys
 import dev.hivens.update.sets.ReleasePlatform
 import dev.hivens.update.sets.SetStore
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.platform.SingleInstance
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.update.sets.SetHandOff
 import java.nio.file.Path
 import kotlin.system.exitProcess

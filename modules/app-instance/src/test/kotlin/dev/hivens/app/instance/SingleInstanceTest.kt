@@ -1,4 +1,4 @@
-package dev.hivens.launcher.platform
+package dev.hivens.app.instance
 
 import java.nio.channels.FileChannel
 import java.nio.file.Files

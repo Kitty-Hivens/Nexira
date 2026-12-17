@@ -388,6 +388,7 @@ kotlin {
                 implementation(compose.desktop.currentOs)
 
                 implementation(project(":engine:client-tray"))
+                implementation(project(":modules:app-instance"))
                 implementation(project(":host:client-window"))
 
                 // The host, named the way an assembly names it: every provider this launcher wants, and nothing

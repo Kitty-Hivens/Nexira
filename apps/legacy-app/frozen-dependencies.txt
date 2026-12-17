@@ -10,6 +10,7 @@
 :modules:app-files-api
 :modules:app-information
 :modules:app-information-api
+:modules:app-instance
 :host:audio-api
 :host:audio-libsound
 :apps:authlib-agent

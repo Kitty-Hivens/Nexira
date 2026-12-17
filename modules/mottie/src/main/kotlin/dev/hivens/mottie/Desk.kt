@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
-import dev.hivens.launcher.platform.SingleInstance
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.platform.api.Platform
 import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.tray.LibTrayController

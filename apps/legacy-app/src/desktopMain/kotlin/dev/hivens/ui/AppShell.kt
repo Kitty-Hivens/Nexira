@@ -36,7 +36,7 @@ import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.launcher.platform.SingleInstance
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.tray.TrayController
 import dev.hivens.tray.bringBack
 import dev.hivens.tray.TrayStrings

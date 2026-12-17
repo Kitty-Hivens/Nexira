@@ -8,7 +8,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.di.desktop.desktop
 import dev.hivens.launcher.di.launcherGraph
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.platform.SingleInstance
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.services.Declarations
 import java.nio.file.Files
 import kotlin.system.exitProcess

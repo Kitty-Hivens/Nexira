@@ -8,8 +8,8 @@ plugins {
 }
 
 // The engine: what a launch needs and how it is put together, shared by the desktop
-// and Android builds. What only a desktop has (child processes, the secret store, the
-// single-instance lock, self-update, other launchers to import from) sits in jvmMain;
+// and Android builds. What only a desktop has (child processes, the secret store,
+// other launchers to import from) sits in jvmMain;
 // everything else is in jvmSharedMain and asks the host for those through the graph
 // (see dev.hivens.launcher.di.launcher).
 kotlin {
@@ -95,6 +95,8 @@ kotlin {
 
         getByName("jvmMain") {
             dependencies {
+                // One copy on one data folder, which the boot takes and a restart lets go of.
+                implementation(project(":modules:app-instance"))
                 implementation(libs.commons.compress)
                 implementation(libs.jbsdiff)
                 // The secret store the desktop opens: libvault's OS keyring tier with its

@@ -1,4 +1,4 @@
-package dev.hivens.launcher.platform
+package dev.hivens.app.instance
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

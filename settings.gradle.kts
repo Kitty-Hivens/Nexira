@@ -234,6 +234,8 @@ include(":modules:packs")
 include(":modules:update-api")
 // The launcher as a set on disk, read by the update and by the bootstrapper alike.
 include(":modules:update-sets")
+// One copy of the application on one data folder, taken by the installed launcher and both applications.
+include(":modules:app-instance")
 include(":modules:update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
 include(":modules:boot-api")

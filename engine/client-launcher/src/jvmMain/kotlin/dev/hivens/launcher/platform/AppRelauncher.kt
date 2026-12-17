@@ -1,5 +1,6 @@
 package dev.hivens.launcher.platform
 
+import dev.hivens.app.instance.SingleInstance
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.nio.file.Paths
