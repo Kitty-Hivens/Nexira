@@ -24,6 +24,12 @@ sealed class LaunchError {
      */
     data object ContentChangedDuringLaunch : LaunchError()
 
+    /**
+     * Nobody builds the native half of the LWJGL this game runs on for the processor and the system here, so it
+     * could only die as it opens its window. A loader that moves the game onto LWJGL 3 is the way out.
+     */
+    data object NoNatives : LaunchError()
+
     /** Offline mode launched without an installed client directory. */
     data object OfflineNoClient : LaunchError()
 

@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Minecraft 1.12.2 and older gets natives on an ARM Mac and on ARM Linux, or says that there are none
+
+- `RuntimeProvisioner` gives a game on LWJGL 2 the arm64 natives HMCL builds (`org.glavo.hmcl:lwjgl2-natives`), pinned by digest, where no loader brought any. Mojang lists three builds of LWJGL 2 and none is for arm64, so a plain 1.12.2 and one with Forge had nothing to open a window with. Windows on arm64 has no Java 8 and is left out.
+- A game with no native LWJGL is refused as `LaunchError.NoNatives` before a Java is fetched for it. An empty natives folder was an error in the log and the launch went on, so the game died with nothing said. The notice and the console name the loaders that move such a version onto LWJGL 3.
+
 ### A window is never put away into a tray that is not there
 
 - libtray 0.4.0 says whether a panel shows the icon (`Tray.hasHost`) and tells when that changes. `TrayController.shown` carries it as a state, and `isSupported` and `canBeReady` follow it. An icon that was up on a desktop with nowhere to show it counted as a tray, so both launchers hid their window with nothing left to bring it back by.

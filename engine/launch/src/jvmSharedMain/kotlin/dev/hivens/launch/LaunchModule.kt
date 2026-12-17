@@ -127,6 +127,7 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
+    LaunchError.NoNatives -> LaunchView.Failed("no-natives")
     LaunchError.TwoFactorExpired -> LaunchView.Failed("two-factor-expired")
 }
 

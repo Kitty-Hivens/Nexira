@@ -289,6 +289,11 @@ class RuntimeProvisioner(
      */
     private suspend fun withMissingNatives(runtime: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
         val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return runtime
+        lwjgl2NativesFor(runtime, classifier)?.let { natives ->
+            log.info("LWJGL 2 gets the {} natives of HMCL, since nobody else builds any", classifier)
+            progress(0, 0, natives.coord.artifact)
+            return runtime.copy(natives = runtime.natives + provision(natives))
+        }
         val added = missingLwjglNatives(runtime, classifier).mapNotNull { coord ->
             val dest = inLibraries(coord.relativePath, coord.groupArtifact)
             // One already here was held to its digest as it came, and a relaunch asks the network nothing.

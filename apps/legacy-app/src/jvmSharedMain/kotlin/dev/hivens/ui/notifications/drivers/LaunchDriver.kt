@@ -379,6 +379,7 @@ class LaunchDriver(
         is LaunchError.InstanceBusy        -> s.text("notifReasonInstanceBusy")
         LaunchError.ContentChangedDuringLaunch -> s.text("stateContentChanged")
         LaunchError.OfflineNoClient        -> s.text("notifReasonOfflineNoClient")
+        LaunchError.NoNatives              -> s.text("notifReasonNoNatives")
         LaunchError.TwoFactorExpired       -> s.text("notifReasonTwoFactorExpired")
     }
 }
