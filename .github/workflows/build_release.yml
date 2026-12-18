@@ -435,9 +435,20 @@ jobs:
           # The Start-menu shortcut carries the AppUserModelID. Windows silently drops a toast
           # whose id no installed shortcut carries, so an install without it is an install whose
           # notifications never appear, and nothing else would say so.
-          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Nexira\Nexira.lnk"
+          # setup.iss names it {autoprograms}\Nexira, which for a per-user install is the
+          # shortcut itself in the user's Programs folder, with no folder of its own around it.
+          $programs = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+          $lnk = "$programs\Nexira.lnk"
           if (-not (Test-Path $lnk)) {
-            Write-Host "::error title=Release::The installer left no Start-menu shortcut, so toasts would be dropped by the shell"
+            Write-Host "::error title=Release::The installer left no Start-menu shortcut at $lnk, so toasts would be dropped by the shell"
+            Get-ChildItem $programs -Recurse -Depth 1 -Filter *.lnk -ErrorAction SilentlyContinue | Select-Object -First 40 FullName
+            exit 1
+          }
+          # The id is read back off the shortcut, since a shortcut that carries another one, or
+          # none, loses the toasts just the same.
+          $aumid = (New-Object -ComObject Shell.Application).NameSpace($programs).ParseName("Nexira.lnk").ExtendedProperty("System.AppUserModel.ID")
+          if ($aumid -ne "dev.hivens.nexira") {
+            Write-Host "::error title=Release::The Start-menu shortcut carries the AppUserModelID '$aumid' rather than dev.hivens.nexira, so toasts would be dropped by the shell"
             exit 1
           }
           $frame = "${{ runner.temp }}\nexira-installed-frame"
