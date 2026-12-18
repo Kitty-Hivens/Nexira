@@ -3,6 +3,7 @@ package dev.hivens.about.page
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -37,9 +38,10 @@ object AboutPageModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
-    // The way back, the machine's facts and the launcher's update are read where they are answered, and the words and
-    // the look of the kit where they are brought in. The page draws without any of them.
+    // The way back, the machine's facts, the launcher's identity and its update are read where they are answered, and the
+    // words and the look of the kit where they are brought in. The page draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppInformationApi.ID to AppInformationApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         UpdateApi.ID to UpdateApi.VERSION,

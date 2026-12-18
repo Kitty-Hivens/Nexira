@@ -1,4 +1,4 @@
-package dev.hivens.ui.widgets.about
+package dev.hivens.about.page
 
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.surface.NxSurface
@@ -25,21 +25,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.ui.generated.resources.Res
-import dev.hivens.ui.generated.resources.feather
-import dev.hivens.ui.generated.resources.marck_script
-import dev.hivens.ui.generated.resources.yuji_syuku_motto
+import dev.hivens.about.page.generated.resources.Res
+import dev.hivens.about.page.generated.resources.feather
+import dev.hivens.about.page.generated.resources.marck_script
+import dev.hivens.about.page.generated.resources.yuji_syuku_motto
 import org.jetbrains.compose.resources.Font
-import dev.hivens.ui.i18n.nexiraStrings
+import dev.hivens.i18n.api.strings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.painterResource
-import dev.hivens.ui.BuildConfig
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 
@@ -67,7 +67,7 @@ fun AboutLogoWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, bord
 @Composable
 private fun AboutLogoWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutLogoProps>()
-    val s = nexiraStrings()
+    val s = strings(AboutPageModule.ID)
 
     Column(
         modifier            = Modifier.fillMaxWidth().padding(28.dp),
@@ -106,15 +106,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         }
 
         if (p.showBuildDate) {
-            // Format with the app locale (s.locale), not Locale.getDefault() --
-            // the latter is the OS locale, so a RU app on an EN system showed
-            // an English month.
-            val buildDate = remember(s.locale) {
-                runCatching {
-                    SimpleDateFormat("dd MMM yyyy, HH:mm", s.locale)
-                        .format(Date(COMMIT_TIME))
-                }.getOrDefault("--")
-            }
+            val buildDate = remember(s.locale) { buildDate(s.locale) }
             Spacer(Modifier.height(8.dp))
             NxText(
                 text  = s.text("aboutBuildDate", buildDate),
@@ -152,7 +144,9 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
 internal fun scriptFace(language: String): FontFamily =
     FontFamily(Font(if (language == "ja") Res.font.yuji_syuku_motto else Res.font.marck_script))
 
-/** When the commit this was built from was made, as the build stamped it. */
-private val COMMIT_TIME: Long by lazy {
-    BuildConfig::class.java.getResourceAsStream("commit-time.txt")?.use { it.readBytes().decodeToString().toLongOrNull() } ?: 0L
-}
+/**
+ * When the commit this build was made from was made, in the launcher's language, or a dash where the build stamped none.
+ * The launcher's language and not the system's, so a Russian launcher on an English system names a Russian month.
+ */
+internal fun buildDate(locale: Locale): String =
+    AppInformation.found.committedAt?.let { SimpleDateFormat("dd MMM yyyy, HH:mm", locale).format(Date(it)) } ?: "--"

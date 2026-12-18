@@ -1,6 +1,5 @@
-package dev.hivens.ui.widgets.about
+package dev.hivens.about.page
 
-import dev.hivens.about.page.SectionLabel
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -25,9 +24,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.hivens.ui.BuildConfig
 import dev.hivens.ui.nx.NxRow
-import dev.hivens.ui.i18n.nexiraStrings
+import dev.hivens.i18n.api.Strings
+import dev.hivens.i18n.api.strings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
@@ -66,7 +65,7 @@ fun AboutCreditsWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, b
 @Composable
 private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutCreditsProps>()
-    val s = nexiraStrings()
+    val s = strings(AboutPageModule.ID)
 
     Column(
         modifier = Modifier
@@ -78,8 +77,8 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
-                model              = "https://github.com/Kitty-Hivens.png?size=256",
-                contentDescription = "Haru",
+                model              = "https://github.com/$CREATOR_LOGIN.png?size=256",
+                contentDescription = CREATOR_NAME,
                 modifier           = Modifier.size(46.dp).clip(CircleShape),
                 contentScale       = ContentScale.Crop,
                 filterQuality      = FilterQuality.High,
@@ -87,12 +86,12 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
             Spacer(Modifier.width(12.dp))
             Column {
                 NxText(
-                    text       = "Haru (Hivens)",
+                    text       = CREATOR_NAME,
                     fontWeight = FontWeight.Bold,
                     color      = NxInk.main,
                 )
                 NxText(
-                    text  = "Architect & Developer",
+                    text  = s.text("aboutRoleCreator"),
                     style = NxType.bodySmall,
                     color = NxColor.lead(),
                 )
@@ -124,15 +123,7 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
         SectionLabel(s.text("aboutSectionTechnologies"))
         Spacer(Modifier.height(8.dp))
 
-        val techs = listOf(
-            "Kotlin ${BuildConfig.KOTLIN_VERSION}"   to s.text("techKotlinDesc"),
-            "Compose ${BuildConfig.COMPOSE_VERSION}" to s.text("techComposeDesc"),
-            "Ktor ${BuildConfig.KTOR_VERSION}"       to s.text("techKtorDesc"),
-            "Coil ${BuildConfig.COIL_VERSION}"       to s.text("techCoilDesc"),
-            "Skia (Skiko) ${BuildConfig.SKIKO_VERSION}" to s.text("techSkiaDesc"),
-        )
-
-        techs.forEach { (name, desc) ->
+        builtWith(s).forEach { (name, desc) ->
             Row(Modifier.padding(vertical = 3.dp)) {
                 NxText("•", color = NxColor.lead(), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
@@ -163,12 +154,25 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
     }
 }
 
+/** Who made the launcher, as the page names them, and the GitHub login their picture is under. */
+internal const val CREATOR_NAME: String = "Haru (Hivens)"
+internal const val CREATOR_LOGIN: String = "Kitty-Hivens"
+
 /** Who tested the launcher, by their GitHub login, which is also where their picture and their page are. */
-private val TESTERS = listOf("ChoKO-pAYY", "d4cwxh-tech")
+internal val TESTERS: List<String> = listOf("ChoKO-pAYY", "d4cwxh-tech")
+
+/** The libraries the launcher is built on, each with its version and what it does here. */
+internal fun builtWith(s: Strings): List<Pair<String, String>> = listOf(
+    "Kotlin ${BuiltWith.KOTLIN_VERSION}" to s.text("techKotlinDesc"),
+    "Compose ${BuiltWith.COMPOSE_VERSION}" to s.text("techComposeDesc"),
+    "Ktor ${BuiltWith.KTOR_VERSION}" to s.text("techKtorDesc"),
+    "Coil ${BuiltWith.COIL_VERSION}" to s.text("techCoilDesc"),
+    "Skia (Skiko) ${BuiltWith.SKIKO_VERSION}" to s.text("techSkiaDesc"),
+)
 
 /** One tester: their picture, their login and what they did. A credit to read, not a link. */
 @Composable
-private fun Tester(login: String, role: String) {
+internal fun Tester(login: String, role: String) {
     NxRow(
         title    = login,
         subtitle = role,

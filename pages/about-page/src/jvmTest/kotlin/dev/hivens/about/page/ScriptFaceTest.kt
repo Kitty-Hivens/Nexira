@@ -1,6 +1,6 @@
-package dev.hivens.ui.widgets.about
+package dev.hivens.about.page
 
-import dev.hivens.ui.generated.resources.Res
+import dev.hivens.about.page.generated.resources.Res
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.skia.Data
@@ -22,7 +22,7 @@ class ScriptFaceTest {
     private val handwritten = listOf("aboutDescription", "aboutThanksUsersLead", "aboutThanksUsersWhy")
 
     private fun words(language: String): Properties = Properties().also { words ->
-        javaClass.getResourceAsStream("/i18n/nexira/$language.properties")!!.reader(Charsets.UTF_8).use(words::load)
+        javaClass.getResourceAsStream("/i18n/${AboutPageModule.ID}/$language.properties")!!.reader(Charsets.UTF_8).use(words::load)
     }
 
     private fun missing(face: String, text: String): List<Char> {

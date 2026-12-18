@@ -13,7 +13,6 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
-    alias(libs.plugins.buildconfig)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.kmp.library)
@@ -539,47 +538,6 @@ dependencies {
     // this build. The loader is what finds them.
     add("desktopMainImplementation", project(":kernel:widget-loader"))
 }
-
-// When the last commit was made, in Unix epoch millis (`git log -1 --format=%ct
-// HEAD * 1000`). System.currentTimeMillis() would freeze in Gradle config
-// cache; the git timestamp invalidates only when the commit graph changes,
-// which is the right invalidation shape.
-val gitCommitTimeMillis: Long = runCatching {
-    providers.exec {
-        commandLine("git", "log", "-1", "--format=%ct", "HEAD")
-    }.standardOutput.asText.get().trim().toLong() * 1000L
-}.getOrElse { System.currentTimeMillis() }
-
-buildConfig {
-    packageName("dev.hivens.ui")
-    buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
-    buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
-    buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
-    buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
-    // Taken from the catalogue and not from KotlinVersion.CURRENT, which the launcher used to show. That constant
-    // carries a major, a minor and a patch and nothing else, so every release candidate reported itself as the
-    // final release: the page said 2.5.0 while the build was on 2.5.0-RC2.
-    buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
-}
-
-// As a file and not as a constant in a class: it is another one after every commit, and as a constant it had this whole
-// project compiled again for one line of the about page.
-abstract class StampCommitTime : DefaultTask() {
-    @get:Input
-    abstract val millis: Property<Long>
-
-    @get:OutputDirectory
-    abstract val into: DirectoryProperty
-
-    @TaskAction
-    fun stamp() = into.file("dev/hivens/ui/commit-time.txt").get().asFile.run { parentFile.mkdirs(); writeText(millis.get().toString()) }
-}
-
-val stampCommitTime = tasks.register<StampCommitTime>("stampCommitTime") {
-    millis = gitCommitTimeMillis
-    into = layout.buildDirectory.dir("generated/commit-time")
-}
-kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(stampCommitTime) }
 
 // ── The launcher's JVM launch profile ───────────────────────────────────────
 // One list for every way the launcher is started: the dev run (compose block

@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The about page is one sheet, and the page's own module
+
+- `about.colophon` in `pages/about-page` draws the whole page as one sheet: the feather (`feather.xml`, the vector of `docs/src/assets/nexira-mark.svg`) and the name, the motto in Marck Script (Yuji Syuku in Japanese), the version and the build date with the newer version where the update knows of one, the links, the creator and the testers, the thanks to the player written by hand in two lines, the libraries, and the machine's facts with a button that copies them for a report. The standard document puts it in the new `sheet` slot of `screen.about`, and the columns `left` and `right` take room only when something is in them.
+- `about.logo` and `about.credits` moved out of `apps/legacy-app` into `pages/about-page` with their words, the feather, both faces and their OFL licences. The library versions the page lists are the page's own generated `BuiltWith`, and the host has no `BuildConfig` and no commit stamp left.
+- `app-information-api` 2.1: `AppInformation.committedAt`, when the commit the build was made from was made, stamped by `app-information` from git. A default member, so a provider written before it compiles and answers null.
+- `ScriptFaceTest` holds every character of the motto and the thanks in the face it is written in, in every language. `FeatherVectorTest` decodes the vector before the scene is built, since on a slow runner the frames passed before `painterResource` had read it.
+
 ### A start after an update costs no second JVM
 
 - `apps/starter` is a native binary built with Oracle GraalVM from `update-sets`, `app-instance` and `app-files` alone. It makes the decision the installed launcher's JVM made at every start, `SetHandOff`, in about ten milliseconds, starts the set's java about 35 ms in where the JVM took about 400, and waits for its first frame. Measured through an AppImage against 2.4.9, a set draws about 0.6 s sooner, since the two JVMs also no longer share the processor.

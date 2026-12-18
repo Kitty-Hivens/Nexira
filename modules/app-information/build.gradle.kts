@@ -70,6 +70,33 @@ val stampVersion = tasks.register<StampVersion>("stampVersion") {
 }
 kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(stampVersion) }
 
+// When the commit the build is made from was made, from git and not from the clock: the clock would freeze in the
+// configuration cache, and the commit's time moves exactly when the source does. A tree with no git history stamps
+// nothing, and the provider says it does not know.
+val gitCommitTimeMillis: Provider<String> = providers.exec {
+    commandLine("git", "log", "-1", "--format=%ct", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toLongOrNull()?.times(1000L)?.toString().orEmpty() }
+
+// A file for the same reason as the version beside it: a constant would compile everything that reads this module
+// again after every commit.
+abstract class StampCommitTime : DefaultTask() {
+    @get:Input
+    abstract val millis: Property<String>
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @TaskAction
+    fun stamp() = into.file("dev/hivens/app/information/committed-at.txt").get().asFile.run { parentFile.mkdirs(); writeText(millis.get()) }
+}
+
+val stampCommitTime = tasks.register<StampCommitTime>("stampCommitTime") {
+    millis = gitCommitTimeMillis
+    into = layout.buildDirectory.dir("generated/committed-at")
+}
+kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(stampCommitTime) }
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     systemProperty("nexira.appInformationApi", providers.gradleProperty("nexira.appInformationApi").get())
