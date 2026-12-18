@@ -296,9 +296,6 @@ private fun entries(s: Strings): List<Entry> {
                 SourceLink(s)
             },
             terms = termsOf(LicenseFamily.Gpl, s), text = notices?.let { n -> { n.ownLicense() } }),
-        Entry(launcher, s.text("licensesSectionBuiltWith"), "Kotlin, Compose, Skia, Ktor, Coil", null, copyleft = false,
-            mark = { size -> Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(size)) },
-            about = { BuiltWithSentence(s) }),
     )
     if (notices == null) return own
     val shipped = notices.shipped
@@ -466,37 +463,3 @@ private val DOCUMENT_WIDTH = 780.dp
 
 /** The room the list takes beside the text. */
 private val LIST_WIDTH = 300.dp
-
-/**
- * What the launcher is built with, said as one sentence the way the last page of a book names its type and its paper.
- * The sentence is each language's own, with the libraries put in its places, and the libraries stand out of it.
- */
-@Composable
-private fun BuiltWithSentence(s: Strings) {
-    val names = listOf(
-        "Kotlin" to BuiltWith.KOTLIN_VERSION,
-        "Compose" to BuiltWith.COMPOSE_VERSION,
-        "Skia" to BuiltWith.SKIKO_VERSION,
-        "Ktor" to BuiltWith.KTOR_VERSION,
-        "Coil" to BuiltWith.COIL_VERSION,
-    ).map { (name, version) -> "$name\u00A0$version" }
-    val marked = s.text("aboutBuiltWith", *names.indices.map { "$MARK_OPEN$it$MARK_CLOSE" }.toTypedArray())
-    val named = NxInk.main
-    val sentence = remember(marked, named) {
-        buildAnnotatedString {
-            var from = 0
-            MARKED.findAll(marked).forEach { match ->
-                append(marked.substring(from, match.range.first))
-                withStyle(SpanStyle(color = named, fontWeight = FontWeight.Medium)) { append(names[match.groupValues[1].toInt()]) }
-                from = match.range.last + 1
-            }
-            append(marked.substring(from))
-        }
-    }
-    NxText(text = sentence, style = NxType.bodyMedium, color = NxInk.quiet)
-}
-
-/** What stands in the words for a library, to be found again in the sentence the words make: private use characters. */
-private const val MARK_OPEN = '\uE000'
-private const val MARK_CLOSE = '\uE001'
-private val MARKED = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")
