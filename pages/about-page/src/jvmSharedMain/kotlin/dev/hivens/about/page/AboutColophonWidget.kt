@@ -221,8 +221,7 @@ private fun ColumnScope.People(s: Strings, wide: Boolean) {
 
 @Composable
 private fun Creator(s: Strings) {
-    SectionLabel(s.text("aboutSectionCreator"))
-    Spacer(Modifier.height(10.dp))
+    Heading(s.text("aboutSectionCreator"))
     NxRow(
         title    = CREATOR_NAME,
         subtitle = s.text("aboutRoleCreator"),
@@ -232,8 +231,7 @@ private fun Creator(s: Strings) {
 
 @Composable
 private fun Testers(s: Strings) {
-    SectionLabel(s.text("aboutSectionThanks"))
-    Spacer(Modifier.height(10.dp))
+    Heading(s.text("aboutSectionThanks"))
     TESTERS.forEach { login -> Tester(login, s.text("aboutRoleTester")) }
 }
 
@@ -282,8 +280,7 @@ private fun Workings(s: Strings, wide: Boolean) {
 /** The libraries the launcher is built on, a name and what it does here, as a ledger of two columns. */
 @Composable
 private fun BuiltWithList(s: Strings) {
-    SectionLabel(s.text("aboutSectionTechnologies"))
-    Spacer(Modifier.height(12.dp))
+    Heading(s.text("aboutSectionTechnologies"))
     builtWith(s).forEach { (name, what) ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             NxText(name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = NxInk.main)
@@ -307,9 +304,7 @@ private fun BuiltWithList(s: Strings) {
 private fun Machine(s: Strings) {
     val rows = rememberSystemRows() ?: return
     val copy = rememberScopedCommand(SystemKeys.CopyText)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SectionLabel(s.text("aboutSectionSystem"))
-        Spacer(Modifier.weight(1f))
+    Heading(s.text("aboutSectionSystem")) {
         if (copy != null) {
             NxButton(
                 label   = s.text("aboutCopy"),
@@ -320,7 +315,6 @@ private fun Machine(s: Strings) {
             )
         }
     }
-    Spacer(Modifier.height(4.dp))
     rows.forEach { InfoRow(it.icon, it.label, it.value) }
 }
 
@@ -328,6 +322,20 @@ private fun Machine(s: Strings) {
 internal fun machineText(rows: List<SystemRow>): String {
     val app = AppInformation.found
     return (listOf("${app.name} ${app.version}") + rows.map { "${it.label}: ${it.value}" }).joinToString("\n")
+}
+
+/**
+ * The title over a part of the sheet, with room on its right for what acts on that part. Every title takes the same
+ * height whether it has an action or not, so the titles of two parts side by side stand on one line.
+ */
+@Composable
+private fun Heading(text: String, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().height(HEADING_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+        SectionLabel(text)
+        Spacer(Modifier.weight(1f))
+        action()
+    }
+    Spacer(Modifier.height(6.dp))
 }
 
 /** A small round mark between two parts of a line, in the lead colour. */
@@ -366,3 +374,6 @@ private val SHEET_WIDTH = 920.dp
 private val TWO_COLUMNS_FROM = 760.dp
 
 private val COLUMN_GAP = 48.dp
+
+/** The height of a part's title, which a compact button on its right fits within. */
+private val HEADING_HEIGHT = 36.dp
