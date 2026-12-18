@@ -15,6 +15,7 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageVector
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 import kotlin.test.assertTrue
 
 /**
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
  * The vector is read and decoded before the scene is built, rather than through the loader the page draws it with, which
  * reads in the background: on a slow machine the frames went by before the resource arrived and the picture was empty.
  */
+@Tag("integration")
 @OptIn(ExperimentalResourceApi::class)
 class FeatherVectorTest {
 

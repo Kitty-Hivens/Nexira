@@ -7,6 +7,7 @@ import org.jetbrains.skia.Data
 import org.jetbrains.skia.FontMgr
 import java.util.Properties
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 import kotlin.test.assertTrue
 
 /**
@@ -16,6 +17,7 @@ import kotlin.test.assertTrue
  * The Japanese face carries those lines' own characters and nothing else, so a line changed in `ja.properties` without
  * cutting the face again would draw as empty boxes, and nothing but this would say so.
  */
+@Tag("integration")
 @OptIn(ExperimentalResourceApi::class)
 class ScriptFaceTest {
 
