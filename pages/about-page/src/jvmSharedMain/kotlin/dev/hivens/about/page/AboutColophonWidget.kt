@@ -62,6 +62,7 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
+import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.WidthClass
 import dev.hivens.ui.nx.widthClassFor
@@ -375,9 +376,7 @@ private fun MachineDrawer(s: Strings) {
 /** The button that puts the machine's facts on the clipboard, a picture alone with its words for a screen reader. */
 @Composable
 private fun CopyIcon(s: Strings, copy: () -> Unit) {
-    Box(Modifier.clip(CircleShape).clickable(onClickLabel = s.text("aboutCopy"), onClick = copy).padding(8.dp)) {
-        Symbol(NxIcon.ContentCopy, s.text("aboutCopy"), tint = NxColor.lead(), modifier = Modifier.size(16.dp))
-    }
+    NxIconButton(NxIcon.ContentCopy, s.text("aboutCopy"), copy, tint = NxColor.lead(), iconSize = 16.dp)
 }
 
 /** Half of the line, coming out from the mark as the handle stretches and going back into it as it folds. */

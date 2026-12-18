@@ -59,6 +59,14 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.ui.nx.NxDialog
+import dev.hivens.ui.nx.NxButton
+import dev.hivens.ui.nx.NxButtonStyle
+import dev.hivens.ui.nx.NxDivider
+import dev.hivens.ui.nx.NxIconButton
+import dev.hivens.ui.nx.NxMetaChip
+import dev.hivens.ui.nx.NxMetaChipTone
+import dev.hivens.ui.nx.NxRow
+import dev.hivens.ui.nx.NxVerticalDivider
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.WidthClass
@@ -107,11 +115,11 @@ internal fun LicensesOverlay(onClose: () -> Unit) {
                         closing = s.text("licensesClose"),
                         going   = s.text("licensesBack"),
                     )
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line.copy(alpha = 0.15f)))
+                    NxDivider()
                     if (wide) {
                         Row(Modifier.fillMaxSize()) {
                             EntryList(entries, chosen.coerceAtLeast(0), Modifier.width(LIST_WIDTH).fillMaxHeight()) { chosen = it }
-                            Box(Modifier.width(1.dp).fillMaxHeight().background(NxInk.line.copy(alpha = 0.15f)))
+                            NxVerticalDivider()
                             Detail(entries[chosen.coerceAtLeast(0)], s, Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
@@ -135,17 +143,10 @@ internal fun LicensesOverlay(onClose: () -> Unit) {
 @Composable
 private fun Header(title: String, back: (() -> Unit)?, close: () -> Unit, closing: String, going: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) RoundIcon(NxIcon.ArrowBack, going, back) else Spacer(Modifier.width(12.dp))
+        if (back != null) NxIconButton(NxIcon.ArrowBack, going, back, iconSize = 20.dp) else Spacer(Modifier.width(12.dp))
         Spacer(Modifier.width(4.dp))
         NxText(title, style = NxType.titleMedium, fontWeight = FontWeight.Bold, color = NxInk.main, modifier = Modifier.weight(1f))
-        RoundIcon(NxIcon.Close, closing, close)
-    }
-}
-
-@Composable
-private fun RoundIcon(icon: IconKey, label: String, onClick: () -> Unit) {
-    Box(Modifier.clip(CircleShape).clickable(onClickLabel = label, onClick = onClick).padding(8.dp)) {
-        Symbol(icon, label, tint = NxInk.quiet, modifier = Modifier.size(20.dp))
+        NxIconButton(NxIcon.Close, closing, close, iconSize = 20.dp)
     }
 }
 
@@ -161,30 +162,14 @@ private fun EntryList(entries: List<Entry>, chosen: Int, modifier: Modifier, cho
                     SectionLabel(entry.group)
                 }
             }
-            val on = index == chosen
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp)
-                    .clip(NxShapes.control)
-                    .background(if (on) NxColor.lead().copy(alpha = 0.12f) else NxInk.line.copy(alpha = 0f))
-                    .clickable { choose(index) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { entry.mark(22.dp) }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    NxText(entry.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = if (on) NxColor.lead() else NxInk.main)
-                    // Where the licence has a tag, the tag says it under the name, and the panel beside it says it whole.
-                    if (entry.tag == null) {
-                        NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
-                    } else {
-                        Spacer(Modifier.height(3.dp))
-                        Tag(entry.tag, entry.copyleft)
-                    }
-                }
-            }
+            NxRow(
+                title       = entry.name,
+                subtitle    = entry.tag ?: entry.licence,
+                leading     = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { entry.mark(22.dp) } },
+                onClick     = { choose(index) },
+                highlighted = index == chosen,
+                modifier    = Modifier.padding(horizontal = 10.dp),
+            )
         }
     }
 }
@@ -229,13 +214,10 @@ private fun Detail(entry: Entry, s: Strings, modifier: Modifier) {
     }
 }
 
-/** A licence's short name on a tag: in the lead colour where it asks for changes to be shared alike, quiet otherwise. */
+/** A licence's short name on the kit's chip, with a mark in the lead colour where it asks for changes to be shared alike. */
 @Composable
 private fun Tag(text: String, copyleft: Boolean) {
-    val colour = if (copyleft) NxColor.lead() else NxInk.quiet
-    Box(Modifier.clip(CircleShape).background(colour.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        NxText(text, style = NxType.labelSmall, fontWeight = FontWeight.Bold, color = colour)
-    }
+    NxMetaChip(text, tone = NxMetaChipTone.Surface, dot = if (copyleft) NxColor.lead() else null)
 }
 
 /** What a licence allows, what it asks in return and where it stops, in three columns where there is room. */
@@ -262,13 +244,7 @@ private fun TermsOf(terms: Terms, s: Strings) {
 
 @Composable
 private fun TermColumn(title: String, icon: IconKey, tint: Color, items: List<String>, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(NxShapes.card)
-            .background(NxInk.line.copy(alpha = 0.05f))
-            .border(1.dp, NxInk.line.copy(alpha = 0.12f), NxShapes.card)
-            .padding(14.dp),
-    ) {
+    NxSurface(SurfaceKind.Panel, modifier = modifier) { Column(Modifier.padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Symbol(icon, null, tint = tint, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -282,7 +258,7 @@ private fun TermColumn(title: String, icon: IconKey, tint: Color, items: List<St
                 NxText(item, style = NxType.bodySmall, color = NxInk.main)
             }
         }
-    }
+    } }
 }
 
 /**
@@ -305,15 +281,8 @@ private fun Document(text: String) {
             }
         }
     }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(NxShapes.card)
-            .background(NxInk.line.copy(alpha = 0.05f))
-            .border(1.dp, NxInk.line.copy(alpha = 0.12f), NxShapes.card)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-    ) {
-        NxText(set, style = NxType.bodySmall, fontFamily = NxType.mono, modifier = Modifier.widthIn(max = DOCUMENT_WIDTH))
+    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth()) {
+        NxText(set, style = NxType.bodySmall, fontFamily = NxType.mono, modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp).widthIn(max = DOCUMENT_WIDTH))
     }
 }
 
@@ -395,14 +364,7 @@ private fun LibraryFacts(library: ShippedLibrary, s: Strings) {
 @Composable
 private fun ProjectLink(url: String, s: Strings) {
     val open = rememberScopedCommand(SystemKeys.OpenUrl)
-    Row(
-        modifier = Modifier.clip(NxShapes.control).clickable(enabled = open != null) { open?.invoke(url) }.padding(vertical = 4.dp, horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NxText(s.text("licensesProject"), style = NxType.labelLarge, color = NxColor.lead())
-        Spacer(Modifier.width(4.dp))
-        Symbol(NxIcon.OpenInNew, null, tint = NxColor.lead().copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
-    }
+    NxButton(s.text("licensesProject"), onClick = { open?.invoke(url) }, enabled = open != null, style = NxButtonStyle.Tertiary, icon = NxIcon.OpenInNew, compact = true)
 }
 
 /** The kinds of what a module carries, in the order their groups stand. */
@@ -439,16 +401,7 @@ private val FACT_WIDTH = 90.dp
 private fun SourceLink(s: Strings) {
     val open = rememberScopedCommand(SystemKeys.OpenUrl)
     val url = remember { sourceUrl(AppInformation.found.repository, AppInformation.found.version) }
-    Row(
-        modifier = Modifier.clip(NxShapes.control).clickable(enabled = open != null) { open?.invoke(url) }.padding(vertical = 4.dp, horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        NxText(s.text("licensesSourceOfThisVersion"), style = NxType.labelLarge, color = NxColor.lead())
-        Spacer(Modifier.width(4.dp))
-        Symbol(NxIcon.OpenInNew, null, tint = NxColor.lead().copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
-    }
+    NxButton(s.text("licensesSourceOfThisVersion"), onClick = { open?.invoke(url) }, enabled = open != null, style = NxButtonStyle.Tertiary, icon = NxIcon.Code, compact = true)
 }
 
 /**
@@ -479,17 +432,13 @@ private fun FaceMark(text: String, face: FontFamily, size: Dp) {
 /** A face shown at work: a line written in it large, and the letters it draws smaller under it. */
 @Composable
 private fun Specimen(face: FontFamily, line: String, letters: String?) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(NxShapes.card)
-            .background(NxColor.lead().copy(alpha = 0.06f))
-            .padding(horizontal = 22.dp, vertical = 16.dp),
-    ) {
-        NxText(line, style = NxType.headlineMedium, fontFamily = face, color = NxInk.main)
-        letters?.let {
-            Spacer(Modifier.height(6.dp))
-            NxText(it, style = NxType.titleMedium, fontFamily = face, color = NxInk.quiet)
+    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
+            NxText(line, style = NxType.headlineMedium, fontFamily = face, color = NxInk.main)
+            letters?.let {
+                Spacer(Modifier.height(6.dp))
+                NxText(it, style = NxType.titleMedium, fontFamily = face, color = NxInk.quiet)
+            }
         }
     }
 }
