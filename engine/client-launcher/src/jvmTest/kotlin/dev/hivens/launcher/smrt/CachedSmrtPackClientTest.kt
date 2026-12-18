@@ -67,20 +67,39 @@ class CachedSmrtPackClientTest {
             """"minecraft":{"version":"1.21.1"},"loader":{"name":"neoforge","version":"21"},"java":{"major":21}}"""
 
     /** A counting MockEngine that answers any GET with [body]. */
-    private fun provider(counter: AtomicInteger, body: String): HttpClientProvider {
+    private fun provider(counter: AtomicInteger, body: String): HttpClientProvider = provider(counter) { body }
+
+    /** A counting MockEngine that answers any GET with what [body] says now, or a 503 where it says null. */
+    private fun provider(counter: AtomicInteger, body: () -> String?): HttpClientProvider {
         val client = HttpClient(MockEngine) {
             engine {
                 addHandler {
                     counter.incrementAndGet()
+                    val now = body()
                     respond(
-                        content = ByteReadChannel(body.toByteArray()),
-                        status = HttpStatusCode.OK,
+                        content = ByteReadChannel((now ?: "").toByteArray()),
+                        status = if (now == null) HttpStatusCode.ServiceUnavailable else HttpStatusCode.OK,
                         headers = headersOf("Content-Type", "application/json"),
                     )
                 }
             }
         }
         return HttpClientProvider { client }
+    }
+
+    private fun manifest(version: String) = manifestBody.replace(""""pack_version":"1"""", """"pack_version":"$version"""")
+
+    /** The caches as the launcher builds them, policy and all, over this test's clock and directory. */
+    private fun TestScope.launcherCaches(clock: TestClock): SmrtPackCaches {
+        val f = CacheFactory(
+            rootDir = dir.resolve("cache"),
+            json = json,
+            scope = this,
+            clock = clock,
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
+        factory = f
+        return SmrtPackCaches.from(f)
     }
 
     private fun TestScope.caches(
@@ -102,6 +121,30 @@ class CachedSmrtPackClientTest {
             manifest = f.create("pack-manifest", SmrtPackManifest.serializer(), manifestConfig),
             versions = f.create("pack-versions", SmrtManifestVersions.serializer(), CacheConfig(ttlMs = 10_000_000)),
         )
+    }
+
+    @Test
+    fun `past its TTL a single manifest read answers the build the mirror publishes now`() = runTest {
+        var published = "1"
+        val clock = TestClock()
+        val client = SmrtPackClient(provider(AtomicInteger(0)) { manifest(published) }, mirror, json, launcherCaches(clock))
+
+        assertEquals("1", client.fetchManifest("p").packVersion)
+        published = "2"
+        clock.advance(11 * 60_000L)
+        assertEquals("2", client.fetchManifest("p").packVersion, "a page reading once must not be handed the build before last")
+    }
+
+    @Test
+    fun `past its TTL a mirror that does not answer leaves the last manifest standing`() = runTest {
+        var published: String? = manifest("1")
+        val clock = TestClock()
+        val client = SmrtPackClient(provider(AtomicInteger(0)) { published }, mirror, json, launcherCaches(clock))
+
+        assertEquals("1", client.fetchManifest("p").packVersion)
+        published = null
+        clock.advance(11 * 60_000L)
+        assertEquals("1", client.fetchManifest("p").packVersion, "offline, the old answer beats an error")
     }
 
     @Test

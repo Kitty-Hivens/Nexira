@@ -11,6 +11,7 @@ import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.StaleMode
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
@@ -73,16 +74,21 @@ object ModrinthSourceKeys : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
             val client = context.services.get<ModrinthClient>()
-            // Single-flight with five minutes stale-while-revalidate, keyed by source,
-            // page and query. In memory on purpose: a listing written to disk would be
-            // the first thing shown on the next launch, and a catalogue has moved on by
-            // then. An empty result is not stored, so a source briefly unreachable does
-            // not leave an empty Browse behind it.
+            // Single-flight, current for five minutes, keyed by source, page and query.
+            // Past that a one-shot search asks again and keeps the old page only when
+            // asking fails, since a card carries the pack's latest version and the old
+            // page was otherwise what a reader got for the rest of the session. The
+            // stream still shows the old page first and the new one after it. In
+            // memory on purpose: a listing written to disk would be the first thing
+            // shown on the next launch, and a catalogue has moved on by then. An empty
+            // result is not stored, so a source briefly unreachable does not leave an
+            // empty Browse behind it.
             val searches = context.services.get<CacheFactory>().createInMemory<List<CatalogueCard>>(
                 "catalogue-search",
                 CacheConfig(
                     ttlMs = 5 * 60_000L,
                     staleTtlMs = Long.MAX_VALUE,
+                    staleMode = StaleMode.FallbackOnFailure,
                     maxEntries = 64,
                     shouldStore = { it.isNotEmpty() },
                 ),

@@ -59,10 +59,6 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
-import dev.hivens.core.api.dto.smrt.SmrtPackListing
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
@@ -80,9 +76,7 @@ import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
 import dev.hivens.launcher.cache.ModIconCaches
 import dev.hivens.launcher.cache.ModIconLookups
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.core.io.IconProcessor
 import dev.hivens.core.security.SslBypassStore
@@ -455,7 +449,7 @@ fun Declarations.auth() {
 /**
  * Cross-cutting disk cache layer (TTL + stale-while-revalidate). CacheFactory
  * shares the app Json, the process-lifetime IO scope, and a system clock; the
- * per-endpoint pack-metadata namespaces live in the [smrtPackCaches] factory.
+ * per-endpoint pack-metadata namespaces live in the [SmrtPackCaches.from] factory.
  */
 fun Declarations.cache() {
     single<Clock> { SystemClock }
@@ -470,7 +464,7 @@ fun Declarations.cache() {
     // Icon processor is bound by the UI module (ImageIO lives outside the
     // headless engine); a GUI-less assembly scans without one.
     single { InstanceContentScanner(get(), find<IconProcessor>()) }
-    single { smrtPackCaches() }
+    single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }
 }
 
@@ -893,42 +887,6 @@ class SmartyCraftTransfers(val engine: TransferEngine)
 class EarlyScreenRestore(val job: Job)
 
 // ── Module factories ────────────────────────────────────────────────────────
-
-/**
- * Pack-metadata cache namespaces. The Browse listing is kept for a month and
- * polled while Browse is open. The per-pack summary changes occasionally and is
- * served stale for a day on an outage. Manifests change on a pack release, but
- * pinned-version manifests are immutable and are served stale for a week.
- */
-private fun Maker.smrtPackCaches(): SmrtPackCaches {
-    val f: CacheFactory = get()
-    val min = 60_000L
-    val hour = 60 * min
-    val day = 24 * hour
-    return SmrtPackCaches(
-        // An empty listing is not stored. This one is on disk, so a mirror that
-        // answered once with nothing would otherwise serve that nothing for weeks,
-        // across restarts -- the case shouldStore is documented for. Kept long
-        // because it is what Browse draws while it asks: an open Browse polls the
-        // mirror itself (the mirror source module's listing), so the TTL is only when an ambient
-        // read considers the copy worth asking about again.
-        listing = f.create(
-            "pack-listing",
-            SmrtPackListing.serializer(),
-            CacheConfig(ttlMs = 5 * min, staleTtlMs = 30 * day, shouldStore = { it.packs.isNotEmpty() }),
-        ),
-        summary = f.create("pack-summary", SmrtPackSummary.serializer(), CacheConfig(ttlMs = 10 * min, staleTtlMs = day)),
-        manifest = f.create("pack-manifest", SmrtPackManifest.serializer(), CacheConfig(ttlMs = 10 * min, staleTtlMs = 7 * day)),
-        versions = f.create("pack-versions", SmrtManifestVersions.serializer(), CacheConfig(ttlMs = 5 * min, staleTtlMs = day)),
-        // Stored even when empty: unlike the official listing, a mirror with no
-        // community packs yet is the ordinary answer and not a glitch to wait out.
-        community = f.create(
-            "pack-community",
-            ListSerializer(SmrtCommunityPack.serializer()),
-            CacheConfig(ttlMs = 5 * min, staleTtlMs = 30 * day),
-        ),
-    )
-}
 
 /**
  * Modrinth metadata caches, with the two kinds told apart.
