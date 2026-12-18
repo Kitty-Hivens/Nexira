@@ -13,8 +13,10 @@ import java.time.format.DateTimeFormatter
  * Builds pre-filled GitHub `/issues/new?title=&body=&labels=` URLs for the two
  * Beacon entry points: crash dialog and diagnostic bundle dialog. Opening one
  * of these URLs takes the user to a GitHub Issue editor with everything we
- * could autofill already in place -- they review, edit, submit. Nothing leaves
- * the machine until the user clicks the GitHub "Submit" button on github.com.
+ * could autofill already in place -- they review, edit, submit. The report is in
+ * the URL, so GitHub receives it as the browser opens the page, before Submit:
+ * what the person reviews there has already reached GitHub, and only the issue
+ * waits for their word.
  *
  * This is the principled alternative to telemetry: convenience for both
  * sides without a phone-home codepath in the binary. The launcher
