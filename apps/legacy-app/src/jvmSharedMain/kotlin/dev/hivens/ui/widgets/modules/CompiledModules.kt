@@ -4,6 +4,7 @@ import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
 import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.app.information.AppInformationModule
+import dev.hivens.app.notices.AppNoticesModule
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.editor.EditorModule
 import dev.hivens.history.HistoryModule
@@ -107,7 +108,7 @@ import dev.hivens.projectbuild.page.ProjectBuildPageModule
  */
 val CompiledModules: List<CompiledModule> =
     listOf(
-        AppInformationModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
+        AppInformationModule, AppNoticesModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
         MotionModule, MotionNxModule, MotionNxControls,
         ShapeModule, ShapeNxModule,
         StrokeModule, StrokeNxModule,
