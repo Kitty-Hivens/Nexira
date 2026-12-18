@@ -20,14 +20,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.feather
+import dev.hivens.ui.generated.resources.marck_script
+import dev.hivens.ui.generated.resources.yuji_syuku_motto
+import org.jetbrains.compose.resources.Font
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
@@ -123,21 +125,31 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
 
         if (p.showTagline) {
             Spacer(Modifier.height(16.dp))
-            // The motto, set apart from the facts above it: larger, heavier, slanted and spaced, in the lead colour.
-            // The shipped Roboto Flex is static instances carrying no stylistic sets, so weight, slant and tracking
-            // are what the face has to give.
+            // The motto, written as if by the feather above it: a script face in the lead colour. Japanese is set in a
+            // brush face of its own, since a Latin and Cyrillic script has no kana. See [mottoFace].
             NxText(
-                text          = s.text("aboutDescription"),
-                style         = NxType.titleMedium,
-                fontWeight    = FontWeight.SemiBold,
-                fontStyle     = FontStyle.Italic,
-                letterSpacing = 0.6.sp,
-                color         = NxColor.lead(),
-                textAlign     = TextAlign.Center,
+                text       = s.text("aboutDescription"),
+                style      = NxType.headlineSmall,
+                fontFamily = mottoFace(s.locale.language),
+                color      = NxColor.lead(),
+                textAlign  = TextAlign.Center,
             )
         }
     }
 }
+
+/**
+ * The face the motto is written in: Yuji Syuku for Japanese, Marck Script for every other language. Both are OFL, with
+ * their licences beside them in `files/`.
+ *
+ * Marck Script is shipped whole, since its licence reserves its name for an unchanged copy. Yuji Syuku is eight
+ * megabytes whole and carries only the Japanese motto's own characters here, cut with fontTools:
+ * `subset.Subsetter` over `YujiSyuku-Regular.ttf` populated with the `aboutDescription` of `ja.properties`, every
+ * layout feature and name kept. A new Japanese motto needs that cut again, and MottoFaceTest fails until it is made.
+ */
+@Composable
+private fun mottoFace(language: String): FontFamily =
+    FontFamily(Font(if (language == "ja") Res.font.yuji_syuku_motto else Res.font.marck_script))
 
 /** When the commit this was built from was made, as the build stamped it. */
 private val COMMIT_TIME: Long by lazy {
