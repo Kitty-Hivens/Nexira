@@ -30,6 +30,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `pages-api` 1.2: `ScreenPresentation`, on `ScreenContribution` and `ScreenView`. A screen shown as `Overlay` stays a page of the history, and the pages host draws it over the last page shown in place of another, which stays drawn under it with its state. Closing it goes back through the history where there is one and shows the page under it otherwise.
 - `nexira.nx.ui` 1.4: `NxOverlay`, a page laid over what is open on the window's modal layer, with a title and a close button, sized by the window: the whole window below 600 dp, then 90 %, 75 % and 60 % of it over a scrim as the window widens.
 - The settings and the pack's builds are contributed as `Overlay`.
+- `NxOverlay` takes the whole window on a low one as well, a phone on its side, shows a way back in its title where it is given one, and tells what it holds through `LocalInOverlay` that it is framed, so the settings leave their own panel out there. The licences open in it. A long build's version parts after its hyphens, and a signature takes the room its name needs.
 
 ### The about page is one sheet, and the page's own module
 

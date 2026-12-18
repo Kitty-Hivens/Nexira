@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
+import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.about.page.api.AboutPage
@@ -96,15 +97,14 @@ fun SettingsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.
+    // In an overlay the overlay is the frame, with the title and the way out, so the page frames itself only where it
+    // stands in the window.
+    val framed = !LocalInOverlay.current
+    Column(Modifier.fillMaxSize().padding(if (framed) 16.dp else 0.dp)) {
         // The frame is a panel: an opaque body and a bevel hairline that stays a
         // distinct plane with or without a wallpaper, and the sections inside it
         // step up from it rather than from the page.
-        NxSurface(
-            kind     = SurfaceKind.Panel,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
+        Framed(framed, Modifier.weight(1f).fillMaxWidth()) {
             // On a window too narrow for a column beside a page the categories go along the top as
             // pills, and the page takes the rest.
             val compact = (rememberScopedSource(WindowKeys.State).valueOrNull()?.width ?: Int.MAX_VALUE) < COMPACT_BELOW
@@ -175,4 +175,10 @@ fun SettingsScreen(
         }
 
     }
+}
+
+/** [content] in the page's panel where [framed], and as it is where something else frames it. */
+@Composable
+private fun Framed(framed: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    if (framed) NxSurface(kind = SurfaceKind.Panel, modifier = modifier) { content() } else Box(modifier) { content() }
 }

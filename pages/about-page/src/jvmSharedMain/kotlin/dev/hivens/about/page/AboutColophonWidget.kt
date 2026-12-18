@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -170,7 +171,8 @@ private fun Build(s: Strings) {
         verticalArrangement   = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        NxText(version, style = NxType.bodySmall, fontFamily = NxType.mono, color = NxInk.main)
+        // A line may part after a hyphen of a long build's version and not in the middle of its hash.
+        NxText(version.replace("-", "-\u200B"), style = NxType.bodySmall, fontFamily = NxType.mono, color = NxInk.main, textAlign = TextAlign.Center)
         NxText(s.text("aboutBuildDate", built), style = NxType.bodySmall, color = NxInk.quiet)
     }
 
@@ -237,7 +239,7 @@ private fun Signatures(s: Strings) {
  */
 @Composable
 private fun Signature(name: String, login: String, role: String, s: Strings, first: Boolean) {
-    Column(Modifier.width(if (first) 230.dp else 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(IntrinsicSize.Max).widthIn(min = if (first) 230.dp else 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(login, if (first) 30.dp else 26.dp)
             Spacer(Modifier.width(10.dp))

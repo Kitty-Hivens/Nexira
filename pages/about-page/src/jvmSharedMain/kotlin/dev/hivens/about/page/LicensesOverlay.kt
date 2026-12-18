@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -62,7 +63,7 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.ui.nx.NxDialog
+import dev.hivens.ui.nx.NxOverlay
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxDivider
@@ -97,58 +98,36 @@ import dev.hivens.ui.theme.NxType
 internal fun LicensesOverlay(onClose: () -> Unit) {
     val s = strings(AboutPageModule.ID)
     val entries = remember(s) { entries(s) }
-    NxDialog(onDismissRequest = onClose, defaultWidth = false, paneTitle = s.text("aboutLicenses")) {
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val wide = widthClassFor(maxWidth) == WidthClass.Expanded
-            NxSurface(
-                kind     = SurfaceKind.Dialog,
-                modifier = Modifier
-                    .fillMaxWidth(if (wide) 0.86f else 0.94f)
-                    .widthIn(max = PANEL_WIDTH)
-                    .fillMaxHeight(if (wide) 0.84f else 0.9f),
-                shape    = NxShapes.sheet,
-            ) {
-                var chosen by rememberSaveable { mutableStateOf(if (wide) 0 else -1) }
-                Column(Modifier.fillMaxSize()) {
-                    Header(
-                        title   = s.text("aboutLicenses"),
-                        back    = if (!wide && chosen >= 0) ({ chosen = -1 }) else null,
-                        close   = onClose,
-                        closing = s.text("licensesClose"),
-                        going   = s.text("licensesBack"),
-                    )
-                    NxDivider()
-                    if (wide) {
-                        Row(Modifier.fillMaxSize()) {
-                            EntryList(entries, chosen.coerceAtLeast(0), Modifier.width(LIST_WIDTH).fillMaxHeight()) { chosen = it }
-                            NxVerticalDivider()
-                            Detail(entries[chosen.coerceAtLeast(0)], s, Modifier.weight(1f).fillMaxHeight())
-                        }
-                    } else {
-                        val reveal = Motion.reveal
-                        AnimatedContent(
-                            targetState  = chosen,
-                            transitionSpec = { fadeIn(reveal.of()) togetherWith fadeOut(reveal.of()) },
-                            label        = "licences",
-                        ) { shown ->
-                            if (shown < 0) EntryList(entries, -1, Modifier.fillMaxSize()) { chosen = it }
-                            else Detail(entries[shown], s, Modifier.fillMaxSize())
-                        }
-                    }
+    var chosen by rememberSaveable { mutableStateOf(-1) }
+    var wide by remember { mutableStateOf(true) }
+    NxOverlay(
+        title            = s.text("aboutLicenses"),
+        onDismissRequest = onClose,
+        closeDescription = s.text("licensesClose"),
+        back             = if (!wide && chosen >= 0) ({ chosen = -1 }) else null,
+        backDescription  = s.text("licensesBack"),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val twoPanes = widthClassFor(maxWidth) == WidthClass.Expanded
+            SideEffect { wide = twoPanes }
+            if (twoPanes) {
+                Row(Modifier.fillMaxSize()) {
+                    EntryList(entries, chosen.coerceAtLeast(0), Modifier.width(LIST_WIDTH).fillMaxHeight()) { chosen = it }
+                    NxVerticalDivider()
+                    Detail(entries[chosen.coerceAtLeast(0)], s, Modifier.weight(1f).fillMaxHeight())
+                }
+            } else {
+                val reveal = Motion.reveal
+                AnimatedContent(
+                    targetState    = chosen,
+                    transitionSpec = { fadeIn(reveal.of()) togetherWith fadeOut(reveal.of()) },
+                    label          = "licences",
+                ) { shown ->
+                    if (shown < 0) EntryList(entries, -1, Modifier.fillMaxSize()) { chosen = it }
+                    else Detail(entries[shown], s, Modifier.fillMaxSize())
                 }
             }
         }
-    }
-}
-
-/** The panel's title, a way back to the list where the text took the whole panel, and the way out. */
-@Composable
-private fun Header(title: String, back: (() -> Unit)?, close: () -> Unit, closing: String, going: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) NxIconButton(NxIcon.ArrowBack, going, back, iconSize = 20.dp) else Spacer(Modifier.width(12.dp))
-        Spacer(Modifier.width(4.dp))
-        NxText(title, style = NxType.titleMedium, fontWeight = FontWeight.Bold, color = NxInk.main, modifier = Modifier.weight(1f))
-        NxIconButton(NxIcon.Close, closing, close, iconSize = 20.dp)
     }
 }
 
@@ -484,9 +463,6 @@ private val TERMS_SIDE_BY_SIDE = 560.dp
 
 /** The widest a licence's text runs: about a hundred characters of the fixed width face, the longest line license files keep. */
 private val DOCUMENT_WIDTH = 780.dp
-
-/** The widest the panel grows on a wide window, so a line of a licence stays readable. */
-private val PANEL_WIDTH = 1040.dp
 
 /** The room the list takes beside the text. */
 private val LIST_WIDTH = 300.dp

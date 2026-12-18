@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -40,11 +43,14 @@ fun NxOverlay(
     title: String,
     onDismissRequest: () -> Unit,
     closeDescription: String,
+    /** A way back inside what the overlay shows, drawn before the title where there is one: a list's item back to the list. */
+    back: (() -> Unit)? = null,
+    backDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
     NxDialog(onDismissRequest = onDismissRequest, defaultWidth = false, paneTitle = title) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val size = overlaySize(maxWidth)
+            val size = overlaySize(maxWidth, maxHeight)
             val whole = size == null
             NxSurface(
                 kind     = if (whole) SurfaceKind.Page else SurfaceKind.Dialog,
@@ -56,7 +62,11 @@ fun NxOverlay(
                 shape    = if (whole) RectangleShape else NxShapes.sheet,
             ) {
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = if (back == null) 20.dp else 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (back != null) {
+                            NxIconButton(NxIcon.ArrowBack, backDescription, back, iconSize = 20.dp)
+                            Spacer(Modifier.width(4.dp))
+                        }
                         NxText(
                             text       = title,
                             style      = NxType.titleMedium,
@@ -70,22 +80,31 @@ fun NxOverlay(
                         NxIconButton(NxIcon.Close, closeDescription, onDismissRequest, iconSize = 20.dp)
                     }
                     NxDivider()
-                    Box(Modifier.fillMaxWidth().weight(1f)) { content() }
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        CompositionLocalProvider(LocalInOverlay provides true) { content() }
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Whether what is drawn stands in an [NxOverlay], which already frames it with a plane, a title and a way out: a page
+ * that frames itself where it stands in the window leaves its frame out here, or it would stand in two.
+ */
+val LocalInOverlay: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+
 /** The share of the window an overlay takes, across and down. */
 internal data class OverlaySize(val width: Float, val height: Float)
 
 /**
- * The share of a window [width] wide an overlay takes, or null where it takes the whole window. The steps are the
- * window's widths a person meets: a phone, a tablet or a narrow window, a laptop's screen, and a large one.
+ * The share of a window [width] wide and [height] high an overlay takes, or null where it takes the whole window. The
+ * steps are the window's widths a person meets: a phone, a tablet or a narrow window, a laptop's screen, and a large
+ * one. A window too low for a panel with room in it, a phone on its side, takes the whole window whatever its width.
  */
-internal fun overlaySize(width: Dp): OverlaySize? = when {
-    width < WHOLE_BELOW -> null
+internal fun overlaySize(width: Dp, height: Dp): OverlaySize? = when {
+    width < WHOLE_BELOW || height < WHOLE_BELOW -> null
     width < TABLET_BELOW -> OverlaySize(0.9f, 0.9f)
     width < LAPTOP_BELOW -> OverlaySize(0.75f, 0.85f)
     else -> OverlaySize(0.6f, 0.8f)
