@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,10 +27,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.hivens.about.page.generated.resources.Res
 import dev.hivens.about.page.generated.resources.feather
@@ -46,7 +49,6 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -84,7 +86,7 @@ fun AboutColophonWidget() = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
 private fun Colophon() {
     val s = strings(AboutPageModule.ID)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= TWO_COLUMNS_FROM
+        val wide = maxWidth >= ROOMY_FROM
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -95,9 +97,13 @@ private fun Colophon() {
             Column(Modifier.widthIn(max = SHEET_WIDTH).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Masthead(s)
                 Ornament()
-                People(s, wide)
+                Signatures(s)
+                Spacer(Modifier.height(36.dp))
+                Thanks(s)
                 Ornament()
-                Workings(s, wide)
+                BuiltWithSentence(s)
+                Spacer(Modifier.height(36.dp))
+                Machine(s)
                 Spacer(Modifier.height(36.dp))
                 NxText(
                     text      = s.text("aboutLicenseText"),
@@ -199,45 +205,55 @@ private fun LinkChip(label: String, icon: IconKey, open: (() -> Unit)?) {
     )
 }
 
-/** Who made the launcher and who helped, side by side where there is room, and the thanks to the player under both. */
+/**
+ * Who made the launcher and who helped, as the signatures under a letter: each name written by hand over a rule, with
+ * what they did under it and their picture beside the name as a seal. They wrap onto further lines on a narrow screen.
+ */
 @Composable
-private fun ColumnScope.People(s: Strings, wide: Boolean) {
-    if (wide) {
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) { Creator(s) }
-            Spacer(Modifier.width(COLUMN_GAP))
-            Column(Modifier.weight(1f)) { Testers(s) }
-        }
-    } else {
-        Column(Modifier.fillMaxWidth()) {
-            Creator(s)
-            Spacer(Modifier.height(24.dp))
-            Testers(s)
-        }
+private fun Signatures(s: Strings) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+        verticalArrangement   = Arrangement.spacedBy(28.dp),
+        itemVerticalAlignment = Alignment.Bottom,
+    ) {
+        Signature(CREATOR_SIGNATURE, CREATOR_LOGIN, s.text("aboutRoleCreator"), s, first = true)
+        TESTERS.forEach { login -> Signature(login, login, s.text("aboutRoleTester"), s, first = false) }
     }
-    Spacer(Modifier.height(32.dp))
-    Thanks(s)
-}
-
-@Composable
-private fun Creator(s: Strings) {
-    Heading(s.text("aboutSectionCreator"))
-    NxRow(
-        title    = CREATOR_NAME,
-        subtitle = s.text("aboutRoleCreator"),
-        leading  = { Avatar(CREATOR_LOGIN, 44.dp) },
-    )
-}
-
-@Composable
-private fun Testers(s: Strings) {
-    Heading(s.text("aboutSectionThanks"))
-    TESTERS.forEach { login -> Tester(login, s.text("aboutRoleTester")) }
 }
 
 /**
- * The thanks to the player, written by hand: a line, and its reason set in under it. Centred as a block, so the reason
- * keeps its indent from the line above it rather than each being centred on its own.
+ * One signature. The name is written in the Latin script face in every language, since a name is written as its owner
+ * writes it, and the Japanese face is cut to the Japanese lines alone.
+ */
+@Composable
+private fun Signature(name: String, login: String, role: String, s: Strings, first: Boolean) {
+    Column(Modifier.width(if (first) 230.dp else 170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(login, if (first) 30.dp else 26.dp)
+            Spacer(Modifier.width(10.dp))
+            NxText(
+                text       = name,
+                style      = if (first) NxType.headlineMedium else NxType.headlineSmall,
+                fontFamily = signatureFace(),
+                color      = if (first) NxColor.lead() else NxInk.main,
+                maxLines   = 1,
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line.copy(alpha = 0.35f)))
+        Spacer(Modifier.height(6.dp))
+        NxText(
+            text          = role.uppercase(s.locale),
+            style         = NxType.labelSmall,
+            letterSpacing = 1.5.sp,
+            color         = NxInk.quiet,
+        )
+    }
+}
+
+/**
+ * The thanks to the player, written by hand after the signatures as a postscript: a line, and its reason set in under
+ * it. Centred as a block, so the reason keeps its indent from the line above it rather than each being centred alone.
  */
 @Composable
 private fun Thanks(s: Strings) {
@@ -259,42 +275,45 @@ private fun Thanks(s: Strings) {
     }
 }
 
-/** What the launcher is made with and what it runs on, side by side where there is room. */
+/**
+ * What the launcher is built with, said as one sentence the way the last page of a book names its type and its paper.
+ * The sentence is each language's own, with the libraries put in its places, and the libraries stand out of it.
+ */
 @Composable
-private fun Workings(s: Strings, wide: Boolean) {
-    if (wide) {
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) { BuiltWithList(s) }
-            Spacer(Modifier.width(COLUMN_GAP))
-            Column(Modifier.weight(1f)) { Machine(s) }
-        }
-    } else {
-        Column(Modifier.fillMaxWidth()) {
-            BuiltWithList(s)
-            Spacer(Modifier.height(24.dp))
-            Machine(s)
+private fun BuiltWithSentence(s: Strings) {
+    val names = listOf(
+        "Kotlin" to BuiltWith.KOTLIN_VERSION,
+        "Compose" to BuiltWith.COMPOSE_VERSION,
+        "Skia" to BuiltWith.SKIKO_VERSION,
+        "Ktor" to BuiltWith.KTOR_VERSION,
+        "Coil" to BuiltWith.COIL_VERSION,
+    ).map { (name, version) -> "$name\u00A0$version" }
+    val marked = s.text("aboutBuiltWith", *names.indices.map { "$MARK_OPEN$it$MARK_CLOSE" }.toTypedArray())
+    val named = NxInk.main
+    val sentence = remember(marked, named) {
+        buildAnnotatedString {
+            var from = 0
+            MARKED.findAll(marked).forEach { match ->
+                append(marked.substring(from, match.range.first))
+                withStyle(SpanStyle(color = named, fontWeight = FontWeight.Medium)) { append(names[match.groupValues[1].toInt()]) }
+                from = match.range.last + 1
+            }
+            append(marked.substring(from))
         }
     }
+    NxText(
+        text      = sentence,
+        style     = NxType.bodyLarge,
+        color     = NxInk.quiet,
+        textAlign = TextAlign.Center,
+        modifier  = Modifier.widthIn(max = SENTENCE_WIDTH),
+    )
 }
 
-/** The libraries the launcher is built on, a name and what it does here, as a ledger of two columns. */
-@Composable
-private fun BuiltWithList(s: Strings) {
-    Heading(s.text("aboutSectionTechnologies"))
-    builtWith(s).forEach { (name, what) ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            NxText(name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = NxInk.main)
-            Spacer(Modifier.width(12.dp))
-            NxText(
-                text      = what,
-                style     = NxType.bodyMedium,
-                color     = NxInk.quiet,
-                textAlign = TextAlign.End,
-                modifier  = Modifier.weight(1f),
-            )
-        }
-    }
-}
+/** What stands in the words for a library, to be found again in the sentence the words make: private use characters. */
+private const val MARK_OPEN = '\uE000'
+private const val MARK_CLOSE = '\uE001'
+private val MARKED = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")
 
 /**
  * The machine the launcher runs on, with the lines put on the clipboard at a press: what a report of a fault is asked
@@ -304,6 +323,11 @@ private fun BuiltWithList(s: Strings) {
 private fun Machine(s: Strings) {
     val rows = rememberSystemRows() ?: return
     val copy = rememberScopedCommand(SystemKeys.CopyText)
+    Column(Modifier.widthIn(max = MACHINE_WIDTH).fillMaxWidth()) { MachineRows(s, rows, copy) }
+}
+
+@Composable
+private fun MachineRows(s: Strings, rows: List<SystemRow>, copy: ((String) -> Unit)?) {
     Heading(s.text("aboutSectionSystem")) {
         if (copy != null) {
             NxButton(
@@ -370,10 +394,14 @@ private fun Avatar(login: String, size: Dp) {
 /** The widest the sheet's text runs, so a line stays readable on a wide window. */
 private val SHEET_WIDTH = 920.dp
 
-/** From this width the people and the workings stand in two columns. */
-private val TWO_COLUMNS_FROM = 760.dp
+/** From this width the sheet takes the wider margins. */
+private val ROOMY_FROM = 760.dp
 
-private val COLUMN_GAP = 48.dp
+/** The widest the sentence of what the launcher is built with runs. */
+private val SENTENCE_WIDTH = 620.dp
+
+/** The widest the facts of the machine run, so a value stays near what it is the value of. */
+private val MACHINE_WIDTH = 540.dp
 
 /** The height of a part's title, which a compact button on its right fits within. */
 private val HEADING_HEIGHT = 36.dp

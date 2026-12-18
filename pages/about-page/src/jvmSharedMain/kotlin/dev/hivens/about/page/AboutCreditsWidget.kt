@@ -158,6 +158,9 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
 internal const val CREATOR_NAME: String = "Haru (Hivens)"
 internal const val CREATOR_LOGIN: String = "Kitty-Hivens"
 
+/** The creator's name as they sign it under the colophon. */
+internal const val CREATOR_SIGNATURE: String = "Haru"
+
 /** Who tested the launcher, by their GitHub login, which is also where their picture and their page are. */
 internal val TESTERS: List<String> = listOf("ChoKO-pAYY", "d4cwxh-tech")
 

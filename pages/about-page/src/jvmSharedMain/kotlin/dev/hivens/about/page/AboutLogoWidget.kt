@@ -144,6 +144,10 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
 internal fun scriptFace(language: String): FontFamily =
     FontFamily(Font(if (language == "ja") Res.font.yuji_syuku_motto else Res.font.marck_script))
 
+/** The face a signature is written in: Marck Script in every language, since a name is written in its own letters. */
+@Composable
+internal fun signatureFace(): FontFamily = FontFamily(Font(Res.font.marck_script))
+
 /**
  * When the commit this build was made from was made, in the launcher's language, or a dash where the build stamped none.
  * The launcher's language and not the system's, so a Russian launcher on an English system names a Russian month.

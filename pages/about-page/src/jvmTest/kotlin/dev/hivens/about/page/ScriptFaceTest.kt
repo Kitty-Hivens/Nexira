@@ -32,6 +32,15 @@ class ScriptFaceTest {
         return text.filter { !it.isWhitespace() && typeface.getUTF32Glyph(it.code) == 0.toShort() }.toList()
     }
 
+    /** A signature is written in the Latin face in every language, so every name signed has to be in it. */
+    @Test
+    fun `every name signed under the colophon has every character in the Latin face`() {
+        (listOf(CREATOR_SIGNATURE) + TESTERS).forEach { name ->
+            val gaps = missing("marck_script.ttf", name)
+            assertTrue(gaps.isEmpty(), "Marck Script has no $gaps for the signature $name")
+        }
+    }
+
     @Test
     fun `every handwritten line in every language has every character in its face`() {
         listOf("ru", "en", "de", "ja").forEach { language ->
