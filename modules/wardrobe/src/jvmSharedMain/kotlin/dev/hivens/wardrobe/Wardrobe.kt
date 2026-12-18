@@ -72,6 +72,17 @@ internal class Wardrobe(
     val added: StateFlow<AddedView?> = _added.asStateFlow()
 
     private val changes = Mutex()
+
+    /**
+     * Where the changes run: one at a time, and in the order they were asked for.
+     *
+     * The lock alone kept two changes from running together but not their order. Launched on the whole IO pool,
+     * whichever reached the lock first went first, so taking the account in could run before the standard skins were
+     * read: the view then had somebody to dress and nothing standard to dress them in, a standard look put on was
+     * refused as unreadable, and one with no skin of their own was never dressed. On one thread the changes start in
+     * the order they were launched and wait for the lock in that order.
+     */
+    private val inOrder = Dispatchers.IO.limitedParallelism(1)
     private var dressing: Dressing? = null
 
     // Guarded by [changes].
@@ -247,7 +258,7 @@ internal class Wardrobe(
     }
 
     /** Runs [block] after every change before it and shows the wardrobe as it is then, whatever came of it. */
-    private fun change(what: String, block: suspend () -> Unit) = scope.launch(Dispatchers.IO) {
+    private fun change(what: String, block: suspend () -> Unit) = scope.launch(inOrder) {
         changes.withLock {
             runCatching { block() }.onFailure { log.error("Could not {}", what, it) }
             _view.value = read()
