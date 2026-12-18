@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Convention plugin that builds a JVM application module to a GraalVM /
- * Liberica-NIK native binary. Apply via:
+ * Liberica-NIK native binary, Oracle GraalVM being the toolchain the project builds with. Apply via:
  *
  * ```kotlin
  * plugins { id("nexira.native-image") }
@@ -137,19 +137,20 @@ internal fun resolveGraalvmHome(explicit: String?): File {
         val home = File(explicit)
         require(File(home, "bin/native-image").canExecute()) {
             "graalvmHome / GRAALVM_HOME='$explicit' has no executable bin/native-image. " +
-                "Point it at a GraalVM or Liberica NIK 25 install."
+                "Point it at an Oracle GraalVM 25 install, or any GraalVM 25."
         }
         return home
     }
 
-    // Scan /usr/lib/jvm. Prefer a Liberica NIK install (the project's
-    // documented toolchain) over any other GraalVM when both are present;
-    // otherwise take the highest-named candidate.
+    // Scan /usr/lib/jvm. Prefer Oracle GraalVM, the project's toolchain, over any
+    // other GraalVM when several are present, told by the vendor its release file
+    // names rather than by a folder name, which every package spells its own way.
+    // Otherwise take the highest-named candidate.
     val scanned = File("/usr/lib/jvm").listFiles()
         ?.filter { File(it, "bin/native-image").canExecute() }
         ?.sortedByDescending { it.name }
         .orEmpty()
-    (scanned.firstOrNull { it.name.contains("nik", ignoreCase = true) || it.name.contains("liberica", ignoreCase = true) }
+    (scanned.firstOrNull { home -> File(home, "release").takeIf(File::isFile)?.readText()?.contains("IMPLEMENTOR=\"Oracle Corporation\"") == true }
         ?: scanned.firstOrNull())
         ?.let { return it }
 
@@ -159,8 +160,8 @@ internal fun resolveGraalvmHome(explicit: String?): File {
     }
 
     error(
-        "native-image not found. Install GraalVM or Liberica NIK 25 and set GRAALVM_HOME. " +
-            "With SDKMAN:  sdk install nik  &&  export GRAALVM_HOME=\"\$HOME/.sdkman/candidates/nik/current\". " +
+        "native-image not found. Install Oracle GraalVM 25 (jdk25-graalvm-bin on Arch, or the archive from graalvm.org) " +
+            "and set GRAALVM_HOME. Any GraalVM 25 builds, without the features only Oracle GraalVM has. " +
             "Or set the nativeImage { graalvmHome } property. See docs/src/content/docs/dev/native-image.md."
     )
 }

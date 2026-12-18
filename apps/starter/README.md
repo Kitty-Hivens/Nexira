@@ -5,7 +5,7 @@ What the launcher as it was installed runs first, built as a native binary. It d
 ## Building it
 
 ```sh
-GRAALVM_HOME=/path/to/liberica-nik-25 ./gradlew :apps:starter:nativeImage -PappVersion=2.5.0
+GRAALVM_HOME=/usr/lib/jvm/java-25-graalvm ./gradlew :apps:starter:nativeImage -PappVersion=2.5.0
 ```
 
 The binary is `apps/starter/build/nativeImage/nexira-starter`. `-PappVersion` is the version it compares a set against, the same as the launcher it ships beside. It is built with `-march=compatibility`, so it runs on any processor of its architecture. The metadata native-image needs is in `src/main/resources/META-INF/native-image`, collected by running the starter under the tracing agent on both of its paths.

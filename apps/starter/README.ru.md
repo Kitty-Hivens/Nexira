@@ -5,7 +5,7 @@
 ## Сборка
 
 ```sh
-GRAALVM_HOME=/path/to/liberica-nik-25 ./gradlew :apps:starter:nativeImage -PappVersion=2.5.0
+GRAALVM_HOME=/usr/lib/jvm/java-25-graalvm ./gradlew :apps:starter:nativeImage -PappVersion=2.5.0
 ```
 
 Бинарь лежит в `apps/starter/build/nativeImage/nexira-starter`. `-PappVersion` это версия, с которой он сравнивает наборы, та же, что у лаунчера, рядом с которым он поставляется. Собирается с `-march=compatibility`, поэтому работает на любом процессоре своей архитектуры. Метаданные для native-image лежат в `src/main/resources/META-INF/native-image`, их собрал агент трассировки на обоих путях стартера.

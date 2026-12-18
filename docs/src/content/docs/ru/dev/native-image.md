@@ -4,9 +4,9 @@ description: Плагин сборки nexira.native-image, его задачи 
 ---
 
 `nexira.native-image` это convention-плагин в `buildSrc` (`dev.hivens.nativeimage`),
-который собирает модуль JVM-приложения в нативный бинарь через GraalVM /
-Liberica NIK. Сегодня его не применяет ни один модуль. Он оставлен на тот день,
-когда нативно будет собираться сам лаунчер, а что этому мешает, см.
+который собирает модуль JVM-приложения в нативный бинарь через GraalVM. Его
+применяет `:apps:starter`. Сам лаунчер нативно пока не собирается, а что этому
+мешает, см.
 [Почему не GUI](#почему-не-gui).
 
 Форма та же, что у `nexira.packaging`: типизированные `ExecOperations`-задачи,
@@ -69,18 +69,20 @@ nativeImage {
 которому втихую нужна JVM. `--enable-native-access=ALL-UNNAMED` нужен
 Panama-привязкам вроде привязок keyring. `-Djava.awt.headless=true` подходит
 приложению без окон, а для приложения с окном его придётся убрать. `--gc=G1`
-нет: этот сборщик есть только в Oracle GraalVM и ломает сборку на Liberica NIK,
-которая основана на Community и имеет последовательный сборщик.
+по умолчанию нет: этот сборщик есть у Oracle GraalVM, на Linux, и модуль, которому
+он нужен, добавляет его сам, после чего собирается только на Oracle GraalVM.
 
 ## Требования
 
 - Дистрибутив GraalVM с `native-image` на версии Java не ниже той, под которую
   компилируется сборка (сейчас 25): более старый не прочитает class-файлы.
-  Liberica NIK это задокументированный выбор. Подойдёт любой GraalVM, потому что
-  значения по умолчанию не используют флагов конкретного поставщика.
-  - SDKMAN (Liberica NIK): `sdk install nik` ставит его в
-    `~/.sdkman/candidates/nik/current`.
-  - Или пакет дистрибутива либо tarball (Arch: `jdk25-graalvm-bin`).
+  Инструмент проекта это Oracle GraalVM, ради G1 и оптимизации по профилю,
+  которые есть только у него. То, что их не использует, соберёт любой GraalVM.
+  - Arch: `jdk25-graalvm-bin`, либо архив с graalvm.org.
+  - Oracle GraalVM распространяется под GraalVM Free Terms and Conditions: собранный
+    им бинарь можно распространять только бесплатно, а части GraalVM внутри него
+    нельзя реверсить. По GPLv3 этот рантайм считается системной библиотекой
+    компилятора, так что дополнительное разрешение не нужно.
 - C-тулчейн для финальной линковки: `gcc` и заголовки `zlib`
   (`base-devel` на Arch, `build-essential zlib1g-dev` на Debian и Ubuntu).
 - Около 4 ГБ свободной памяти и несколько минут. `native-image` работает
@@ -88,11 +90,11 @@ Panama-привязкам вроде привязок keyring. `-Djava.awt.headl
 
 Плагин ищет `native-image`, не завязываясь на поставщика, в таком порядке:
 свойство `nativeImage { graalvmHome }`, `GRAALVM_HOME`, `NATIVE_IMAGE_HOME`, скан
-`/usr/lib/jvm` (если установок несколько, выигрывает Liberica NIK), затем `PATH`.
+`/usr/lib/jvm` (если установок несколько, выигрывает Oracle GraalVM, его узнают по файлу release), затем `PATH`.
 Задай `GRAALVM_HOME`, если автоопределение выбрало не ту:
 
 ```sh
-export GRAALVM_HOME="$HOME/.sdkman/candidates/nik/current"
+export GRAALVM_HOME=/usr/lib/jvm/java-25-graalvm
 ```
 
 ## Сборка
