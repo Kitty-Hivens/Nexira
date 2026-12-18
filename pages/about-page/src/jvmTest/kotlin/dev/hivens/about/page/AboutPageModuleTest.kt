@@ -59,4 +59,13 @@ class AboutPageModuleTest {
         assertEquals(carried.size, FONTS.size, "fonts carried $carried, named ${FONTS.map { it.name }}")
         FONTS.forEach { font -> assertTrue(Files.isRegularFile(resources.resolve(font.licenceFile)), "${font.name}: ${font.licenceFile}") }
     }
+
+    /** A release points at its tag, and a build between releases at the commit it names, whatever marks follow it. */
+    @Test
+    fun `the source of a version is its tag or the commit it was built from`() {
+        assertEquals("https://github.com/o/r/tree/v2.4.10", sourceUrl("o/r", "2.4.10"))
+        assertEquals("https://github.com/o/r/tree/v2.5.0-beta1", sourceUrl("o/r", "v2.5.0-beta1"))
+        assertEquals("https://github.com/o/r/tree/9c1bb829a", sourceUrl("o/r", "2.4.12-nightly202612180917-16-g9c1bb829a"))
+        assertEquals("https://github.com/o/r/tree/9c1bb829a", sourceUrl("o/r", "2.4.12-nightly202612180917-16-g9c1bb829a-dirty"))
+    }
 }

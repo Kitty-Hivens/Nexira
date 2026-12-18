@@ -57,7 +57,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.ui.nx.NxDialog
+import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.WidthClass
 import dev.hivens.ui.nx.widthClassFor
@@ -348,7 +350,11 @@ private fun entries(s: Strings): List<Entry> {
     return listOf(
         Entry(launcher, name, "GNU General Public License v3.0", "GPL-3.0", copyleft = true,
             mark = { size -> FeatherMark(size) },
-            about = { NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main) },
+            about = {
+                NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main)
+                Spacer(Modifier.height(10.dp))
+                SourceLink(s)
+            },
             terms = gpl, text = ::gplText),
         Entry(launcher, s.text("licensesSectionBuiltWith"), s.text("licensesBuiltWithLicence"), null, copyleft = false,
             mark = { size -> Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(size)) },
@@ -363,6 +369,38 @@ private fun entries(s: Strings): List<Entry> {
             terms = ofl, text = { ownFile("files/OFL-YujiSyuku.txt") }),
     )
 }
+
+/**
+ * Where the source of this very build is: the release's tag, or the commit a build between releases was made from. The
+ * source is not carried inside the launcher, it is offered where the launcher is published, and this is the way to it.
+ */
+@Composable
+private fun SourceLink(s: Strings) {
+    val open = rememberScopedCommand(SystemKeys.OpenUrl)
+    val url = remember { sourceUrl(AppInformation.found.repository, AppInformation.found.version) }
+    Row(
+        modifier = Modifier.clip(NxShapes.control).clickable(enabled = open != null) { open?.invoke(url) }.padding(vertical = 4.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        NxText(s.text("licensesSourceOfThisVersion"), style = NxType.labelLarge, color = NxColor.lead())
+        Spacer(Modifier.width(4.dp))
+        Symbol(NxIcon.OpenInNew, null, tint = NxColor.lead().copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+    }
+}
+
+/**
+ * The source of [version] in [repository]: the commit where the version names one, as `git describe` writes it between
+ * releases (`-g` and the abbreviated hash, a `-dirty` mark dropped), and the release's tag otherwise.
+ */
+internal fun sourceUrl(repository: String, version: String): String {
+    val commit = COMMIT_IN_VERSION.find(version)?.groupValues?.get(1)
+    val ref = commit ?: ("v" + version.removePrefix("v"))
+    return "https://github.com/$repository/tree/$ref"
+}
+
+private val COMMIT_IN_VERSION = Regex("""-g([0-9a-f]{7,40})(?:-dirty)?$""")
 
 /** The feather of the about page, the launcher's own mark, in the lead colour. */
 @Composable
