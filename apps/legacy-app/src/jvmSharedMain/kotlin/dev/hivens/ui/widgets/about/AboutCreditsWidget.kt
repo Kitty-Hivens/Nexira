@@ -26,7 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hivens.ui.BuildConfig
-import dev.hivens.ui.press.clickable
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxRow
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.i18n.nexiraStrings
@@ -158,28 +160,27 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
 /** Who tested the launcher, by their GitHub login, which is also where their picture and their page are. */
 private val TESTERS = listOf("ChoKO-pAYY", "d4cwxh-tech")
 
-/** One tester: their picture, their login and what they did, opening their page on a press. */
+/**
+ * One tester: their picture, their login and what they did, opening their page on a press. The kit's row, so the
+ * highlight under the pointer is the one every pressable row has: soft, in the look's shape, eased by its motion.
+ */
 @Composable
 private fun Tester(login: String, role: String) {
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-    Row(
-        modifier          = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = openUrl != null) { openUrl?.invoke("https://github.com/$login") }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    NxRow(
+        title    = login,
+        subtitle = role,
+        onClick  = openUrl?.let { open -> { open("https://github.com/$login") } },
+        leading  = {
+            AsyncImage(
+                model              = "https://github.com/$login.png?size=128",
+                contentDescription = login,
+                modifier           = Modifier.size(34.dp).clip(CircleShape),
+                contentScale       = ContentScale.Crop,
+                filterQuality      = FilterQuality.High,
+            )
+        },
     ) {
-        AsyncImage(
-            model              = "https://github.com/$login.png?size=128",
-            contentDescription = login,
-            modifier           = Modifier.size(34.dp).clip(CircleShape),
-            contentScale       = ContentScale.Crop,
-            filterQuality      = FilterQuality.High,
-        )
-        Spacer(Modifier.width(10.dp))
-        Column {
-            NxText(text = login, fontWeight = FontWeight.Bold, color = NxInk.main)
-            NxText(text = role, style = NxType.bodySmall, color = NxColor.lead())
-        }
+        Symbol(NxIcon.OpenInNew, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(14.dp))
     }
 }
