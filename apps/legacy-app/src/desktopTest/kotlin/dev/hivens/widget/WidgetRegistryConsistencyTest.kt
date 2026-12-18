@@ -28,7 +28,6 @@ class WidgetRegistryConsistencyTest {
         "screen.settings",
         "screen.theme.picker",
         "screen.about",
-        "screen.licenses",
         "screen.background",
         "screen.pack",
         "screen.pack.versions",

@@ -39,7 +39,7 @@ object LauncherConfigs {
 object LauncherScreens {
     val all: Set<ScreenId> = setOf(
         HomePage.Screen, LibraryPage.Screen, BrowsePage.Screen, ProfilePage.Screen, WardrobePage.Screen, SettingsPage.Screen,
-        ThemePickerPage.Screen, AboutPage.Screen, AboutPage.Licenses, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
+        ThemePickerPage.Screen, AboutPage.Screen, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
         CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
     )
 

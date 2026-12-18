@@ -43,7 +43,6 @@ fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.scr
     SettingsPage.Screen     -> s.text("settingsTitle")
     ThemePickerPage.Screen       -> s.text("themePickerTitle")
     AboutPage.Screen        -> s.text("aboutTitle")
-    AboutPage.Licenses      -> s.text("licensesTitle")
     BackgroundPage.Screen   -> s.text("backgroundTitle")
     PackVersionsPage.Screen -> s.text("packVersionsTitle")
     // The entry carries the build's own number, so this one needs nothing fetched.

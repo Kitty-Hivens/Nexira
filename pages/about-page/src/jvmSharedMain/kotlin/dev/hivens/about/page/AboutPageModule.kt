@@ -24,8 +24,8 @@ import dev.hivens.widget.model.WidgetKind
 
 /**
  * The page about the launcher as the application carries it: compiled in, and brought in by a document that names
- * [ID]. It contributes its screens to the pages, the page itself and the page of licences, brings the widgets that draw
- * them, the sheet and the cards that read only public keys, and answers the about page's API.
+ * [ID]. It contributes the screen to the pages, brings the widget `screen.about` that draws it with the sheet and the
+ * cards that read only public keys, and answers the about page's API.
  */
 object AboutPageModule : CompiledModule {
     const val ID: String = AboutPageApi.ID
@@ -52,8 +52,7 @@ object AboutPageModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> =
-        listOf(screenOf(AboutPage.Screen.value), screenOf(AboutPage.Licenses.value), widgetsOf(aboutPageWidgets))
+    override val contributions: List<ModuleContribution> = listOf(screenOf(AboutPage.Screen.value), widgetsOf(aboutPageWidgets))
 
     /** The screen [id] as the pages show it, named by `screen.<id>` in this module's words and drawn by `screen.<id>`. */
     private fun screenOf(id: String) = ScreenContribution(id, "screen.$id", WidgetKind("screen.$id"))

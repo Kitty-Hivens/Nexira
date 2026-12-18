@@ -17,17 +17,12 @@ object AboutPageApi {
      * this.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
-     *
-     * 2.1: [AboutPage.Licenses], the page of the licences the launcher and what it carries are under.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 1)
+    val VERSION: ApiVersion = ApiVersion(2, 0)
 }
 
-/** The page about the launcher: the screens it is shown as and how to open them. */
+/** The page about the launcher: the screen it is shown as and how to open it. */
 object AboutPage {
     /** The screen the page is shown as. */
     val Screen: ScreenId = ScreenId("about")
-
-    /** The licences the launcher and what it carries are under, opened from the foot of the page. */
-    val Licenses: ScreenId = ScreenId("licenses")
 }

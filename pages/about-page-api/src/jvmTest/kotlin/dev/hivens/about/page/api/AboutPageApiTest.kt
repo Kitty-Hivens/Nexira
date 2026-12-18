@@ -15,6 +15,5 @@ class AboutPageApiTest {
     @Test
     fun `the page is shown as the screen it has always been`() {
         assertEquals("about", AboutPage.Screen.value)
-        assertEquals("licenses", AboutPage.Licenses.value)
     }
 }

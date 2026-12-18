@@ -40,9 +40,9 @@ Bring `AboutPageModule` in like any other compiled module. It contributes the sc
 
 The cards are there for a page laid out by hand, and draw from the same pieces as the colophon.
 
-## The page of licences
+## The licences
 
-`screen.licenses`, opened from the foot of the sheet, shows the launcher's GPLv3 in two lines with the whole text a press away, what the launcher is built with in one sentence, and each font this module carries with its OFL text. The GPLv3 text is the repository's own `LICENSE`, copied into the module's resources by its build. A font added to `composeResources/font` without a line in `FONTS` fails `AboutPageModuleTest`. What other modules carry is not listed yet, since a module has no way to name it so far.
+A press on the licences at the foot of the sheet opens them over the page, as a dialog of the kit: a list on the left and the text of the one chosen on the right where the window is of the kit's expanded width, the list and the text in turn on a narrower one. It holds the launcher's GPLv3 in two lines with its whole text, what the launcher is built with in one sentence, and each font this module carries with its OFL text. The GPLv3 text is the repository's own `LICENSE`, copied into the module's resources by its build. A font added to `composeResources/font` without a line in `FONTS` fails `AboutPageModuleTest`. What other modules carry is not listed yet, since a module has no way to name it so far.
 
 ## The faces it writes by hand in
 
