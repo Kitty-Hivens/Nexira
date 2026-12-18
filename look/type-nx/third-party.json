@@ -1,0 +1,7 @@
+{
+  "components": [
+    { "kind": "font", "name": "Roboto Flex", "license": "OFL-1.1", "url": "https://github.com/googlefonts/roboto-flex", "text": "/dev/hivens/look/type/nx/OFL-RobotoFlex.txt", "files": ["roboto_flex_regular.ttf", "roboto_flex_medium.ttf", "roboto_flex_semibold.ttf", "roboto_flex_bold.ttf"] },
+    { "kind": "font", "name": "JetBrains Mono", "license": "OFL-1.1", "url": "https://github.com/JetBrains/JetBrainsMono", "text": "/dev/hivens/look/type/nx/OFL-JetBrainsMono.txt", "files": ["jetbrains_mono_regular.ttf", "jetbrains_mono_medium.ttf", "jetbrains_mono_semibold.ttf", "jetbrains_mono_bold.ttf"] },
+    { "kind": "font", "name": "Noto Sans CJK JP", "license": "OFL-1.1", "url": "https://github.com/notofonts/noto-cjk", "text": "/dev/hivens/look/type/nx/OFL-NotoSansCJK.txt", "files": ["noto_cjk_jp.ttf"] }
+  ]
+}

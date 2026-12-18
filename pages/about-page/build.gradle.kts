@@ -58,6 +58,8 @@ kotlin {
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:i18n-api"))
+                // What the assembly ships from others, as its build wrote it.
+                implementation(libs.kotlinx.serialization.json)
                 // The launcher's name and when its build's commit was made.
                 implementation(project(":modules:app-information-api"))
                 implementation(project(":ui:nx-ui"))

@@ -73,7 +73,6 @@ import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 /**
  * The licences, over the about page rather than a page of their own: read, closed, and the sheet is where it was.
@@ -177,10 +176,14 @@ private fun EntryList(entries: List<Entry>, chosen: Int, modifier: Modifier, cho
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     NxText(entry.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = if (on) NxColor.lead() else NxInk.main)
-                    // Where the licence has a tag, the tag says it here and the panel beside it says it whole.
-                    if (entry.tag == null) NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
+                    // Where the licence has a tag, the tag says it under the name, and the panel beside it says it whole.
+                    if (entry.tag == null) {
+                        NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
+                    } else {
+                        Spacer(Modifier.height(3.dp))
+                        Tag(entry.tag, entry.copyleft)
+                    }
                 }
-                entry.tag?.let { Spacer(Modifier.width(8.dp)); Tag(it, entry.copyleft) }
             }
         }
     }
@@ -314,9 +317,6 @@ private fun Document(text: String) {
     }
 }
 
-/** What a licence allows, asks and leaves out, each in the launcher's words. */
-private class Terms(val can: List<String>, val must: List<String>, val limits: List<String>)
-
 /**
  * One thing among the licences: the group it stands in, how it is drawn, its name, its licence and the licence's short
  * tag, whether that asks for changes to be shared alike, what is said of it, the licence's terms, and its text.
@@ -330,45 +330,106 @@ private class Entry(
     val mark: @Composable (Dp) -> Unit,
     val about: (@Composable () -> Unit)? = null,
     val terms: Terms? = null,
-    val text: (suspend () -> String)? = null,
+    val text: (suspend () -> String?)? = null,
 )
 
 private fun entries(s: Strings): List<Entry> {
     val name = AppInformation.found.name
     val launcher = s.text("licensesGroupLauncher")
-    val gpl = Terms(
-        can = listOf("licensesCanCommercial", "licensesCanModify", "licensesCanShare", "licensesCanPatents").map(s::text),
-        must = listOf("licensesMustSource", "licensesMustNotice", "licensesMustSameLicense", "licensesMustStateChanges").map(s::text),
-        limits = listOf("licensesNoWarranty", "licensesNoLiability").map(s::text),
-    )
-    val ofl = Terms(
-        can = listOf("licensesCanUseFont", "licensesCanModify", "licensesCanShare").map(s::text),
-        must = listOf("licensesMustNotice", "licensesMustOflForChanges", "licensesMustReservedName").map(s::text),
-        limits = listOf("licensesNoSellAlone", "licensesNoWarranty").map(s::text),
-    )
-    val fonts = s.text("licensesSectionFonts")
+    val shipped = shippedThirdParty()
     return listOf(
-        Entry(launcher, name, "GNU General Public License v3.0", "GPL-3.0", copyleft = true,
+        Entry(launcher, name, licenceName("GPL-3.0-only"), "GPL-3.0", copyleft = true,
             mark = { size -> FeatherMark(size) },
             about = {
                 NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main)
                 Spacer(Modifier.height(10.dp))
                 SourceLink(s)
             },
-            terms = gpl, text = ::gplText),
-        Entry(launcher, s.text("licensesSectionBuiltWith"), s.text("licensesBuiltWithLicence"), null, copyleft = false,
+            terms = termsOf("GPL-3.0-only", s), text = ::gplText),
+        Entry(launcher, s.text("licensesSectionBuiltWith"), "Kotlin, Compose, Skia, Ktor, Coil", null, copyleft = false,
             mark = { size -> Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(size)) },
             about = { BuiltWithSentence(s) }),
-        Entry(fonts, "Marck Script", "SIL Open Font License 1.1", "OFL-1.1", copyleft = true,
-            mark = { size -> FaceMark("Aa", marckFace(), size) },
-            about = { Specimen(marckFace(), latinMotto(s), MARCK_LETTERS) },
-            terms = ofl, text = { ownFile("files/OFL-MarckScript.txt") }),
-        Entry(fonts, "Yuji Syuku", "SIL Open Font License 1.1", "OFL-1.1", copyleft = true,
-            mark = { size -> FaceMark(JAPANESE_MOTTO.take(1), yujiFace(), size) },
-            about = { Specimen(yujiFace(), JAPANESE_MOTTO, null) },
-            terms = ofl, text = { ownFile("files/OFL-YujiSyuku.txt") }),
-    )
+    ) + shipped.libraries.map { library ->
+        Entry(s.text("licensesGroupLibraries"), library.name, licenceName(library.license), library.license, copyleft(library.license),
+            mark = { size -> Symbol(LIBRARY_ICON, null, tint = NxColor.lead(), modifier = Modifier.size(size)) },
+            about = { LibraryFacts(library, s) },
+            terms = termsOf(library.license, s), text = { library.text?.let { classpathText(it) } ?: standardText(library.license) })
+    } + shipped.components.sortedBy { KINDS.indexOf(it.kind).let { k -> if (k < 0) KINDS.size else k } }.map { component ->
+        val own = component.module == OWN_MODULE
+        Entry(s.text(groupOf(component.kind)), component.name, licenceName(component.license), component.license, copyleft(component.license),
+            mark = { size ->
+                when {
+                    own && component.name == MARCK -> FaceMark("Aa", marckFace(), size)
+                    own && component.name == YUJI -> FaceMark(JAPANESE_MOTTO.take(1), yujiFace(), size)
+                    else -> Symbol(iconOf(component.kind), null, tint = NxColor.lead(), modifier = Modifier.size(size))
+                }
+            },
+            about = when {
+                own && component.name == MARCK -> ({ Specimen(marckFace(), latinMotto(s), MARCK_LETTERS) })
+                own && component.name == YUJI -> ({ Specimen(yujiFace(), JAPANESE_MOTTO, null) })
+                component.url != null -> ({ ProjectLink(component.url, s) })
+                else -> null
+            },
+            terms = termsOf(component.license, s),
+            text = { component.text?.let { classpathText(it) } ?: standardText(component.license) })
+    }
 }
+
+/** What a library is in the launcher: the versions and the artifacts of it shipped, and where it lives. */
+@Composable
+private fun LibraryFacts(library: ShippedLibrary, s: Strings) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NxText(s.text("licensesVersion"), style = NxType.bodySmall, color = NxInk.quiet, modifier = Modifier.width(FACT_WIDTH))
+            NxText(library.versions.joinToString(", "), style = NxType.bodySmall, fontFamily = NxType.mono, color = NxInk.main)
+        }
+        Row {
+            NxText(s.text("licensesArtifacts"), style = NxType.bodySmall, color = NxInk.quiet, modifier = Modifier.width(FACT_WIDTH))
+            NxText(library.artifacts.joinToString("\n"), style = NxType.bodySmall, fontFamily = NxType.mono, color = NxInk.main)
+        }
+        library.url?.let { ProjectLink(it, s) }
+    }
+}
+
+/** Where a library or a font lives, opened in the browser. */
+@Composable
+private fun ProjectLink(url: String, s: Strings) {
+    val open = rememberScopedCommand(SystemKeys.OpenUrl)
+    Row(
+        modifier = Modifier.clip(NxShapes.control).clickable(enabled = open != null) { open?.invoke(url) }.padding(vertical = 4.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NxText(s.text("licensesProject"), style = NxType.labelLarge, color = NxColor.lead())
+        Spacer(Modifier.width(4.dp))
+        Symbol(NxIcon.OpenInNew, null, tint = NxColor.lead().copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+    }
+}
+
+/** The kinds of what a module carries, in the order their groups stand. */
+private val KINDS = listOf("font", "icons", "native")
+
+private fun groupOf(kind: String): String = when (kind) {
+    "font" -> "licensesSectionFonts"
+    "icons" -> "licensesGroupIcons"
+    else -> "licensesGroupNative"
+}
+
+private fun iconOf(kind: String): IconKey = when (kind) {
+    "font" -> IconKey.named("font_download")
+    "icons" -> IconKey.named("category")
+    else -> NxIcon.Memory
+}
+
+/** A library's mark in the list, asked of the icon look by its Material Symbols name. */
+private val LIBRARY_ICON: IconKey = IconKey.named("deployed_code")
+
+/** This module, whose own faces are shown at work rather than by a sign. */
+private const val OWN_MODULE = ":pages:about-page"
+private const val MARCK = "Marck Script"
+private const val YUJI = "Yuji Syuku"
+
+/** The room a fact's name takes beside a library's facts. */
+private val FACT_WIDTH = 90.dp
 
 /**
  * Where the source of this very build is: the release's tag, or the commit a build between releases was made from. The
@@ -465,31 +526,20 @@ private val JAPANESE_MOTTO: String by lazy { AboutPageModule.strings.tables["ja"
 /** From this width the terms of a licence stand in three columns. */
 private val TERMS_SIDE_BY_SIDE = 560.dp
 
-/** The widest a licence's text runs, a book's measure in the fixed width face. */
-private val DOCUMENT_WIDTH = 640.dp
+/** The widest a licence's text runs: about a hundred characters of the fixed width face, the longest line license files keep. */
+private val DOCUMENT_WIDTH = 780.dp
 
 /** The widest the panel grows on a wide window, so a line of a licence stays readable. */
 private val PANEL_WIDTH = 1040.dp
 
 /** The room the list takes beside the text. */
-private val LIST_WIDTH = 260.dp
-
-/** A font this module carries, the licence it is under and the file the licence's text is in. */
-internal data class CarriedFont(val name: String, val licence: String, val licenceFile: String)
-
-internal val FONTS = listOf(
-    CarriedFont("Marck Script", "SIL Open Font License 1.1", "files/OFL-MarckScript.txt"),
-    CarriedFont("Yuji Syuku", "SIL Open Font License 1.1", "files/OFL-YujiSyuku.txt"),
-)
+private val LIST_WIDTH = 300.dp
 
 /** The launcher's licence as the repository holds it, copied into this module by its build. */
 private suspend fun gplText(): String = withContext(Dispatchers.IO) {
     checkNotNull(AboutPageModule::class.java.getResourceAsStream(GPL_RESOURCE)) { "the build put no licence beside the page" }
         .use { it.readBytes().decodeToString() }
 }
-
-@OptIn(ExperimentalResourceApi::class)
-private suspend fun ownFile(path: String): String = Res.readBytes(path).decodeToString()
 
 /** Where the build puts the repository's licence among this module's resources. */
 internal const val GPL_RESOURCE = "/dev/hivens/about/page/LICENSE.txt"

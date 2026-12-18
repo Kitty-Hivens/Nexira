@@ -1,0 +1,5 @@
+{
+  "components": [
+    { "kind": "icons", "name": "Material Symbols Rounded", "license": "Apache-2.0", "url": "https://github.com/google/material-design-icons", "text": "/dev/hivens/look/icon/google/rounded/LICENSE.txt", "files": ["material_symbols_rounded.ttf"] }
+  ]
+}

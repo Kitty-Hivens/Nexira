@@ -473,6 +473,17 @@ The launcher updates itself by sets rather than by replacing what was installed.
 
 jlink takes the runtime's native files from the JDK's jmods, where they are unsigned, while the JDK vendor signs only the finished JDK. On Windows each of the runtime's binaries is therefore replaced by the vendor's signed copy from the same JDK, after checking that the two are the same image apart from the signature. Windows' Smart App Control blocks an unsigned binary it has no reputation for, whoever loads it.
 
+### What an assembly ships from others
+
+The page of licenses names what the launcher ships under other licenses, and only that. The build of each assembly that reaches people writes it to `META-INF/nexira/third-party.json` among its resources, with `ThirdPartyTask` in `buildSrc`, read off its own runtime class path:
+
+- the libraries, one row a project however many of its artifacts ship, each matched by the longest start of its `group:artifact` to an entry of `gradle/third-party.json`, which names it, its license as an SPDX expression and its address. A library no entry matches fails the build, so a dependency is named before it ships. Where a license asks for its holders' notice, the project's own `LICENSE` file is kept verbatim in `gradle/third-party/`, named by the entry's `notice`, and carried beside the resource.
+- what a module carries in its own files, a font, an icon set, a native library, which the module names in a `third-party.json` beside its build file: a kind (`font`, `icons`, `native`), a name, a license, an address, the class path resource of its license's own text where it has one, and the files it covers. `scripts/check-third-party.py` fails where a module carries such a file and does not name it.
+
+A module the assembly does not compile in brings neither its libraries nor its files, so the list differs by assembly: the desktop launcher's and the phone's are not the same. A module dropped into the modules folder after the build is not named, since it has no way to say what it carries yet.
+
+The launcher's own source is not carried in any build. It is offered where the launcher is published, by the release's tag, and the page links to the tag, or to the commit a build between releases was made from.
+
 ## The SmartyCraft provider and the service behind it
 
 That server's site, its sign-in and its game servers all answer on one address, and that address is unreachable for part of the audience. So the launcher no longer speaks that server's protocol at all. It asks a service of ours, under our own domain, which does it on a player's behalf and answers a surface of its own: signing in, the second factor, a page of the news archive, a player's standing, and putting a skin or a cape on an account. Its source is [`Kitty-Hivens/smartycraft-api-bridge`](https://github.com/Kitty-Hivens/smartycraft-api-bridge).

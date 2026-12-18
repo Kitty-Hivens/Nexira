@@ -1,4 +1,5 @@
 import dev.hivens.android.launcherApi
+import dev.hivens.notices.thirdPartyNotices
 import dev.hivens.packaging.PackagingExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -1175,3 +1176,8 @@ tasks.named<Test>("desktopTest") {
         )
     }
 }
+
+// What the desktop launcher ships from others and the licenses it is under, read off its own runtime class path, for the
+// page of licenses. See ThirdPartyTask.
+val thirdParty = thirdPartyNotices("desktopRuntimeClasspath")
+kotlin.sourceSets.named("desktopMain") { resources.srcDir(thirdParty) }

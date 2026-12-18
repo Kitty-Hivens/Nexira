@@ -1,0 +1,5 @@
+{
+  "components": [
+    { "kind": "font", "name": "DejaVu Sans", "license": "Bitstream-Vera", "url": "https://dejavu-fonts.github.io", "text": "/dev/hivens/console/page/LICENSE-DejaVu.txt", "files": ["dejavu_sans.ttf"] }
+  ]
+}

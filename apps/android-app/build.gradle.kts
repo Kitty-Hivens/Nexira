@@ -1,5 +1,7 @@
 import dev.hivens.android.launcherApi
 import dev.hivens.android.launcherLint
+import dev.hivens.notices.ThirdPartyTask
+import dev.hivens.notices.thirdPartyNotices
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -111,6 +113,19 @@ android {
 
     // The libraries lint themselves, see the root build: this covers the app's own code.
     lint { launcherLint(rootDir) }
+}
+
+// What the phone's application ships from others and the licenses it is under, read off each variant's own runtime
+// class path, for the page of licenses. See ThirdPartyTask.
+androidComponents {
+    onVariants { variant ->
+        val notices = thirdPartyNotices(
+            variant.runtimeConfiguration.name,
+            "thirdPartyNotices" + variant.name.replaceFirstChar(Char::uppercase),
+            artifactType = "android-classes-jar",
+        )
+        variant.sources.resources?.addGeneratedSourceDirectory(notices, ThirdPartyTask::into)
+    }
 }
 
 kotlin {

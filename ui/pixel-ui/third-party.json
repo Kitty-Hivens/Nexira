@@ -1,0 +1,6 @@
+{
+  "components": [
+    { "kind": "font", "name": "Monocraft", "license": "OFL-1.1", "url": "https://github.com/IdreesInc/Monocraft", "text": "/dev/hivens/pixel/ui/OFL-Monocraft.txt", "files": ["monocraft.ttf"] },
+    { "kind": "font", "name": "Press Start 2P", "license": "OFL-1.1", "url": "https://fonts.google.com/specimen/Press+Start+2P", "text": "/dev/hivens/pixel/ui/OFL-PressStart2P.txt", "files": ["press_start_2p.ttf"] }
+  ]
+}

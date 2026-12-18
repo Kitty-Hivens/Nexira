@@ -5,8 +5,6 @@ import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.module.api.ModuleStrings
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,13 +49,14 @@ class AboutPageModuleTest {
         assertTrue(text.contains("GNU GENERAL PUBLIC LICENSE") && text.contains("Version 3"), "the licence copied in is the GPLv3")
     }
 
-    /** A font this module carries and the licences do not name would ship without its licence being shown. */
+    /** An expression of licenses is read out by name, and copyleft is told from the licenses it names. */
     @Test
-    fun `every font the module carries is named among the licences with a licence file it has`() {
-        val resources = Path.of("src/commonMain/composeResources")
-        val carried = Files.list(resources.resolve("font")).use { files -> files.map { it.fileName.toString() }.toList() }
-        assertEquals(carried.size, FONTS.size, "fonts carried $carried, named ${FONTS.map { it.name }}")
-        FONTS.forEach { font -> assertTrue(Files.isRegularFile(resources.resolve(font.licenceFile)), "${font.name}: ${font.licenceFile}") }
+    fun `a license expression reads out by name and is copyleft where one of its licenses is`() {
+        assertEquals(listOf("Apache-2.0", "LGPL-2.1-or-later"), licenceIds("Apache-2.0 OR LGPL-2.1-or-later"))
+        assertEquals("Apache License 2.0 / GNU LGPL 2.1 or later", licenceName("Apache-2.0 OR LGPL-2.1-or-later"))
+        assertEquals("BSD 3-Clause License + zlib License", licenceName("BSD-3-Clause AND Zlib"))
+        assertTrue(copyleft("EPL-2.0 OR LGPL-2.1-only"))
+        assertTrue(!copyleft("Apache-2.0"))
     }
 
     /** A release points at its tag, and a build between releases at the commit it names, whatever marks follow it. */
