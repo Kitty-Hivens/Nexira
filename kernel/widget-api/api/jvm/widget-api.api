@@ -467,6 +467,7 @@ public final class dev/hivens/widget/api/SlotRendererKt {
 	public static final fun SlotRenderer-942rkJo (Ldev/hivens/widget/model/NodePath;Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SlotRenderer-wSTtgnk (Ldev/hivens/widget/model/WidgetInstance;Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
 	public static final fun childGap-lG28NQ4 (Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/gestures/Orientation;)Landroidx/compose/ui/Modifier;
+	public static final fun slotHolds-mrewAks (Ldev/hivens/widget/model/WidgetInstance;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Z
 	public static final fun withoutLeadingGap-lG28NQ4 (Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/gestures/Orientation;)Landroidx/compose/ui/Modifier;
 }
 

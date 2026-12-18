@@ -17,9 +17,7 @@ import dev.hivens.ui.nx.WidthClass
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.rememberScopedAction
-import dev.hivens.widget.api.LocalDocument
-import dev.hivens.widget.api.LocalSlotPath
-import dev.hivens.widget.model.contentAt
+import dev.hivens.widget.api.slotHolds
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -46,8 +44,8 @@ fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack 
  */
 @Composable
 fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
-    val sheet = holds(instance, SHEET)
-    val columns = holds(instance, LEFT) || holds(instance, RIGHT) || !sheet
+    val sheet = slotHolds(instance, SHEET)
+    val columns = slotHolds(instance, LEFT) || slotHolds(instance, RIGHT) || !sheet
 
     AdaptiveWidth(Modifier.fillMaxSize()) { widthClass, _ ->
         val pad = when (widthClass) {
@@ -84,13 +82,6 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
             }
         }
     }
-}
-
-/** Whether the document holds any widget in [slot] of this screen. */
-@Composable
-private fun holds(instance: WidgetInstance, slot: SlotId): Boolean {
-    val path = LocalSlotPath.current.child(instance.instanceId, slot)
-    return LocalDocument.current?.contentAt(path)?.widgets?.isNotEmpty() == true
 }
 
 private val SHEET = SlotId("sheet")

@@ -186,6 +186,23 @@ fun SlotRenderer(
     }
 }
 
+/**
+ * Whether [slot] of [parent] holds a widget to draw where the composition stands, which is what a container that gives
+ * room only to a slot with something in it asks before it lays that slot out.
+ *
+ * The answer [SlotRenderer] would act on: what the document holds there, less the widgets not shown here, all of them
+ * counted while somebody is arranging. A slot of a widget the composition has once changes with the config shown and is
+ * the composition's to draw, so it is said to hold, and takes its room as it always did.
+ */
+@Composable
+fun slotHolds(parent: WidgetInstance, slot: SlotId): Boolean {
+    val parentPath = LocalSlotPath.current
+    val single = LocalDocument.current?.compositions?.get(parentPath.composition)?.singles?.containsKey(parent.kind) == true
+    if (single) return true
+    val stored = storedAt(parentPath.child(parent.instanceId, slot)) ?: return false
+    return shownOf(stored).widgets.isNotEmpty()
+}
+
 private val NO_PADDING = PaddingValues(0.dp)
 
 // Padding only when there is some, so the slots that ask for none, which is nearly

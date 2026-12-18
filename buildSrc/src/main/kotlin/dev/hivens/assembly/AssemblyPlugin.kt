@@ -12,10 +12,12 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.bundling.Jar
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.registerIfAbsent
+import dev.hivens.notices.thirdPartyNotices
 import java.io.File
 import java.util.jar.Attributes
 import java.util.jar.JarEntry
@@ -62,11 +64,20 @@ class AssemblyPlugin : Plugin<Project> {
         val assembly = extensions.create<AssemblyExtension>("assembly")
         val boot = configurations.create("boot") { isCanBeConsumed = false }
         dependencies { add(boot.name, project(":apps:boot")) }
+        // What the assembly ships from others, read off its own class path, in a jar of its own among the modules, for
+        // the page of licenses. See ThirdPartyTask.
+        val notices = thirdPartyNotices("runtimeClasspath")
+        val noticesJar = tasks.register<Jar>("thirdPartyNoticesJar") {
+            from(notices)
+            archiveFileName.set("third-party-notices.jar")
+            destinationDirectory.set(project.layout.buildDirectory.dir("third-party"))
+        }
         val layout = tasks.register<LayoutTask>("layout") {
             group = "distribution"
             description = "Lays the launcher out as it stands on a disk."
             bootstrapper.from(boot)
             modules.from(configurations.named("runtimeClasspath"))
+            modules.from(noticesJar)
             application.set(assembly.application)
             into.set(project.layout.buildDirectory.dir("launcher"))
         }
