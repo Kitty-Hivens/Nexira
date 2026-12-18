@@ -134,16 +134,19 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
 
 /**
  * Whether the cape block (import tile, cards, apply) renders at all. Only a POSITIVE finding hides
- * it: no account to apply it to, or an account whose own service says the cape is not permitted.
- * Unknown fails open with the hint, since a cape offered wrongly costs one refused upload while one
- * hidden wrongly leaves somebody entitled to it with nothing to read.
+ * it: no account to apply it to, or an account whose own service says the cape is not permitted and
+ * that wears none. Unknown fails open with the hint, since a cape offered wrongly costs one refused
+ * upload while one hidden wrongly leaves somebody entitled to it with nothing to read.
+ *
+ * An account that may not set a cape and still [wearing] one sees it, with nothing to bring or put
+ * on: a service can leave a cape on an account after taking the right to set one away.
  *
  * Why it is permitted is not asked here. The service that holds the account decides that, and in
  * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
  */
-internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0): Boolean = when {
+internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0, wearing: Boolean = false): Boolean = when {
     !hasAccount -> false
-    cape == CapeStanding.Refused -> false
+    cape == CapeStanding.Refused -> wearing
     // Given by the service: there is something to show where the account was given one, and nothing to bring.
     cape == CapeStanding.Given -> given > 0
     else -> true
@@ -210,7 +213,9 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
             onDismiss    = { pendingDelete = null },
         )
     }
-    val showCapes = capeSectionVisible(wardrobe.account != null, wardrobe.capeStanding, wardrobe.capes.size)
+    val showCapes = capeSectionVisible(wardrobe.account != null, wardrobe.capeStanding, wardrobe.capes.size, wearing = wardrobe.wornCape != null)
+    // Shown and not changed: what is worn is there to look at, and the service would refuse anything else.
+    val changesCape = showCapes && wardrobe.capeStanding != CapeStanding.Refused
 
     // The import this page asked for last, and the look it became, selected once it is there.
     var ticket by remember { mutableStateOf<String?>(null) }
@@ -298,7 +303,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                                 enabled = !busy,
                             )
                         }
-                        if (showCapes) {
+                        if (changesCape) {
                             selectedCapeId?.let { id ->
                                 val given = wardrobe.capeStanding == CapeStanding.Given
                                 val takesOff = given && id == wardrobe.wornCape
@@ -367,7 +372,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                             color = NxInk.quiet,
                         )
                     }
-                    if (wardrobe.capeStanding != CapeStanding.Given) item(key = "add-cape") { AddTile(onClick = { importInto(LookKind.Cape) }) }
+                    if (changesCape && wardrobe.capeStanding != CapeStanding.Given) item(key = "add-cape") { AddTile(onClick = { importInto(LookKind.Cape) }) }
                     items(wardrobe.capes, key = { it.id }) { entry ->
                         CapeCard(
                             bitmap = bitmaps[entry.id],

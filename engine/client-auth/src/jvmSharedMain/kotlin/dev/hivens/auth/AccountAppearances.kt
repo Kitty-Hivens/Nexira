@@ -30,12 +30,18 @@ data class OwnedCape(val id: String, val name: String, val url: String, val worn
  *
  * [capes] are the capes the service itself gave the account, which are chosen between, and null where a
  * person brings a picture of their own instead.
+ *
+ * [capeUrl] is where the cape that account wears now is, for a service where a person brings their own
+ * picture, as an address this machine may fetch. Nothing there is an account wearing none, and null is
+ * nothing known. It is apart from [capePermitted]: a service can leave a cape on an account that may no
+ * longer set one, and what is worn is shown either way.
  */
 data class AccountAppearance(
     val capePermitted: Permitted = Permitted.Unknown,
     val skinUrl: String? = null,
     val bare: Boolean = false,
     val capes: List<OwnedCape>? = null,
+    val capeUrl: String? = null,
 )
 
 /**

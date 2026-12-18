@@ -21,6 +21,10 @@ import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.RenameLook
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.wardrobe.api.WearLook
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +64,7 @@ class WardrobeTest {
     private val sent = mutableListOf<SkinUpload>()
     private var answer: SkinUploadStatus = SkinUploadStatus.Done
 
-    private fun wardrobe(appearance: AccountAppearance = AccountAppearance()) = Wardrobe(
+    private fun wardrobe(appearance: AccountAppearance = AccountAppearance(), players: PlayerSkins = this.players) = Wardrobe(
         library = SkinLibrary(root.resolve("skins"), Json),
         standard = { listOf(StandardSkins.StandardSkin("Steve", false, steve)) },
         players = players,
@@ -212,6 +216,47 @@ class WardrobeTest {
         wardrobe.until { it.wornCape == null }
         assertEquals(listOf("c1", null), chosen.map { it.capeId })
         assertTrue(sent.isEmpty())
+    }
+
+    /** Players whose pictures a server answers: [capes] by address, and nothing at any other. */
+    private fun serving(capes: Map<String, ByteArray>) = PlayerSkins(
+        HttpClientProvider {
+            HttpClient(MockEngine { request ->
+                capes[request.url.toString()]?.let { respond(it, HttpStatusCode.OK) } ?: respond(ByteArray(0), HttpStatusCode.NotFound)
+            })
+        },
+        cache,
+        textureOf = { _, _ -> null },
+    )
+
+    @Test
+    fun `the cape an account wears at its service is taken in and worn, even where it may not set one`() = runBlocking {
+        val address = "https://bridge.example/cloaks/player.png"
+        val wardrobe = wardrobe(AccountAppearance(Permitted.No, capeUrl = address), serving(mapOf(address to png(GREEN, 64, 32))))
+        wardrobe.meet(dressing)
+        playing()
+        val view = wardrobe.until { it.wornCape != null }
+        assertEquals(CapeStanding.Refused, view.capeStanding)
+        assertEquals(view.capes.single().id, view.wornCape)
+        assertEquals("player", view.capes.single().name)
+    }
+
+    @Test
+    fun `a service that says the account wears no cape outweighs the one last put on from here`() = runBlocking {
+        val first = wardrobe()
+        first.meet(dressing)
+        playing()
+        first.until { it.account != null }
+        first.add(add(GREEN, LookKind.Cape))
+        val cape = first.added.until { it?.lookId != null }?.lookId!!
+        first.wear(WearLook(cape, "on"))
+        first.wearing.until { it?.ticket == "on" && it.status == SkinUploadStatus.Done }
+        assertEquals(cape, first.view.value?.wornCape)
+
+        val later = wardrobe(AccountAppearance(Permitted.No, capeUrl = "https://bridge.example/cloaks/player.png"), serving(emptyMap()))
+        later.meet(dressing)
+        val view = later.until { it.account != null && it.wornCape == null }
+        assertEquals(listOf(cape), view.capes.map { it.id }, "the cape stays in the wardrobe, only not as the one worn")
     }
 
     @Test

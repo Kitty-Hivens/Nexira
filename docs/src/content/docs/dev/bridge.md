@@ -53,7 +53,7 @@ One client of a surface of our own, under `/v1`: a sign-in, a code, a page of th
 
 Two seams keep the rest of the launcher out of it, and they live beside the sign-in rather than in a shared API, because an API carries data and pure functions and never a thing with implementors:
 
-- `AccountAppearances` answers **whether a cape is permitted** and where a skin is. Which account may wear one is that server's own rule, built on who leads a clan, and the word clan appears nowhere outside the provider that reads it. The capability crosses, the reason stays.
+- `AccountAppearances` answers **whether a cape is permitted**, where a skin is and where the cape worn now is. Which account may set one is that server's own rule, built on who leads a clan, and the word clan appears nowhere outside the provider that reads it. The capability crosses, the reason stays. The worn cape is apart from it: a cape set while leading a clan stays on the account after the player leaves, and the wardrobe shows it without offering to change it.
 - `SkinUploader` answers **where an upload stands** and nothing about how to word it, so what a person reads is translated like everything else rather than arriving in English from a server.
 
 ## Reaching it

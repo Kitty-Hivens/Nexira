@@ -55,6 +55,9 @@ class SmartyCraftAppearances internal constructor(
                         else -> Permitted.Unknown
                     },
                     skinUrl = it.skin,
+                    // Whatever the clan standing says: a cape set while leading a clan stays on the account
+                    // after the player leaves it, and what they wear is shown.
+                    capeUrl = it.cape,
                     // A page that was read and names no skin. One that could not be read says nothing of the kind.
                     bare = it.skin == null && it.clanRole != "unknown",
                 )
@@ -70,7 +73,10 @@ class SmartyCraftAppearances internal constructor(
             // it directly all along. For a player who cannot reach the site either, it fails exactly
             // as it did before any of this existed.
             log.debug("How {} looks could not be read: {}", nick, e.message)
-            AccountAppearance(skinUrl = "${SmartyCraftSite.BASE}/skins/${nick.encodedForPath()}.png")
+            AccountAppearance(
+                skinUrl = "${SmartyCraftSite.BASE}/skins/${nick.encodedForPath()}.png",
+                capeUrl = "${SmartyCraftSite.BASE}/cloaks/${nick.encodedForPath()}.png",
+            )
         }
         kept[nick] = Kept(appearance, clock.nowMillis())
         return appearance

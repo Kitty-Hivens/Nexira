@@ -84,6 +84,13 @@ internal class Wardrobe(
     /** The capes the account was given, null where a person brings their own, and which of them is worn. */
     private var given: List<LookView>? = null
     private var wornGiven: String? = null
+
+    /**
+     * Where a person brings their own capes: the one the service says the account wears, null for none, once
+     * [capeKnown]. Until then the one last put on from here stands for it.
+     */
+    private var wornAtService: String? = null
+    private var capeKnown = false
     private val slim = HashMap<String, Boolean>()
 
     init {
@@ -124,6 +131,8 @@ internal class Wardrobe(
             worn = null
             given = null
             wornGiven = null
+            wornAtService = null
+            capeKnown = false
         }.join()
         if (next == null) return
         val look = runCatching { appearances?.of(AccountName(next.provider, next.name, next.uuid)) }.getOrNull() ?: AccountAppearance()
@@ -132,6 +141,9 @@ internal class Wardrobe(
             LookView("$GIVEN${cape.id}", cape.name, LookKind.Cape, file.toString(), slim = false, standard = true)
         }
         val skin = players.find(next)
+        // The cape worn at the service, read like the skin and whatever the account may do: a service can leave a
+        // cape on an account that may no longer set one. Fetched afresh, since the address stays when the cape changes.
+        val cape = look.capeUrl?.takeIf { owned == null }?.let { players.current(it, "worn_cape_${next.key.filter(Char::isLetterOrDigit).take(64)}.png") }
         change("take in what the account wears") {
             if (account != next) return@change
             given = owned
@@ -140,6 +152,14 @@ internal class Wardrobe(
                 Permitted.Yes -> CapeStanding.Allowed
                 Permitted.No -> CapeStanding.Refused
                 Permitted.Unknown -> CapeStanding.Unknown
+            }
+            when (cape) {
+                is PlayerSkins.Fetched.Picture -> decodeRaster(cape.png)?.let { raster ->
+                    wornAtService = library.addUnique(cape.png, next.name, slim = false, now = clock.nowMillis(), sha = raster.fingerprint(), kind = SkinLibrary.Kind.Cape).id
+                    capeKnown = true
+                }
+                PlayerSkins.Fetched.None -> capeKnown = true
+                PlayerSkins.Fetched.Unreachable, null -> Unit
             }
             val print = skin?.let(::decodeRaster)?.fingerprint()
             worn = when {
@@ -173,6 +193,7 @@ internal class Wardrobe(
                     if (account == dressed) {
                         if (look.kind == LookKind.Skin) worn = look.id
                         if (given) wornGiven = look.id
+                        else if (look.kind == LookKind.Cape && capeKnown) wornAtService = look.id
                     }
                     if (!look.standard) library.markApplied(look.id, clock.nowMillis())
                 }.join()
@@ -242,7 +263,11 @@ internal class Wardrobe(
             standard = standardLooks,
             capes = given ?: looks(LookKind.Cape),
             wornSkin = worn,
-            wornCape = if (given != null) wornGiven else library.activeId(SkinLibrary.Kind.Cape),
+            wornCape = when {
+                given != null -> wornGiven
+                capeKnown -> wornAtService
+                else -> library.activeId(SkinLibrary.Kind.Cape)
+            },
             account = account,
             capeStanding = capes,
         )

@@ -80,11 +80,15 @@ internal data class NewsPageAnswer(
     val fallback: Boolean = false,
 )
 
-/** Where a player stands, and where their skin is, with no session involved. */
+/**
+ * Where a player stands, and where their skin and cape are, with no session involved. [cape] is an
+ * address and not a promise that a picture is there, and a bridge from before it answers none.
+ */
 @Serializable
 internal data class PlayerAnswer(
     val clanRole: String = "unknown",
     val skin: String? = null,
+    val cape: String? = null,
 )
 
 /**

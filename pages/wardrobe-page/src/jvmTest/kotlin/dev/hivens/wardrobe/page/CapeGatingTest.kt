@@ -16,6 +16,10 @@ class CapeGatingTest {
         assertFalse(capeSectionVisible(hasAccount = true, cape = CapeStanding.Refused))
     }
 
+    @Test fun `an account that may not set a cape and still wears one sees it`() {
+        assertTrue(capeSectionVisible(hasAccount = true, cape = CapeStanding.Refused, wearing = true))
+    }
+
     @Test fun `an account whose service says yes sees it`() {
         assertTrue(capeSectionVisible(hasAccount = true, cape = CapeStanding.Allowed))
     }

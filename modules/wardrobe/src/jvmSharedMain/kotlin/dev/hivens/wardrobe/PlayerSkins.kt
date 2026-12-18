@@ -77,6 +77,22 @@ internal class PlayerSkins(
         return runCatching { AtomicFiles.writeBytes(file, png) }.map { file }.getOrNull()
     }
 
+    /**
+     * The picture at [url] as it is now, for what can change under its address: fetched every time, kept as the file
+     * [name] of this folder, and that kept one answered where nobody could be reached. An address with nothing at it
+     * drops what was kept, since that is what the service says is there.
+     */
+    suspend fun current(url: String, name: String): Fetched {
+        val file = folder.resolve(name)
+        return when (val answer = fetch(url)) {
+            is Fetched.Picture -> answer.also { fresh ->
+                runCatching { AtomicFiles.writeBytes(file, fresh.png) }.onFailure { log.warn("A picture could not be kept", it) }
+            }
+            Fetched.None -> answer.also { val _ = runCatching { Files.deleteIfExists(file) } }
+            Fetched.Unreachable -> read(file)?.let(Fetched::Picture) ?: answer
+        }
+    }
+
     internal fun file(player: PlayerRef): Path = folder.resolve("raw_${player.key.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64)}.png")
 
     internal fun stale(file: Path): Boolean = clock.nowMillis() - file.getLastModifiedTime().toMillis() > KEPT_MS
@@ -86,7 +102,7 @@ internal class PlayerSkins(
     private fun read(file: Path): ByteArray? = if (!file.exists()) null else runCatching { file.readBytes() }.getOrNull()?.takeIf { decodeRaster(it) != null }
 
     /** What came of fetching: a picture, a server that has none, or nobody who answered. */
-    private sealed interface Fetched {
+    sealed interface Fetched {
         class Picture(val png: ByteArray) : Fetched
         data object None : Fetched
         data object Unreachable : Fetched

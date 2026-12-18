@@ -59,6 +59,17 @@ class SmartyCraftAppearancesTest {
     }
 
     @Test
+    fun `the cape's address is answered beside the skin, whatever the clan standing says`() = runTest {
+        val appearance = appearances { _ ->
+            HttpStatusCode.OK to """{"clanRole":"none","skin":"https://bridge.example/skins/Steve.png","cape":"https://bridge.example/cloaks/Steve.png"}"""
+        }.of(AccountName("smartycraft", "Steve"))
+        assertEquals("https://bridge.example/cloaks/Steve.png", appearance.capeUrl)
+        assertEquals(Permitted.No, appearance.capePermitted, "a cape left on the account does not make setting one allowed")
+        val older = appearances { _ -> HttpStatusCode.OK to """{"clanRole":"none","skin":null}""" }.of(AccountName("smartycraft", "Alex"))
+        assertEquals(null, older.capeUrl, "a bridge from before the cape answers nothing known about it")
+    }
+
+    @Test
     fun `a call that fails leaves the cape unknown rather than refused`() = runTest {
         // Unknown is what makes the cape fail OPEN: hiding it from a leader is the worse mistake,
         // since a cape offered wrongly costs one refused upload and says why.
@@ -69,6 +80,7 @@ class SmartyCraftAppearancesTest {
         // SmartyCraft is up is the one failure the two paths do not share, and a skin that could be
         // fetched directly must not vanish because of it.
         assertEquals("https://www.smartycraft.ru/skins/Steve.png", appearance.skinUrl)
+        assertEquals("https://www.smartycraft.ru/cloaks/Steve.png", appearance.capeUrl)
     }
 
     @Test
