@@ -126,11 +126,11 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         if (p.showTagline) {
             Spacer(Modifier.height(16.dp))
             // The motto, written as if by the feather above it: a script face in the lead colour. Japanese is set in a
-            // brush face of its own, since a Latin and Cyrillic script has no kana. See [mottoFace].
+            // brush face of its own, since a Latin and Cyrillic script has no kana. See [scriptFace].
             NxText(
                 text       = s.text("aboutDescription"),
                 style      = NxType.headlineSmall,
-                fontFamily = mottoFace(s.locale.language),
+                fontFamily = scriptFace(s.locale.language),
                 color      = NxColor.lead(),
                 textAlign  = TextAlign.Center,
             )
@@ -139,16 +139,17 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
 }
 
 /**
- * The face the motto is written in: Yuji Syuku for Japanese, Marck Script for every other language. Both are OFL, with
- * their licences beside them in `files/`.
+ * The face the About page writes by hand in: the motto and the thanks to the player. Yuji Syuku for Japanese, Marck
+ * Script for every other language. Both are OFL, with their licences beside them in `files/`.
  *
  * Marck Script is shipped whole, since its licence reserves its name for an unchanged copy. Yuji Syuku is eight
- * megabytes whole and carries only the Japanese motto's own characters here, cut with fontTools:
- * `subset.Subsetter` over `YujiSyuku-Regular.ttf` populated with the `aboutDescription` of `ja.properties`, every
- * layout feature and name kept. A new Japanese motto needs that cut again, and MottoFaceTest fails until it is made.
+ * megabytes whole and carries only the characters of those Japanese lines here, cut with fontTools:
+ * `subset.Subsetter` over `YujiSyuku-Regular.ttf` populated with `aboutDescription`, `aboutThanksUsersLead` and
+ * `aboutThanksUsersWhy` of `ja.properties`, every layout feature and name kept. A change to any of them needs that cut
+ * again, and ScriptFaceTest fails until it is made.
  */
 @Composable
-private fun mottoFace(language: String): FontFamily =
+internal fun scriptFace(language: String): FontFamily =
     FontFamily(Font(if (language == "ja") Res.font.yuji_syuku_motto else Res.font.marck_script))
 
 /** When the commit this was built from was made, as the build stamped it. */

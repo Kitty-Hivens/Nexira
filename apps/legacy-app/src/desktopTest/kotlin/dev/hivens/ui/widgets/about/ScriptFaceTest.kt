@@ -1,0 +1,46 @@
+package dev.hivens.ui.widgets.about
+
+import dev.hivens.ui.generated.resources.Res
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.FontMgr
+import java.util.Properties
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Every character the About page writes by hand, in every language the launcher speaks, is drawn by the face it is
+ * written in: the motto and the two lines of thanks to the player.
+ *
+ * The Japanese face carries those lines' own characters and nothing else, so a line changed in `ja.properties` without
+ * cutting the face again would draw as empty boxes, and nothing but this would say so.
+ */
+@OptIn(ExperimentalResourceApi::class)
+class ScriptFaceTest {
+
+    private val handwritten = listOf("aboutDescription", "aboutThanksUsersLead", "aboutThanksUsersWhy")
+
+    private fun words(language: String): Properties = Properties().also { words ->
+        javaClass.getResourceAsStream("/i18n/nexira/$language.properties")!!.reader(Charsets.UTF_8).use(words::load)
+    }
+
+    private fun missing(face: String, text: String): List<Char> {
+        val typeface = FontMgr.default.makeFromData(Data.makeFromBytes(runBlocking { Res.readBytes("font/$face") }))!!
+        return text.filter { !it.isWhitespace() && typeface.getUTF32Glyph(it.code) == 0.toShort() }.toList()
+    }
+
+    @Test
+    fun `every handwritten line in every language has every character in its face`() {
+        listOf("ru", "en", "de", "ja").forEach { language ->
+            val face = if (language == "ja") "yuji_syuku_motto.ttf" else "marck_script.ttf"
+            val words = words(language)
+            handwritten.forEach { key ->
+                val line = words.getProperty(key)
+                assertTrue(line != null, "$language.properties has no $key")
+                val gaps = missing(face, line)
+                assertTrue(gaps.isEmpty(), "$face has no $gaps for $key in $language: see scriptFace for the cut")
+            }
+        }
+    }
+}

@@ -26,11 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hivens.ui.BuildConfig
-import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxRow
-import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
@@ -108,10 +104,20 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
         Spacer(Modifier.height(10.dp))
         TESTERS.forEach { login -> Tester(login, s.text("aboutRoleTester")) }
         Spacer(Modifier.height(8.dp))
+        // The thanks to the player, written by hand in the motto's face: a line, and its reason set in under it.
+        val hand = scriptFace(s.locale.language)
         NxText(
-            text  = s.text("aboutThanksUsers"),
-            style = NxType.bodyMedium,
-            color = NxInk.quiet,
+            text       = s.text("aboutThanksUsersLead"),
+            style      = NxType.titleMedium,
+            fontFamily = hand,
+            color      = NxColor.lead(),
+        )
+        NxText(
+            text       = s.text("aboutThanksUsersWhy"),
+            style      = NxType.titleMedium,
+            fontFamily = hand,
+            color      = NxInk.main,
+            modifier   = Modifier.padding(start = 28.dp),
         )
 
         Spacer(Modifier.height(20.dp))
@@ -160,17 +166,12 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
 /** Who tested the launcher, by their GitHub login, which is also where their picture and their page are. */
 private val TESTERS = listOf("ChoKO-pAYY", "d4cwxh-tech")
 
-/**
- * One tester: their picture, their login and what they did, opening their page on a press. The kit's row, so the
- * highlight under the pointer is the one every pressable row has: soft, in the look's shape, eased by its motion.
- */
+/** One tester: their picture, their login and what they did. A credit to read, not a link. */
 @Composable
 private fun Tester(login: String, role: String) {
-    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     NxRow(
         title    = login,
         subtitle = role,
-        onClick  = openUrl?.let { open -> { open("https://github.com/$login") } },
         leading  = {
             AsyncImage(
                 model              = "https://github.com/$login.png?size=128",
@@ -180,7 +181,5 @@ private fun Tester(login: String, role: String) {
                 filterQuality      = FilterQuality.High,
             )
         },
-    ) {
-        Symbol(NxIcon.OpenInNew, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(14.dp))
-    }
+    )
 }
