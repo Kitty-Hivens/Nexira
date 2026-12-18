@@ -35,8 +35,9 @@ import dev.hivens.ui.theme.NxType
  * sight, and on a wider one it is a panel over a scrim, a smaller share of the window the wider the window is, so a
  * settings page does not sprawl across a large screen.
  *
- * It stands on the window's modal layer, as [NxDialog] does, so Escape, back and a press beside the panel ask
- * [onDismissRequest], and so does the close button in its title, which [closeDescription] names for a screen reader.
+ * It stands on the window's modal layer, as [NxDialog] does. Escape, back and a press beside the panel ask [back]
+ * where it is given, a step back inside what it shows, and [onDismissRequest] otherwise. The close button in its title,
+ * which [closeDescription] names for a screen reader, asks [onDismissRequest] from anywhere.
  */
 @Composable
 fun NxOverlay(
@@ -48,7 +49,9 @@ fun NxOverlay(
     backDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
-    NxDialog(onDismissRequest = onDismissRequest, defaultWidth = false, paneTitle = title) {
+    // Escape, back and a press beside the panel take a step back where there is one, the way back in the title does,
+    // and close it otherwise. The close button closes it from anywhere.
+    NxDialog(onDismissRequest = back ?: onDismissRequest, defaultWidth = false, paneTitle = title) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val size = overlaySize(maxWidth, maxHeight)
             val whole = size == null
