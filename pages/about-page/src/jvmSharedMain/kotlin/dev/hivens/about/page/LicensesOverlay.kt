@@ -1,6 +1,20 @@
 package dev.hivens.about.page
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
+import dev.hivens.about.page.generated.resources.feather
+import dev.hivens.about.page.generated.resources.marck_script
+import dev.hivens.about.page.generated.resources.yuji_syuku_motto
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -134,7 +148,7 @@ private fun RoundIcon(icon: IconKey, label: String, onClick: () -> Unit) {
     }
 }
 
-/** Everything that has a licence to show, grouped, with the one shown marked. */
+/** Everything that has a licence to show, grouped, each with its mark and its licence's tag, the one shown marked. */
 @Composable
 private fun EntryList(entries: List<Entry>, chosen: Int, modifier: Modifier, choose: (Int) -> Unit) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
@@ -147,7 +161,7 @@ private fun EntryList(entries: List<Entry>, chosen: Int, modifier: Modifier, cho
                 }
             }
             val on = index == chosen
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp)
@@ -155,52 +169,266 @@ private fun EntryList(entries: List<Entry>, chosen: Int, modifier: Modifier, cho
                     .background(if (on) NxColor.lead().copy(alpha = 0.12f) else NxInk.line.copy(alpha = 0f))
                     .clickable { choose(index) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                NxText(entry.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = if (on) NxColor.lead() else NxInk.main)
-                NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
+                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { entry.mark(22.dp) }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    NxText(entry.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = if (on) NxColor.lead() else NxInk.main)
+                    // Where the licence has a tag, the tag says it here and the panel beside it says it whole.
+                    if (entry.tag == null) NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
+                }
+                entry.tag?.let { Spacer(Modifier.width(8.dp)); Tag(it, entry.copyleft) }
             }
         }
     }
 }
 
-/** What is chosen: its name and licence, the lines that say what the licence means where there are some, and its text. */
+/**
+ * What is chosen: its mark, name and licence, what is said of it, what the licence allows, asks and leaves out where it
+ * is one the page knows, and the licence's own text set as a document.
+ */
 @Composable
 private fun Detail(entry: Entry, s: Strings, modifier: Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 22.dp)) {
-        NxText(entry.name, style = NxType.titleLarge, fontWeight = FontWeight.Bold, color = NxInk.main)
-        Spacer(Modifier.height(2.dp))
-        NxText(entry.licence, style = NxType.bodyMedium, color = NxInk.quiet)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(64.dp).clip(NxShapes.card).background(NxColor.lead().copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center,
+            ) { entry.mark(36.dp) }
+            Spacer(Modifier.width(16.dp))
+            Column {
+                NxText(entry.name, style = NxType.titleLarge, fontWeight = FontWeight.Bold, color = NxInk.main)
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    entry.tag?.let { Tag(it, entry.copyleft); Spacer(Modifier.width(8.dp)) }
+                    NxText(entry.licence, style = NxType.bodySmall, color = NxInk.quiet)
+                }
+            }
+        }
         entry.about?.let { about ->
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
             about()
         }
+        entry.terms?.let { terms ->
+            Spacer(Modifier.height(22.dp))
+            TermsOf(terms, s)
+        }
         entry.text?.let { read ->
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(26.dp))
+            SectionLabel(s.text("licensesFullText"))
+            Spacer(Modifier.height(10.dp))
             val text by produceState<String?>(null, entry) { value = runCatching { read() }.getOrNull() }
-            NxText(text.orEmpty(), style = NxType.bodySmall, fontFamily = NxType.mono, color = NxInk.quiet)
+            text?.let { Document(it) }
         }
     }
 }
 
-/** One thing among the licences: the group it stands in, its name, its licence, words about it, and the licence's text. */
+/** A licence's short name on a tag: in the lead colour where it asks for changes to be shared alike, quiet otherwise. */
+@Composable
+private fun Tag(text: String, copyleft: Boolean) {
+    val colour = if (copyleft) NxColor.lead() else NxInk.quiet
+    Box(Modifier.clip(CircleShape).background(colour.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        NxText(text, style = NxType.labelSmall, fontWeight = FontWeight.Bold, color = colour)
+    }
+}
+
+/** What a licence allows, what it asks in return and where it stops, in three columns where there is room. */
+@Composable
+private fun TermsOf(terms: Terms, s: Strings) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = listOf(
+            Triple(s.text("licensesCan"), NxIcon.CheckCircle, terms.can),
+            Triple(s.text("licensesMust"), NxIcon.Info, terms.must),
+            Triple(s.text("licensesLimits"), NxIcon.Block, terms.limits),
+        )
+        val tints = listOf(NxColor.lead(), NxInk.main, NxInk.quiet)
+        if (maxWidth >= TERMS_SIDE_BY_SIDE) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                columns.forEachIndexed { i, (title, icon, items) -> TermColumn(title, icon, tints[i], items, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                columns.forEachIndexed { i, (title, icon, items) -> TermColumn(title, icon, tints[i], items, Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TermColumn(title: String, icon: IconKey, tint: Color, items: List<String>, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(NxShapes.card)
+            .background(NxInk.line.copy(alpha = 0.05f))
+            .border(1.dp, NxInk.line.copy(alpha = 0.12f), NxShapes.card)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Symbol(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            NxText(title, style = NxType.labelLarge, fontWeight = FontWeight.Bold, color = tint)
+        }
+        Spacer(Modifier.height(8.dp))
+        items.forEach { item ->
+            Row(Modifier.padding(vertical = 3.dp)) {
+                Box(Modifier.padding(top = 7.dp).size(4.dp).clip(CircleShape).background(tint.copy(alpha = 0.7f)))
+                Spacer(Modifier.width(8.dp))
+                NxText(item, style = NxType.bodySmall, color = NxInk.main)
+            }
+        }
+    }
+}
+
+/**
+ * A licence's text set as a document: a sheet of its own, a book's measure, and the lines a licence writes in capitals,
+ * its title and the heads of its parts, set off from the body.
+ */
+@Composable
+private fun Document(text: String) {
+    val head = NxInk.main
+    val body = NxInk.quiet
+    val set = remember(text, head, body) {
+        buildAnnotatedString {
+            text.lines().forEachIndexed { i, line ->
+                if (i > 0) append('\n')
+                val letters = line.filter { it.isLetter() }
+                val heading = letters.length >= 4 && letters.all { it.isUpperCase() }
+                withStyle(SpanStyle(color = if (heading) head else body, fontWeight = if (heading) FontWeight.Bold else FontWeight.Normal)) {
+                    append(line)
+                }
+            }
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(NxShapes.card)
+            .background(NxInk.line.copy(alpha = 0.05f))
+            .border(1.dp, NxInk.line.copy(alpha = 0.12f), NxShapes.card)
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+    ) {
+        NxText(set, style = NxType.bodySmall, fontFamily = NxType.mono, modifier = Modifier.widthIn(max = DOCUMENT_WIDTH))
+    }
+}
+
+/** What a licence allows, asks and leaves out, each in the launcher's words. */
+private class Terms(val can: List<String>, val must: List<String>, val limits: List<String>)
+
+/**
+ * One thing among the licences: the group it stands in, how it is drawn, its name, its licence and the licence's short
+ * tag, whether that asks for changes to be shared alike, what is said of it, the licence's terms, and its text.
+ */
 private class Entry(
     val group: String,
     val name: String,
     val licence: String,
+    val tag: String?,
+    val copyleft: Boolean,
+    val mark: @Composable (Dp) -> Unit,
     val about: (@Composable () -> Unit)? = null,
+    val terms: Terms? = null,
     val text: (suspend () -> String)? = null,
 )
 
 private fun entries(s: Strings): List<Entry> {
     val name = AppInformation.found.name
     val launcher = s.text("licensesGroupLauncher")
+    val gpl = Terms(
+        can = listOf("licensesCanCommercial", "licensesCanModify", "licensesCanShare", "licensesCanPatents").map(s::text),
+        must = listOf("licensesMustSource", "licensesMustNotice", "licensesMustSameLicense", "licensesMustStateChanges").map(s::text),
+        limits = listOf("licensesNoWarranty", "licensesNoLiability").map(s::text),
+    )
+    val ofl = Terms(
+        can = listOf("licensesCanUseFont", "licensesCanModify", "licensesCanShare").map(s::text),
+        must = listOf("licensesMustNotice", "licensesMustOflForChanges", "licensesMustReservedName").map(s::text),
+        limits = listOf("licensesNoSellAlone", "licensesNoWarranty").map(s::text),
+    )
+    val fonts = s.text("licensesSectionFonts")
     return listOf(
-        Entry(launcher, name, "GNU General Public License v3.0", about = {
-            NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main)
-        }, text = ::gplText),
-        Entry(launcher, s.text("licensesSectionBuiltWith"), s.text("licensesBuiltWithLicence"), about = { BuiltWithSentence(s) }),
-    ) + FONTS.map { font -> Entry(s.text("licensesSectionFonts"), font.name, font.licence, text = { ownFile(font.licenceFile) }) }
+        Entry(launcher, name, "GNU General Public License v3.0", "GPL-3.0", copyleft = true,
+            mark = { size -> FeatherMark(size) },
+            about = { NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main) },
+            terms = gpl, text = ::gplText),
+        Entry(launcher, s.text("licensesSectionBuiltWith"), s.text("licensesBuiltWithLicence"), null, copyleft = false,
+            mark = { size -> Symbol(NxIcon.Code, null, tint = NxColor.lead(), modifier = Modifier.size(size)) },
+            about = { BuiltWithSentence(s) }),
+        Entry(fonts, "Marck Script", "SIL Open Font License 1.1", "OFL-1.1", copyleft = true,
+            mark = { size -> FaceMark("Aa", marckFace(), size) },
+            about = { Specimen(marckFace(), latinMotto(s), MARCK_LETTERS) },
+            terms = ofl, text = { ownFile("files/OFL-MarckScript.txt") }),
+        Entry(fonts, "Yuji Syuku", "SIL Open Font License 1.1", "OFL-1.1", copyleft = true,
+            mark = { size -> FaceMark(JAPANESE_MOTTO.take(1), yujiFace(), size) },
+            about = { Specimen(yujiFace(), JAPANESE_MOTTO, null) },
+            terms = ofl, text = { ownFile("files/OFL-YujiSyuku.txt") }),
+    )
 }
+
+/** The feather of the about page, the launcher's own mark, in the lead colour. */
+@Composable
+private fun FeatherMark(size: Dp) {
+    Image(painterResource(Res.drawable.feather), null, Modifier.size(size), colorFilter = ColorFilter.tint(NxColor.lead()))
+}
+
+/** A letter or two written in a face, as that face's mark in the list. */
+@Composable
+private fun FaceMark(text: String, face: FontFamily, size: Dp) {
+    val px = with(LocalDensity.current) { (size * 0.8f).toSp() }
+    NxText(text, fontFamily = face, fontSize = px, color = NxColor.lead(), maxLines = 1)
+}
+
+/** A face shown at work: a line written in it large, and the letters it draws smaller under it. */
+@Composable
+private fun Specimen(face: FontFamily, line: String, letters: String?) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(NxShapes.card)
+            .background(NxColor.lead().copy(alpha = 0.06f))
+            .padding(horizontal = 22.dp, vertical = 16.dp),
+    ) {
+        NxText(line, style = NxType.headlineMedium, fontFamily = face, color = NxInk.main)
+        letters?.let {
+            Spacer(Modifier.height(6.dp))
+            NxText(it, style = NxType.titleMedium, fontFamily = face, color = NxInk.quiet)
+        }
+    }
+}
+
+/**
+ * The motto as Marck Script can write it: in the launcher's language, or in English where that is Japanese, which the face
+ * has no letters for.
+ */
+private fun latinMotto(s: Strings): String =
+    if (s.locale.language == "ja") AboutPageModule.strings.tables["en"]?.get("aboutDescription").orEmpty() else s.text("aboutDescription")
+
+/**
+ * The letters Marck Script is shown drawing: the first five of the Cyrillic and the Latin alphabets in both cases, and
+ * the digits. Letters and not words, so they are made from the alphabets rather than kept in any language's words.
+ */
+private val MARCK_LETTERS: String = listOf(
+    (0x410..0x414).joinToString(" ") { "${it.toChar()}${(it + 0x20).toChar()}" },
+    ('A'..'E').joinToString(" ") { "$it${it.lowercaseChar()}" },
+    ('0'..'9').joinToString(""),
+).joinToString(" · ")
+
+@Composable
+private fun marckFace(): FontFamily = FontFamily(Font(Res.font.marck_script))
+
+@Composable
+private fun yujiFace(): FontFamily = FontFamily(Font(Res.font.yuji_syuku_motto))
+
+/**
+ * The Japanese motto, whatever language the launcher speaks: the cut of Yuji Syuku holds the Japanese lines alone, so it
+ * is shown at work on one of them.
+ */
+private val JAPANESE_MOTTO: String by lazy { AboutPageModule.strings.tables["ja"]?.get("aboutDescription").orEmpty() }
+
+/** From this width the terms of a licence stand in three columns. */
+private val TERMS_SIDE_BY_SIDE = 560.dp
+
+/** The widest a licence's text runs, a book's measure in the fixed width face. */
+private val DOCUMENT_WIDTH = 640.dp
 
 /** The widest the panel grows on a wide window, so a line of a licence stays readable. */
 private val PANEL_WIDTH = 1040.dp

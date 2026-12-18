@@ -101,10 +101,13 @@ internal fun rememberSystemRows(): List<SystemRow>? {
         SystemRow(NxIcon.Computer, s.text("aboutOs"), facts.os, facts.os.substringBefore(" ("), SystemSide.Running),
         SystemRow(NxIcon.Memory, "CPU", cpuValue, "${c.logicalThreads} threads", SystemSide.Running),
         SystemRow(NxIcon.Storage, "RAM", ramValue, ramShort, SystemSide.Running),
-        SystemRow(NxIcon.Code, "Java", "${facts.javaVersion} (${facts.javaVendor})", "Java ${facts.javaVersion}", SystemSide.Running),
+        SystemRow(JAVA_ICON, "Java", "${facts.javaVersion} (${facts.javaVendor})", "Java ${facts.javaVersion}", SystemSide.Running),
         SystemRow(NxIcon.Tv, "Display", displayInfo, displayInfo, SystemSide.Drawing),
         SystemRow(NxIcon.Layers, s.text("aboutRenderer"), renderer, renderer, SystemSide.Drawing),
     )
 }
 
 private const val MB_PER_GB = 1024L
+
+/** Java's cup, asked of the icon look by its Material Symbols name, which the launcher's own set does not list. */
+private val JAVA_ICON: IconKey = IconKey.named("coffee")
