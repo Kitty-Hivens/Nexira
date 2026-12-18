@@ -37,13 +37,13 @@ The game half reads one field of one packet, puts the server's own name back int
 
 A service that carries somebody's sign-in cannot ask to be taken on trust, so:
 
-- the source is public, and the whole of it is two files of code and one nginx configuration
+- the source is public, and the whole of it is five files of code and one nginx configuration
 - every release is built by CI from a tagged commit and carries a signed provenance statement tying that binary to that commit, which `gh attestation verify` checks
 - the release publishes the binary's SHA-256 beside it
-- the machine serves what it is running at [`/.well-known/bridge`](https://smartycraft-api-bridge.hivens.dev/.well-known/bridge), so the version and the hash can be compared with the published release without asking whoever runs the machine
-- the install script fetches the published asset and refuses one whose hash does not match, so nothing between the tag and the running process is done by hand
+- the machine serves what it is running at [`/.well-known/bridge`](https://smartycraft-api-bridge.hivens.dev/.well-known/bridge): the version, the hash of the running process's binary and the hashes of the installed unit and nginx files, so each can be compared with the published release without asking whoever runs the machine
+- the install script fetches the binary and its configuration from the release and refuses any file whose hash does not match, so nothing between the tag and the running process is done by hand
 
-What that does **not** cover, said plainly: the file at `/.well-known/bridge` is written by the machine, so a machine in the wrong hands can lie in it. It catches a stale deploy and an honest mistake, not a determined operator. Nothing proves what nginx is configured with at this moment. And a release build is not bit for bit reproducible, so what ties the binary to the source is the attestation rather than a rebuild anyone can repeat.
+What that does **not** cover, said plainly: the file at `/.well-known/bridge` is written by the machine, so a machine in the wrong hands can lie in it. It catches a stale deploy and an honest mistake, not a determined operator. The configuration hashes are of the files on disk: they show which nginx configuration was installed and accepted, not that nothing was changed by hand around it. And a release build is not bit for bit reproducible, so what ties the binary to the source is the attestation rather than a rebuild anyone can repeat.
 
 The guarantee that needs no trust at all: the paths it carries are an allow list taken from the code that calls them. Anything not named answers 404.
 
