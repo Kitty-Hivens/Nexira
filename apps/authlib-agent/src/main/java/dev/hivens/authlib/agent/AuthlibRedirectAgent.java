@@ -79,16 +79,16 @@ public final class AuthlibRedirectAgent {
         String baseDomain = host.startsWith("www.") ? host.substring(4) : host;
         Map<String, String> m = new HashMap<String, String>();
         m.put("https://sessionserver.mojang.com/session/minecraft/join",
-              "http://" + host + "/launcher/auth_joinserver.php");
+              "https://" + host + "/launcher/auth_joinserver.php");
         m.put("https://sessionserver.mojang.com/session/minecraft/hasJoined",
-              "http://" + host + "/launcher/auth_has_joined.php");
+              "https://" + host + "/launcher/auth_has_joined.php");
         // fillProfileProperties fetches skins/capes from this; miss it and the
         // profile GET goes to Mojang -> no textures -> players render as default
         // skins. The vanilla code appends "<uuid>" then "&unsigned=<bool>" via
         // concatenateURL, so the "?user=" query base yields SC's
         // auth_profile.php?user=<uuid>&unsigned=... verbatim.
         m.put("https://sessionserver.mojang.com/session/minecraft/profile/",
-              "http://" + host + "/launcher/auth_profile.php?user=");
+              "https://" + host + "/launcher/auth_profile.php?user=");
         // Texture-host whitelist: both vanilla entries -> the SC domain, so the
         // endsWith() check accepts SC-hosted skin URLs (e.g. www.smartycraft.ru).
         // SC's own patch collapses this to a single ".smartycraft.ru"; two equal

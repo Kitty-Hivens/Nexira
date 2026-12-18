@@ -148,8 +148,8 @@ class GameCommandBuilderTest {
         val cmd = packCommand(redirectAuthHost = true)
         assertTrue(cmd.any { it.startsWith("-Dminecraft.api.auth.host=") })
         assertTrue(cmd.any { it.startsWith("-Dminecraft.api.account.host=") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.session.host=http://") && !it.contains("/launcher") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.services.host=http://") && !it.contains("/launcher") })
+        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.session.host=https://") && !it.contains("/launcher") })
+        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.services.host=https://") && !it.contains("/launcher") })
     }
 
     @Test

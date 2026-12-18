@@ -29,11 +29,11 @@ class AuthlibRedirectAgentTest {
     @Test
     void buildReplacementsMapsUrlsAndDomains() {
         Map<String, byte[]> r = AuthlibRedirectAgent.buildReplacements("www.smartycraft.ru");
-        assertEquals("http://www.smartycraft.ru/launcher/auth_joinserver.php",
+        assertEquals("https://www.smartycraft.ru/launcher/auth_joinserver.php",
                 str(r.get("https://sessionserver.mojang.com/session/minecraft/join")));
-        assertEquals("http://www.smartycraft.ru/launcher/auth_has_joined.php",
+        assertEquals("https://www.smartycraft.ru/launcher/auth_has_joined.php",
                 str(r.get("https://sessionserver.mojang.com/session/minecraft/hasJoined")));
-        assertEquals("http://www.smartycraft.ru/launcher/auth_profile.php?user=",
+        assertEquals("https://www.smartycraft.ru/launcher/auth_profile.php?user=",
                 str(r.get("https://sessionserver.mojang.com/session/minecraft/profile/")));
         assertEquals(".smartycraft.ru", str(r.get(".minecraft.net")));
         assertEquals(".smartycraft.ru", str(r.get(".mojang.com")));
@@ -50,9 +50,9 @@ class AuthlibRedirectAgentTest {
         // it does not clash with the already-loaded fixture; reading the fields
         // proves the rewrite produced a valid, loadable class.
         Class<?> swapped = new IsolatedLoader("dev.hivens.authlib.agent.Sample", rewritten).load("dev.hivens.authlib.agent.Sample");
-        assertEquals("http://www.smartycraft.ru/launcher/auth_joinserver.php", field(swapped, "JOIN"));
-        assertEquals("http://www.smartycraft.ru/launcher/auth_has_joined.php", field(swapped, "HAS_JOINED"));
-        assertEquals("http://www.smartycraft.ru/launcher/auth_profile.php?user=", field(swapped, "PROFILE"));
+        assertEquals("https://www.smartycraft.ru/launcher/auth_joinserver.php", field(swapped, "JOIN"));
+        assertEquals("https://www.smartycraft.ru/launcher/auth_has_joined.php", field(swapped, "HAS_JOINED"));
+        assertEquals("https://www.smartycraft.ru/launcher/auth_profile.php?user=", field(swapped, "PROFILE"));
         String[] domains = (String[]) swapped.getField("DOMAINS").get(null);
         assertEquals(".smartycraft.ru", domains[0]);
         assertEquals(".smartycraft.ru", domains[1]);
