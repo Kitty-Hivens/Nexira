@@ -39,8 +39,8 @@ What the launcher contacts by itself, without you asking:
 
 What the launcher contacts because you did something:
 
-- **The project's SMARTYcraft service**, when you sign in to SMARTYcraft, enter a second-factor code or put on a skin or a cape there. It receives your login and password, passes them on to SMARTYcraft and keeps neither, see [the architecture page](../dev/architecture/). A game of a SMARTYcraft pack joins its servers through it as well.
-- **SMARTYcraft's site**, for the skin of a SMARTYcraft account shown in the launcher, by its name.
+- **The project's SMARTYcraft service**, when you sign in to SMARTYcraft, enter a second-factor code or put on a skin or a cape there, and for the skin and cape of a SMARTYcraft account the launcher shows. A game of a SMARTYcraft pack joins its servers through it as well. What passes through it is below.
+- **SMARTYcraft's site**, only for a skin or a cape the launcher shows while the project's service cannot be reached.
 - **Mojang and Microsoft**: the game's files and libraries, Microsoft sign-in, and skins.
 - **Modrinth**, when you browse or install from it, and when you open a pack's content: the launcher asks which project each installed file is, by its SHA-1, to offer updates.
 - **The repositories of mod loaders and of libraries** a version needs: Fabric, Quilt, Legacy Fabric, Forge, NeoForge, LiteLoader, Maven Central, and GitHub for Cleanroom and lwjgl3ify.
@@ -51,3 +51,19 @@ What the launcher contacts because you did something:
 - **GitHub** for the author's picture on the About page.
 
 Each of those services has its own privacy policy, which applies to what you do there.
+
+### The SMARTYcraft service
+
+Nexira reaches SMARTYcraft through a service of the project, `smartycraft-api-bridge.hivens.dev`, and in no other way, so what you send to SMARTYcraft passes through it. Our commitment is that it only passes it on: nobody running it reads what you send, and nothing of yours is written down, logged or kept.
+
+| What passes through                      | What the service does with it                                                                                                                   |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| your login and password                  | sends them on to SMARTYcraft in the same request, the password hashed the way SMARTYcraft demands, and drops both                               |
+| a second-factor code                     | sends it on. The sign-in it unlocks waits in memory for at most five minutes and is gone after                                                  |
+| your session and the game's access token | builds them from SMARTYcraft's answer and hands them to the launcher without keeping them. An upload brings back what it needs                  |
+| a skin or a cape you put on              | sends it on and does not keep it                                                                                                                |
+| the game joining a server                | forwards it as it is, unread                                                                                                                    |
+| the game's connection                    | reads one field of its first packet to put the server's name back and copies the rest, which the game and the server encrypt between themselves |
+| your IP address                          | sees it, as any server you connect to does, and does not log it                                                                                 |
+
+What of this can be checked, and what the checks do not prove, is on [the page about the service](../dev/bridge/).
