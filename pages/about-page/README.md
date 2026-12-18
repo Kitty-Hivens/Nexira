@@ -17,28 +17,32 @@ Where the page is not brought in, the screen is not there and nothing opens.
 
 Bring `AboutPageModule` in like any other compiled module. It contributes the screen `about` to the pages and the widgets that draw it.
 
-| Name                       | Why                                                                                       |
-|----------------------------|-------------------------------------------------------------------------------------------|
-| `nexira.pages`             | Required. The page is one of the pages.                                                   |
-| `nexira.nx.ui`             | Required. What it draws with.                                                             |
-| `nexira.app.information`   | Used. The launcher's name, its version, its repository and when its commit was made.      |
-| `nexira.system`            | Used where it is there. Without the machine's facts the system part is left out.          |
-| `nexira.update`            | Used where it is there. Without it the sheet offers no newer version.                     |
-| history, words, looks      | Used where they are there: the way back, the page's words, the look of the kit.           |
+| Name                     | Why                                                                                  |
+|--------------------------|--------------------------------------------------------------------------------------|
+| `nexira.pages`           | Required. The page is one of the pages.                                              |
+| `nexira.nx.ui`           | Required. What it draws with.                                                        |
+| `nexira.app.information` | Used. The launcher's name, its version, its repository and when its commit was made. |
+| `nexira.system`          | Used where it is there. Without the machine's facts the system part is left out.     |
+| `nexira.update`          | Used where it is there. Without it the sheet offers no newer version.                |
+| history, words, looks    | Used where they are there: the way back, the page's words, the look of the kit.      |
 
 ## The screen and its widgets
 
 `screen.about` has three slots: `sheet`, the width of the page, and under it the columns `left` and `right`. A part with nothing in it takes no room, so the sheet alone fills the page and so do the columns alone.
 
-| Widget              | What it draws                                                                             |
-|---------------------|-------------------------------------------------------------------------------------------|
-| `about.colophon`    | The whole page as one sheet. What the standard document puts in `sheet`.                  |
-| `about.logo`        | The feather, the name, the build date and the motto, as a card.                           |
-| `about.credits`     | Who made the launcher, who tested it, the thanks to the player and the libraries.          |
-| `about.system.card` | The machine the launcher runs on.                                                         |
-| `about.links.card`  | The repository, the issues and the releases.                                              |
+| Widget              | What it draws                                                                     |
+|---------------------|-----------------------------------------------------------------------------------|
+| `about.colophon`    | The whole page as one sheet. What the standard document puts in `sheet`.          |
+| `about.logo`        | The feather, the name, the build date and the motto, as a card.                   |
+| `about.credits`     | Who made the launcher, who tested it, the thanks to the player and the libraries. |
+| `about.system.card` | The machine the launcher runs on.                                                 |
+| `about.links.card`  | The repository, the issues and the releases.                                      |
 
 The cards are there for a page laid out by hand, and draw from the same pieces as the colophon.
+
+## The page of licences
+
+`screen.licenses`, opened from the foot of the sheet, shows the launcher's GPLv3 in two lines with the whole text a press away, and each font this module carries with its OFL text. The GPLv3 text is the repository's own `LICENSE`, copied into the module's resources by its build. A font added to `composeResources/font` without a line in `FONTS` fails `AboutPageModuleTest`. What other modules carry is not listed yet, since a module has no way to name it so far.
 
 ## The faces it writes by hand in
 

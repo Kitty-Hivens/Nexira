@@ -5,10 +5,12 @@
 ```kotlin
 val show = rememberScopedCommand(PagesKeys.Show)
 show?.invoke(Show(AboutPage.Screen))
+show?.invoke(Show(AboutPage.Licenses))
 ```
 
-| Имя                    | Что это                                                             |
-|------------------------|---------------------------------------------------------------------|
-| `AboutPageApi.ID`      | `nexira.about.page`, по нему модуль называют манифест и документ.   |
-| `AboutPageApi.VERSION` | Версия контракта. Минорный шаг только добавляет.                    |
-| `AboutPage.Screen`     | Экран, которым показывается страница, `about`.                      |
+| Имя                    | Что это                                                           |
+|------------------------|-------------------------------------------------------------------|
+| `AboutPageApi.ID`      | `nexira.about.page`, по нему модуль называют манифест и документ. |
+| `AboutPageApi.VERSION` | Версия контракта. Минорный шаг только добавляет.                  |
+| `AboutPage.Screen`     | Экран, которым показывается страница, `about`.                    |
+| `AboutPage.Licenses`   | Экран лицензий, `licenses`, открывается из подвала страницы.      |

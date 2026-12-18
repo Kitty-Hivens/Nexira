@@ -362,6 +362,14 @@
                                                                                                                     }
                                                                                                                 ]
                                                                                                             },
+                                                                                                            "licenses": {
+                                                                                                                "widgets": [
+                                                                                                                    {
+                                                                                                                        "kind": "screen.licenses",
+                                                                                                                        "instance_id": "screen.licenses"
+                                                                                                                    }
+                                                                                                                ]
+                                                                                                            },
                                                                                                             "background": {
                                                                                                                 "widgets": [
                                                                                                                     {

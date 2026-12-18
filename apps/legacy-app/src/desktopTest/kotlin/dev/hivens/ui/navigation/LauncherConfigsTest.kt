@@ -60,7 +60,7 @@ class LauncherConfigsTest {
     @Test
     fun `no two screens share an id`() {
         val ids = LauncherScreens.all.map { it.value }
-        assertEquals(14, ids.toSet().size)
+        assertEquals(15, ids.toSet().size)
     }
 
     @Test

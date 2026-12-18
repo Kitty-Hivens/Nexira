@@ -1,6 +1,26 @@
 package dev.hivens.about.page
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import dev.hivens.ui.press.clickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.style.TextOverflow
+import dev.hivens.about.page.api.AboutPage
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.Show
+import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.theme.Motion
+import dev.hivens.ui.theme.NxShapes
+import java.time.Instant
+import java.time.ZoneOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,14 +123,9 @@ private fun Colophon() {
                 Ornament()
                 BuiltWithSentence(s)
                 Spacer(Modifier.height(36.dp))
-                Machine(s)
-                Spacer(Modifier.height(36.dp))
-                NxText(
-                    text      = s.text("aboutLicenseText"),
-                    style     = NxType.bodySmall,
-                    color     = NxInk.quiet,
-                    textAlign = TextAlign.Center,
-                )
+                Footer(s)
+                Spacer(Modifier.height(18.dp))
+                MachineDrawer(s)
             }
         }
     }
@@ -316,50 +331,130 @@ private const val MARK_CLOSE = '\uE001'
 private val MARKED = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")
 
 /**
- * The machine the launcher runs on, with the lines put on the clipboard at a press: what a report of a fault is asked
- * for first, as plain text and with the build it came from on top.
+ * The last line of the sheet, small: who holds the copyright and since when, the licence, and the way to the page of
+ * every licence the launcher and what it carries are under.
  */
 @Composable
-private fun Machine(s: Strings) {
+private fun Footer(s: Strings) {
+    val show = rememberScopedCommand(PagesKeys.Show)
+    val year = remember { commitYear() }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        NxText("© $year $CREATOR_LOGIN", style = NxType.bodySmall, color = NxInk.quiet)
+        Dot()
+        NxText("GPLv3", style = NxType.bodySmall, color = NxInk.quiet)
+        Dot()
+        NxText(
+            text     = s.text("aboutLicenses"),
+            style    = NxType.bodySmall,
+            color    = NxColor.lead(),
+            modifier = Modifier
+                .clip(NxShapes.control)
+                .clickable(enabled = show != null) { show?.invoke(Show(AboutPage.Licenses)) }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** The year of the commit the build was made from, or of the clock where the build stamped none. */
+private fun commitYear(): Int {
+    val millis = AppInformation.found.committedAt ?: System.currentTimeMillis()
+    return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).year
+}
+
+/**
+ * The machine the launcher runs on, folded away under a small handle: what a report of a fault asks for, and nothing a
+ * reader of the sheet needs to see. Opened, it is one low and wide band in two halves, the machine on one side and
+ * what the launcher runs in on the other, with the lines put on the clipboard at a press.
+ */
+@Composable
+private fun MachineDrawer(s: Strings) {
     val rows = rememberSystemRows() ?: return
     val copy = rememberScopedCommand(SystemKeys.CopyText)
-    Column(Modifier.widthIn(max = MACHINE_WIDTH).fillMaxWidth()) { MachineRows(s, rows, copy) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.reveal.of())
+    val handle = s.text("aboutSystemHandle")
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClickLabel = handle) { open = !open }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Symbol(NxIcon.ChevronLeft, null, tint = NxInk.quiet, modifier = Modifier.size(16.dp).rotate(turn))
+        Spacer(Modifier.width(2.dp))
+        Box(Modifier.size(5.dp).clip(CircleShape).background(NxColor.lead()))
+        Spacer(Modifier.width(2.dp))
+        Symbol(NxIcon.ChevronRight, handle, tint = NxInk.quiet, modifier = Modifier.size(16.dp).rotate(turn))
+    }
+    AnimatedVisibility(visible = open, enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
+        BoxWithConstraints(Modifier.padding(top = 10.dp).fillMaxWidth()) {
+            val split = maxWidth >= SPLIT_FROM
+            val band = Modifier
+                .fillMaxWidth()
+                .clip(NxShapes.card)
+                .background(NxInk.line.copy(alpha = 0.06f))
+                .border(1.dp, NxInk.line.copy(alpha = 0.15f), NxShapes.card)
+                .padding(horizontal = 18.dp, vertical = 12.dp)
+            val machine = rows.take(MACHINE_ROWS)
+            val runtime = rows.drop(MACHINE_ROWS)
+            if (split) {
+                Row(band.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { machine.forEach { Fact(it) } }
+                    Box(Modifier.padding(horizontal = 18.dp).width(1.dp).fillMaxHeight().background(NxInk.line.copy(alpha = 0.2f)))
+                    Column(Modifier.weight(1f)) { runtime.forEach { Fact(it) } }
+                    if (copy != null) CopyFacts(s) { copy(machineText(rows)) }
+                }
+            } else {
+                Column(band) {
+                    machine.forEach { Fact(it) }
+                    Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(NxInk.line.copy(alpha = 0.2f)))
+                    runtime.forEach { Fact(it) }
+                    if (copy != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Spacer(Modifier.weight(1f))
+                        CopyFacts(s) { copy(machineText(rows)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One fact of the machine on one line: what it is, quiet, and what it says, in the fixed width face. */
+@Composable
+private fun Fact(row: SystemRow) {
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Symbol(row.icon, null, tint = NxInk.quiet.copy(alpha = 0.5f), modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(8.dp))
+        NxText(row.label, style = NxType.bodySmall, color = NxInk.quiet, modifier = Modifier.width(FACT_LABEL_WIDTH))
+        NxText(
+            text       = row.value,
+            style      = NxType.bodySmall,
+            fontFamily = NxType.mono,
+            color      = NxInk.main,
+            maxLines   = 1,
+            overflow   = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
-private fun MachineRows(s: Strings, rows: List<SystemRow>, copy: ((String) -> Unit)?) {
-    Heading(s.text("aboutSectionSystem")) {
-        if (copy != null) {
-            NxButton(
-                label   = s.text("aboutCopy"),
-                onClick = { copy(machineText(rows)) },
-                style   = NxButtonStyle.Tertiary,
-                icon    = NxIcon.ContentCopy,
-                compact = true,
-            )
-        }
-    }
-    rows.forEach { InfoRow(it.icon, it.label, it.value) }
+private fun CopyFacts(s: Strings, copy: () -> Unit) {
+    NxButton(
+        label   = s.text("aboutCopy"),
+        onClick = copy,
+        style   = NxButtonStyle.Tertiary,
+        icon    = NxIcon.ContentCopy,
+        compact = true,
+    )
 }
 
 /** The facts as they go on the clipboard: the launcher and its version, then a line per fact. */
 internal fun machineText(rows: List<SystemRow>): String {
     val app = AppInformation.found
     return (listOf("${app.name} ${app.version}") + rows.map { "${it.label}: ${it.value}" }).joinToString("\n")
-}
-
-/**
- * The title over a part of the sheet, with room on its right for what acts on that part. Every title takes the same
- * height whether it has an action or not, so the titles of two parts side by side stand on one line.
- */
-@Composable
-private fun Heading(text: String, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().height(HEADING_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-        SectionLabel(text)
-        Spacer(Modifier.weight(1f))
-        action()
-    }
-    Spacer(Modifier.height(6.dp))
 }
 
 /** A small round mark between two parts of a line, in the lead colour. */
@@ -400,8 +495,11 @@ private val ROOMY_FROM = 760.dp
 /** The widest the sentence of what the launcher is built with runs. */
 private val SENTENCE_WIDTH = 620.dp
 
-/** The widest the facts of the machine run, so a value stays near what it is the value of. */
-private val MACHINE_WIDTH = 540.dp
+/** From this width the band of the machine's facts stands in two halves side by side. */
+private val SPLIT_FROM = 620.dp
 
-/** The height of a part's title, which a compact button on its right fits within. */
-private val HEADING_HEIGHT = 36.dp
+/** How many of the machine's facts are the machine's own, the rest being what the launcher runs in. */
+private const val MACHINE_ROWS = 3
+
+/** The room a fact's name takes, so the values of a half start on one line. */
+private val FACT_LABEL_WIDTH = 64.dp
