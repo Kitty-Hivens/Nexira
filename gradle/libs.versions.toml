@@ -26,10 +26,10 @@ versionsPlugin    = "0.67.0"
 # on the Analysis API it bundles, so it does not need to match the Kotlin minor
 # (:widget-processor / :legacy-app kspKotlinDesktop are the check). Bump when a
 # newer KSP ships.
-ksp               = "2.3.15"
+ksp               = "2.3.16"
 # Android Gradle Plugin, KMP library flavour. Only the Android target of shared
 # modules uses it; the desktop launcher does not depend on it.
-agp               = "9.5.0"
+agp               = "9.5.3"
 # Media3 (ExoPlayer): the Android engine behind PlaybackEngines. Google Maven,
 # Apache-2.0, no telemetry of its own.
 media3            = "1.11.1"
@@ -37,7 +37,7 @@ media3            = "1.11.1"
 activityCompose   = "1.13.0"
 
 # ── Core libraries ───────────────────────────────────────────────────────────
-ktor              = "3.6.2"
+ktor              = "3.6.3"
 # Test-only. Pinned to whatever ktor-client-okhttp resolves, so the
 # certificate helper matches the TLS stack under test.
 okhttp            = "5.5.1"
@@ -66,7 +66,7 @@ jsoup             = "1.24.1"
 # library aliases: the KMP source-set block has to exclude Coil's skiko copy, and
 # implementation(<catalog accessor>) { ... } is rejected there (Provider vs String),
 # so app builds the coordinates off this version instead.
-coil              = "3.6.0"
+coil              = "3.7.0"
 constraintlayoutCompose = "0.8.3"
 # The window's back dispatcher a Compose desktop window feeds with Escape, where its
 # popups and dialogs register. Already on the classpath through compose-ui, which
@@ -80,7 +80,7 @@ filekit           = "0.17.1"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 slf4j             = "2.0.20"
-logback           = "1.6.8"
+logback           = "1.6.10"
 
 # ── Misc runtime ─────────────────────────────────────────────────────────────
 commonsCompress   = "1.28.0"
@@ -108,7 +108,9 @@ libtray           = "0.4.0"
 # from the in-app NotificationCenter. Maven Central as dev.hivens:libnotify.
 # 0.1.1: same DBusMessageIter buffer-overflow + arena-leak fixes as libtray.
 # 0.1.2: private D-Bus connection -- same shared-bus message-theft fix as libtray.
-libnotify         = "0.2.0"
+# 0.3.0: native-image metadata in the jar. On Linux an icon reaches the server as a
+# file through the image-path hint, so the server decodes it and AWT left the library.
+libnotify         = "0.3.0"
 
 # Pure-Panama secret storage (Kitty-Hivens/libvault) -- OS keyring (Secret
 # Service / Credential Manager / Keychain) with an AES-256-GCM file fallback.
@@ -118,7 +120,8 @@ libnotify         = "0.2.0"
 # 0.3.0: split in three. libvault-core holds the API and the file and memory tiers,
 # libvault keeps the desktop keyrings (found through ServiceLoader), libvault-android
 # adds the Android Keystore. Vault.open and SecretVault keep their names.
-libvault          = "0.3.0"
+# 0.4.x: native-image metadata in the libvault jar, generated from the bindings.
+libvault          = "0.4.1"
 
 # The launcher's side of the TouchController mod's protocol (LGPL-3.0): the mod
 # draws the on-screen controls and reads the fingers from this client.
@@ -140,7 +143,9 @@ touchcontrollerProxy = "0.0.9"
 # session to the CPU in place, and three lost devices in a process stop AUTO
 # offering one at all. That is what the player's seeks were turned inexact to
 # survive, see the seek call sites in media/.../VideoPlayer.kt.
-skinema           = "0.10.0"
+#
+# 0.10.1 carries native-image metadata in skinema-core and changes no API.
+skinema           = "0.10.1"
 
 # The natives are versioned as the FFmpeg build they carry plus a repack
 # revision, not as the library, and spelled exactly as upstream names the FFmpeg
@@ -163,7 +168,8 @@ skinemaNatives    = "9.1-1"
 # media session. Ships no natives of its own, unlike skinema, so there is no
 # per-platform classifier to keep in step: what it needs is on the system or the
 # feature reports itself absent.
-libsound          = "0.3.0"
+# 0.4.0: native-image metadata in every jar, and the JavaSound fallback opens in an image.
+libsound          = "0.4.0"
 
 # SDL3 through LWJGL (org.lwjgl:lwjgl-sdl), the window host's own binding. SDL is
 # the one library in the tree that answers a whole platform at once: window, events,
