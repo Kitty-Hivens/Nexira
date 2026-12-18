@@ -13,6 +13,7 @@ import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
@@ -54,7 +55,13 @@ object PackVersionsPageModule : CompiledModule {
     )
 
     override val contributions: List<ModuleContribution> = listOf(
-        ScreenContribution(PackVersionsPage.Screen.value, "screen.${PackVersionsPage.Screen.value}", WidgetKind("screen.${PackVersionsPage.Screen.value}")),
+        // Over the pack's page: a build is chosen and the pack is where it was.
+        ScreenContribution(
+            PackVersionsPage.Screen.value,
+            "screen.${PackVersionsPage.Screen.value}",
+            WidgetKind("screen.${PackVersionsPage.Screen.value}"),
+            presentation = ScreenPresentation.Overlay,
+        ),
         PackVersionsKeys,
         widgetsOf(packVersionsPageWidgets),
     )

@@ -15,6 +15,7 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.settings.page.api.SettingsPageApi
 import dev.hivens.system.api.SystemApi
@@ -64,7 +65,8 @@ object SettingsPageModule : CompiledModule {
     )
     override val contributions: List<ModuleContribution> = listOf(
         SettingsPageKeys,
-        SettingsPage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id")) },
+        // Over the page: a person opens settings, changes what they came for and closes them where they were.
+        SettingsPage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id"), presentation = ScreenPresentation.Overlay) },
         widgetsOf(settingsPageWidgets),
     )
 }

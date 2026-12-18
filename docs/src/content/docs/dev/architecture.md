@@ -406,6 +406,12 @@ Every file lands atomically: written to a temporary sibling, then moved with an 
 
 Structural mutations of an instance serialise on a per-directory lock, so a sync, a content relabel and an update apply can never interleave.
 
+## Pages
+
+A module brings a screen as a `ScreenContribution`: an id, a label in its words, the widget that draws it, and since `pages-api` 1.2 how it is shown, its `presentation`. A screen is a page of the history either way, opened by `PagesKeys.Show` and left by going back. `Page` shows it in place of the page before it. `Overlay` shows it over that page, which stays drawn and as it was under it, for a page a person opens, finishes with and closes, such as the settings and a pack's builds.
+
+The pages host draws an overlay screen in `NxOverlay` of the kit (`nexira.nx.ui` 1.4), sized by the window: the whole window below 600 dp, with its title and a close button and nothing of the page in sight, and over a scrim on a wider window, 90 % of it below 1200 dp, 75 % below 1800 dp and 60 % above, the steps being named in one place in the kit. Its close button, Escape, back and a press beside it go back where something keeps a history, so the history stays as the person moved through it.
+
 ## Widget kernel
 
 The shell is itself a widget surface. `AppLayout` ends in a single slot render of `appshell.root`; the left rail, the centre and the right panel are widgets of the interface document. Navigation is not a surface yet, so the screen router is passed down through the shell context.

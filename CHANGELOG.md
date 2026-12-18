@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The settings and a pack's builds open over the page
+
+- `pages-api` 1.2: `ScreenPresentation`, on `ScreenContribution` and `ScreenView`. A screen shown as `Overlay` stays a page of the history, and the pages host draws it over the last page shown in place of another, which stays drawn under it with its state. Closing it goes back through the history where there is one and shows the page under it otherwise.
+- `nexira.nx.ui` 1.4: `NxOverlay`, a page laid over what is open on the window's modal layer, with a title and a close button, sized by the window: the whole window below 600 dp, then 90 %, 75 % and 60 % of it over a scrim as the window widens.
+- The settings and the pack's builds are contributed as `Overlay`.
+
 ### The about page is one sheet, and the page's own module
 
 - `about.colophon` in `pages/about-page` draws the whole page as one sheet: the feather (`feather.xml`, the vector of `docs/src/assets/nexira-mark.svg`) and the name, the motto in Marck Script (Yuji Syuku in Japanese), the version and the build date with the newer version where the update knows of one, the links, the creator and the testers, the thanks to the player written by hand in two lines, the libraries, and the machine's facts with a button that copies them for a report. The standard document puts it in the new `sheet` slot of `screen.about`, and the columns `left` and `right` take room only when something is in them.

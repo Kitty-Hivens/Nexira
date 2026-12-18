@@ -2,6 +2,8 @@ package dev.hivens.pages
 
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.i18n.api.I18nApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.pagesHost
@@ -59,7 +61,13 @@ object PagesModule : CompiledModule {
     /** What it draws with, so a change to the components is a version it can be refused on. */
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
-    override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
+    // The look's motion for the swap, the way back for closing a screen shown over the page, and the words a screen's
+    // title is in.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        MotionApi.ID to MotionApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+    )
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution, widgetsOf(pagesWidgets))
@@ -170,7 +178,14 @@ private fun LevelContext.record(): StateFlow<Composition?> =
 /** The screens the modules brought, each once, the first to bring an id keeping it. */
 internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>): List<ScreenView> =
     contributed.distinctBy { it.item.id }.map { taken ->
-        ScreenView(id = ScreenId(taken.item.id), title = taken.item.label, owner = taken.moduleId, icon = taken.item.icon, kind = taken.item.kind)
+        ScreenView(
+            id = ScreenId(taken.item.id),
+            title = taken.item.label,
+            owner = taken.moduleId,
+            icon = taken.item.icon,
+            kind = taken.item.kind,
+            presentation = taken.item.presentation,
+        )
     }
 
 /** The screen [host] starts on where it names one there is, or the first of [screens]. */
