@@ -93,7 +93,7 @@ private val MODULES_WITHOUT_AWT = listOf(
 module {
     id = "nexira.toolkit.compose"
     provides("nexira.toolkit" to "1.0")
-    requires("nexira.toolkit.api" to "1.0")
+    requires("nexira.toolkit.api" to "1.1")
     // The pointer's shape, where the assembly brought something that draws one. Used and not required: an interface
     // with no cursor still opens, and the desktop goes on drawing whatever it was drawing.
     uses("nexira.cursor.api" to "1.0")

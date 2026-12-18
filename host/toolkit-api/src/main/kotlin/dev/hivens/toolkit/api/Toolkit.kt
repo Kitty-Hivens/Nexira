@@ -64,6 +64,22 @@ interface ToolkitRoot {
      */
     val caret: StateFlow<CaretArea?>
 
+    /**
+     * Whether the interface takes a press at [x], [y], in the window's own pixels: a button is drawn there, a field, a
+     * slider, anything that answers a press of its own.
+     *
+     * Asked by whatever tells the windowing system where the window's own frame is, before a press reaches the
+     * interface. Where something is drawn over that frame, the frame must not be dragged by, or the window manager
+     * takes the press and the thing on top can never be pressed. Only the toolkit knows what lies on top at a point,
+     * whichever layer or module drew it, so the question is asked here rather than everything drawn over the frame
+     * having to say so itself.
+     *
+     * On the platform's thread, and possibly at every move of the pointer, so a root answers from what it already
+     * knows rather than walking its tree each time. False by default: nothing is known to take the press, which is
+     * how a toolkit written before this answered.
+     */
+    fun takesPress(x: Float, y: Float): Boolean = false
+
     /** Lets go of the interface. Nothing is drawn or delivered afterwards. Does not close the target. */
     fun close()
 }

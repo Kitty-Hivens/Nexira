@@ -59,6 +59,11 @@ class FrameRegions {
      *
      * [grip] is how wide the band along each edge is, in pixels, so it is the caller that decides how forgiving the
      * window is rather than this.
+     *
+     * [takesPress] says whether the interface takes a press at a point, whatever drew it. A bar is dragged by only
+     * where nothing drawn takes the press: anything laid over the bar by another layer or another module keeps its
+     * presses without having to say so, which on a floating window manager is the difference between a button and a
+     * stretch of the title bar.
      */
     fun at(
         x: Int,
@@ -68,6 +73,7 @@ class FrameRegions {
         grip: Int,
         resizable: Boolean,
         filling: Boolean,
+        takesPress: (x: Float, y: Float) -> Boolean = { _, _ -> false },
     ): WindowRegion {
         if (resizable && !filling && grip > 0 && width > 0 && height > 0) {
             val left = x < grip
@@ -90,13 +96,17 @@ class FrameRegions {
         val at = snapshot
         val fx = x.toFloat()
         val fy = y.toFloat()
-        val dragged = at.captions.any { it.contains(fx, fy) } && at.exclusions.none { it.contains(fx, fy) }
+        // The interface is asked last and only inside a bar: on Windows this is asked at every move of the pointer.
+        val dragged = at.captions.any { it.contains(fx, fy) } &&
+            at.exclusions.none { it.contains(fx, fy) } &&
+            !takesPress(fx, fy)
         return if (dragged) WindowRegion.Drag else WindowRegion.Content
     }
 }
 
 /**
- * Tells [window] where its own frame is, reading what the window is at the moment the system asks.
+ * Tells [window] where its own frame is, reading what the window is at the moment the system asks, and asking
+ * [takesPress] whether the interface takes a press at a point before calling it a part of the bar.
  *
  * Read at the moment of the ask rather than kept in step, because the system asks inside the pump and the window's
  * state is already there to be read: a copy of it here would be a second thing to keep right and a chance for the two
@@ -105,7 +115,7 @@ class FrameRegions {
  * [grip] is the width of the band along each edge, in the window's pixels. A window that draws no frame of its own
  * passes nothing of this and is never asked.
  */
-fun Window.useFrameRegions(regions: FrameRegions, grip: Int) {
+fun Window.useFrameRegions(regions: FrameRegions, grip: Int, takesPress: (x: Float, y: Float) -> Boolean = { _, _ -> false }) {
     hitTest { x, y ->
         val now: WindowState = state.value
         regions.at(
@@ -116,6 +126,7 @@ fun Window.useFrameRegions(regions: FrameRegions, grip: Int) {
             grip = grip,
             resizable = now.allows.resizable,
             filling = now.visibility == WindowVisibility.Maximized || now.visibility == WindowVisibility.Fullscreen,
+            takesPress = takesPress,
         )
     }
 }

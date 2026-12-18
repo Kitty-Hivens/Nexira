@@ -118,18 +118,18 @@ The line that decides where a file goes: does it name a widget type (`WidgetDesc
 
 The windowing system, split into contracts and providers. Every one of these writes a manifest, and the root build fails when one provider depends on another: contracts and third-party libraries are all a provider may name.
 
-| Contract            | Provider                                   | What it answers                                                           |
-|---------------------|--------------------------------------------|---------------------------------------------------------------------------|
-| `platform-api`      | `platform-sdl`                             | the main thread, one event pump, frames, and the event vocabulary         |
-| `window-api`        | `window-sdl`                               | a window held and commanded, its hit test, its chrome, its surface kind   |
-| `draw-target-api`   | `draw-target-gl`, `draw-target-software`   | somewhere to draw a frame, as a Skia canvas                               |
-| `toolkit-api`       | `toolkit-compose`                          | which graphics stack draws at all, as a swappable stack                   |
-| `input-api`         | `input-sdl`                                | what is held down now, and commanding the pointer                         |
-| `text-input-api`    | `text-input-sdl`                           | turning the system's typing on, and where the caret is                    |
-| `clipboard-api`     | `clipboard-sdl`                            | text in and out of the clipboard                                          |
-| `cursor-api`        | `cursor-sdl`                               | the pointer's shape, named by meaning rather than by picture              |
-| `file-dialog-api`   | `file-dialog-sdl`                          | open, folder and save, answered through the pump                          |
-| `opener-api`        | `opener-sdl`                               | handing an address to the system that opens such things                   |
+| Contract          | Provider                                 | What it answers                                                                                            |
+|-------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `platform-api`    | `platform-sdl`                           | the main thread, one event pump, frames, and the event vocabulary                                          |
+| `window-api`      | `window-sdl`                             | a window held and commanded, its hit test, its chrome, its surface kind                                    |
+| `draw-target-api` | `draw-target-gl`, `draw-target-software` | somewhere to draw a frame, as a Skia canvas                                                                |
+| `toolkit-api`     | `toolkit-compose`                        | which graphics stack draws at all, as a swappable stack, and whether what it drew takes a press at a point |
+| `input-api`       | `input-sdl`                              | what is held down now, and commanding the pointer                                                          |
+| `text-input-api`  | `text-input-sdl`                         | turning the system's typing on, and where the caret is                                                     |
+| `clipboard-api`   | `clipboard-sdl`                          | text in and out of the clipboard                                                                           |
+| `cursor-api`      | `cursor-sdl`                             | the pointer's shape, named by meaning rather than by picture                                               |
+| `file-dialog-api` | `file-dialog-sdl`                        | open, folder and save, answered through the pump                                                           |
+| `opener-api`      | `opener-sdl`                             | handing an address to the system that opens such things                                                    |
 
 Beside them, `app-windows` is an application made of windows over those contracts, and two artifacts are deliberately not providers, each because a thing two modules need belongs to neither of them. `sdl-keys` is the one scancode table, which two providers read in opposite directions and a provider may not take from another. `cursor-compose` is the cursor contract's shapes as Compose's own `PointerIcon`, which the look's cursor axis answers with and the Compose toolkit reads back: a pointer that names its shape rather than wrapping an AWT cursor is what lets an interface ask for a refusal or for progress at all, since AWT has no cursor kind for either, and what keeps `java.desktop` out of everything that asks for a pointer.
 

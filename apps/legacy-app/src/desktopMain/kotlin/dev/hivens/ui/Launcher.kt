@@ -710,7 +710,7 @@ private fun runShellWithRecovery(
         )
         // The window wears the frame its widgets draw, so the window manager is told where that frame is instead of
         // the interface moving the window itself.
-        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS)
+        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS, window::takesPress)
         window.reopen(content(window.window, isRestart = restarts > 0))
     }
 

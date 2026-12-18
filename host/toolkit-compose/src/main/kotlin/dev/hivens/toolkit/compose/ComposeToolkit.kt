@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
+import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.cursor.api.Cursors
@@ -177,6 +178,9 @@ private class ComposeRoot(
         if (fallen == null) fallen = thrown else log.error("The interface had fallen over already", thrown)
         platform.invalidate()
     }
+
+    /** What takes a press where, which [takesPress] answers from. Filled by [RootContext] before the scene exists. */
+    private val pressables = Pressables()
 
     private val context = RootContext()
 
@@ -332,6 +336,8 @@ private class ComposeRoot(
         }
     }
 
+    override fun takesPress(x: Float, y: Float): Boolean = !closed && pressables.at(x, y)
+
     override fun draw(nanos: Long) {
         if (closed) return
         fallen?.let { throw it }
@@ -452,6 +458,20 @@ private class ComposeRoot(
             }
 
             override fun onRootForTestDisposed(root: PlatformRootForTest) = Unit
+        }
+
+        /**
+         * Told as each tree's semantics comes, changes and goes, the scene's own and one per layer over it. What is
+         * pressable where is read from them, see [Pressables].
+         */
+        override val semanticsOwnerListener = object : PlatformContext.SemanticsOwnerListener {
+            override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) = pressables.appended(semanticsOwner)
+
+            override fun onSemanticsOwnerRemoved(semanticsOwner: SemanticsOwner) = pressables.removed(semanticsOwner)
+
+            override fun onSemanticsChange(semanticsOwner: SemanticsOwner) = pressables.changed()
+
+            override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) = pressables.changed()
         }
 
         /**

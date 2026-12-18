@@ -275,6 +275,13 @@ class AppWindows<C : Any>(
 
         fun caret(): CaretArea? = if (dead) null else root.caret.value
 
+        override fun takesPress(x: Float, y: Float): Boolean {
+            if (closed || dead) return false
+            return runCatching { root.takesPress(x, y) }
+                .onFailure { log.warn("The interface of window {} could not say what is at a point", id, it) }
+                .getOrDefault(false)
+        }
+
         fun deliver(event: PlatformEvent) {
             if (closed || dead) return
             try {
@@ -365,6 +372,14 @@ interface AppWindow<C : Any> {
 
     /** The window, for everything a window answers. */
     val window: Window
+
+    /**
+     * Whether the interface running in this window takes a press at [x], [y], in the window's pixels.
+     *
+     * Asked of whichever interface is in the window at the moment, so an interface put back after a crash answers for
+     * itself. False while no interface is there. See [dev.hivens.toolkit.api.ToolkitRoot.takesPress].
+     */
+    fun takesPress(x: Float, y: Float): Boolean = false
 
     /**
      * Puts a fresh interface in this window, in place of the one there now.
