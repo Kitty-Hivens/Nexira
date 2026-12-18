@@ -58,8 +58,8 @@ kotlin {
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:i18n-api"))
-                // What the assembly ships from others, as its build wrote it.
-                implementation(libs.kotlinx.serialization.json)
+                // What the assembly ships from others, and the licenses' texts.
+                implementation(project(":modules:app-notices-api"))
                 // The launcher's name and when its build's commit was made.
                 implementation(project(":modules:app-information-api"))
                 implementation(project(":ui:nx-ui"))
@@ -97,15 +97,6 @@ buildConfig {
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
     buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
 }
-
-// The launcher's licence as the repository holds it, so the page of licences shows the one text there is rather than a
-// copy kept beside the page that could drift from it.
-val copyLicence = tasks.register<Copy>("copyLicence") {
-    from(rootProject.file("LICENSE")) { rename { "LICENSE.txt" } }
-    into(layout.buildDirectory.dir("generated/licence/dev/hivens/about/page"))
-}
-val licenceRoot = layout.buildDirectory.dir("generated/licence")
-kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(files(licenceRoot).builtBy(copyLicence)) }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()

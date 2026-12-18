@@ -22,6 +22,8 @@ dependencies {
     // Who it is, and where its files are, which is Nexira's folder for now: the skins and the accounts are the same ones.
     runtimeOnly(project(":modules:mottie-information"))
     runtimeOnly(project(":modules:app-files"))
+    // What it ships from others and the licenses' texts.
+    runtimeOnly(project(":modules:app-notices"))
 
     runtimeOnly(project(":host:platform-sdl"))
     runtimeOnly(project(":host:window-sdl"))

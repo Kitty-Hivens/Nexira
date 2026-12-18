@@ -1,0 +1,10 @@
+{
+  "libraries": [
+    { "name": "Ktor", "license": "Apache-2.0", "url": "https://ktor.io", "versions": ["3.6.3"], "artifacts": ["io.ktor:ktor-client-core"] },
+    { "name": "jsoup", "license": "MIT", "url": "https://jsoup.org", "versions": ["1.24.1"], "artifacts": ["org.jsoup:jsoup"], "notice": "jsoup.txt", "text": "/META-INF/nexira/third-party/jsoup.txt" }
+  ],
+  "components": [
+    { "kind": "font", "name": "Some Face", "license": "OFL-1.1", "text": "/dev/hivens/app/notices/test/OFL-Some.txt", "module": ":look:type-nx" },
+    { "kind": "native", "name": "resvg", "license": "Apache-2.0 OR MIT", "module": ":modules:vector-resvg" }
+  ]
+}

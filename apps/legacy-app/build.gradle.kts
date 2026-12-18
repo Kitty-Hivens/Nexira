@@ -246,6 +246,8 @@ kotlin {
                 implementation(project(":pages:about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":pages:about-page"))
+                // What the launcher ships from others and the licenses' texts, which the about page shows.
+                implementation(project(":modules:app-notices"))
                 implementation(project(":pages:background-page-api"))
                 // The appearance page, its islands and the wallpaper's controls, which answers its page API.
                 implementation(project(":pages:background-page"))

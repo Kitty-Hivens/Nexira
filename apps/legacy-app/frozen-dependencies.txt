@@ -11,6 +11,7 @@
 :modules:app-information
 :modules:app-information-api
 :modules:app-instance
+:modules:app-notices
 :host:audio-api
 :host:audio-libsound
 :apps:authlib-agent

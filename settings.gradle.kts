@@ -303,6 +303,8 @@ include(":modules:village")
 // to it, which is the one place the launcher's identity is written.
 include(":modules:app-information-api")
 include(":modules:app-information")
+include(":modules:app-notices-api")
+include(":modules:app-notices")
 include(":modules:app-files-api")
 include(":modules:app-files")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
