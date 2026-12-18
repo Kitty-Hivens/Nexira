@@ -19,12 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.generated.resources.Res
-import dev.hivens.ui.generated.resources.favicon
+import dev.hivens.ui.generated.resources.feather
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
@@ -68,10 +71,12 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         modifier            = Modifier.fillMaxWidth().padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // The feather in the theme's lead colour, so it follows a change of theme the way the rest of the page does.
         Image(
-            painter            = painterResource(Res.drawable.favicon),
+            painter            = painterResource(Res.drawable.feather),
             contentDescription = s.text("aboutLogoDesc"),
             modifier           = Modifier.size(86.dp),
+            colorFilter        = ColorFilter.tint(NxColor.lead()),
         )
         Spacer(Modifier.height(16.dp))
 
@@ -118,11 +123,17 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
 
         if (p.showTagline) {
             Spacer(Modifier.height(16.dp))
+            // The motto, set apart from the facts above it: larger, heavier, slanted and spaced, in the lead colour.
+            // The shipped Roboto Flex is static instances carrying no stylistic sets, so weight, slant and tracking
+            // are what the face has to give.
             NxText(
-                text      = s.text("aboutDescription", AppInformation.found.upstream),
-                style     = NxType.bodyMedium,
-                color     = NxInk.quiet,
-                textAlign = TextAlign.Center,
+                text          = s.text("aboutDescription"),
+                style         = NxType.titleMedium,
+                fontWeight    = FontWeight.SemiBold,
+                fontStyle     = FontStyle.Italic,
+                letterSpacing = 0.6.sp,
+                color         = NxColor.lead(),
+                textAlign     = TextAlign.Center,
             )
         }
     }

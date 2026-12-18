@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hivens.ui.BuildConfig
+import dev.hivens.ui.press.clickable
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
@@ -99,6 +102,17 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
         }
 
         Spacer(Modifier.height(20.dp))
+        SectionLabel(s.text("aboutSectionThanks"))
+        Spacer(Modifier.height(10.dp))
+        TESTERS.forEach { login -> Tester(login, s.text("aboutRoleTester")) }
+        Spacer(Modifier.height(8.dp))
+        NxText(
+            text  = s.text("aboutThanksUsers"),
+            style = NxType.bodyMedium,
+            color = NxInk.quiet,
+        )
+
+        Spacer(Modifier.height(20.dp))
         SectionLabel(s.text("aboutSectionTechnologies"))
         Spacer(Modifier.height(8.dp))
 
@@ -138,5 +152,34 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
             style = NxType.bodySmall,
             color = NxInk.quiet,
         )
+    }
+}
+
+/** Who tested the launcher, by their GitHub login, which is also where their picture and their page are. */
+private val TESTERS = listOf("ChoKO-pAYY", "d4cwxh-tech")
+
+/** One tester: their picture, their login and what they did, opening their page on a press. */
+@Composable
+private fun Tester(login: String, role: String) {
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    Row(
+        modifier          = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = openUrl != null) { openUrl?.invoke("https://github.com/$login") }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model              = "https://github.com/$login.png?size=128",
+            contentDescription = login,
+            modifier           = Modifier.size(34.dp).clip(CircleShape),
+            contentScale       = ContentScale.Crop,
+            filterQuality      = FilterQuality.High,
+        )
+        Spacer(Modifier.width(10.dp))
+        Column {
+            NxText(text = login, fontWeight = FontWeight.Bold, color = NxInk.main)
+            NxText(text = role, style = NxType.bodySmall, color = NxColor.lead())
+        }
     }
 }

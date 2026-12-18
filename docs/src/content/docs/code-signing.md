@@ -48,7 +48,7 @@ What the launcher contacts because you did something:
 - **The sites of pictures in a description**: a mod's or a pack's description shows the pictures its author embedded, from wherever they put them, and YouTube's image server for the preview of a video in it.
 - **The video sites you link to**, when you play a video or set one as a background by its address. The launcher fetches it with yt-dlp, which it downloads from GitHub the first time.
 - **An RSS or Atom feed** you set in the settings.
-- **GitHub** for the author's picture on the About page.
+- **GitHub** for the pictures of the author and of the testers on the About page.
 
 Each of those services has its own privacy policy, which applies to what you do there.
 
