@@ -28,7 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.hivens.about.page.generated.resources.Res
 import dev.hivens.app.information.api.AppInformation
@@ -86,6 +90,11 @@ private fun Licenses() {
             NxText(s.text("licensesGplSummary", AppInformation.found.name), style = NxType.bodyMedium, color = NxInk.quiet)
             Spacer(Modifier.height(10.dp))
             LicenseText(s) { gplText() }
+
+            Spacer(Modifier.height(36.dp))
+            SectionLabel(s.text("licensesSectionBuiltWith"))
+            Spacer(Modifier.height(10.dp))
+            BuiltWithSentence(s)
 
             Spacer(Modifier.height(36.dp))
             SectionLabel(s.text("licensesSectionFonts"))
@@ -167,3 +176,37 @@ internal const val GPL_RESOURCE = "/dev/hivens/about/page/LICENSE.txt"
 
 /** The widest the page's text runs. */
 private val PAGE_WIDTH = 820.dp
+
+/**
+ * What the launcher is built with, said as one sentence the way the last page of a book names its type and its paper.
+ * The sentence is each language's own, with the libraries put in its places, and the libraries stand out of it.
+ */
+@Composable
+private fun BuiltWithSentence(s: Strings) {
+    val names = listOf(
+        "Kotlin" to BuiltWith.KOTLIN_VERSION,
+        "Compose" to BuiltWith.COMPOSE_VERSION,
+        "Skia" to BuiltWith.SKIKO_VERSION,
+        "Ktor" to BuiltWith.KTOR_VERSION,
+        "Coil" to BuiltWith.COIL_VERSION,
+    ).map { (name, version) -> "$name\u00A0$version" }
+    val marked = s.text("aboutBuiltWith", *names.indices.map { "$MARK_OPEN$it$MARK_CLOSE" }.toTypedArray())
+    val named = NxInk.main
+    val sentence = remember(marked, named) {
+        buildAnnotatedString {
+            var from = 0
+            MARKED.findAll(marked).forEach { match ->
+                append(marked.substring(from, match.range.first))
+                withStyle(SpanStyle(color = named, fontWeight = FontWeight.Medium)) { append(names[match.groupValues[1].toInt()]) }
+                from = match.range.last + 1
+            }
+            append(marked.substring(from))
+        }
+    }
+    NxText(text = sentence, style = NxType.bodyMedium, color = NxInk.quiet)
+}
+
+/** What stands in the words for a library, to be found again in the sentence the words make: private use characters. */
+private const val MARK_OPEN = '\uE000'
+private const val MARK_CLOSE = '\uE001'
+private val MARKED = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")

@@ -62,8 +62,14 @@ private fun AboutSystemCardWidgetBody(instance: WidgetInstance) {
     }
 }
 
-/** One fact about the machine as the page prints it: what it is and what it says. */
-internal data class SystemRow(val icon: IconKey, val label: String, val value: String)
+/**
+ * One fact about the machine as the page prints it: what it is, what it says, the same cut short to its point for the
+ * handle of the colophon, and which side of the handle it stands on.
+ */
+internal data class SystemRow(val icon: IconKey, val label: String, val value: String, val short: String, val side: SystemSide)
+
+/** What draws the launcher, and what runs it. */
+internal enum class SystemSide { Drawing, Running }
 
 /** The facts about the machine, as the card and the colophon print them, or null where nothing publishes them. */
 @Composable
@@ -90,12 +96,15 @@ internal fun rememberSystemRows(): List<SystemRow>? {
         append(if (facts.ramMb > 0) "${facts.ramMb} MB" else "Unknown")
         facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
     }
+    val ramShort = if (facts.ramMb > 0) "${(facts.ramMb + MB_PER_GB / 2) / MB_PER_GB} GB" else "?"
     return listOf(
-        SystemRow(NxIcon.Computer, s.text("aboutOs"), facts.os),
-        SystemRow(NxIcon.Memory, "CPU", cpuValue),
-        SystemRow(NxIcon.Storage, "RAM", ramValue),
-        SystemRow(NxIcon.Code, "Java", "${facts.javaVersion} (${facts.javaVendor})"),
-        SystemRow(NxIcon.Tv, "Display", displayInfo),
-        SystemRow(NxIcon.Layers, s.text("aboutRenderer"), renderer),
+        SystemRow(NxIcon.Computer, s.text("aboutOs"), facts.os, facts.os.substringBefore(" ("), SystemSide.Running),
+        SystemRow(NxIcon.Memory, "CPU", cpuValue, "${c.logicalThreads} threads", SystemSide.Running),
+        SystemRow(NxIcon.Storage, "RAM", ramValue, ramShort, SystemSide.Running),
+        SystemRow(NxIcon.Code, "Java", "${facts.javaVersion} (${facts.javaVendor})", "Java ${facts.javaVersion}", SystemSide.Running),
+        SystemRow(NxIcon.Tv, "Display", displayInfo, displayInfo, SystemSide.Drawing),
+        SystemRow(NxIcon.Layers, s.text("aboutRenderer"), renderer, renderer, SystemSide.Drawing),
     )
 }
+
+private const val MB_PER_GB = 1024L

@@ -42,7 +42,7 @@ The cards are there for a page laid out by hand, and draw from the same pieces a
 
 ## The page of licences
 
-`screen.licenses`, opened from the foot of the sheet, shows the launcher's GPLv3 in two lines with the whole text a press away, and each font this module carries with its OFL text. The GPLv3 text is the repository's own `LICENSE`, copied into the module's resources by its build. A font added to `composeResources/font` without a line in `FONTS` fails `AboutPageModuleTest`. What other modules carry is not listed yet, since a module has no way to name it so far.
+`screen.licenses`, opened from the foot of the sheet, shows the launcher's GPLv3 in two lines with the whole text a press away, what the launcher is built with in one sentence, and each font this module carries with its OFL text. The GPLv3 text is the repository's own `LICENSE`, copied into the module's resources by its build. A font added to `composeResources/font` without a line in `FONTS` fails `AboutPageModuleTest`. What other modules carry is not listed yet, since a module has no way to name it so far.
 
 ## The faces it writes by hand in
 
