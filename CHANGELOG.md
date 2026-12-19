@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Time played survives a launcher that goes, and a night of sleep is not played
+
+- A running game's time is written every 30 seconds as it goes, so a launcher killed, fallen over or a machine gone down while the game is up loses the last half minute and not the session. It was written once, when the game ended in front of a launcher still there to see it.
+- The seconds are read off a clock that does not jump, `PlayClock`, and a gap far longer than a tick is sleep and counted as nothing. They were the difference of two readings of the wall clock, which added a laptop's night and whatever a clock set anew was moved by.
+
 ### macOS no longer asks whether the launcher may find devices on the local network
 
 - `artifacts/no-local-network` is an `InetAddressResolverProvider` both desktop assemblies carry. A name under `.local` and a single label are answered with the loopback address, every other name goes to the system's resolver. Xodus asks the runtime for `pid@hostname` as it locks a database, the JDK resolved the machine's own `.local` name for that through multicast DNS, and macOS asked at every start whether the launcher may find devices on local networks. The privacy page says the launcher asks the local network nothing.

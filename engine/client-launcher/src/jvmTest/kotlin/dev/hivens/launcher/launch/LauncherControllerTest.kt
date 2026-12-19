@@ -62,6 +62,10 @@ import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -151,6 +155,10 @@ class LauncherControllerTest {
         scope: TestScope,
         registry: AuthProviderRegistry = AuthProviderRegistry(listOf(authService)),
         defaults: () -> LaunchDefaults = ::LaunchDefaults,
+        // No ticks unless a test asks for them: one every half minute of virtual time keeps a running game's launch
+        // from ever being idle.
+        playTick: Duration = Duration.INFINITE,
+        nanoTime: () -> Long = System::nanoTime,
     ) = LauncherController(
         authService          = authService,
         authProviderRegistry = registry,
@@ -164,6 +172,8 @@ class LauncherControllerTest {
         appScope           = scope,
         work               = work,
         launchDefaults     = defaults,
+        playTick           = playTick,
+        nanoTime           = nanoTime,
     )
 
     @Test
@@ -575,6 +585,52 @@ class LauncherControllerTest {
      * Quitting the launcher and leaving the game running never reaches the launch's
      * own tail, which was the only writer of playtime, so the session went unrecorded.
      */
+    /**
+     * A running game's time is written every tick, so a launcher killed while it runs loses one tick and not the
+     * session, and a night the machine slept through is not counted as played.
+     */
+    @Test
+    fun `a running game's time is written as it goes, and a night of sleep is not`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
+        val playing = packInstance("ticking")
+        Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
+        val puts = mutableListOf<PackInstance>()
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
+        val exit = CompletableDeferred<Int>()
+        val handle = mockk<LaunchHandle>(relaxed = true)
+        coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Started(handle)
+        // The monotonic clock, moved by hand: virtual time for the ticks, this for what they read.
+        var clock = 0L
+        val second = 1_000_000_000L
+
+        val controller = newController(this, playTick = 30.seconds, nanoTime = { clock })
+        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        runCurrent()
+
+        clock += 30 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds, "written while the game runs")
+
+        clock += 8 * 3600 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds, "the night the machine slept is not played")
+
+        clock += 30 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(60, puts.last().playtimeSeconds, "and the play after it is")
+
+        exit.complete(0)
+        advanceUntilIdle()
+    }
+
     @Test
     fun `a session left running on quit is recorded before the launcher goes`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()

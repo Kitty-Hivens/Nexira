@@ -41,6 +41,8 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -74,6 +76,10 @@ class LauncherController(
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
+    /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
+    private val playTick: Duration = 30.seconds,
+    /** The clock time played is read off, one that does not jump. */
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
@@ -291,26 +297,25 @@ class LauncherController(
     }
 
     /**
-     * The session of the game that is up: which launch it belongs to, where its
-     * playtime has been counted up to, and what records it.
+     * The session of the game that is up: which launch it belongs to, what it has
+     * played since it was last recorded, and what records it.
      *
-     * Kept outside the launch coroutine because a session has two ways to end. The
-     * usual one is the process exiting, when the coroutine's own tail records it.
-     * The other is the launcher quitting with the game left running, where the tail
-     * never runs and [settleSessionForQuit] records what has been played so far.
-     * Counting from [countedFrom] rather than from a fixed start keeps the two from
-     * adding the same minutes twice.
+     * Recorded as it goes, every [playTick], so a launcher killed or a machine gone
+     * down loses the last tick and not the session. Kept outside the launch coroutine
+     * because a session has two ways to end. The usual one is the process exiting,
+     * when the coroutine's own tail records the rest. The other is the launcher
+     * quitting with the game left running, where the tail never runs and
+     * [settleSessionForQuit] records it. Every record takes what was played since the
+     * one before, so none of them counts the same seconds twice.
      */
-    private class LiveSession(
+    private inner class LiveSession(
         val tag: Any,
-        val countedFrom: AtomicLong,
-        val record: (suspend (sessionSeconds: Long) -> Unit)?,
+        val record: (suspend (playedSeconds: Long) -> Unit)?,
     ) {
-        /** The seconds since the last count, moving the mark to now. */
-        fun take(): Long {
-            val now = Instant.now().epochSecond
-            return (now - countedFrom.getAndSet(now)).coerceAtLeast(0)
-        }
+        private val clock = PlayClock(nanoTime(), playTick.inWholeNanoseconds)
+
+        /** The seconds played since the last take. */
+        fun take(): Long = clock.take(nanoTime())
     }
 
     @Volatile private var liveSession: LiveSession? = null
@@ -329,8 +334,11 @@ class LauncherController(
              * gone (a session-long guard), or null when it has nothing to keep.
              */
             val onSpawned: (suspend (handle: LaunchHandle) -> Job?)? = null,
-            /** Runs once after the game process exits, with the session length in seconds. Guarded like [onSpawned]. */
-            val onExit: (suspend (sessionSeconds: Long) -> Unit)? = null,
+            /**
+             * Records seconds played, as the session goes and once more as it ends, each call with what was
+             * played since the one before. Guarded like [onSpawned].
+             */
+            val recordPlayed: (suspend (playedSeconds: Long) -> Unit)? = null,
             /**
              * Raised by a post-spawn guard that has already called [fail] and ended the
              * process itself. The exit verdict reads it FIRST, because the exit code it
@@ -445,7 +453,7 @@ class LauncherController(
                 is SpawnResult.Started -> {
                     val handle = result.handle
                     spawned = handle
-                    val live = LiveSession(launchTag, AtomicLong(Instant.now().epochSecond), prepared.onExit)
+                    val live = LiveSession(launchTag, prepared.recordPlayed)
                     synchronized(launchLock) {
                         if (ownsController(launchTag)) {
                             runningHandle = handle
@@ -478,9 +486,24 @@ class LauncherController(
                         }
                     }
 
+                    // What was played is written as it goes, so a launcher that does not
+                    // live to see the game end has lost the last tick and no more.
+                    val playing = live.record?.let { hook ->
+                        launch {
+                            while (true) {
+                                delay(playTick)
+                                val played = live.take()
+                                if (played <= 0) continue
+                                runCatchingUnlessStopped { hook(played) }
+                                    .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
+                            }
+                        }
+                    }
+
                     // Reads its OWN captured abortToken, never the
                     // currentAbortToken field -- see that field's KDoc.
                     val exitCode = handle.awaitExit()
+                    playing?.cancelAndJoin()
                     // Whatever the post-spawn guard was still watching for, the
                     // process is gone and there is nothing left to watch it on.
                     // Unconditional: this one is this launch's own.
@@ -492,7 +515,7 @@ class LauncherController(
                     // because the stop cancelled the coroutine and the wait
                     // threw past this tail.
                     live.record?.let { hook ->
-                        runCatching { hook(live.take()) }.onFailure { logger.warn("Post-exit hook failed for {}", label, it) }
+                        runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
                     }
 
                     synchronized(launchLock) {
@@ -810,7 +833,7 @@ class LauncherController(
                 }.onFailure { logger.warn("Could not record when {} was last played", refreshedInstance.displayName, it) }
                 guard
             },
-            onExit = { secs ->
+            recordPlayed = { secs ->
                 // Added onto the record as it stands (onSpawned wrote lastPlayed, the
                 // user may have edited it mid-session), so neither write clobbers the
                 // other. Nothing is written when it is gone: an instance deleted while
