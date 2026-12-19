@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### macOS no longer asks whether the launcher may find devices on the local network
+
+- `artifacts/no-local-network` is an `InetAddressResolverProvider` both desktop assemblies carry. A name under `.local` and a single label are answered with the loopback address, every other name goes to the system's resolver. Xodus asks the runtime for `pid@hostname` as it locks a database, the JDK resolved the machine's own `.local` name for that through multicast DNS, and macOS asked at every start whether the launcher may find devices on local networks. The privacy page says the launcher asks the local network nothing.
+
 ### Forge from 1.13 on and NeoForge install on a phone
 
 - A loader's official installer runs on Android the way the game does: in a process of its own, `:installer`, on a VM made there through `JvmHost` from the Java the phone has for it, with the jar on the class path and the main class its manifest names. `AndroidInstallerRunner` is the host's `InstallerRunner`, so `ModernInstallerResolver` installs where it threw `LoaderRefused` before. Not the game's process, which holds one VM that cannot be made again. A NeoForge 1.21.1 pack installs in about two minutes on a Moto G84, forty seconds of it the installer.

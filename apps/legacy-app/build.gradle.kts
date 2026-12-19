@@ -422,6 +422,8 @@ kotlin {
                 // here, so moving images go through skinema below.
                 implementation(project(":modules:vector-api"))
                 runtimeOnly(project(":modules:vector-resvg"))
+                // The launcher asks the local network nothing, see the library.
+                runtimeOnly(project(":artifacts:no-local-network"))
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.logback.classic)
                 // libtray now enters transitively via :client-tray; only

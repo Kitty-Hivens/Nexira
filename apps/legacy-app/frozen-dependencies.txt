@@ -12,6 +12,9 @@
 :modules:app-information-api
 :modules:app-instance
 :modules:app-notices
+# Names on the local network answered as this machine, so the launcher asks the local network nothing. Added with the
+# repair of macOS asking at every start whether the launcher may find devices there.
+:artifacts:no-local-network
 :host:audio-api
 :host:audio-libsound
 :apps:authlib-agent

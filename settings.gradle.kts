@@ -80,6 +80,8 @@ include(":experimental:client-boot")
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
 include(":artifacts:files")
+// Names on the local network answered as this machine, so the desktop launcher never asks the local network anything.
+include(":artifacts:no-local-network")
 // Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
 // and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
 include(":artifacts:read-only-stores")

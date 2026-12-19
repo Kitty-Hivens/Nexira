@@ -52,6 +52,8 @@ What the launcher contacts because you did something:
 
 Each of those services has its own privacy policy, which applies to what you do there.
 
+The launcher asks nothing of your local network. A name only the local network could answer, one ending in `.local` or a single word, is answered by the launcher itself as your own computer, so no multicast lookup leaves it and macOS has nothing to ask permission for.
+
 ### The SMARTYcraft service
 
 Nexira reaches SMARTYcraft through a service of the project, `smartycraft-api-bridge.hivens.dev`, and in no other way, so what you send to SMARTYcraft passes through it. Our commitment is that it only passes it on: nobody running it reads what you send, and nothing of yours is written down, logged or kept.
