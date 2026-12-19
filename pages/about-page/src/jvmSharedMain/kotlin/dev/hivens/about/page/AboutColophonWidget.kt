@@ -74,6 +74,7 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxType
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
+import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.widget.model.Widget
 import org.jetbrains.compose.resources.painterResource
@@ -158,7 +159,8 @@ private fun Masthead(s: Strings) {
 
 /**
  * The version that runs and when its commit was made, on one quiet line, and the newer one where the launcher's own
- * update knows of it. The update's dialog says the rest, so this only opens it.
+ * update knows of it. The update's dialog says the rest, so this only opens it, named for where the update stands: one
+ * that is ready says so, and one that has to be installed is drawn as the warning it is.
  */
 @Composable
 private fun Build(s: Strings) {
@@ -180,12 +182,19 @@ private fun Build(s: Strings) {
     val details = rememberScopedAction(UpdateKeys.ShowDetails) ?: return
     val target = view.target ?: return
     if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return
+    val named = "v" + target.removePrefix("v")
+    val ready = view.phase == UpdatePhase.Ready
+    val urgent = view.urgency != UpdateUrgency.Normal && !ready
     Spacer(Modifier.height(12.dp))
     NxButton(
-        label   = s.text("aboutNewVersion", "v" + target.removePrefix("v")),
+        label   = when {
+            ready -> s.text("aboutNewVersionReady", named)
+            urgent -> s.text("aboutNewVersionUrgent", named)
+            else -> s.text("aboutNewVersion", named)
+        },
         onClick = details,
-        style   = NxButtonStyle.Secondary,
-        icon    = NxIcon.Download,
+        style   = if (urgent) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
+        icon    = if (ready) NxIcon.RestartAlt else NxIcon.Download,
         compact = true,
     )
 }
