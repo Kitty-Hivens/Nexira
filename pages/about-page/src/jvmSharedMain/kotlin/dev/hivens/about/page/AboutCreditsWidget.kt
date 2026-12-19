@@ -158,6 +158,12 @@ private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
 internal const val CREATOR_NAME: String = "Haru (Hivens)"
 internal const val CREATOR_LOGIN: String = "Kitty-Hivens"
 
+/**
+ * Who the copyright line names: the name the launcher is published under, the one of the domain and the packages, rather
+ * than the GitHub account the creator signs with.
+ */
+internal const val COPYRIGHT_HOLDER: String = "Hivens"
+
 /** The creator's name as they sign it under the colophon: their GitHub login, as the testers sign theirs. */
 internal const val CREATOR_SIGNATURE: String = CREATOR_LOGIN
 

@@ -299,7 +299,7 @@ private fun Footer(s: Strings) {
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        NxText("© $year $CREATOR_LOGIN", style = NxType.bodySmall, color = NxInk.quiet)
+        NxText("© $year $COPYRIGHT_HOLDER", style = NxType.bodySmall, color = NxInk.quiet)
         Dot()
         NxText("GPLv3", style = NxType.bodySmall, color = NxInk.quiet)
         Dot()

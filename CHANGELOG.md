@@ -47,6 +47,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### The about page is one sheet, and the page's own module
 
+- The copyright line names Hivens, the name of the domain and the packages, where it named the GitHub account. The signatures keep the logins.
 - `about.colophon` in `pages/about-page` draws the whole page as one sheet: the feather (`feather.xml`, the vector of `docs/src/assets/nexira-mark.svg`) and the name, the motto in Marck Script (Yuji Syuku in Japanese), the version and the build date with the newer version where the update knows of one, the links, the creator and the testers, the thanks to the player written by hand in two lines, the libraries, and the machine's facts with a button that copies them for a report. The standard document puts it in the new `sheet` slot of `screen.about`, and the columns `left` and `right` take room only when something is in them.
 - `about.logo` and `about.credits` moved out of `apps/legacy-app` into `pages/about-page` with their words, the feather, both faces and their OFL licences. The library versions the page lists are the page's own generated `BuiltWith`, and the host has no `BuildConfig` and no commit stamp left.
 - `app-information-api` 2.1: `AppInformation.committedAt`, when the commit the build was made from was made, stamped by `app-information` from git. A default member, so a provider written before it compiles and answers null.
