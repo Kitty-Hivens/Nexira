@@ -25,9 +25,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A launcher run on a plain JVM does not restart into java's usage
+
+- `AppRelauncher` takes `/proc/self/exe` only in a native image. On a JVM with no wrapper, AppImage or jpackage path to start again, that path is `java` itself, and a restart, after an update among others, started it with no arguments, printed its usage and left nothing running. It now says it cannot restart and the caller quits.
+
 ### The widget palette and a description scroll with a bar
 
 - `nexira.nx.ui` 1.5: `NxVerticalScrollbar` for a `LazyGridState`. The widget palette draws it over its tiles.
+- The release notes in the update's dialog have a bar as well. A long release's notes ran out of the box with nothing to show there was more.
 - `MarkdownPage` draws its own bar, since it scrolls itself, so the description of a project and of a pack has one. Both surfaces scrolled with the wheel alone, with no bar to drag and no telling how long they were.
 
 ### Time played survives a launcher that goes, and a night of sleep is not played

@@ -17,6 +17,9 @@ import java.nio.file.Paths
 object AppRelauncher {
     private val log = LoggerFactory.getLogger("AppRelauncher")
 
+    /** What a native image answers as it runs, `runtime`, and a JVM does not answer at all. */
+    private const val NATIVE_IMAGE_CODE = "org.graalvm.nativeimage.imagecode"
+
     fun relaunch(): Boolean {
         val exe = resolveBinary() ?: run {
             log.warn("No relaunchable binary (dev run or unsupported package); caller must quit")
@@ -51,14 +54,16 @@ object AppRelauncher {
      * The on-disk launcher binary. The installed launcher that handed this one over first, then the AppImage ($APPIMAGE is the real .AppImage
      * path; jpackage.app-path / proc-self-exe would resolve into the transient FUSE
      * mount that vanishes on exit). Then the jpackage launcher path (Windows exe,
-     * macOS app, non-AppImage Linux). Then /proc/self/exe for a native Linux run.
-     * Null on a dev/Gradle run -> the caller quits.
+     * macOS app, non-AppImage Linux). Then /proc/self/exe for a native image, whose executable is the launcher itself.
+     * Null on a JVM run with none of those -> the caller quits: there /proc/self/exe is `java`, and starting it bare
+     * printed java's usage and nothing came back.
      */
     private fun resolveBinary(): Path? {
         // A launcher handed over to by the installed one restarts through it, which picks the set again.
         System.getProperty("nexira.wrapper")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
         System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
         System.getProperty("jpackage.app-path")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
+        if (System.getProperty(NATIVE_IMAGE_CODE) != "runtime") return null
         return runCatching { Paths.get("/proc/self/exe").toRealPath() }.getOrNull()
     }
 }

@@ -6,6 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import dev.hivens.ui.nx.NxVerticalScrollbar
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -132,10 +138,19 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
 
                     NxText(s.text("updateHighlights"), style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
+                    // Release notes run long, so the box shows where in them the reader is and gives a bar to drag.
+                    val notesScroll = rememberScrollState()
+                    val notesHover = remember { MutableInteractionSource() }
+                    val notesHovered by notesHover.collectIsHoveredAsState()
+                    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).hoverable(notesHover)) {
                         ReleaseNotes(
                             markdown = view.notes?.takeIf { it.isNotBlank() } ?: s.text("updateNoChangelog"),
-                            modifier = Modifier.padding(12.dp).verticalScroll(rememberScrollState()),
+                            modifier = Modifier.padding(12.dp).verticalScroll(notesScroll),
+                        )
+                        NxVerticalScrollbar(
+                            state = notesScroll,
+                            revealed = notesHovered || notesScroll.isScrollInProgress,
+                            modifier = Modifier.align(Alignment.CenterEnd).matchParentSize().wrapContentWidth(Alignment.End),
                         )
                     }
                     Spacer(Modifier.height(16.dp))
