@@ -31,6 +31,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `nexira.nx.ui` 1.4: `NxOverlay`, a page laid over what is open on the window's modal layer, with a title and a close button, sized by the window: the whole window below 600 dp, then 90 %, 75 % and 60 % of it over a scrim as the window widens.
 - The settings and the pack's builds are contributed as `Overlay`.
 - `NxOverlay` takes the whole window on a low one as well, a phone on its side, shows a way back in its title where it is given one, and tells what it holds through `LocalInOverlay` that it is framed, so the settings leave their own panel out there. The licences open in it. A long build's version parts after its hyphens, and a signature takes the room its name needs.
+- Taking the whole window, `NxOverlay` runs its plane under the system bars and the camera cutout and keeps what it holds clear of the bars and the keyboard, as the shell does. Padded by the safe drawing insets, it left a band of scrim the height of a phone on its side.
+- An overlay screen goes on top of the page shown whatever `Show.over` names. A rail entry opens its screen over home, and the cut made closing the settings land on home instead of on the page under them.
 
 ### The about page is one sheet, and the page's own module
 
