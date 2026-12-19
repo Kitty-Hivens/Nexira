@@ -28,6 +28,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### Forge from 1.13 on and NeoForge install on a phone
 
 - A loader's official installer runs on Android the way the game does: in a process of its own, `:installer`, on a VM made there through `JvmHost` from the Java the phone has for it, with the jar on the class path and the main class its manifest names. `AndroidInstallerRunner` is the host's `InstallerRunner`, so `ModernInstallerResolver` installs where it threw `LoaderRefused` before. Not the game's process, which holds one VM that cannot be made again. A NeoForge 1.21.1 pack installs in about two minutes on a Moto G84, forty seconds of it the installer.
+- A game started with headless AWT stays headless whatever a mod sets later. The host asks `GraphicsEnvironment.isHeadless()` once before main, and the JDK keeps that answer. MidnightLib sets `java.awt.headless` to false on every system but macOS, libawt then went after an X11 toolkit the phone's runtime does not carry, and `java.awt.Toolkit` and `java.awt.Color` failed for every mod after it, which ended a NeoForge 1.21.1 pack in mod construction.
 - `JvmHost.run` takes `exitAfterMain`. The installer leaves a thread that is no daemon, and the VM, which waits for every such thread as the java launcher does, never ended. A program whose work ends with main now leaves through `System.exit` with main's code. The game is run as before.
 
 ### A start stopped from outside keeps the update

@@ -129,6 +129,23 @@ static void preload(const char *home, const char *relative) {
     }
 }
 
+/*
+ * Settles headless AWT for the VM's whole life where the options asked for it. The JDK answers isHeadless from the
+ * property once and keeps the answer, and libawt picks its toolkit library by that answer as it loads. A mod that sets
+ * the property to false for its own dialogs, MidnightLib does on every system but macOS, otherwise sent libawt after
+ * an X11 toolkit this runtime does not carry, and java.awt.Toolkit, and with it java.awt.Color, stayed broken for
+ * every mod after it.
+ */
+static void settle_headless(JNIEnv *jenv) {
+    jclass ge = (*jenv)->FindClass(jenv, "java/awt/GraphicsEnvironment");
+    jmethodID isHeadless = ge == NULL ? NULL : (*jenv)->GetStaticMethodID(jenv, ge, "isHeadless", "()Z");
+    if (isHeadless != NULL) {
+        jboolean headless = (*jenv)->CallStaticBooleanMethod(jenv, ge, isHeadless);
+        LOG("AWT headless settled: %d", headless);
+    }
+    if ((*jenv)->ExceptionCheck(jenv)) (*jenv)->ExceptionClear(jenv);
+}
+
 static char *utf(JNIEnv *env, jstring s) {
     const char *chars = (*env)->GetStringUTFChars(env, s, NULL);
     char *copy = strdup(chars);
@@ -178,9 +195,12 @@ Java_dev_hivens_nexira_host_JvmHost_run(JNIEnv *env, jclass cls, jstring javaHom
 
     jsize count = (*env)->GetArrayLength(env, options);
     JavaVMOption *vmOptions = calloc((size_t)count + 1, sizeof(JavaVMOption));
+    int headless = 0;
     for (jsize i = 0; i < count; i++) {
         jstring o = (jstring)(*env)->GetObjectArrayElement(env, options, i);
         vmOptions[i].optionString = utf(env, o);
+        if (strcmp(vmOptions[i].optionString, "-Djava.awt.headless=true") == 0) headless = 1;
+        if (strcmp(vmOptions[i].optionString, "-Djava.awt.headless=false") == 0) headless = 0;
     }
     vmOptions[count].optionString = "exit";
     vmOptions[count].extraInfo = (void *)vm_exit;
@@ -199,6 +219,7 @@ Java_dev_hivens_nexira_host_JvmHost_run(JNIEnv *env, jclass cls, jstring javaHom
         return rc;
     }
     LOG("JVM created");
+    if (headless) settle_headless(jenv);
 
     char *mainName = utf(env, mainClass);
     jclass main = (*jenv)->FindClass(jenv, mainName);
