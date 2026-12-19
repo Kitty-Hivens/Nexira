@@ -5,12 +5,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -51,10 +57,25 @@ fun NxOverlay(
 ) {
     // Escape, back and a press beside the panel take a step back where there is one, the way back in the title does,
     // and close it otherwise. The close button closes it from anywhere.
-    NxDialog(onDismissRequest = back ?: onDismissRequest, defaultWidth = false, paneTitle = title) {
+    // The layer keeps nothing clear of the system here: the overlay frames those edges itself, see below.
+    ModalLayer(
+        onDismissRequest      = back ?: onDismissRequest,
+        dismissOnOutsidePress = true,
+        defaultWidth          = false,
+        scrim                 = DIALOG_SCRIM,
+        enter                 = dialogEnter(),
+        paneTitle             = title,
+        returnFocus           = null,
+        insets                = WindowInsets(0),
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val size = overlaySize(maxWidth, maxHeight)
             val whole = size == null
+            // Taking the whole window, the plane runs under the bars and the camera's cutout and only what it holds
+            // keeps clear of the bars and the keyboard, as the shell does. Clear of the cutout as well, it left a
+            // band of scrim the height of a phone on its side. A panel stands clear of all of it.
+            val room = if (whole) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+            Box(room, contentAlignment = Alignment.Center) {
             NxSurface(
                 kind     = if (whole) SurfaceKind.Page else SurfaceKind.Dialog,
                 modifier = if (size == null) {
@@ -64,7 +85,8 @@ fun NxOverlay(
                 },
                 shape    = if (whole) RectangleShape else NxShapes.sheet,
             ) {
-                Column(Modifier.fillMaxSize()) {
+                val held = if (whole) Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)) else Modifier
+                Column(Modifier.fillMaxSize().then(held)) {
                     Row(Modifier.fillMaxWidth().padding(start = if (back == null) 20.dp else 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (back != null) {
                             NxIconButton(NxIcon.ArrowBack, backDescription, back, iconSize = 20.dp)
@@ -87,6 +109,7 @@ fun NxOverlay(
                         CompositionLocalProvider(LocalInOverlay provides true) { content() }
                     }
                 }
+            }
             }
         }
     }
