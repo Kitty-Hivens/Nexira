@@ -23,7 +23,49 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
-## [Unreleased]
+## [2.5.0] - 2026-12-19
+
+2.4.11 was tagged and never published, so its section is folded in below, after this release's own.
+
+### A game joins a SmartyCraft server over https
+
+- The session and services hosts a mirror pack's game is pointed at, and the three addresses the authlib agent writes into an older authlib, are the bridge's on https. They were SmartyCraft's on plain http, hardcoded by its patched authlib, so the account's access token crossed the player's network unencrypted at every join. The bridge answers the same calls, and a join sent over either answers the same body.
+
+### The credential store from before libvault is gone
+
+- The AES-GCM envelope with its machine-derived key, the keyring contract and its three native stores (Secret Service, Credential Manager, macOS keychain), the no-op store a phone was handed, the lazy registration and the branch for an accounts file older than v5 are removed, together with the live probes against a real Secret Service and Credential Manager. The store was kept for a one-release migration window into libvault, which landed in 2.4.0-preview. An accounts file older than v5 is stamped with the current format and the person signs in again. Packs, settings and worlds are untouched, and anyone who has started the launcher since July was migrated then. The migration off v5 reads the vault and stays.
+
+### The title bar is not dragged where something over it takes the press
+
+- `toolkit-api` 1.1: `ToolkitRoot.takesPress`, false by default. The Compose root answers it from the semantics of every tree of the window, its own and each layer's: a node that can be clicked, long clicked, typed into or set to a value takes the press where it is placed. The rectangles are cached and dropped when a tree reports a semantics or layout change, since Windows asks at every pointer move. `app-windows` 1.1: `AppWindow.takesPress`, and `FrameRegions` calls a point of the bar a drag only where the interface does not take it. A toolbar drawn over the bar by a layer of its own registered no exclusion, so on a floating window manager its buttons moved the window and could not be pressed. Edges and corners are unchanged.
+
+### A pack's latest version is read as current
+
+- The mirror's listing, summary, manifest, build list and community list, and the catalogue's search pages, fetch first past their TTL and keep the old answer only when the source does not answer (`FallbackOnFailure`). They were in the eager stale mode, which hands a one-shot read the old answer and refreshes behind it, so a pack page showed the build before last for up to a day and a catalogue card kept its old version for the session. The mirror's policy moved from the dependency wiring into `SmrtPackCaches.from`, where a test reads the policy the launcher runs and fails under the old mode.
+
+### Resource packs and shaders have a name and a version
+
+- Where the metadata gives neither, the file name is split into a name and a trailing version (`Dark Skyblock v2.0c.cats`, `ComplementaryUnbound r5.10.1`, `BSL_v8.2.09`). A trailing word counts as a version only when it starts with `v` or `r` before a digit or is a number with a dot, so `Faithful 32x` stays a name. Minecraft formatting codes are dropped from the name. A resource pack's metadata has no version field and a shader's is not read, so their rows showed the whole file name and an empty line under it.
+
+### The wardrobe
+
+- The cape an account wears at its service is shown and marked worn. `AccountAppearance.capeUrl`, read by the SmartyCraft provider off the bridge's player answer, is fetched on every sign-in and taken into the library without duplicates. The worn cape came only from the last one put on through the launcher, so a cape set elsewhere, a clan cape among them, never showed. A service that answers no cape outweighs the one last put on here, one that cannot be reached leaves it standing. An account that may not set a cape and still wears one sees the cape section without the upload tile and the button that puts one on.
+- The wardrobe's changes run on one thread of the IO pool, in the order they were launched. The lock kept two changes apart but not ordered, so taking the account in could run before the standard skins were read, a standard look was refused as unreadable and an account with no skin of its own was never dressed. This was the `WardrobeTest` failure on macOS and Ubuntu.
+
+### A failed job is said in the launcher's words
+
+- The activity pill printed `ActivityPhase.Failed.reason`, which is an exception message, as its sentence, so a Russian interface showed English machine text under a Russian title. The pill says the failure in its own words, and the reason stays in the notification body and the log.
+- A failed or cancelled job measures zero. A terminal phase answered a full fraction, so a failed install drew a complete ring in the error colour. Zero rather than null, since null is the unknown size and draws the travelling arc.
+- Each of `ActivityDriver`'s three collectors logs when it stops. One that threw left the surface holding its last state for the session.
+
+### Smaller
+
+- The Android launcher takes its app level on the main thread before `setContent`, waiting on the look's thread if that is still making it. A first composition whose snapshot was older than the level's state ended the launcher before its first frame.
+- Inside an `NxOverlay` given a way back, Escape, the system back and a press beside the panel take that step, as the arrow in its title does. On a phone back closed the licences from inside an entry.
+- The log marks each boot phase, the end of the boot and the boot screen going away in milliseconds since the JVM started (`Boot: <phase> at N ms`). The log said only when the main window was registered, which is under a boot screen that stays up after it.
+- The Vulkan module of LWJGL is not looked for on Linux on ARM, where it has no native half: the search found nothing, ran at every launch, and failed a launch with no network.
+- Dependencies: libnotify 0.3.0 (a Linux notification server gets its icon as a file through the `image-path` hint), libvault 0.4.1, skinema 0.10.1 and libsound 0.4.0, all with native-image metadata and no API change. Ktor 3.6.3, Coil 3.7.0, logback 1.6.10, KSP 2.3.16, AGP 9.5.3, Gradle 9.9.4.
+- The AppStream metainfo no longer calls the launcher lightweight. It holds about 380 MB at rest on an empty home screen.
 
 ### A launcher run on a plain JVM does not restart into java's usage
 
@@ -408,8 +450,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The three-OS test job leaves the Android application out of the build. It runs none of its tasks, by the plugin filter `moduleTests` already carries, but the project was still configured: a runner image ships an SDK, the settings include fired on that, and AGP resolved the exact NDK the application pins and downloaded it at configuration, three gigabytes on every leg of every run. A download that ended in a premature end of file took the test leg of a release run with it. Measured by `gradlew projects`, which lists the application by default and not with `-Pnexira.androidApp=off`.
 - That step runs at the lifecycle log level, where the project builds at warn. At warn a leg whose machine was taken away prints a few JVM warnings and stops, with no task named anywhere, which is indistinguishable by eye from a fault of ours.
 - The rerun's reclaimed-runner check reads a log it can actually read. It asked `gh api repos/<repo>/actions/jobs/<id>/logs`, which answers with a redirect that `gh api` does not follow, so the command came back empty with a zero exit code and the grep matched nothing for every job of every run: the branch could not fire at all, and an empty log and a log without the sentence look the same. Measured on a job whose tail carries "The runner has received a shutdown signal": that call returns zero lines and `gh run view --job <id> --log` returns 247 with the sentence in them.
-
-## [2.4.11] - 2026-12-14
 
 ### The host layer resolves its own providers
 

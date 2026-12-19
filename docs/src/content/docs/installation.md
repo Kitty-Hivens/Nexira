@@ -59,7 +59,7 @@ sudo apt install libfuse2
 
 :::note
 **Apple Silicon** -- native build, and the only macOS build.  
-**Intel** -- not built since 2.4.11. The media and vector libraries the launcher ships are no longer built for x86_64 macOS, so 2.4.10 is the last version with an Intel DMG.
+**Intel** -- not built since 2.5.0. The media and vector libraries the launcher ships are no longer built for x86_64 macOS, so 2.4.10 is the last version with an Intel DMG.
 :::
 
 ## Which Minecraft versions

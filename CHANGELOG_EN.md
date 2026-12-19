@@ -16,52 +16,101 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
-## [2.4.11] - 2026-12-14
+## [2.5.0] - 2026-12-19
 
-2.4.11 is a small release. The window goes back to the tray when you close it, the widget gallery no longer freezes, a launcher that cannot start says more about why, and the app on a phone opens its home screen.
+2.5.0 is a big one. It takes in 2.4.11, which never came out on its own, and a week and a half on top of it: a new about page, settings that open over the page you are on, a safer join to SmartyCraft servers, a launcher that starts on macOS again, a first beta for Windows and Linux on ARM, and Forge and NeoForge installing on a phone.
 
-### Closing the window
+### Packs that are not tied to a server need a licence
 
-Closing the launcher window while the tray icon is up puts it back in the tray, the way it was meant to. It had started quitting the launcher outright, and closing the console window while the launcher sat in the tray ended it too.
+A pack that names no server, from Modrinth, from the catalogue or one you made, now starts as your own Microsoft account, and the launcher refuses it where none is signed in. It used to start it under whatever name you had. Microsoft sign-in itself is not open yet: Microsoft has not approved the launcher for its game services, and until it does the sign-in stops at the last step. SmartyCraft packs are not affected.
 
-### The widget gallery
+### Joining a SmartyCraft server
 
-Opening the gallery of widgets could freeze the launcher until you killed it, on a widget that loads a picture of its own. It does not any more.
+Your game now joins through our service over an encrypted connection. Before this, the token of your account travelled over plain http at every join, readable by anyone on the same network, because SmartyCraft's own game library had it written in that way.
 
-### The pixel village
+### Signing in again
 
-The village is no longer part of the launcher. It was there as a background, and it belongs to the pixel interface that is being built around it, so it ships as a module instead. If your background was the village, pick another one in the background settings.
+If you have not opened the launcher since July, you will be asked to sign in once more. The old store your accounts were moved out of in July is gone. Your packs, settings and worlds are where they were.
 
-### Starting in recovery
+### The about page
 
-Holding shift while the launcher starts, which is how you get into recovery, works on a Wayland desktop now. The launcher asked the X11 compatibility layer which keys were held down, and a Wayland session without that layer does not answer the question at all, so the gesture did nothing there.
+The about page is a single sheet now: the feather, a motto, the version, the people behind the launcher and the ones who tested it, a thank-you to you, and the licences of everything the launcher carries, each with what it allows and what it asks for, and a link to the source of exactly the version you are running. The facts about your machine sit behind a small handle and copy in one press, for a bug report. The update button there says where the update stands: ready to restart into, or one you have to install.
 
-### If the launcher cannot open a window at all
+### Settings over the page
 
-It now tells you with a notification on your desktop, in the language the launcher is set to. The notification says where the report is and offers to open the folder it is in or to report it. It used to be a dialog box in English that stayed on screen until somebody pressed something, and on a launcher that had just updated itself that meant a minute and a half of waiting before the version you had came back.
+The settings and a pack's builds open over the page you are on, and closing them takes you back to it rather than to home. On a phone they take the whole screen, around the camera cutout, and back steps back before it closes.
 
-### Typing
+### Updates
 
-A word you compose through an input method now reaches the field you are typing in. Before this it reached nothing at all, which is everyone typing Japanese, Chinese or Korean.
+- Stopping the launcher with Ctrl+C, a closed terminal or a logout while it starts after an update no longer throws the update away.
+- The release notes in the update dialog scroll with a bar.
 
-### Pictures in descriptions
+### Time played
 
-A pack's or a mod's description is full of small badges drawn from a vector document, and those are drawn by a new renderer that ships with the launcher. An icon inlined in a badge appears, where it used to be turned into a picture of its own first, and the faint grey halo along the edges of such a picture is gone.
+Time played is written as you play, every half a minute, so a launcher that crashed or a machine that went down loses half a minute and not the session. A laptop that slept the night with the game open no longer counts the night as played.
+
+### Packs and the catalogue
+
+- A pack page and a catalogue card show the newest version as soon as the mirror has it. They could show the one before for up to a day.
+- Resource packs and shaders show a name and a version, taken from the file name where the pack itself says nothing.
+- A failed install says so in the language of the interface, and its ring no longer looks like a finished download in red. An install that has ended offers no Cancel.
+- A loader your device cannot install is refused in words, in your language.
+- The widget palette, a pack's description and a project's description have scrollbars. You can now see how long that one description really is.
+
+### The wardrobe and the figure
+
+- The cape your account wears on the server is shown and marked worn, a clan cape included, even one set outside the launcher.
+- The figure is drawn by your graphics card, lit, and comes closer on the mouse wheel. A double click puts it back.
+- A moving skin no longer eats memory. It could take a session to over two gigabytes.
+- One of the game's own skins on your account is marked as worn instead of being copied, the same picture imported twice is one look, and a picture that is no skin is refused when you pick it.
+
+### The window
+
+- Buttons drawn over the title bar can be pressed on a floating window manager. They used to drag the window.
+- The first click on a window that is not in front is a click.
+- Closing the window while the tray icon is up puts it in the tray. A window is never put away into a tray that is not there, and comes back by itself if the panel goes.
+- Search results and other answers appear at once, where they waited for the mouse to move.
+- A resize no longer empties a half filled sign-in form.
+- The first Japanese, Chinese or Korean title scrolled into view no longer freezes the window, and opening a screen for the first time no longer crashes it now and then.
+- A moving skin runs smoothly without the pointer moving over it, and the window draws each frame once instead of twice.
+- The widget gallery no longer freezes on a widget that loads a picture of its own.
+
+### Memory
+
+The launcher's databases keep their cache within 32 MB where it could grow to gigabytes, and the memory a start takes is given back within seconds.
+
+### macOS
+
+- The installed launcher starts again. The package had stopped at the start since 2.4.9.
+- macOS no longer asks whether the launcher may find devices on your local network. It asks the local network nothing.
+- A Mac whose graphics cannot be used draws with the processor instead of stopping, and so does Windows.
+- There is no build for Macs with an Intel processor. The libraries for video and for the badges in descriptions are no longer built for it. 2.4.10 is the last such version, and it keeps working.
+
+### ARM
+
+- Windows and Linux on arm64 have builds of their own, in beta.
+- Minecraft 1.12.2 and older gets its natives on an ARM Mac and ARM Linux, and a version that has none says so before it starts instead of dying silently.
 
 ### On a phone
 
-The Android app starts and draws its home screen. On 2.4.10 it closed itself a second or two after you tapped the icon, with nothing drawn, and the phone said only that the app had stopped. Android is still a beta.
+The app starts and draws its home screen. 2.4.10 closed itself a second after the tap. Forge from 1.13 on and NeoForge install on the phone: a NeoForge 1.21.1 pack takes about two minutes. Android is still a beta, and the badges drawn from a vector document still do not appear there.
 
-One thing a phone does not do yet: pictures drawn from a vector document, which is most of the badges at the top of a description, do not appear there. The launcher carries no renderer for them on that platform, and it never has.
+### Typing and recovery
 
-### Macs with an Intel processor
+- A word you compose through an input method reaches the field. It reached nothing before, which is everyone typing Japanese, Chinese or Korean.
+- Holding shift at start to get into recovery works on Wayland.
+- A launcher that cannot open a window at all tells you with a notification in its own language, where the report is and how to send it.
 
-There is no build of this version for them, and there will not be one. The libraries the launcher carries to play video and to draw the badges in descriptions are no longer built for that processor, so an Intel build would have arrived without either of them. 2.4.10 is the last version with an Intel disk image, and a launcher installed on such a Mac goes on working and will not offer this update.
+### Gone
+
+- The village is no longer built in. It ships as a module of the pixel interface. If it was your background, pick another one.
+- The move of data from Aura, the launcher's earlier name. If you still have that data, start 2.4.10 once, or copy the folder by hand.
 
 ### Elsewhere
 
-- The about page names your screen's refresh rate, in place of a dots-per-inch figure that was never a measurement of anything.
-- If the interface falls over while you are dragging something, the pointer comes back instead of staying hidden.
+- The badges in descriptions are drawn by a renderer the launcher carries, with their inlined icons and without the grey halo.
+- The about page names your screen's refresh rate, not a dots-per-inch figure that never measured anything.
+- If the interface falls over while you drag something, the pointer comes back.
 
 ## [2.4.10] - 2026-12-10
 

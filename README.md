@@ -63,7 +63,7 @@ not the quality of the code path itself.
     The pipeline builds them and checks that they start and draw, and nobody has
     used one by hand yet. A release may go out without them.
 
-Intel macOS was a community-tier asset until 2.4.11 and is not built any more.
+Intel macOS was a community-tier asset until 2.4.10 and is not built any more.
 The libraries the launcher ships stopped being built for it: there is no
 macos-x64 media bundle and no macos-x64 vector library, both for one reason,
 that such a binary is cross-compiled on an Apple Silicon machine and an arm JVM
