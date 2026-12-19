@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import dev.hivens.about.page.generated.resources.feather
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.hivens.about.page.generated.resources.Res
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.app.notices.api.AppNotices
@@ -408,8 +408,10 @@ private fun FeatherMark(size: Dp) {
 /** A letter or two written in a face, as that face's mark in the list. */
 @Composable
 private fun FaceMark(text: String, face: FontFamily, size: Dp) {
-    val px = with(LocalDensity.current) { (size * 0.8f).toSp() }
-    NxText(text, fontFamily = face, fontSize = px, color = NxColor.lead(), maxLines = 1)
+    // In sp by the number, so the letters grow with the text size the person set as text does. The density's own
+    // conversion is restricted to Compose's library group.
+    val fontSize = (size.value * 0.8f).sp
+    NxText(text, fontFamily = face, fontSize = fontSize, color = NxColor.lead(), maxLines = 1)
 }
 
 /** A face shown at work: a line written in it large, and the letters it draws smaller under it. */
