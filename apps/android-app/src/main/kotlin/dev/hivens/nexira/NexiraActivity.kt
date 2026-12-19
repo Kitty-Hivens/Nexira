@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dev.hivens.scope.LevelScope
 import dev.hivens.ui.AndroidShell
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
@@ -19,6 +20,11 @@ class NexiraActivity : ComponentActivity() {
         // The system file picker is opened through the activity.
         FileKit.init(this)
         val graph = (application as NexiraApp).graph
+        // The app level holds snapshot state, and a composition cannot read state made after it took its snapshot.
+        // The look's thread makes the level as the process starts, and the first composition used to take its snapshot
+        // while that was still under way. Had here, waiting for that thread where it is making it, the level is there
+        // before anything composes. The shell reads it first thing anyway, so the frame waits no longer.
+        val _ = graph.get<LevelScope>()
         setContent { AndroidShell(graph) }
     }
 }
