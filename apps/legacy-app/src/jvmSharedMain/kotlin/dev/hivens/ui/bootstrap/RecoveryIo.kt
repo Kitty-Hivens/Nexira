@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import dev.hivens.launcher.SettingsService
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
  * Minimal, service-free read/modify/write of the launcher's on-disk state for the

@@ -1,5 +1,6 @@
 package dev.hivens.library.page
 
+import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.noLoaderLabel
 import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.pack.ui.kit.LoaderPicker
@@ -53,9 +54,6 @@ import dev.hivens.ui.nx.NxDialog
 import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -90,7 +88,6 @@ fun LibraryScreen(
     instance: WidgetInstance,
     onOpenPack: (id: String) -> Unit,
 ) {
-    PuppetScreen("Library")
 
     val s = strings(LibraryPageModule.ID)
     val engine = libraryEngine()
@@ -109,10 +106,10 @@ fun LibraryScreen(
     val installs by installService.installs.collectAsState()
     val createSnap = createKey?.let { installs[it] }
     val creating = createSnap?.phase is InstallPhase.Running
-    val createError = (createSnap?.phase as? InstallPhase.Failed)?.message
+    val createFailed = createSnap?.phase as? InstallPhase.Failed
     val importSnap = importKey?.let { installs[it] }
     val importing = importSnap?.phase is InstallPhase.Running
-    val importError = (importSnap?.phase as? InstallPhase.Failed)?.message
+    val importFailed = importSnap?.phase as? InstallPhase.Failed
 
     // A finished create opens the new instance's detail (Content tab), then
     // evicts the snapshot.
@@ -212,9 +209,9 @@ fun LibraryScreen(
             }
         }
 
-        (importError ?: createError)?.let { err ->
+        (importFailed ?: createFailed)?.let { failed ->
             NxText(
-                text = err,
+                text = installFailureText(failed.refusedLoader),
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
                 // Clipped and inset, so what answers the pointer is a rounded plate
@@ -223,7 +220,7 @@ fun LibraryScreen(
                     .padding(start = 16.dp, end = 88.dp, bottom = 30.dp)
                     .clip(NxShapes.control)
                     .clickable {
-                        if (importError != null) {
+                        if (importFailed != null) {
                             importKey?.let(installService::dismiss)
                             importKey = null
                         } else {
@@ -253,8 +250,6 @@ fun LibraryScreen(
                 NxMenuItem(label = s.text("libraryNewLocalPack"), icon = NxIcon.Add) { menuOpen = false; showCreate = true }
                 NxMenuItem(label = s.text("libraryImportPack"), icon = NxIcon.Download, enabled = pick != null) { menuOpen = false; startImport() }
             }
-            PuppetClick("library.newLocalPack") { menuOpen = false; showCreate = true }
-            PuppetClick("library.importPack", enabled = pick != null) { menuOpen = false; startImport() }
         }
     }
 
@@ -328,7 +323,6 @@ private fun NewLocalPackDialog(
 
                 FieldLabel(s.text("createPackName"))
                 NxField(value = name, onValueChange = { name = it }, placeholder = defaultName.ifBlank { s.text("createPackName") }, modifier = Modifier.fillMaxWidth())
-                PuppetField("createPack.name", name) { name = it }
 
                 FieldLabel(s.text("createPackMc"))
                 Box {
@@ -366,7 +360,6 @@ private fun NewLocalPackDialog(
                         }
                     }
                 }
-                PuppetField("createPack.mc", mc) { mc = it; mcMenuOpen = true }
 
                 FieldLabel(s.text("createPackLoader"))
                 LoaderPicker(
@@ -376,7 +369,6 @@ private fun NewLocalPackDialog(
                     onLoader        = { loaderId = it },
                     loaderVersion   = loaderVersion,
                     onLoaderVersion = { loaderVersion = it },
-                    puppetKey       = "createPack.loaderVersion",
                     choices         = loaderChoices,
                     label           = { FieldLabel(it) },
                 )
@@ -391,9 +383,6 @@ private fun NewLocalPackDialog(
                         enabled = canCreate,
                         compact = true,
                     )
-                    PuppetClick("createPack.create", enabled = canCreate) {
-                        onCreate(effectiveName.trim(), mc.trim(), loaderId, loaderVersion.trim().takeIf { loaderId != null }.orEmpty())
-                    }
                 }
             }
         }

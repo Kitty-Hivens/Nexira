@@ -63,7 +63,16 @@ internal object GameIpc {
 
     /** Long enough for a modded client to run its shutdown hooks and save. */
     const val TERMINATE_GRACE_MS = 8_000L
+
+    /** The end code of a start the process refused: its one VM is taken. */
+    const val EXIT_REFUSED = -2
+
+    /** The end code of a start whose spec could not be read. */
+    const val EXIT_UNREADABLE = -3
 }
+
+/** No archive of shared classes in this build, no perf-data file in a directory that does not exist, and the VM leaves the signals to ART. */
+internal val EMBEDDED_VM_OPTIONS = listOf("-Xshare:off", "-XX:-UsePerfData", "-Xrs")
 
 /**
  * Everything the game's process needs to start, written to a file rather than carried

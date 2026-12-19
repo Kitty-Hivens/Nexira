@@ -12,6 +12,8 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi
+import dev.hivens.smartycraft.api.SmartyCraftApi
+import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -34,12 +36,14 @@ object ProfilePageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ProfilePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION)
 
-    // The wardrobe keeps the skins the profile shows, and the host offers where the launcher keeps its files, which a
+    // The wardrobe keeps the skins the profile shows, SmartyCraft the balance of its own account, and the host offers where the launcher keeps its files, which a
     // picked skin is copied under, with the engine.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
+        WardrobeApi.ID to WardrobeApi.VERSION,
+        SmartyCraftApi.ID to SmartyCraftApi.VERSION,
     )
 
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.

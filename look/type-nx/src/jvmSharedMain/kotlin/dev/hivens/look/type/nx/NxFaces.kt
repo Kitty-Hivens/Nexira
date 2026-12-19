@@ -1,21 +1,7 @@
 package dev.hivens.look.type.nx
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.Font as FontFace
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import dev.hivens.look.type.nx.generated.resources.Res
-import dev.hivens.look.type.nx.generated.resources.jetbrains_mono_bold
-import dev.hivens.look.type.nx.generated.resources.jetbrains_mono_medium
-import dev.hivens.look.type.nx.generated.resources.jetbrains_mono_regular
-import dev.hivens.look.type.nx.generated.resources.jetbrains_mono_semibold
-import dev.hivens.look.type.nx.generated.resources.noto_cjk_jp
-import dev.hivens.look.type.nx.generated.resources.roboto_flex_bold
-import dev.hivens.look.type.nx.generated.resources.roboto_flex_medium
-import dev.hivens.look.type.nx.generated.resources.roboto_flex_regular
-import dev.hivens.look.type.nx.generated.resources.roboto_flex_semibold
-import java.util.concurrent.ConcurrentHashMap
-import org.jetbrains.compose.resources.Font
 
 /**
  * Bundled type. Both families ship inside the app under the SIL Open Font
@@ -34,32 +20,13 @@ import org.jetbrains.compose.resources.Font
  *   disk rather than from the app.
  */
 @Composable
-internal fun nexiraSansFamily(): FontFamily = familyOf(
-    listOf(
-        Font(Res.font.roboto_flex_regular,  FontWeight.Normal),
-        Font(Res.font.roboto_flex_medium,   FontWeight.Medium),
-        Font(Res.font.roboto_flex_semibold, FontWeight.SemiBold),
-        Font(Res.font.roboto_flex_bold,     FontWeight.Bold),
-    ),
-)
+internal expect fun nexiraSansFamily(): FontFamily
 
 @Composable
-internal fun nexiraMonoFamily(): FontFamily = familyOf(
-    listOf(
-        Font(Res.font.jetbrains_mono_regular,  FontWeight.Normal),
-        Font(Res.font.jetbrains_mono_medium,   FontWeight.Medium),
-        Font(Res.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-        Font(Res.font.jetbrains_mono_bold,     FontWeight.Bold),
-    ),
-)
+internal expect fun nexiraMonoFamily(): FontFamily
 
-/**
- * One family per set of faces however often it is asked for: the kit asks a role's family where each text is drawn,
- * and a family per call is a font-resolver cache entry per call (see [cjkFamilies]).
- */
-private fun familyOf(fonts: List<FontFace>): FontFamily = families.computeIfAbsent(fonts) { FontFamily(it) }
-
-private val families = ConcurrentHashMap<List<FontFace>, FontFamily>()
+/** Reads the faces the interface is drawn in, where they are not read yet, so that no text waits for them. */
+internal expect fun readFaces()
 
 /**
  * The bundled CJK face, for text the app did not write: track titles, pack names,
@@ -78,18 +45,10 @@ private val families = ConcurrentHashMap<List<FontFace>, FontFamily>()
  * inside it too, because whatever family draws a string has to cover the whole
  * string, and a title mixes scripts more often than not.
  *
+ * At 7.8 MB it is read the first time a string needs it. On a desktop that happens on
+ * another thread, and the string is drawn in [nexiraSansFamily] until then.
+ *
  * Regenerate with tools/fonts/regenerate.py.
  */
 @Composable
-internal fun nexiraCjkFamily(): FontFamily {
-    val face = Font(Res.font.noto_cjk_jp, FontWeight.Normal)
-    return cjkFamilies.computeIfAbsent(face) { FontFamily(it) }
-}
-
-/**
- * The family of each face [nexiraCjkFamily] was handed, one once the font is read. A family is a cache
- * key in the font resolver, and `familyForText` is asked inside `Text` parameters that recompose with the
- * playback position, five times a second: a family per call turned a 7.8 MB face into an unbounded set of
- * registered typefaces. That is heap on Linux and a native font object per entry on macOS.
- */
-private val cjkFamilies = ConcurrentHashMap<FontFace, FontFamily>()
+internal expect fun nexiraCjkFamily(): FontFamily

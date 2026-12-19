@@ -80,9 +80,13 @@ include(":experimental:client-boot")
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
 include(":artifacts:files")
+// Names on the local network answered as this machine, so the desktop launcher never asks the local network anything.
+include(":artifacts:no-local-network")
 // Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
 // and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
 include(":artifacts:read-only-stores")
+// The files the modules' settings domains are kept in, which every application answers alike.
+include(":artifacts:settings-files")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
 include(":artifacts:file-manifest")
@@ -103,6 +107,7 @@ include(":artifacts:cache")
 // in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
 // the packs, the catalogue, the news and the skins all draw pictures.
 include(":artifacts:pictures")
+include(":artifacts:raster")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.
@@ -129,12 +134,9 @@ include(":ui:nx-ui-testing")
 // :client-auth-microsoft the Microsoft (MSA device-code) impl.
 include(":engine:client-auth")
 include(":engine:client-auth-smartycraft")
+include(":engine:client-auth-offline")
 include(":engine:client-auth-microsoft")
 include(":engine:client-launcher")
-// The launcher's self-update: release check, delta bundle, binary patch and the
-// per-platform applicators. Split from pack update, which shared the package name
-// and nothing else and stays in :client-launcher next to the mirror client.
-include(":engine:client-update")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an
 // engine. Shared by the desktop and Android builds; the engines are handed in.
 include(":engine:client-playback")
@@ -165,15 +167,19 @@ include(":engine:client-tray")
 // and asks it, and never keeps a view of the window of its own.
 include(":host:client-window")
 include(":apps:legacy-app")
+include(":apps:boot")
+// What the launcher as installed runs first: hands the start to the newest set or lets the installed launcher start.
+include(":apps:starter")
+include(":apps:andromeda-desktop")
+include(":apps:mottie-desktop")
+include(":modules:mottie")
+include(":modules:mottie-information")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
 // app depends on it one-way; it depends on nothing in-tree.
 include(":ui:nx-ui")
 // Layer ordering and the dismiss stack of a window, with no visuals. Below both
 // nx-ui and the widget kernel, and depends on neither.
 include(":ui:ui-layers")
-// The puppet hooks a control registers itself with for the puppet's HTTP control surface, and their
-// registry. A development seam with no visuals, used by app and the modules compiled into it.
-include(":ui:ui-puppet")
 // The launcher's own words: the tables of the `nexira` namespace the language module
 // answers, and the composable that reads them. Carved out of
 // app, where it was the single largest package and imported by 150
@@ -230,6 +236,10 @@ include(":modules:packs-api")
 include(":modules:packs")
 // The launcher's own update: every state it passes through, as keys any visual reads.
 include(":modules:update-api")
+// The launcher as a set on disk, read by the update and by the bootstrapper alike.
+include(":modules:update-sets")
+// One copy of the application on one data folder, taken by the installed launcher and both applications.
+include(":modules:app-instance")
 include(":modules:update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
 include(":modules:boot-api")
@@ -295,6 +305,10 @@ include(":modules:village")
 // to it, which is the one place the launcher's identity is written.
 include(":modules:app-information-api")
 include(":modules:app-information")
+include(":modules:app-notices-api")
+include(":modules:app-notices")
+include(":modules:app-files-api")
+include(":modules:app-files")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
 include(":modules:sound-api")
 // Where a decoder's sound leaves the launcher: the contract, and the provider that answers it over
@@ -313,6 +327,10 @@ include(":modules:sky")
 include(":modules:packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
+// The small application a bench is drawn in: the host put together the way an application does it, once for all of them.
+include(":dev-tools:mini-app")
+// What an assembled launcher costs at rest, measured and held to a limit. Started in the application's place.
+include(":dev-tools:budget")
 include(":modules:notices-api")
 include(":modules:notices-nx")
 include(":modules:players")
@@ -322,7 +340,10 @@ include(":modules:activity-api")
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
 include(":modules:accounts-api")
+include(":modules:smartycraft-api")
 include(":modules:accounts")
+include(":modules:wardrobe-api")
+include(":modules:wardrobe")
 // The catalogue module: the keys a widget reads and fires to search the pack sources and
 // the catalogue, open a project, a build or a pack page, and put a project into a pack.
 // Like the others, brought in only by a document that names it.

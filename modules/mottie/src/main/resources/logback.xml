@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Mottie's log. A file of her own beside the other launcher's: both may run over one data folder, and two processes
+    cannot roll one file. LogDirectory says where, as the first thing main does, since logback reads this once.
+
+    Every line goes through `%rmsg` and `%rex`, which take tokens and passwords out before anything is on the disk.
+    NEXIRA_LOG_LEVEL=DEBUG opens the launcher's own debug lines for one run.
+-->
+<configuration scan="false" packagingData="false">
+    <conversionRule conversionWord="rmsg" class="dev.hivens.redaction.logback.RedactingMessageConverter"/>
+    <conversionRule conversionWord="rex" class="dev.hivens.redaction.logback.RedactingThrowableConverter"/>
+
+    <property name="LOGS_DIR" value="${nexira.logs.dir:-${java.io.tmpdir}/nexira-fallback-logs}"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %rmsg%n%rex</pattern></encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOGS_DIR}/mottie.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOGS_DIR}/mottie-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [${nexira.sessionId:-?}] %logger{36} - %rmsg%n%rex</pattern></encoder>
+    </appender>
+
+    <logger name="dev.hivens" level="${NEXIRA_LOG_LEVEL:-INFO}"/>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+</configuration>

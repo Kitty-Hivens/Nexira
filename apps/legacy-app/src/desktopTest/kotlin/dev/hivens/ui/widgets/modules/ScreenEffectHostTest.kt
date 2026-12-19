@@ -20,8 +20,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** Which effects, if any, the interface is drawn through, and that switching one does not rebuild the interface. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenEffectHostTest {
 

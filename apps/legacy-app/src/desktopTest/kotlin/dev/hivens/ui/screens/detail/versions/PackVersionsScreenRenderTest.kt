@@ -62,6 +62,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.settle
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render smoke of the pack versions screen with a scripted mirror:
@@ -69,6 +70,7 @@ import dev.hivens.ui.settle
  * collapse renders), a preview with a plan, and one restore point. Runs under
  * both styles -- a style-token consumer must hold under every style.
  */
+@Tag("integration")
 class PackVersionsScreenRenderTest {
 
     private var services: LauncherGraph? = null

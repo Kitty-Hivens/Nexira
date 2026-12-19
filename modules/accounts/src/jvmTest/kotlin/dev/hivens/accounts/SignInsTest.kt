@@ -11,7 +11,7 @@ import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthStatus
@@ -54,11 +54,10 @@ class SignInsTest {
         val host = RecordingHost()
         val provider = ScriptedProvider()
         val directory = AccountDirectory(store, this.settings, host, scope)
-        val session = SessionStore(store, this.settings, provider, null, MutableStateFlow(Unit), host, scope, directory::refresh)
+        val session = SessionStore(store, this.settings, provider, null, OfflineAuthProvider(), MutableStateFlow(Unit), host, scope, directory::refresh)
         val signIns = SignIns(
             registry  = AuthProviderRegistry(listOf(provider, OfflineAuthProvider())),
             password  = provider,
-            offline   = OfflineAuthProvider(),
             accounts  = store,
             settings  = this.settings,
             host      = host,
@@ -190,7 +189,7 @@ class SignInsTest {
         val plain = ScriptedProvider(secondFactor = false)
         plain.logins += TwoFactorRequiredException("uid-1", "Steve")
         val signIns = SignIns(
-            AuthProviderRegistry(listOf(plain)), plain, OfflineAuthProvider(), accounts.store, accounts.settings,
+            AuthProviderRegistry(listOf(plain)), plain, accounts.store, accounts.settings,
             accounts.host, accounts.session, accounts.directory, scope,
         )
         signIns.password("smartycraft", PasswordSignIn("Steve", "secret", remember = true))
@@ -300,11 +299,11 @@ class SignInsTest {
     @Test
     fun `a keyring that will not open still lists the accounts by name`() {
         val accounts = Accounts()
-        accounts.store.byProvider["smartycraft"] = steve.copy(balance = 7)
+        accounts.store.byProvider["smartycraft"] = steve.copy(accessToken = "a-token-long-enough")
         accounts.store.lockedSecrets = true
         accounts.directory.refresh()
         val listed = await(accounts.directory.list, "the list") { it?.size == 1 }.orEmpty().single()
         assertEquals("Steve", listed.name)
-        assertEquals(0, listed.balance, "what only the session knows is left out")
+        assertEquals(false, listed.online, "what only the session knows is left out")
     }
 }

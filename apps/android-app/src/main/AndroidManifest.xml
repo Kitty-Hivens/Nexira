@@ -55,6 +55,12 @@
                 android:value="Keeps a running game alive while its screen is not in front" />
         </service>
 
+        <!-- A loader's official installer, run the way the game is, in a process of its own: the game's VM cannot share one. -->
+        <service
+            android:name=".host.InstallerService"
+            android:exported="false"
+            android:process=":installer" />
+
         <!-- Exported for the system's media controllers, which bind through the MediaSessionService action. Media3 decides per controller what it may do. -->
         <service
             android:name=".PlaybackService"

@@ -21,6 +21,10 @@ Windows releases are not code signed yet. On a system with Smart App Control tur
 2. Extract anywhere
 3. Run `Nexira.exe`
 
+**Windows on arm64 (beta)**
+
+Take `Nexira-*-Windows-arm64-Installer.exe` or `Nexira-*-Windows-arm64-Portable.zip` instead. The x64 files work there too, through the emulation Windows has, and slower.
+
 ## Linux
 
 1. Download `Nexira-x86_64.AppImage` (a nightly build is `Nexira-nightly-x86_64.AppImage`)
@@ -32,6 +36,8 @@ chmod +x Nexira-x86_64.AppImage
 ```
 
 The launcher updates itself into its data directory and leaves this file as it is, so it keeps its name and location. A nightly kept in the same folder is a separate file, and the two never touch each other.
+
+On a 64-bit ARM machine take `Nexira-aarch64.appimage` (beta, a nightly build is `Nexira-nightly-aarch64.appimage`). Its ending is in lower case on purpose, so that an older launcher does not take it for its own update.
 
 :::tip
 Most desktop environments let you right-click → Properties → Allow executing as program.
@@ -53,7 +59,7 @@ sudo apt install libfuse2
 
 :::note
 **Apple Silicon** -- native build, and the only macOS build.  
-**Intel** -- not built since 2.4.11. The media and vector libraries the launcher ships are no longer built for x86_64 macOS, so 2.4.10 is the last version with an Intel DMG.
+**Intel** -- not built since 2.5.0. The media and vector libraries the launcher ships are no longer built for x86_64 macOS, so 2.4.10 is the last version with an Intel DMG.
 :::
 
 ## Which Minecraft versions
@@ -73,7 +79,7 @@ So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is wh
 2. Open it and allow installing apps from that source when Android asks
 3. Install and open Nexira
 
-It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are not offered there yet.
+It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop.
 
 ## First launch
 
@@ -83,7 +89,7 @@ It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on 
 
 ### Upgrading from Aura
 
-If you previously had Aura installed, Nexira detects the old data directory on first start and shows a mandatory migration screen. Click **Migrate now**, wait for the copy to finish, then click **Quit Nexira** and re-launch. The original Aura folder is left untouched as a backup; delete it manually once you've confirmed everything works.
+Nexira no longer carries Aura's data over by itself. Versions up to 2.4.10 do: start one of them once, let it copy the data, then update.
 
 ## Where your data lives
 

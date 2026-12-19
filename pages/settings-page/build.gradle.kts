@@ -56,10 +56,10 @@ kotlin {
                 implementation(project(":pages:console-page"))
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:update-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)

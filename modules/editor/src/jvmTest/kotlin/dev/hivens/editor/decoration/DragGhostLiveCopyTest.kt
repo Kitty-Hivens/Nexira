@@ -43,12 +43,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget being dragged is one widget. The ghost that follows the pointer used to
  * compose it a second time, and a second live copy under the same instance id took
  * over whatever the widget registered by that id and withdrew it on the drop.
  */
+@Tag("integration")
 class DragGhostLiveCopyTest {
 
     private val dir = Files.createTempDirectory("drag-ghost")

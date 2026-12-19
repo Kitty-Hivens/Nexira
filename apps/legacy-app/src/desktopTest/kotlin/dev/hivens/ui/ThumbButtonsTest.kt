@@ -16,12 +16,14 @@ import dev.hivens.widget.api.InputEvent
 import dev.hivens.widget.api.WindowInputs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The pointer's back and forward buttons. Back is back, as Escape and a phone's gesture are, so it closes what the
  * window has open before the window's input hears of it, and what a press means is left to whatever takes the input,
  * told whether a modal holds the window.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ThumbButtonsTest {
 

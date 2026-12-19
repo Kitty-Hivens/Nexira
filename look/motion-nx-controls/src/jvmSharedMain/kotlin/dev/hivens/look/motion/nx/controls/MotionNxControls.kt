@@ -14,7 +14,6 @@ import dev.hivens.look.motion.nx.MotionNxKeys
 import dev.hivens.look.motion.nx.MotionNxModule
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxToggle
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -88,8 +87,7 @@ private fun nxMotionDrawing(app: LevelContext): DataSource<Boolean> {
 // Whether the movement that only decorates holds still, beside the blur in the Appearance island
 // because it is the same kind of choice: decoration that costs something, switched off in one place
 // rather than widget by widget. Draws nothing where the provider's key has no answer, since a switch
-// that steers nothing is clutter. The puppet id is the one the island had, kept so a driver finds the
-// switch where it was. Already there when its page opens, as the rows around it are.
+// that steers nothing is clutter. Already there when its page opens, as the rows around it are.
 @Widget(id = "motion.reduce", displayName = "widget.motion.reduce", enter = "none", shownWhen = NX_MOTION_DRAWING_ID)
 @Composable
 fun ReduceMotionWidget() {
@@ -105,5 +103,4 @@ fun ReduceMotionWidget() {
         accent          = NxColor.lead(),
         onCheckedChange = change,
     )
-    PuppetToggle("background.reduceMotion", reduce, onValueChange = change)
 }

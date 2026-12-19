@@ -1,12 +1,12 @@
 ---
-title: Native image (GraalVM / Liberica NIK)
+title: Native image (Oracle GraalVM)
 description: The nexira.native-image build plugin, its tasks and defaults, and why the Compose GUI is not built native today.
 ---
 
 `nexira.native-image` is a `buildSrc` convention plugin (`dev.hivens.nativeimage`)
-that builds a JVM application module into a GraalVM / Liberica NIK native
-binary. No module applies it today. It is kept for the day the launcher itself
-is built native; see [Why not the GUI](#why-not-the-gui) for what stands in the
+that builds a JVM application module into a GraalVM native
+binary. `:apps:starter` applies it. The launcher itself is not built native
+yet; see [Why not the GUI](#why-not-the-gui) for what stands in the
 way.
 
 It has the same shape as `nexira.packaging`: typed `ExecOperations` tasks, no
@@ -70,18 +70,20 @@ default.
 that quietly needs a JVM. `--enable-native-access=ALL-UNNAMED` is there for
 Panama bindings such as the keyring's. `-Djava.awt.headless=true` suits an app
 that opens no window and has to be dropped for one that does. There is no
-`--gc=G1`: that collector is Oracle GraalVM only and breaks the build on
-Liberica NIK, which is Community based and has the serial collector.
+`--gc=G1` by default: that collector is Oracle GraalVM's, on Linux, and a module that
+wants it adds it, which then builds on Oracle GraalVM alone.
 
 ## Prerequisites
 
 - A GraalVM distribution with `native-image`, on at least the Java version the
-  build compiles to (27 at the moment): an older one cannot read the class
-  files. Liberica NIK is the documented choice. Any GraalVM works, since the
-  defaults use no vendor-specific flag.
-  - SDKMAN (Liberica NIK): `sdk install nik` installs it under
-    `~/.sdkman/candidates/nik/current`.
-  - Or a distribution package or tarball (Arch: `jdk25-graalvm-bin`).
+  build compiles to (25 at the moment): an older one cannot read the class
+  files. Oracle GraalVM is the project's toolchain, for G1 and profile-guided
+  optimization, which only it has. Any GraalVM builds what uses neither.
+  - Arch: `jdk25-graalvm-bin`, or the archive from graalvm.org.
+  - Oracle GraalVM is under the GraalVM Free Terms and Conditions: a binary built
+    with it may be redistributed only free of charge, and the parts of GraalVM
+    it carries may not be reverse engineered. Under GPLv3 that runtime is a
+    System Library of the compiler, so no further permission is needed.
 - A C toolchain for the final link: `gcc` and the `zlib` headers
   (`base-devel` on Arch, `build-essential zlib1g-dev` on Debian and Ubuntu).
 - About 4 GB of free memory and a few minutes. `native-image` runs as its own
@@ -89,11 +91,11 @@ Liberica NIK, which is Community based and has the serial collector.
 
 The plugin finds `native-image` without assuming a vendor, in this order: the
 `nativeImage { graalvmHome }` property, `GRAALVM_HOME`, `NATIVE_IMAGE_HOME`, a
-scan of `/usr/lib/jvm` (a Liberica NIK install wins when there are several),
+scan of `/usr/lib/jvm` (Oracle GraalVM wins when there are several, told by its release file),
 then `PATH`. Set `GRAALVM_HOME` when the detection picks the wrong one:
 
 ```sh
-export GRAALVM_HOME="$HOME/.sdkman/candidates/nik/current"
+export GRAALVM_HOME=/usr/lib/jvm/java-25-graalvm
 ```
 
 ## Building

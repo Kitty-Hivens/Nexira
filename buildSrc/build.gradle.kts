@@ -104,6 +104,11 @@ gradlePlugin {
             id = "nexira.look"
             implementationClass = "dev.hivens.look.LookModulePlugin"
         }
+        // What makes a project an ASSEMBLY: a launcher put together from modules and started by the bootstrapper.
+        register("assembly") {
+            id = "nexira.assembly"
+            implementationClass = "dev.hivens.assembly.AssemblyPlugin"
+        }
         // What makes a project a MODULE rather than a directory on the classpath: it writes what the project
         // provides, requires and uses into the artifact, where a loader that never saw the project can read it.
         register("module") {

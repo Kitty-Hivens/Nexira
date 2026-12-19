@@ -33,11 +33,13 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The sign-in form's password field typed into: the letters stay masked, every one of
  * them, and Enter signs in with the whole password.
  */
+@Tag("integration")
 class LoginPasswordTypingTest {
 
     private val signIns = CopyOnWriteArrayList<PasswordSignIn>()
@@ -78,7 +80,7 @@ class LoginPasswordTypingTest {
                         ) {
                             ChildLevel(ScopeLevel.Window) {
                                 ChildLevel(ScopeLevel.Composition) {
-                                    LoginPanel(showOffline = false, showMicrosoft = false)
+                                    LoginPanel(showMicrosoft = false)
                                 }
                             }
                         }

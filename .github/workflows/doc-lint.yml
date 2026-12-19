@@ -14,6 +14,8 @@ on:
     branches: [stable, dev]
     paths:
       - "docs/src/content/docs/**"
+      - "**/README.md"
+      - "**/README.ru.md"
       - "scripts/check-doc-versions.py"
       - "**/*Api.kt"
       - "**/NxUi.kt"
@@ -22,6 +24,8 @@ on:
     branches: [dev, stable]
     paths:
       - "docs/src/content/docs/**"
+      - "**/README.md"
+      - "**/README.ru.md"
       - "scripts/check-doc-versions.py"
       - "**/*Api.kt"
       - "**/NxUi.kt"

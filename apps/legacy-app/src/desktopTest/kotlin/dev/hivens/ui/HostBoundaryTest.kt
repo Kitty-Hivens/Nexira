@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  */
 class HostBoundaryTest {
 
-    private val roots = listOf("commonMain", "jvmSharedMain", "desktopMain", "desktopPuppetMain", "androidMain").map { File("src/$it/kotlin") }
+    private val roots = listOf("commonMain", "jvmSharedMain", "desktopMain", "androidMain").map { File("src/$it/kotlin") }
 
     /** Where the build lists the modules compiled into it. */
     private val listing = "dev/hivens/ui/widgets/modules/CompiledModules.kt"

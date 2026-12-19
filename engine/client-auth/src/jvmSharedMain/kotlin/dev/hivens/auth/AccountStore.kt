@@ -58,6 +58,7 @@ interface AccountStore : ICredentialStore {
      */
     fun clearTwoFactor(providerId: String)
 
+    /** Every stored account. A provider may have several, and the first of them is its active one. */
     fun listAccounts(): List<StoredAccount>
 
     fun activeAccountId(): String?
@@ -82,7 +83,11 @@ interface AccountStore : ICredentialStore {
      */
     fun loadSession(providerId: String, accountId: String): SessionData?
 
-    fun setActive(accountId: String)
+    /**
+     * Makes [accountId] the active account of [providerId]: the one [accountFor] and [primarySession] give for it.
+     * The active accounts of other providers stay as they are.
+     */
+    fun setActive(providerId: String, accountId: String)
 
     /** Removes [providerId]'s account [accountId] and its secrets, and no other provider's. */
     fun removeAccount(providerId: String, accountId: String)

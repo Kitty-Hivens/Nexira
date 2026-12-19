@@ -6,8 +6,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 // rest of the UI builds on. Depends in-tree on ui-layers, which draws nothing, and on
 // the contracts of the look's axes, whose answers it draws from. app
 // depends on it one-way.
-// No application/packaging here, no puppet source-set, no client-core: this is
-// the bottom of the UI graph.
+// No application/packaging here and no client-core: this is the bottom of the UI graph.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)

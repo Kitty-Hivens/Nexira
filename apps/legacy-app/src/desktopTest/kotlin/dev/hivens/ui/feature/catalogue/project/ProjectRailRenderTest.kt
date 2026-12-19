@@ -60,6 +60,7 @@ import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
+import org.junit.jupiter.api.Tag
 
 /**
  * The project-view rail, drawn off-screen from the real fixtures through the real
@@ -73,6 +74,7 @@ import dev.hivens.ui.widgets.themepicker.launcherAndControls
  * fifty-eight game versions and a four-line body, one that declares three things
  * about itself, and one plain one.
  */
+@Tag("integration")
 class ProjectRailRenderTest {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }

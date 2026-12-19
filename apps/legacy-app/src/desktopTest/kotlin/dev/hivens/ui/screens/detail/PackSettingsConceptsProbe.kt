@@ -58,6 +58,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Where a pack's settings live, three ways, drawn to be chosen between.
@@ -83,6 +84,7 @@ import kotlin.test.assertTrue
  * Drawn at 1920 by 1080 and 2560 by 1440 at scale one, whole window with both rails.
  * Kept in the tree: this file is the design, the PNGs are its output.
  */
+@Tag("integration")
 class PackSettingsConceptsProbe {
 
     private val packName = "Deep Caverns"

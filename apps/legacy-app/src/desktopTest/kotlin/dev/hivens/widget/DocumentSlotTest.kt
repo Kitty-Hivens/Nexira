@@ -38,12 +38,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * A slot addressed into a document is drawn from the document, and one addressed under a surface from the layout
  * graph, whichever of the two is provided around it. Each widget is handed the whole path it stands at, so two
  * containers' slots of one name are two places.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class DocumentSlotTest {
 

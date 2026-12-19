@@ -33,12 +33,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The module reads and fires the pack keys typed, through nothing but the kernel and
  * the packs API. The test stands in for the launcher: it answers the pack keys the
  * way the packs module would, then brings this module's keys in the way the host does.
  */
+@Tag("integration")
 @OptIn(HostApi::class, ExperimentalComposeUiApi::class)
 class ShelfTest {
 

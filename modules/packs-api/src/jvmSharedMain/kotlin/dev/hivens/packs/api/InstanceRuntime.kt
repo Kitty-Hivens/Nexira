@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What an instance says about the JVM it wants: which one, how much heap, which flags, and what
- * the game window opens as. The launch path reads it off the instance and asks nothing else.
+ * the game window opens as. What the instance does not set is the launch's to fill in from its own
+ * defaults.
  *
  * Every field defaults to what a fresh instance wants, so `InstanceRuntime()` is a valid starting state.
  * Optional content is not here: a record keeps that as a list of toggles on [PackInstance.optionalContent],
@@ -33,6 +34,7 @@ data class InstanceRuntime(
      * the launcher's own setting governs it. Whoever lets a person pick a heap sets it true on the pick.
      */
     val fixedMemory: Boolean = false,
+    /** The flags of this instance. Null takes the launch's default, and an empty text is none at all. */
     val jvmArgs: String? = null,
     val windowWidth: Int = WINDOW_WIDTH,
     val windowHeight: Int = WINDOW_HEIGHT,
@@ -53,7 +55,20 @@ data class InstanceRuntime(
      * has touched, takes the launcher's answer instead of a stored guess.
      */
     val earlyLoadingScreen: Boolean? = null,
+    /**
+     * Whether the heap here is this instance's own answer, also where the answer is to size it automatically.
+     * Null in a record from before the field, where a pinned heap is an answer and anything else is not.
+     */
+    val ownMemory: Boolean? = null,
+    /**
+     * Whether [fullScreen] and the window size are this instance's own answer. Null in a record from before the
+     * field. Such a record spells out `false` for both also where nobody touched them, so only a `true` counts.
+     */
+    val ownWindow: Boolean? = null,
 ) {
+    val setsMemory: Boolean get() = ownMemory ?: fixedMemory
+    val setsWindow: Boolean get() = ownWindow ?: (fullScreen || windowSizeOverride)
+
     companion object {
         /** [memoryMb] of a record nobody has pinned a heap on. */
         const val NO_PINNED_MEMORY = 0

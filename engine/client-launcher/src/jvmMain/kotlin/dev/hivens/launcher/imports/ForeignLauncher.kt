@@ -2,7 +2,7 @@ package dev.hivens.launcher.imports
 
 /**
  * A third-party launcher Nexira can import instances from. Identity is stable
- * across UI rebrands (used as a key and in puppet/test ids); [displayName] is
+ * across UI rebrands (used as a key and in test ids); [displayName] is
  * the human label.
  *
  * The same physical `.minecraft` directory backs both the vanilla Mojang

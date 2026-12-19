@@ -3,6 +3,7 @@ package dev.hivens.platform.sdl
 import dev.hivens.platform.api.PlatformEvent
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
+import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLVideo.SDL_CreateWindow
 import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_RESIZABLE
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :platform-sdl:test --tests '*LivePumpProbe' -i
  * ```
  */
+@Tag("integration")
 class LivePumpProbe {
 
     @Test

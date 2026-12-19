@@ -21,11 +21,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The host in a real composition: where layers land in the order, and where input
  * reaches under a modal.
  */
+@Tag("integration")
 class LayerHostTest {
 
     @Test

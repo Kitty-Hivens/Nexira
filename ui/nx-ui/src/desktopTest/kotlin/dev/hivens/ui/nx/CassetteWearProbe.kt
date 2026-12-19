@@ -56,6 +56,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The tape wears out with every play.
@@ -69,6 +70,7 @@ import dev.hivens.ui.theme.NxColor
  *
  * Deliberate, not a bug. Nothing imports it.
  */
+@Tag("integration")
 class CassetteWearProbe {
 
     private val title = "Sacrifice"

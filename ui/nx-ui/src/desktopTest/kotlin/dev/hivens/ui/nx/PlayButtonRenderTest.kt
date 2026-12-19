@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
+import org.junit.jupiter.api.Tag
 
 /**
  * Static render sheet of the Play pill's moments (play, a wait, exit-the-game,
@@ -31,6 +32,7 @@ import dev.hivens.ui.theme.TestTheme
  * manual look; every state on both grounds is drawn by `PlayButtonStatesProbe`
  * in app, and hover/press are animated and verified live.
  */
+@Tag("integration")
 class PlayButtonRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

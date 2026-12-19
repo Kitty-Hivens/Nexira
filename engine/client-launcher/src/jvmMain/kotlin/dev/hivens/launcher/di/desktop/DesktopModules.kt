@@ -8,8 +8,8 @@ import dev.hivens.auth.LazySecretVault
 import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
-import dev.hivens.auth.IKeyringStorage
 import dev.hivens.launch.JavaManagerService
+import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launch.ProcessLogHandler
 import dev.hivens.launcher.imports.FtbAppSource
 import dev.hivens.launcher.imports.ForeignInstanceImporter
@@ -26,8 +26,6 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.api.loader.InstallerRunner
 import dev.hivens.launch.runtime.loader.ProcessInstallerRunner
-import dev.hivens.launcher.security.KeyringStorageFactory
-import dev.hivens.update.DesktopIntegration
 import dev.hivens.services.Declarations
 import java.nio.file.Path
 
@@ -78,12 +76,10 @@ fun Declarations.desktopHost() {
         }
     }
 
-    // The keyring the retired credential format was written to. Only the migration of
-    // an old credentials file reads it, and it is built when that happens.
-    single<IKeyringStorage> { KeyringStorageFactory.system() }
-
     // Direct channel -- the BellSoft JDK CDN keeps strict TLS.
-    single<IJavaManager> { JavaManagerService(get(), get()) }
+    single { JavaManagerService(get(), get()) }
+    single<IJavaManager> { get<JavaManagerService>() }
+    single<JavaRuntimes> { get<JavaManagerService>() }
     single<InstallerRunner> { ProcessInstallerRunner(javaManager = get()) }
 
     single { ProcessLogHandler() }
@@ -92,15 +88,6 @@ fun Declarations.desktopHost() {
     // Installs the shutdown hook that cancels the app's scope. Separated
     // from where the scope is made so the hook can be tested on its own.
     single(eager = true) { AppCoroutineScopeHook(get()) }
-}
-
-/**
- * The desktop's own place in the system: the menu entry of a Linux AppImage, which the .desktop button in Advanced
- * installs and the launcher points back at itself where it was moved. Reports unsupported off Linux. The launcher's own
- * update is the update module's, over the host's sets.
- */
-fun Declarations.desktopEntry() {
-    single { DesktopIntegration() }
 }
 
 /**
@@ -152,6 +139,5 @@ fun Declarations.desktopImport() {
 /** Everything the desktop adds to [dev.hivens.launcher.di.launcher]. */
 fun Declarations.desktop() {
     desktopHost()
-    desktopEntry()
     desktopImport()
 }

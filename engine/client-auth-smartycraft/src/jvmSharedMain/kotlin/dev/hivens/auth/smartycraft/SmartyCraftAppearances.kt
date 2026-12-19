@@ -2,6 +2,7 @@ package dev.hivens.auth.smartycraft
 
 import dev.hivens.auth.AccountAppearance
 import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.AccountName
 import dev.hivens.auth.Permitted
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
@@ -40,8 +41,9 @@ class SmartyCraftAppearances internal constructor(
     private val kept = ConcurrentHashMap<String, Kept>()
     private val log = LoggerFactory.getLogger("SmartyCraftAppearances")
 
-    override suspend fun of(nick: String): AccountAppearance {
-        kept[nick]?.takeIf { clock.nowMillis() - it.at <= CACHE_TTL_MS }?.let { return it.appearance }
+    override suspend fun of(account: AccountName, again: Boolean): AccountAppearance {
+        val nick = account.name
+        kept[nick]?.takeIf { !again && clock.nowMillis() - it.at <= CACHE_TTL_MS }?.let { return it.appearance }
         val appearance = try {
             bridge.player(nick).let {
                 AccountAppearance(
@@ -53,6 +55,11 @@ class SmartyCraftAppearances internal constructor(
                         else -> Permitted.Unknown
                     },
                     skinUrl = it.skin,
+                    // Whatever the clan standing says: a cape set while leading a clan stays on the account
+                    // after the player leaves it, and what they wear is shown.
+                    capeUrl = it.cape,
+                    // A page that was read and names no skin. One that could not be read says nothing of the kind.
+                    bare = it.skin == null && it.clanRole != "unknown",
                 )
             }
         } catch (e: CancellationException) {
@@ -66,7 +73,10 @@ class SmartyCraftAppearances internal constructor(
             // it directly all along. For a player who cannot reach the site either, it fails exactly
             // as it did before any of this existed.
             log.debug("How {} looks could not be read: {}", nick, e.message)
-            AccountAppearance(skinUrl = "${SmartyCraftSite.BASE}/skins/${nick.encodedForPath()}.png")
+            AccountAppearance(
+                skinUrl = "${SmartyCraftSite.BASE}/skins/${nick.encodedForPath()}.png",
+                capeUrl = "${SmartyCraftSite.BASE}/cloaks/${nick.encodedForPath()}.png",
+            )
         }
         kept[nick] = Kept(appearance, clock.nowMillis())
         return appearance

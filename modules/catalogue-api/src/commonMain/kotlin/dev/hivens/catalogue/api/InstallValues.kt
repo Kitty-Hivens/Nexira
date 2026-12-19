@@ -129,8 +129,11 @@ sealed interface NewPackState {
 
     data class Done(val packId: String, val packName: String, val missing: Int = 0) : NewPackState
 
-    /** It did not work. [message] is the failure's own words, blank where there were none. */
-    data class Failed(val message: String = "") : NewPackState
+    /**
+     * It did not work. [message] is the machine's own words, for a log and not for a screen, blank where there were
+     * none. [refusedLoader] names the loader where the reason is that this device cannot install that one.
+     */
+    data class Failed(val message: String = "", val refusedLoader: String? = null) : NewPackState
 }
 
 /** A pack to make for the project and install it into: its name, game version and loader, null for none. */

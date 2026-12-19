@@ -1,6 +1,7 @@
 package dev.hivens.loader.forge
 
 import dev.hivens.launch.api.loader.InstallerRunner
+import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.launch.api.loader.MojangArtifact
 import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.launch.api.loader.MojangOs
@@ -269,8 +270,8 @@ class ModernInstallerResolverTest {
         try {
             val forge = ModernInstallerResolver.forge(testSetup(MockEngine { respond("", HttpStatusCode.NotFound) }, root = cache, keptAs = "forge", installer = null))
 
-            val refused = assertFailsWith<IOException> { forge.resolve("1.20.1", "47.2.0") }
-            assertTrue("installer" in refused.message.orEmpty(), refused.message)
+            val refused = assertFailsWith<LoaderRefused> { forge.resolve("1.20.1", "47.2.0") }
+            assertEquals("forge" to "1.20.1", refused.loader to refused.mcVersion)
         } finally {
             cache.toFile().deleteRecursively()
         }

@@ -6,8 +6,15 @@
 :modules:accounts
 :modules:accounts-api
 :modules:activity-api
+:modules:app-files
+:modules:app-files-api
 :modules:app-information
 :modules:app-information-api
+:modules:app-instance
+:modules:app-notices
+# Names on the local network answered as this machine, so the launcher asks the local network nothing. Added with the
+# repair of macOS asking at every start whether the launcher may find devices there.
+:artifacts:no-local-network
 :host:audio-api
 :host:audio-libsound
 :apps:authlib-agent
@@ -32,7 +39,6 @@
 :engine:client-playback
 :engine:client-render3d
 :engine:client-tray
-:engine:client-update
 :host:client-window
 :host:clipboard-api
 :host:clipboard-sdl
@@ -153,6 +159,7 @@
 :pages:project-page-api
 :artifacts:read-only-stores
 :artifacts:redaction
+:artifacts:settings-files
 :ui:markup-compose
 :modules:recovery
 :modules:recovery-api
@@ -175,10 +182,12 @@
 :pages:theme-picker-page
 :pages:theme-picker-page-api
 :ui:ui-layers
-:ui:ui-puppet
 :modules:update
 :modules:update-api
+:modules:update-sets
 :modules:village
+:modules:wardrobe
+:modules:wardrobe-api
 :pages:wardrobe-page
 :pages:wardrobe-page-api
 :kernel:widget-api
@@ -186,3 +195,11 @@
 :kernel:widget-processor
 :artifacts:http
 :artifacts:transfers
+
+# The balance and the clan, which left the accounts every provider shares: SmartyCraft answers them as a module of
+# its own, compiled in beside the rest.
+:engine:client-auth-smartycraft
+:modules:smartycraft-api
+
+# Playing under a name alone, which left the contract the other providers are written against. The tests stand it up.
+:engine:client-auth-offline

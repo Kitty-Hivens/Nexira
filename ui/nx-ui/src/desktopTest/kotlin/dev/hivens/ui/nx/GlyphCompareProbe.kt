@@ -29,8 +29,10 @@ import java.io.File
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /** Throwaway: the real transport glyphs against the ones I drew by hand. */
+@Tag("integration")
 class GlyphCompareProbe {
 
     /** What I drew yesterday, kept verbatim for the comparison. */

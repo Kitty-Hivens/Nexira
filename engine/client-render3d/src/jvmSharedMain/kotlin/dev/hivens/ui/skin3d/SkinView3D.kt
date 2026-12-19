@@ -1,40 +1,57 @@
 package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import dev.hivens.ui.cursor.dragCursor
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import dev.hivens.ui.render3d.Texture
 import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
-import dev.hivens.ui.theme.Motion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
 
-// Live 3D Minecraft-skin view. Builds the posable rig from [buildRig] and
-// hosts it in a Scene3DView: the scene traversal (double-sided alpha-tested
-// cutout emission with the overlay depth bias) plus the depth-buffered
-// rasterizer keep the inner head + hat/jacket overlays + coplanar seams
-// ordered at every angle. Drag rotates; the hoisted [SkinViewState] carries
-// the orbit angles and the pose playback head, so surfaces can turn the model
-// or play pose animations from outside. The frame is cached and re-renders
-// only when a snapshot input changes: yaw, pitch, or the pose clock -- a
-// static pose at a fixed angle rasterizes once.
+// Live 3D Minecraft-skin view. Poses the rig from [buildRig] and has the GPU draw it, one ray for each sample of a
+// pixel, see [FigureShader]. Where the system runs no such program the same rig goes through Scene3DView and the
+// rasterizer on the processor. Drag rotates; the hoisted [SkinViewState] carries the orbit angles and the pose
+// playback head, so surfaces can turn the model or play pose animations from outside. Nothing is drawn anew until a
+// snapshot input changes: yaw, pitch, or the pose clock.
 
 private const val TWO_PI = (2.0 * PI).toFloat()
 
@@ -43,12 +60,10 @@ private const val SPIN_RATE = 0.00055f
 
 // Floor on the interval between advances of the spin and the pose clock.
 //
-// Every advance of either invalidates the scene host's snapshot, and each
-// invalidation is a full CPU rasterize of the rig plus the SSAA resolve --
-// there is no GPU on this path. Driven straight off the frame clock that work
-// runs at whatever the panel refreshes at, so the same eleven-second turn
-// costs three and a half times more on a 210 Hz display than on a 60 Hz one,
-// for a rotation of a seventh of a degree per frame that no eye resolves.
+// Every advance of either draws the whole window again, whichever draws the figure. Driven straight off the frame
+// clock that runs at whatever the panel refreshes at, so the same eleven-second turn costs three and a half times
+// more on a 210 Hz display than on a 60 Hz one, for a rotation of a seventh of a degree per frame that no eye
+// resolves.
 //
 // The elapsed time between advances is measured, not assumed, so the figure
 // still turns once every eleven seconds -- the same motion, sampled at a rate
@@ -68,18 +83,35 @@ enum class SkinFraming { Full, Bust }
  *                    the Body node -- it follows torso posing and the orbit.
  * @param state       hoisted orbit + pose state; pass your own to drive the
  *                    model (SkinViewState.play / animateYawTo) from outside.
+ * @param rim         the light along the edge turned away. The figure knows no theme, so the caller says which colour.
+ * @param moves       false holds the figure still: no spin, and a pose is there at once. For an interface whose motion
+ *                    is turned off, which is the caller's to know.
+ * @param zoomable    the wheel brings the figure nearer, towards the pointer, and a double click puts it back.
+ * @param margins     the room the figure leaves at the edges at its own size. Zoomed, it uses that room as well.
+ * @param kept        a figure that stands still is drawn once into a picture, and the picture is shown until anything
+ *                    about it changes. For a shelf of them beside something that moves, since each frame draws the
+ *                    whole window again. Not for one under a scale of the caller's, which would stretch the picture.
+ * @param floorShade  how dark the shadow on the floor is, none unless asked for. Looked at steeply it shows streaks.
+ *
+ * The pointer over it is the caller's as well: [SkinViewState.dragging] says when the figure is being turned.
  *
  * Slim/Classic and legacy 64x32 are detected from the texture itself.
  */
 @Composable
 fun SkinView3D(
     skin: ImageBitmap,
+    rim: Color,
+    moves: Boolean,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
     autoSpin: Boolean = true,
     framing: SkinFraming = SkinFraming.Full,
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
+    zoomable: Boolean = false,
+    margins: PaddingValues = PaddingValues(),
+    floorShade: Float = 0f,
+    kept: Boolean = false,
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
     val model = remember(skin) {
@@ -104,14 +136,9 @@ fun SkinView3D(
         }
     }
 
-    var dragging by remember { mutableStateOf(false) }
-
-    // The scene drives its own clock and takes a multiplier rather than a
-    // still/not question, so an idle spin slows before it stops. The look holding
-    // ambient drift still is what sets it: zero stops the spin and makes a retarget snap.
-    val still = Motion.drift == null
-    SideEffect { state.motionMultiplier = if (still) 0f else 1f }
-    val motion = if (still) 0f else 1f
+    // The scene drives its own clock and takes a multiplier: zero stops the spin and makes a retarget snap.
+    val motion = if (moves) 1f else 0f
+    SideEffect { state.motionMultiplier = motion }
 
     // A spin nobody is looking at is a spin worth not drawing. The window
     // losing focus does not hide the figure, so this trades a frozen model in
@@ -143,14 +170,17 @@ fun SkinView3D(
             var last = withFrameMillis { it }
             while (true) {
                 delay(MIN_ADVANCE_MS.milliseconds)
-                val now = withFrameMillis { it }
-                val delta = now - last
-                last = now
-                if (autoSpin && !dragging) {
-                    state.yaw = (state.yaw + delta * SPIN_RATE * motion) % TWO_PI
-                }
-                if (!state.animator.isSettled(state.timeMs)) {
-                    state.timeMs += (delta * motion).toLong()
+                // Written inside the frame and not after it, so the frame that was asked for is the one that shows
+                // the step. Written after, it asked for another, and the window was drawn twice for each.
+                withFrameMillis { now ->
+                    val delta = now - last
+                    last = now
+                    if (autoSpin && !state.dragging) {
+                        state.yaw = (state.yaw + delta * SPIN_RATE * motion) % TWO_PI
+                    }
+                    if (!state.animator.isSettled(state.timeMs)) {
+                        state.timeMs += (delta * motion).toLong()
+                    }
                 }
                 if (!autoSpin && state.animator.isSettled(state.timeMs)) break
             }
@@ -158,11 +188,11 @@ fun SkinView3D(
     }
 
     val gestureModifier = if (interactive) {
-        Modifier.dragCursor(dragging).pointerInput(Unit) {
+        Modifier.pointerInput(state) {
             detectDragGestures(
-                onDragStart = { dragging = true },
-                onDragEnd = { dragging = false },
-                onDragCancel = { dragging = false },
+                onDragStart = { state.dragging = true },
+                onDragEnd = { state.dragging = false },
+                onDragCancel = { state.dragging = false },
             ) { change, drag ->
                 change.consume()
                 state.yaw = (state.yaw + drag.x * 0.01f) % TWO_PI
@@ -173,35 +203,146 @@ fun SkinView3D(
         Modifier
     }
 
-    // The scene host draws; SkinViewState stays the single orbit/pose source
-    // of truth, so the built-in scene camera controls are off and the camera
-    // reads this state instead (snapshot reads inside cameraFor/prepareFrame
-    // invalidate the draw like any other).
+    // Full: figure spans ~33 model units tall / ~18 wide once limbs
+    // rotate in; fit to the smaller axis with margin so it never
+    // clips. Bust: zoom in and drop the origin near the bottom so
+    // head+torso fill it and the legs fall off below.
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    fun roomIn(w: Float, h: Float): Rect = with(density) {
+        Rect(
+            margins.calculateLeftPadding(direction).toPx(), margins.calculateTopPadding().toPx(),
+            w - margins.calculateRightPadding(direction).toPx(), h - margins.calculateBottomPadding().toPx(),
+        )
+    }
+    fun middleIn(w: Float, h: Float): Offset = roomIn(w, h).let { room ->
+        Offset(room.center.x, if (framing == SkinFraming.Full) room.center.y else room.top + room.height * 0.80f)
+    }
+    fun cameraIn(w: Float, h: Float): OrthoCamera {
+        val room = roomIn(w, h)
+        val scale = if (framing == SkinFraming.Full) minOf(room.height / 42f, room.width / 22f) else minOf(room.height / 24f, room.width / 18f)
+        val middle = middleIn(w, h) + state.shift
+        return OrthoCamera(state.yaw, state.pitch, scale * state.zoom, middle.x, middle.y)
+    }
+
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val zooming = if (!zoomable) Modifier else Modifier
+        .onSizeChanged { size = it }
+        .pointerInput(state) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type != PointerEventType.Scroll) continue
+                    val wheel = event.changes.firstOrNull() ?: continue
+                    state.zoomBy(WHEEL_STEP.pow(-wheel.scrollDelta.y), wheel.position)
+                    wheel.consume()
+                }
+            }
+        }
+        .pointerInput(state) { detectTapGestures(onDoubleTap = { state.zoomOut() }) }
+    if (zoomable) LaunchedEffect(state, state.gliding != 0f) {
+        while (state.gliding != 0f) withFrameMillis {
+            val step = if (abs(state.gliding) < GLIDE_ENDS) state.gliding else state.gliding * GLIDE
+            state.glide(step, middleIn(size.width.toFloat(), size.height.toFloat()))
+        }
+    }
+
+    // Read here so a snap redraws. A snap moves the animator, which is not
+    // snapshot state, and leaves the clock where it was, so with motion off
+    // nothing the draw read had changed and the new pose waited for a drag
+    // or a resize to appear.
+    fun pose() {
+        state.animationRevision
+        rig.apply(state.animator.poseAt(state.timeMs))
+    }
+
+    val program = remember(skin, cape) { figureProgram(skin, cape) }
+    if (program != null) {
+        DisposableEffect(program) { onDispose(program::close) }
+        val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
+        val uniforms = remember { FigureUniforms() }
+        // Writes into [into] how the figure stands in a view of [width] by [height], and answers with what it covers.
+        fun stand(into: FigureUniforms, width: Float, height: Float): Rect {
+            pose()
+            into.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
+            into.floorShade = floorShade
+            val camera = cameraIn(width, height)
+            into.frameOf(camera, width, height)
+            return figure.place(camera, attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, into)
+                .intersect(Rect(0f, 0f, width, height))
+        }
+        fun standing(size: IntSize) = Standing(
+            state.yaw, state.pitch, state.zoom, state.shift, state.timeMs, state.animationRevision, scene.revision, rim, floorShade, size,
+        )
+        var room by remember { mutableStateOf(IntSize.Zero) }
+        val still = remember(program) { mutableStateOf<StillFigure?>(null) }
+        if (kept) {
+            LaunchedEffect(program, rig, rim, floorShade, margins, density, framing) {
+                snapshotFlow { standing(room) }.collectLatest { now ->
+                    delay(STILL_AFTER_MS.milliseconds)
+                    if (now.size == IntSize.Zero || still.value?.of == now) return@collectLatest
+                    val own = FigureUniforms()
+                    val covered = stand(own, now.size.width.toFloat(), now.size.height.toFloat())
+                    if (covered.isEmpty) return@collectLatest
+                    val picture = withContext(Dispatchers.Default) { figurePicture(skin, cape, covered.roundOut(), own) } ?: return@collectLatest
+                    still.value?.picture?.letGo()
+                    still.value = StillFigure(now, picture, covered.roundOut().topLeft)
+                }
+            }
+        }
+        DisposableEffect(still) { onDispose { still.value?.picture?.letGo() } }
+        Box(
+            modifier.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
+                val shown = still.value?.takeIf { kept && it.of == standing(IntSize(this.size.width.toInt(), this.size.height.toInt())) }
+                state.pictured = shown != null
+                if (shown != null) {
+                    drawImage(shown.picture, Offset(shown.at.x.toFloat(), shown.at.y.toFloat()))
+                } else {
+                    scene.revision
+                    val area = stand(uniforms, this.size.width, this.size.height)
+                    if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)
+                }
+            },
+        )
+        return
+    }
+
+    // Where the system runs no shader of ours the figure is rasterized on the processor. The scene host draws and
+    // SkinViewState stays the single orbit/pose source of truth, so the built-in scene camera controls are off and
+    // the camera reads this state instead (snapshot reads inside cameraFor/prepareFrame invalidate the draw like any
+    // other).
     Scene3DView(
         state = scene,
-        modifier = modifier.then(gestureModifier),
+        modifier = modifier.then(zooming).then(gestureModifier),
         interactive = false,
-        prepareFrame = {
-            // Read here so a snap redraws. A snap moves the animator, which is not
-            // snapshot state, and leaves the clock where it was, so with motion off
-            // nothing the draw read had changed and the new pose waited for a drag
-            // or a resize to appear.
-            state.animationRevision
-            rig.apply(state.animator.poseAt(state.timeMs))
-        },
-        cameraFor = { w, h ->
-            // Full: figure spans ~33 model units tall / ~18 wide once limbs
-            // rotate in; fit to the smaller axis with margin so it never
-            // clips. Bust: zoom in and drop the origin near the bottom so
-            // head+torso fill it and the legs fall off below.
-            val (scale, centerY) = when (framing) {
-                SkinFraming.Full -> minOf(h / 42f, w / 22f) to h / 2f
-                SkinFraming.Bust -> minOf(h / 24f, w / 18f) to h * 0.80f
-            }
-            OrthoCamera(state.yaw, state.pitch, scale, w / 2f, centerY)
-        },
+        prepareFrame = ::pose,
+        cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },
     )
 }
+
+/** Everything the look of a figure hangs on. Two that are equal are drawn alike. */
+private data class Standing(
+    val yaw: Float, val pitch: Float, val zoom: Float, val shift: Offset, val timeMs: Long, val played: Int,
+    val scene: Int, val rim: Color, val floorShade: Float, val size: IntSize,
+)
+
+/** A [picture] of a figure that stood as [of] says, with its corner [at] a place of the view. */
+private class StillFigure(val of: Standing, val picture: ImageBitmap, val at: IntOffset)
+
+/** How long nothing about a figure has to change before it is worth a picture. */
+private const val STILL_AFTER_MS = 250L
+
+private fun Rect.roundOut() = IntRect(floor(left).toInt(), floor(top).toInt(), ceil(right).toInt(), ceil(bottom).toInt())
+
+/** How strongly the theme's own colour lights the edge turned away. */
+private const val RIM_STRENGTH = 0.9f
+
+/** How much nearer one notch of the wheel brings the figure. */
+private const val WHEEL_STEP = 1.18f
+
+/** The share of what is left to zoom by that one frame takes, and where the rest is taken at once. */
+private const val GLIDE = 0.22f
+private const val GLIDE_ENDS = 0.004f
 
 // Straight-ARGB copy for the rasterizer's per-texel sampling. Built via
 // Color.toArgb (so channel order / premultiply match), not the raw PixelMap

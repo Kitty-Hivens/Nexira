@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What the desktop is told, driven as a run rather than asserted a field at a
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
  * The session is a recording stand-in rather than a bus. What is under test is
  * what the player says, not what libdbus does with it.
  */
+@Tag("integration")
 class MediaSessionPublishTest {
 
     // -- the stand-in ----------------------------------------------------------

@@ -90,7 +90,11 @@ sealed interface InstallStatus {
     /** Installed, as the pack with [packId] in the library. */
     data class Succeeded(val packId: String) : InstallStatus
 
-    data class Failed(val message: String) : InstallStatus
+    /**
+     * Not installed. [message] is the machine's own words, for a log and not for a screen. [refusedLoader] names the
+     * loader, as a pack's record spells it, where the reason is that this device cannot install that one.
+     */
+    data class Failed(val message: String, val refusedLoader: String? = null) : InstallStatus
 
     data object Cancelled : InstallStatus
 }

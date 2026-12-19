@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * Can a widget be lifted into an overlay without being rebuilt?
@@ -32,6 +33,7 @@ import kotlin.test.assertEquals
  * Measured against a control that moves the same content without
  * [movableContentOf], so a passing result cannot be the harness being blind.
  */
+@Tag("integration")
 class MovableProbeTest {
 
     private val cornerA = 10 to 10

@@ -55,6 +55,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The cassette, assembled.
@@ -73,6 +74,7 @@ import dev.hivens.ui.theme.NxColor
  * actually runs behind the plastic, it has both ends, and unlike a reel it can
  * be aimed at a second.
  */
+@Tag("integration")
 class CassetteWidgetProbe {
 
     private val title = "Sacrifice"

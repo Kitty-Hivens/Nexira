@@ -3,6 +3,8 @@ package dev.hivens.about.page
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
+import dev.hivens.app.information.api.AppInformationApi
+import dev.hivens.app.notices.api.AppNoticesApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -23,8 +25,8 @@ import dev.hivens.widget.model.WidgetKind
 
 /**
  * The page about the launcher as the application carries it: compiled in, and brought in by a document that names
- * [ID]. It contributes the screen to the pages, brings the widget `screen.about` that draws it with the cards that
- * read only public keys, and answers the about page's API.
+ * [ID]. It contributes the screen to the pages, brings the widget `screen.about` that draws it with the sheet and the
+ * cards that read only public keys, and answers the about page's API.
  */
 object AboutPageModule : CompiledModule {
     const val ID: String = AboutPageApi.ID
@@ -37,9 +39,11 @@ object AboutPageModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
-    // The way back, the machine's facts and the launcher's update are read where they are answered, and the words and
-    // the look of the kit where they are brought in. The page draws without any of them.
+    // The way back, the machine's facts, the launcher's identity, what it ships from others and its update are read where they are answered, and the
+    // words and the look of the kit where they are brought in. The page draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppInformationApi.ID to AppInformationApi.VERSION,
+        AppNoticesApi.ID to AppNoticesApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         UpdateApi.ID to UpdateApi.VERSION,

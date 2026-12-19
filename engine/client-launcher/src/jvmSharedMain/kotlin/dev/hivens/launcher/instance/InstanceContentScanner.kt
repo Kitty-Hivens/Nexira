@@ -235,11 +235,13 @@ class InstanceContentScanner(
             }?.normalizeIcon().also { cache?.put(cacheKey, size, mtime, it?.toCached()) }
             else -> hit.meta?.toMeta()
         }
+        // A resource pack or a shader keeps its version in its file name alone: its own metadata has no field for one.
+        val named = if (kind == ContentKind.Mod) null else packNameAndVersion(fileName)
         return InstalledContent(
             kind        = kind,
             fileName    = fileName,
-            displayName = meta?.name?.takeIf { it.isNotBlank() } ?: prettyName(fileName),
-            version     = meta?.version?.takeIf { it.isNotBlank() },
+            displayName = meta?.name?.takeIf { it.isNotBlank() } ?: named?.first ?: prettyName(fileName),
+            version     = meta?.version?.takeIf { it.isNotBlank() } ?: named?.second,
             description = meta?.description?.takeIf { it.isNotBlank() },
             enabled     = enabled,
             iconBytes   = meta?.icon,
@@ -673,6 +675,24 @@ class InstanceContentScanner(
             .trim()
             .ifBlank { fileName }
 
+    /**
+     * A pack's name and version told apart in its file name, the one place a resource pack or a shader keeps its
+     * version. "Dark Skyblock v2.0c.cats" is "Dark Skyblock" at "v2.0c.cats", "BSL_v8.2.09" is "BSL" at "v8.2.09",
+     * and "Faithful 32x" is all name: a trailing word counts as a version only when it starts with v or r before a
+     * digit, or is a number with a dot in it. Minecraft's formatting codes are dropped, since a file named for the
+     * game's own pack list carries them and they mean nothing here.
+     */
+    private fun packNameAndVersion(fileName: String): Pair<String, String?> {
+        val bare = fileName.removeSuffix(".zip").removeSuffix(".jar")
+            .replace(FORMATTING_CODE, "")
+            .replace('_', ' ')
+            .replace(SPACES, " ")
+            .trim()
+        val tail = PACK_VERSION_TAIL.find(bare) ?: return bare to null
+        val name = tail.groupValues[1].trim()
+        return if (name.isEmpty()) bare to null else name to tail.groupValues[2]
+    }
+
     private class Meta(
         val name: String?,
         val version: String?,
@@ -739,6 +759,13 @@ class InstanceContentScanner(
         val TOML_LICENSE = tomlString("""(?m)^\s*license""")
         val TOML_AUTHORS = tomlString("authors")
         val ICON_CANDIDATES = listOf("icon.png", "pack.png", "logo.png", "icon.jpg", "logo.jpg")
+
+        /** A Minecraft formatting code: the section sign and the one character after it. */
+        val FORMATTING_CODE = Regex("§.")
+        val SPACES = Regex("""\s+""")
+
+        /** A name, a separator, and a version at the very end, in brackets or not. See [packNameAndVersion]. */
+        val PACK_VERSION_TAIL = Regex("""^(.*?)[\s-]+[\[(]?([vVrR]\d[\w.+-]*|\d+\.\d[\w.+-]*)[\])]?$""")
 
         /** What is read out of a nested jar: its manifests and, for a version placeholder, MANIFEST.MF. */
         val NESTED_MANIFESTS = setOf(

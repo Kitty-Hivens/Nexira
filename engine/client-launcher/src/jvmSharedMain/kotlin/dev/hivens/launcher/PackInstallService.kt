@@ -2,6 +2,7 @@ package dev.hivens.launcher
 
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.files.deleteTree
+import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -22,7 +23,9 @@ import java.util.concurrent.ConcurrentHashMap
 sealed interface InstallPhase {
     data class Running(val current: Int, val total: Int, val filename: String) : InstallPhase
     data class Succeeded(val instanceId: String) : InstallPhase
-    data class Failed(val message: String) : InstallPhase
+
+    /** [message] is the machine's own. [refusedLoader] names the loader this device cannot install, where that is why. */
+    data class Failed(val message: String, val refusedLoader: String? = null) : InstallPhase
     data object Cancelled : InstallPhase
 }
 
@@ -160,7 +163,8 @@ class PackInstallService(
                 // a mistyped Minecraft version left another one, unregistered, and an
                 // import's included a whole copied game directory.
                 cleanupReserved(reservedDirs)
-                updatePhase(key, InstallPhase.Failed(e.message ?: e::class.simpleName.orEmpty()))
+                val refused = generateSequence<Throwable>(e) { it.cause }.firstNotNullOfOrNull { it as? LoaderRefused }
+                updatePhase(key, InstallPhase.Failed(e.message ?: e::class.simpleName.orEmpty(), refused?.loader))
             } finally {
                 jobs.remove(key)
             }
@@ -169,9 +173,12 @@ class PackInstallService(
         return key
     }
 
-    /** Abort a running install. The job's cancel handler removes its partial dir. */
-    fun cancel(key: String) {
-        jobs[key]?.cancel()
+    /** Abort a running install. The job's cancel handler removes its partial dir. False where no job of [key] runs. */
+    @IgnorableReturnValue
+    fun cancel(key: String): Boolean {
+        val job = jobs[key]?.takeIf { it.isActive } ?: return false
+        job.cancel()
+        return true
     }
 
     /** Evict a terminal snapshot once its outcome has been consumed by the UI. */
@@ -182,6 +189,8 @@ class PackInstallService(
     private fun updatePhase(key: String, phase: InstallPhase) {
         _installs.update { current ->
             val existing = current[key] ?: return@update current
+            // Progress may arrive after the end, from a callback still on its way, and an ended job stays ended.
+            if (phase is InstallPhase.Running && existing.phase !is InstallPhase.Running) return@update current
             current + (key to existing.copy(phase = phase))
         }
     }

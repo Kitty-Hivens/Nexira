@@ -1,20 +1,10 @@
 package dev.hivens.bench
 
-import dev.hivens.app.windows.AppWindows
-import dev.hivens.draw.gl.GlDrawTargets
-import dev.hivens.platform.api.WindowVisibility
-import dev.hivens.platform.sdl.SdlPlatform
+import dev.hivens.miniapp.miniApp
 import dev.hivens.sound.SoundMixer
 import dev.hivens.sound.api.SoundOut
 import dev.hivens.sound.audioLines
-import dev.hivens.textinput.sdl.SdlTextInput
-import dev.hivens.toolkit.compose.ComposeToolkit
-import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.village.VillageSource
-import dev.hivens.window.api.WindowChrome
-import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
-import dev.hivens.window.sdl.SdlWindows
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -26,10 +16,8 @@ import java.time.LocalDateTime
  * ordinary Compose. The AWT entry point stays beside it on purpose, so the two can be put next to each other and the
  * cost of a frame compared, which is what the whole move was decided on.
  *
- * It is an assembly rather than a module: it names every provider it wants, the way a launcher's assembly will, and
- * nothing names it back. What it does NOT do any more is run the loop itself. Pumping, routing an event to a window,
- * drawing, telling the system where typing is and ending when the window closes are what every consumer of the host
- * would otherwise write again, and they live in `:app-windows`.
+ * What it stands on is [miniApp], the small application every bench here is drawn in, so this names no window, no
+ * provider and no loop.
  *
  * ```
  * ./gradlew :dev-tools:interface-bench:runSdl
@@ -45,30 +33,7 @@ fun main(args: Array<String>) {
     VillageSource.clock = clock
     val mixer = if ("--mute" in args) null else SoundMixer(audioLines())
 
-    val platform = SdlPlatform.start()
-    val app = AppWindows(
-        platform = platform,
-        windows = SdlWindows(platform),
-        targets = GlDrawTargets(),
-        toolkit = ComposeToolkit(platform),
-        typing = SdlTextInput(platform),
-    )
-
-    app.run {
-        open(
-            WindowSpec(
-                title = "Nexira interface bench (SDL)",
-                width = 1600,
-                height = 900,
-                minWidth = 960,
-                minHeight = 540,
-                chrome = WindowChrome.System,
-                surface = WindowSurface.OpenGL,
-                visibility = WindowVisibility.Maximized,
-            ),
-            ComposeUi { Bench(clock, openAtStart = open, sound = mixer ?: SoundOut.Silent) },
-        )
-    }
+    miniApp("Nexira interface bench (SDL)") { Bench(clock, openAtStart = open, sound = mixer ?: SoundOut.Silent) }
 
     mixer?.close()
 }

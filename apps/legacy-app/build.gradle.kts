@@ -1,4 +1,5 @@
 import dev.hivens.android.launcherApi
+import dev.hivens.notices.thirdPartyNotices
 import dev.hivens.packaging.PackagingExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -13,7 +14,6 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
-    alias(libs.plugins.buildconfig)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.kmp.library)
@@ -154,6 +154,7 @@ kotlin {
                 implementation(project(":artifacts:pictures"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:read-only-stores"))
+                implementation(project(":artifacts:settings-files"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))
@@ -174,6 +175,7 @@ kotlin {
                 // The launcher's own update, the same way: its API for the widgets that draw it.
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:update"))
+                implementation(project(":modules:update-sets"))
                 // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
                 implementation(project(":modules:boot-api"))
                 implementation(project(":modules:boot-screen"))
@@ -204,6 +206,10 @@ kotlin {
                 implementation(project(":pages:profile-page-api"))
                 // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.
                 implementation(project(":pages:profile-page"))
+                implementation(project(":engine:client-auth-smartycraft"))
+                implementation(project(":modules:smartycraft-api"))
+                implementation(project(":modules:wardrobe-api"))
+                implementation(project(":modules:wardrobe"))
                 implementation(project(":pages:wardrobe-page-api"))
                 // The wardrobe of skins with the skins themselves, which answers its page API and shows the profile the player's skin.
                 implementation(project(":pages:wardrobe-page"))
@@ -240,6 +246,8 @@ kotlin {
                 implementation(project(":pages:about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":pages:about-page"))
+                // What the launcher ships from others and the licenses' texts, which the about page shows.
+                implementation(project(":modules:app-notices"))
                 implementation(project(":pages:background-page-api"))
                 // The appearance page, its islands and the wallpaper's controls, which answers its page API.
                 implementation(project(":pages:background-page"))
@@ -357,7 +365,6 @@ kotlin {
                 implementation(project(":look:motion-nx-controls"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-render3d"))
 
@@ -382,8 +389,8 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
 
-                implementation(project(":engine:client-update"))
                 implementation(project(":engine:client-tray"))
+                implementation(project(":modules:app-instance"))
                 implementation(project(":host:client-window"))
 
                 // The host, named the way an assembly names it: every provider this launcher wants, and nothing
@@ -415,6 +422,8 @@ kotlin {
                 // here, so moving images go through skinema below.
                 implementation(project(":modules:vector-api"))
                 runtimeOnly(project(":modules:vector-resvg"))
+                // The launcher asks the local network nothing, see the library.
+                runtimeOnly(project(":artifacts:no-local-network"))
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.logback.classic)
                 // libtray now enters transitively via :client-tray; only
@@ -433,6 +442,9 @@ kotlin {
                 // reach the output and video fell back to a JavaSound line.
                 implementation(project(":host:audio-api"))
                 implementation(project(":host:audio-libsound"))
+                // Where the files are, and the desktop's answer to it.
+                implementation(project(":modules:app-files-api"))
+                implementation(project(":modules:app-files"))
                 // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.
@@ -482,27 +494,6 @@ kotlin {
             }
         }
 
-        // Puppet HTTP control surface (dev.hivens.ui.puppet.RealPuppetServer +
-        // META-INF/services descriptor). Source dir + Ktor server deps are
-        // added to the desktop compilation ONLY when `-PnexiraPuppetPort=N`
-        // is on the Gradle command line; default production builds do not
-        // contain RealPuppetServer or any of the Ktor server classes it
-        // requires. Discovery is via Java SPI -- see PuppetServerLifecycle
-        // and PuppetServerLoader in src/desktopMain for the rationale.
-        //
-        // CIO engine chosen over Netty for footprint (~2.5 MB vs ~9 MB);
-        // we only need a half-dozen localhost endpoints.
-        if (providers.gradleProperty("nexiraPuppetPort").isPresent) {
-            desktopMain.kotlin.srcDir("src/desktopPuppetMain/kotlin")
-            desktopMain.resources.srcDir("src/desktopPuppetMain/resources")
-            desktopMain.dependencies {
-                implementation(libs.ktor.server.core)
-                implementation(libs.ktor.server.cio)
-                implementation(libs.ktor.server.content.negotiation)
-                implementation(libs.ktor.serialization.json)
-            }
-        }
-
         // The agent jars ship as OPAQUE resources under /runtime/, NOT compile
         // dependencies: an agent jar carries its own Premain-Class manifest and must
         // stay a self-contained jar, not be merged into the app classpath.
@@ -519,6 +510,7 @@ kotlin {
         // in fakes from sibling modules.
         getByName("desktopTest") {
             dependencies {
+                implementation(project(":engine:client-auth-offline"))
                 // What the tests draw with where no look is around.
                 implementation(project(":ui:nx-ui-testing"))
                 // The root applies this to every `java` module; a KMP module has
@@ -552,29 +544,6 @@ dependencies {
     add("desktopMainImplementation", project(":kernel:widget-loader"))
 }
 
-// BUILD_TIME = Unix epoch millis of last commit (`git log -1 --format=%ct
-// HEAD * 1000`). System.currentTimeMillis() would freeze in Gradle config
-// cache; the git timestamp invalidates only when the commit graph changes,
-// which is the right invalidation shape.
-val gitCommitTimeMillis: Long = runCatching {
-    providers.exec {
-        commandLine("git", "log", "-1", "--format=%ct", "HEAD")
-    }.standardOutput.asText.get().trim().toLong() * 1000L
-}.getOrElse { System.currentTimeMillis() }
-
-buildConfig {
-    packageName("dev.hivens.ui")
-    buildConfigField("long",   "BUILD_TIME",      "${gitCommitTimeMillis}L")
-    buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
-    buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
-    buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
-    buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
-    // Taken from the catalogue and not from KotlinVersion.CURRENT, which the launcher used to show. That constant
-    // carries a major, a minor and a patch and nothing else, so every release candidate reported itself as the
-    // final release: the page said 2.5.0 while the build was on 2.5.0-RC2.
-    buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
-}
-
 // ── The launcher's JVM launch profile ───────────────────────────────────────
 // One list for every way the launcher is started: the dev run (compose block
 // below), the jpackage launchers on Windows and macOS (packaging.jvmArgs) and the
@@ -592,13 +561,10 @@ val launcherJvmBase = listOf(
     // libtray's Panama bindings, the macOS keyring and Linux libsecret.
     "--enable-native-access=ALL-UNNAMED",
 
-    // X11/Linux desktop tuning. macOS and Windows JVMs ignore these (the XToolkit
-    // code path is never loaded), so they ship everywhere rather than behind a
-    // per-platform split Compose-MP does not offer.
-    "-Dawt.useSystemAAFontSettings=on",
-    "-Djdk.gtk.version=3",
-    "-D_JAVA_AWT_WM_NONREPARENTING=1",
-    "-Drobot.need_x11=false",
+    // The launcher has no AWT window and asks AWT for nothing with a screen behind it. Left to itself it starts all
+    // the same, the first time Compose puts something on its event thread: an X11 connection and a thread of its own
+    // on Linux, and on macOS a second owner of the one thread SDL has to have, where the window then never draws.
+    "-Djava.awt.headless=true",
 
     "-XX:+UseG1GC",
     "-XX:+UseStringDeduplication",
@@ -614,6 +580,12 @@ val launcherJvmBase = listOf(
     "-XX:ReservedCodeCacheSize=128m",
 )
 
+// macOS alone, and the launcher does not start there without it. The system lets only the thread the process started
+// on touch a window, and the java launcher runs main on another unless it is told not to: SDL then finds no video
+// device at all.
+val macFirstThread: List<String> =
+    if (System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)) listOf("-XstartOnFirstThread") else emptyList()
+
 // Windows, macOS and the dev run: a capped heap. A boot measured a 44 MB live set
 // after a full GC with 133 MB committed when Xms was the floor, so the floor is low
 // and the ceiling is the cap. No periodic idle GC here: the only form that
@@ -627,7 +599,7 @@ val cappedHeap = listOf(
 
 // The Linux AppImage: no cap, and the idle give-back set instead. The default
 // ceiling (a quarter of RAM) suits a GUI that spikes on skins, 3D and backgrounds
-// better than a hard 512m. A concurrent G1 cycle every 15 s without one plus a 25%
+// better than a hard 512m. A G1 collection every 5 s without one plus a 25%
 // free-space target hands committed heap back: measured on an idle 2.4.0 session,
 // committed heap went from 260 MB to 65 MB and RSS from 611 MB to 375 MB with time
 // to first frame unchanged. InvokesConcurrent is passed rather than assumed: it
@@ -637,12 +609,24 @@ val cappedHeap = listOf(
 // collection; this is the one place both are written down. TrimNativeHeapInterval
 // hands what the JVM freed through malloc back every ten seconds (RSS 370 to 344 MB
 // on an idle home screen).
+//
+// Every 5 s and not every 15: G1 gives heap back only at the end of a marking, and of
+// the periodic collections one in three starts a marking. The heap takes 80 to 110 MB
+// more than it needs while the launcher starts, and kept it for up to a minute.
 val appImageHeap = listOf(
     "-XX:MaxHeapFreeRatio=25",
-    "-XX:G1PeriodicGCInterval=15000",
+    "-XX:G1PeriodicGCInterval=5000",
     "-XX:+G1PeriodicGCInvokesConcurrent",
     "-XX:TrimNativeHeapInterval=10000",
 )
+
+// The version as a package may carry it: digits and dots alone. macOS refuses one that begins with zero, which is
+// what a build without a tag has, so there it goes out as 1.0.0. The launcher itself still says what it was built from.
+val packageNumber: String = run {
+    val onMac = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
+    val number = project.version.toString().removePrefix("v").substringBefore("-")
+    if (number.matches(Regex(if (onMac) "[1-9]\\d*\\.\\d+.*" else "\\d+\\.\\d+.*"))) number else "1.0.0"
+}
 
 compose.desktop {
     application {
@@ -688,9 +672,7 @@ compose.desktop {
             // The same normalization runs in setup.iss for Windows installer
             // VersionInfoVersion -- both must agree, otherwise upgrade detection
             // breaks.
-            val cleanVersion = project.version.toString().removePrefix("v").substringBefore("-")
-            val safeVersion = if (cleanVersion.matches(Regex("\\d+\\.\\d+.*"))) cleanVersion else "1.0.0"
-            packageVersion = safeVersion
+            packageVersion = packageNumber
             description = "Nexira v${project.version} (unofficial)"
             copyright = "© 2026 Hivens"
             vendor = "Hivens"
@@ -774,15 +756,7 @@ compose.desktop {
 
         // The launch profile, from the shared list above; see launcherJvmBase.
         jvmArgs(
-            *(launcherJvmBase + cappedHeap).toTypedArray(),
-
-            // Puppet mode (dev.hivens.ui.puppet.PuppetServer): the opt-in HTTP control
-            // surface for CLI-driven UI testing, on with `-PnexiraPuppetPort=N`.
-            // providers.gradleProperty registers the read with the configuration
-            // cache, so a flip invalidates it, where findProperty would bake it in.
-            *(providers.gradleProperty("nexiraPuppetPort").orNull
-                ?.let { arrayOf("-Dnexira.puppet.port=$it") }
-                ?: emptyArray()),
+            *(launcherJvmBase + macFirstThread + cappedHeap).toTypedArray(),
 
             // Boot-threshold dev knob: `-PnexiraBootSlowMs=N` stretches each
             // boot phase by N ms (dev.hivens.ui.Main) so the threshold screen can
@@ -829,14 +803,9 @@ packaging {
     mainClass.set("dev.hivens.ui.MainKt")
 
     // jpackage's `--app-version` is strict-digits (MAJOR.MINOR[.BUILD[.REVISION]],
-    // no pre-release suffix). Reuse Compose Desktop's `safeVersion` derivation
-    // immediately above so the two paths agree on what version string lands
-    // in the produced binary. Once Compose Desktop's nativeDistributions
-    // block is retired in B-3 the safeVersion lookup moves up here.
-    appVersion.set(provider {
-        val cleanVersion = project.version.toString().removePrefix("v").substringBefore("-")
-        if (cleanVersion.matches(Regex("\\d+\\.\\d+.*"))) cleanVersion else "1.0.0"
-    })
+    // no pre-release suffix). The compose block above takes the same number, so
+    // the two paths agree on what version string lands in the produced binary.
+    appVersion.set(packageNumber)
 
     modules.set(listOf(
         "java.base",
@@ -875,7 +844,7 @@ packaging {
     // --enable-native-access) are read a second time by the packaging plugin,
     // which dumps the base CDS archive under exactly them.
     jvmArgs.set(buildList {
-        addAll(launcherJvmBase + cappedHeap)
+        addAll(launcherJvmBase + macFirstThread + cappedHeap)
         // Windows: the class-data archive lives next to the app. The Inno installer
         // is per-user (PrivilegesRequired=lowest, {localappdata}\Nexira\Programs), so
         // $APPDIR -- expanded by the jpackage launcher at run time -- is writable.
@@ -908,7 +877,7 @@ packaging {
     // which the user can write on every platform. The archive is the set's own,
     // so a new set starts a new one and an old one goes with its set.
     setJvmArgs.set(buildList {
-        addAll(launcherJvmBase)
+        addAll(launcherJvmBase + macFirstThread)
         addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
         add("-XX:+AutoCreateSharedArchive")
         add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
@@ -1180,7 +1149,7 @@ tasks.named<Test>("desktopTest") {
     inputs.dir("src/androidMain/kotlin").withPropertyName("androidMainSources").withPathSensitivity(PathSensitivity.RELATIVE)
     // HostBoundaryTest reads every main source as text, and an import the compiler drops
     // changes nothing it builds, so the sources are inputs of their own as well.
-    listOf("commonMain", "jvmSharedMain", "desktopMain", "desktopPuppetMain").forEach { set ->
+    listOf("commonMain", "jvmSharedMain", "desktopMain").forEach { set ->
         inputs.files(fileTree("src/$set/kotlin")).withPropertyName("${set}Sources").withPathSensitivity(PathSensitivity.RELATIVE)
     }
     dependsOn(":kernel:widget-loader:fixtureModuleJar")
@@ -1211,3 +1180,8 @@ tasks.named<Test>("desktopTest") {
         )
     }
 }
+
+// What the desktop launcher ships from others and the licenses it is under, read off its own runtime class path, for the
+// page of licenses. See ThirdPartyTask.
+val thirdParty = thirdPartyNotices("desktopRuntimeClasspath")
+kotlin.sourceSets.named("desktopMain") { resources.srcDir(thirdParty) }

@@ -33,6 +33,7 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.themes.api.Theme
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen visual capture of the design system's primitives in every theme that
@@ -46,6 +47,7 @@ import dev.hivens.ui.theme.NxColor
  * control that vanishes in one theme, two depths that read as one tone. The
  * measurable parts of that live in ThemeIntentTest and NxSurfaceTest.
  */
+@Tag("integration")
 @Ignore("visual capture harness; run on demand")
 class PrimitiveShots {
 

@@ -50,7 +50,6 @@ import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.humanSize
 import dev.hivens.ui.nx.RailBlock
@@ -132,7 +131,6 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
                 p.gameVersions.forEach { group ->
                     val tag = ProjectTag.GameVersions(group.versions)
                     NxMetaChip(group.label, tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
-                    TagPuppet("mod.version.${group.label}", p, tag)
                 }
             }
         }
@@ -163,7 +161,6 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
                         },
                         onClick = tagSearch(p.projectType, p.packId, tag),
                     )
-                    TagPuppet("mod.loader.$loader", p, tag)
                 }
             }
         }
@@ -198,7 +195,6 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
                             },
                             onClick = tagSearch(p.projectType, p.packId, tag),
                         )
-                        TagPuppet("mod.env.${env.name}", p, tag)
                     }
                 }
             }
@@ -255,7 +251,6 @@ private fun ProjectTagsWidgetBody(instance: WidgetInstance) {
             p.categories.forEach { name ->
                 val tag = ProjectTag.Category(name)
                 NxMetaChip(s.categoryLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
-                TagPuppet("mod.tag.$name", p, tag)
             }
         }
     }
@@ -561,13 +556,6 @@ private fun Chips(values: List<String>) = FlowRow(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) { values.forEach { NxMetaChip(it, tone = NxMetaChipTone.Surface) } }
-
-/** A tag's search, reachable by a driver without a pointer. */
-@Composable
-private fun TagPuppet(id: String, p: OpenProject, tag: ProjectTag) {
-    val open = tagSearch(p.projectType, p.packId, tag) ?: return
-    PuppetClick(id) { open() }
-}
 
 /** A fact whose precise form is a hover away. */
 @Composable

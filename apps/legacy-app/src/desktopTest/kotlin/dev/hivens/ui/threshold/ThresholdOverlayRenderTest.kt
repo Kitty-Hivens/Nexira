@@ -36,6 +36,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The boot screen drawn off screen on the frame clock, which drives the whole beat (no
@@ -44,6 +45,7 @@ import kotlin.test.assertTrue
  * start each draw what they say. Every frame is written to `build/render` to be looked at.
  * Probes count pixels that differ from the page, never what text exactly rasterises to.
  */
+@Tag("integration")
 class ThresholdOverlayRenderTest {
 
     private val backdrop = Color(0xFF336699)
@@ -51,9 +53,9 @@ class ThresholdOverlayRenderTest {
     private val height = 800
 
     private fun readyOutcome(tmp: Path): BootOutcome.Ready {
-        val paths = PlatformPaths("Linux", tmp, { null }, { null })
+        val paths = PlatformPaths(tmp)
         // The screen reads only whether the boot is ready, so an empty graph stands in for the launcher's.
-        return BootOutcome.Ready(LauncherBootstrap.Result(paths, null, CrashReporter(paths), testGraph()))
+        return BootOutcome.Ready(LauncherBootstrap.Result(paths, CrashReporter(paths), testGraph()))
     }
 
     /** A frame and the page colour of the look it was drawn in. */

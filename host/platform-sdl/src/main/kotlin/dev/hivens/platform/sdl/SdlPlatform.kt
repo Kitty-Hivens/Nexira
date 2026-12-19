@@ -42,6 +42,7 @@ import org.lwjgl.sdl.SDLEvents.SDL_PollEvent
 import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
 import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
 import org.lwjgl.sdl.SDLEvents.SDL_WaitEventTimeout
+import org.lwjgl.sdl.SDLHints.SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH
 import org.lwjgl.sdl.SDLHints.SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
 import org.lwjgl.sdl.SDLMouse.SDL_MOUSEWHEEL_FLIPPED
@@ -124,8 +125,14 @@ class SdlPlatform @JvmOverloads constructor(
     @Volatile
     private var loopThread: Thread? = null
 
-    /** SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it. */
-    private var wakeEvent: Int = 0
+    /**
+     * SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it.
+     *
+     * Without one nothing fails and everything is late, since the loop then waits out its own timeout.
+     */
+    private val wakeEvent: Int = SDL_RegisterEvents(1).also {
+        if (it == 0) log.warn("SDL gave no event number to wake with, the loop will wait out its timeout")
+    }
 
     /**
      * How long a frame lasts on the fastest screen attached, which is how often there is any point drawing.
@@ -488,6 +495,12 @@ class SdlPlatform @JvmOverloads constructor(
             // ([dev.hivens.window.api.Window.visible]), so the quit arrived while the launcher was alive and well and
             // took it down. Measured: the launcher's close button hides the window, and the process ended 25 ms later.
             SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0")
+            // The press that brings a window forward also presses what is under it, which is how a window behaves on
+            // every desktop but macOS. SDL throws that press away by default, so on a desktop where a window is
+            // brought forward by clicking it the first click on any button did nothing.
+            if (!System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)) {
+                SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1")
+            }
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
             if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }

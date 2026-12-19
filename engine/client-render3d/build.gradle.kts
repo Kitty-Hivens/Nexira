@@ -2,13 +2,15 @@ import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-// Software 3D. Three layers, bottom-up: render3d rasterises triangles into a
+// Small 3D. Three layers, bottom-up: render3d rasterises triangles into a
 // bitmap, scene3d is the camera / projection / transform / scene-graph on top of
-// it, skin3d is the Minecraft-specific rig -- body parts, poses, cape.
+// it, skin3d is the Minecraft-specific rig -- body parts, poses, cape -- and the
+// shader that draws it on the GPU, with the rasteriser behind it where there is none.
 //
-// Depends on nx-ui for one token (LocalStyle, which decides the animation
-// multiplier) and on nothing else in-tree. Compose runtime + ui for the
-// composable host and the ImageBitmap type; no material3, no client-core.
+// Depends on nothing in-tree. The figure knows no look: the colour along its
+// edge, whether it may move and the pointer over it are the caller's to say, so
+// any interface draws it. Compose runtime + ui for the composable host and the
+// ImageBitmap type; no material3, no client-core.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
@@ -51,15 +53,8 @@ kotlin {
             }
         }
 
-        getByName("jvmSharedMain") {
-            dependencies {
-                implementation(project(":ui:nx-ui"))
-            }
-        }
-
         getByName("desktopTest") {
             dependencies {
-                implementation(project(":look:motion-nx"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 // Skiko native runtime (current OS) so the render tests can create

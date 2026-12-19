@@ -9,8 +9,10 @@ import java.time.LocalDateTime
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** The new interface drawn off screen on the shapes of screen people have, by night and by day, to look at. */
+@Tag("integration")
 class ShapesOfScreenTest {
 
     private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime, open: String = "none") {

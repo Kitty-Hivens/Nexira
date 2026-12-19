@@ -13,6 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What the launcher's own half of drawing an SVG does, which after the renderer moved out is two things: it
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
  * Checked against a stand-in renderer and no library at all. What a document looks like drawn is the provider's
  * to answer and is checked there, against the real one, on a real badge.
  */
+@Tag("integration")
 class SvgImageDecoderTest {
 
     private val document = """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"/>""".toByteArray()

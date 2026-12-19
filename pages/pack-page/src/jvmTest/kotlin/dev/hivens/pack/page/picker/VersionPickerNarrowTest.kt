@@ -22,6 +22,7 @@ import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The version picker on a phone held upright, 1080 by 2400 at density 2.5. The list
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
  * build's date stood one character per line. Where there is no room beside the list
  * the notes go under it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class VersionPickerNarrowTest {
 

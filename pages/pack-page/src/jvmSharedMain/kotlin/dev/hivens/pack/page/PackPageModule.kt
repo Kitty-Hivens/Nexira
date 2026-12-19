@@ -7,6 +7,7 @@ import dev.hivens.activity.api.ActivityApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
@@ -56,11 +57,12 @@ object PackPageModule : CompiledModule {
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 
-    // Each read where it is brought in: the packs and their commands, the session a launch runs as, the catalogue a
+    // Each read where it is brought in: the packs and their commands, what a pack is launched with by default, the session a launch runs as, the catalogue a
     // pack's content is found in, the console a pack's logs are read in, the selection the content tab hands on, the
     // video a banner plays, the words by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,

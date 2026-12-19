@@ -20,6 +20,8 @@ import dev.hivens.ui.press.clickable
 import java.util.Locale
 import org.slf4j.LoggerFactory
 import androidx.compose.foundation.hoverable
+import dev.hivens.ui.nx.NxVerticalScrollbar
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -226,17 +228,28 @@ fun MarkdownPage(
         baseColor = baseColor,
         codeBg = NxColor.wash(NxInk.quiet, CODE_WASH),
     )
-    LazyColumn(
-        modifier = modifier,
-        state = state,
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(BLOCK_GAP),
-    ) {
-        items(frags) { frag ->
-            // A column of one, so a block is drawn by the same code that draws it inside a
-            // document. Nothing here reads its scope for anything but that.
-            Column { fragment(frag, ctx, onLink, center = false, depth = 0) }
+    // The page scrolls itself, so it draws its own bar: a long description is read by dragging it as well as by the
+    // wheel, and the bar says how far in the reader is.
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Box(modifier.hoverable(hover)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(BLOCK_GAP),
+        ) {
+            items(frags) { frag ->
+                // A column of one, so a block is drawn by the same code that draws it inside a
+                // document. Nothing here reads its scope for anything but that.
+                Column { fragment(frag, ctx, onLink, center = false, depth = 0) }
+            }
         }
+        NxVerticalScrollbar(
+            state = state,
+            revealed = hovered || state.isScrollInProgress,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
     }
 }
 

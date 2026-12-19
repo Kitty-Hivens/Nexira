@@ -21,7 +21,7 @@ import dev.hivens.ui.bootstrap.bootValues
 import dev.hivens.ui.bootstrap.documentModules
 import dev.hivens.ui.host.launcherServices
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.themes.api.Theme
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.WidgetModules

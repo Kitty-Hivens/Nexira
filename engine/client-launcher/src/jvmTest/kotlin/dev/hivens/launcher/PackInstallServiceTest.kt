@@ -5,6 +5,7 @@ import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.KeptDownloads
@@ -91,6 +92,49 @@ class PackInstallServiceTest {
     }
 
     @Test
+    fun `a loader the device cannot install is named, however deep the refusal lies`() = runTest {
+        val service = PackInstallService(
+            runInstall = { _, _, _, _ -> throw IOException("runtime", LoaderRefused("neoforge", "1.21.1")) },
+            scope = this,
+        )
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+
+        assertEquals(InstallPhase.Failed("runtime", refusedLoader = "neoforge"), service.installs.value[key]?.phase)
+    }
+
+    @Test
+    fun `progress that comes in after the job is over changes nothing`() = runTest {
+        lateinit var late: (Int, Int, String) -> Unit
+        val service = PackInstallService(
+            runInstall = { _, _, _, progress ->
+                late = progress
+                progress(1, 2, "mods/a.jar")
+                throw IOException("boom")
+            },
+            scope = this,
+        )
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+        late(2, 2, "mods/b.jar")
+
+        assertEquals(InstallPhase.Failed("boom"), service.installs.value[key]?.phase)
+    }
+
+    @Test
+    fun `cancelling an install that is already over says there was nothing to stop`() = runTest {
+        val service = PackInstallService(runInstall = { _, _, _, _ -> throw IOException("boom") }, scope = this)
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+
+        assertFalse(service.cancel(key), "a job that failed is not running to be stopped")
+        assertEquals(InstallPhase.Failed("boom"), service.installs.value[key]?.phase)
+    }
+
+    @Test
     fun `starting the same pack-version twice while running does not launch twice`() = runTest {
         val gate = CompletableDeferred<Unit>()
         val launches = AtomicInteger(0)
@@ -133,7 +177,7 @@ class PackInstallServiceTest {
         advanceUntilIdle()
         assertTrue(Files.isDirectory(partial), "runner reserved and created the partial dir")
 
-        service.cancel(key)
+        assertTrue(service.cancel(key), "the install is still running")
         advanceUntilIdle()
 
         assertFalse(Files.exists(partial), "cancel deletes the reserved partial dir")
@@ -198,6 +242,7 @@ class PackInstallServiceTest {
         )
         val key = service.start(pack, version)
         advanceUntilIdle()
+        // Stops the one that waits, and finds nothing to stop in the ones that already ended.
         service.cancel(key)
         advanceUntilIdle()
         assertEquals(service.installs.value[key]?.phase is InstallPhase.Succeeded, Files.exists(dir), "only a finished install leaves its directory")

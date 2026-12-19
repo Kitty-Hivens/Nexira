@@ -13,6 +13,11 @@ object PagesApi {
     /** What a manifest names this API by. */
     const val ID: String = "nexira.pages"
 
-    /** The version of this API. A minor step only adds, a major step removes or changes a key or a value type. */
-    val VERSION: ApiVersion = ApiVersion(1, 1)
+    /**
+     * The version of this API. A minor step only adds, a major step removes or changes a key or a value type.
+     *
+     * 1.2: [ScreenPresentation], a screen shown over the page rather than in its place, on [ScreenContribution] and
+     * [ScreenView].
+     */
+    val VERSION: ApiVersion = ApiVersion(1, 2)
 }

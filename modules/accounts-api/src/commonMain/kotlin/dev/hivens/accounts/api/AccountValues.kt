@@ -33,15 +33,12 @@ data class AccountView(
     val accountId: String,
     val name: String,
     val uuid: String,
-    /** The balance the provider last reported, 0 where it keeps none. */
-    val balance: Int = 0,
-    /** The clan tag the provider last reported, null for none or not known. */
-    val clan: String? = null,
-    /** Whether [clan] is known: false for an account stored before the provider said. */
-    val clanResolved: Boolean = false,
     /** Whether the account holds a session its provider issued, rather than a name alone. */
     val online: Boolean = false,
 )
+
+/** One stored account by name: its provider, and its id there as [AccountView.accountId] gives it. */
+data class AccountRef(val providerKey: String, val accountId: String)
 
 /**
  * A provider a person can sign in with. [kind] says how: `password` takes a name and
@@ -169,6 +166,9 @@ data class SecondFactorQuestion(
  * PNG at [path]. [ticket] is the caller's own, handed back in [SkinUploadView] so it
  * can tell its upload's outcome from another's.
  *
+ * [slim] is whether the skin is drawn for the narrow arms. Whoever asks reads it off the picture, since some
+ * services have to be told and a provider does not look into what it sends.
+ *
  * With [asSignedIn] it is signed with the session the launcher is signed in as,
  * which [providerKey] then names the provider of, rather than with the stored
  * account: a sign-in the person did not keep has no stored account to sign with.
@@ -177,9 +177,13 @@ data class SkinUpload(
     val providerKey: String,
     val path: String,
     val cape: Boolean = false,
+    val slim: Boolean = false,
     val ticket: String = "",
     val asSignedIn: Boolean = false,
 )
+
+/** The cape [capeId], by its service's own id, to wear on the account of [providerKey], or none. The rest is as [SkinUpload] has it. */
+data class CapeChoice(val providerKey: String, val capeId: String?, val ticket: String = "", val asSignedIn: Boolean = false)
 
 /** The latest upload to one account and where it stands. */
 data class SkinUploadView(val ticket: String, val status: SkinUploadStatus)

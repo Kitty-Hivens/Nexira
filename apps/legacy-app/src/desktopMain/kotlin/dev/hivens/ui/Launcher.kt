@@ -65,7 +65,7 @@ import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
-import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
+import dev.hivens.wardrobe.StandardSkins
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.notifications.IndicationCenter
@@ -77,7 +77,6 @@ import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
 import dev.hivens.ui.platform.ImageIoIconProcessor
-import dev.hivens.ui.puppet.PuppetServerLoader
 import dev.hivens.ui.threshold.BootOutcome
 import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.toStage
@@ -92,16 +91,12 @@ import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
 import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateStore
-import dev.hivens.update.DesktopIntegration
-import dev.hivens.update.SetHandOff
-import dev.hivens.update.module.UpdateHost
+import dev.hivens.ui.platform.DesktopIntegration
+import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
-import dev.hivens.ui.update.LauncherUpdateHost
-import dev.hivens.core.update.release.ReleasePlatform
-import dev.hivens.launcher.di.DirectChannel
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
@@ -118,6 +113,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.Declarations
 import dev.hivens.services.Maker
 import org.slf4j.LoggerFactory
+import java.lang.management.ManagementFactory
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -171,16 +167,6 @@ fun Declarations.ui(
         val host: Maker = this
         MediaParts { type -> host.get(type) }
     }
-    // What the launcher's own update is handed: a restart goes through the installed launcher, which runs the newest set.
-    single<UpdateHost> {
-        LauncherUpdateHost(
-            dataDir = get<Path>(),
-            transfers = get(),
-            http = get<DirectChannel>().provider,
-            platform = ReleasePlatform.current(),
-            restartWith = { if (AppRelauncher.relaunch()) exitProcess(0) },
-        )
-    }
     single {
         val host: Maker = this
         RetiredParts { type -> host.get(type) }
@@ -203,13 +189,9 @@ fun Declarations.ui(
     // defaults gone for a reason they could not act on.
     single { RetiredClientsGate() }
     single {
-        // Made here and declared nowhere, which matters: the class belongs to the wardrobe module, and that module
-        // declares it too. Two declarations of one service collide, and the module that loses the race brings NO
-        // keys at all, so the wardrobe went silent and the profile page fell over asking for a skin manager that
-        // came with them. The host still names a module's class to warm its cache, which is the thing to undo
-        // properly, and this at least stops it taking the module down.
+        // The host still names a module's class to warm its cache, which is the thing to undo properly.
         val paths: PlatformPaths = get()
-        val skins = DefaultSkinProvider(
+        val skins = StandardSkins(
             librariesDir = paths.librariesDir,
             cacheDir = paths.skinCacheDir.resolve("defaults"),
             legacyClientsDir = paths.clientsDir,
@@ -297,6 +279,9 @@ fun Declarations.ui(
     }
     // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
     single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
+    // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
+    // and the launcher points back at itself where it was moved. Unsupported off Linux.
+    single { DesktopIntegration() }
     single<HostActions> { DesktopHostActions(get()) }
 }
 
@@ -346,22 +331,21 @@ fun runLauncher(args: Array<String>) {
     val startupUpdate = StartupUpdate()
     val graph = AtomicReference<LauncherGraph?>(null)
 
-    // Process-lifetime teardown. Puppet and the services come up on the boot thread but
-    // are torn down once here at process exit -- NOT from a composition
+    // Process-lifetime teardown. The services come up on the boot thread but are torn
+    // down once here at process exit -- NOT from a composition
     // DisposableEffect, which also fires when the shell is disposed on a crash
     // and would then close the services under the recovery restart (the next
     // `application {}` would read them closed). The explicit
     // exitProcess below routes every exit through this hook.
     Runtime.getRuntime().addShutdownHook(
         Thread {
-            val _ = runCatching { PuppetServerLoader.instance.stop() }
             val _ = runCatching { graph.get()?.close() }
         },
     )
 
     // Boot inversion: the window goes up FIRST (ShellHost renders the
-    // threshold), and everything slow -- pending data-dir move, migration
-    // detect, the services -- runs here behind the live boot
+    // threshold), and everything slow -- pending data-dir move, the
+    // services -- runs here behind the live boot
     // screen. Daemon thread so a user closing the window mid-boot is not
     // held hostage by a stuck phase.
     val bootStage   = MutableStateFlow(BootStage.Files)
@@ -372,19 +356,10 @@ fun runLauncher(args: Array<String>) {
         runCatching {
             GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
                 bootStage.value = phase.toStage()
+                LoggerFactory.getLogger("Main").info("Boot: {} at {} ms", phase, sinceStart())
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
         }.mapCatching { result ->
-            // Puppet mode: opt-in localhost HTTP control surface for automated
-            // UI driving (see dev.hivens.ui.puppet.PuppetServerLifecycle + Loader).
-            // Two-layer gating: build-time SPI (RealPuppetServer ships only when
-            // -PauraPuppetPort=N is on the Gradle command line) + runtime system
-            // property (-Dnexira.puppet.port=N must be set to actually bind).
-            // MUST run after the services so PuppetRegistry-using Composables can resolve
-            // their dependencies, and before Ready is published so the server is
-            // already listening when the first shell Composable registers itself
-            // (the threshold overlay registers nothing).
-            PuppetServerLoader.instance.startIfRequested()
             // The pack registry opens its database on first use, so it is used here,
             // on this thread: the first screen to read it would otherwise open it on
             // the UI thread. Whatever goes wrong is the registry's to report, and it
@@ -401,6 +376,7 @@ fun runLauncher(args: Array<String>) {
         }.onSuccess { result ->
             bootStage.value   = BootStage.Done
             bootOutcome.value = BootOutcome.Ready(result)
+            LoggerFactory.getLogger("Main").info("Boot: ready at {} ms", sinceStart())
             // Training run for the class archive: -Dnexira.trainAndExit=<ms> boots
             // to a rendered shell, waits for the first frames so the UI path's
             // classes are actually loaded, then exits CLEANLY. The clean exit is
@@ -532,8 +508,7 @@ private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Thro
  */
 private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGraph) {
     runCatching {
-        val mode = graph.get<ISettingsService>().getSettings().launcherUpdates
-        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>(), mode) }
+        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>()) }
         if (outcome == StartupUpdate.Outcome.Restart) graph.get<LevelScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
     }.onFailure { LoggerFactory.getLogger("Main").warn("The update at start could not be waited for, the launcher starts as it is", it) }
 }
@@ -735,7 +710,7 @@ private fun runShellWithRecovery(
         )
         // The window wears the frame its widgets draw, so the window manager is told where that frame is instead of
         // the interface moving the window itself.
-        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS)
+        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS, window::takesPress)
         window.reopen(content(window.window, isRestart = restarts > 0))
     }
 
@@ -746,6 +721,15 @@ private fun runShellWithRecovery(
     }
     return gaveUp
 }
+
+/**
+ * Milliseconds since this JVM started, which is what the boot's lines in the log are measured in.
+ *
+ * Counted from the JVM rather than from anything this code starts, so the part before the first line runs, the JVM and
+ * the class loading, is inside it. A launcher handed this start by the installed one started a JVM of its own before
+ * this one, and that is not inside it.
+ */
+internal fun sinceStart(): Long = ManagementFactory.getRuntimeMXBean().uptime
 
 /** How wide the band along each edge of a window that draws its own frame is, in pixels. */
 private const val GRIP_PIXELS = 6

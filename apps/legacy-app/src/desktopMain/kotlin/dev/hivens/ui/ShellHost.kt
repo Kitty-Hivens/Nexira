@@ -31,6 +31,7 @@ import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.flow.StateFlow
+import org.slf4j.LoggerFactory
 
 /**
  * Late-bound window callbacks. The window is open and drawing BEFORE the services exist, so its close and key
@@ -145,7 +146,11 @@ fun ShellHost(
                     dataDir = pre.core.initialPaths.dataDir,
                     logsDir = pre.core.initialPaths.logsDir,
                     onQuit = quit,
-                    onDone = { thresholdDone = true },
+                    onDone = {
+                        thresholdDone = true
+                        // Where the person first sees the launcher rather than its boot screen.
+                        LoggerFactory.getLogger("Main").info("Boot: the boot screen is gone at {} ms", sinceStart())
+                    },
                     onRestart = { AppRelauncher.relaunch().also { relaunched -> if (relaunched) quit() } },
                 )
             }

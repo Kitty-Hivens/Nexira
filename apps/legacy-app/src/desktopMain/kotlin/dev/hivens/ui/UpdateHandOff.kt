@@ -1,13 +1,12 @@
 package dev.hivens.ui
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.core.update.release.ReleaseKeys
-import dev.hivens.core.update.release.ReleasePlatform
-import dev.hivens.core.update.release.SetStore
+import dev.hivens.update.sets.ReleaseKeys
+import dev.hivens.update.sets.ReleasePlatform
+import dev.hivens.update.sets.SetStore
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.platform.SingleInstance
-import dev.hivens.ui.update.LauncherUpdateHost
-import dev.hivens.update.SetHandOff
+import dev.hivens.app.instance.SingleInstance
+import dev.hivens.update.sets.SetHandOff
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
@@ -20,11 +19,11 @@ import kotlin.system.exitProcess
  * launcher itself turns it away, so it is never taken for a set that failed to start.
  */
 internal fun handedToUpdate(args: Array<String>): Boolean {
-    if (System.getenv(SetHandOff.IN_SET_ENV) != null) return false
+    if (System.getenv(SetHandOff.IN_SET_ENV) != null || System.getenv(SetHandOff.DECIDED_ENV) != null) return false
     val trusted = ReleaseKeys.trusted
     if (trusted.isEmpty()) return false
     val dataDir = PlatformPaths.system().dataDir
-    val handOff = SetHandOff(SetStore(dataDir.resolve(LauncherUpdateHost.SETS_DIR)), AppInformation.found.version.removePrefix("v"), trusted, ReleasePlatform.current())
+    val handOff = SetHandOff(SetStore(dataDir.resolve(SetStore.DIR)), AppInformation.found.version.removePrefix("v"), trusted, ReleasePlatform.current())
     val set = (handOff.decide() as? SetHandOff.Decision.Run)?.set ?: return false
     if (!SingleInstance.acquire(dataDir)) exitProcess(0)
     SingleInstance.release()

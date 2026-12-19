@@ -111,6 +111,7 @@ class LauncherServiceLaunchTest {
         clientJar = root.resolve("client.jar"),
         mainClass = "net.minecraft.launchwrapper.Launch",
         assetIndexId = "1.12",
+        natives = listOf(root.resolve("lwjgl-platform-2.9.4-natives-linux.jar")),
         javaMajor = 21,
         loaderVersion = "14.23.5.2860",
     )
@@ -122,7 +123,7 @@ class LauncherServiceLaunchTest {
         javaMajor = 8,
     )
 
-    private fun service(host: FakeHost): LauncherService {
+    private fun service(host: FakeHost, resolved: ResolvedRuntime = this.resolved): LauncherService {
         val provisioner = mockk<RuntimeProvisioner>()
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
         val agents = mockk<AgentExtractor>(relaxed = true)
@@ -142,14 +143,12 @@ class LauncherServiceLaunchTest {
 
     private suspend fun LauncherService.launch(
         runtime: InstanceRuntime = InstanceRuntime(),
-        javaOverride: Path? = null,
         seal: (suspend () -> Boolean)? = null,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
         runtime = runtime,
         clientRootPath = clientRoot,
-        javaPathOverride = javaOverride,
         redirectAuthHost = false,
         useNetworkAgent = false,
         seal = seal,
@@ -160,11 +159,10 @@ class LauncherServiceLaunchTest {
     // -- what the host is asked ------------------------------------------------
 
     @Test
-    fun `the host is asked for the Java major the loader declared, with the pin and the override`() = runTest {
+    fun `the host is asked for the Java major the loader declared, with the pin`() = runTest {
         val host = FakeHost()
         service(host).launch(
             runtime = InstanceRuntime(javaPath = "/opt/pinned/bin/java"),
-            javaOverride = Path.of("/opt/override/bin/java"),
         )
 
         assertEquals(
@@ -172,7 +170,6 @@ class LauncherServiceLaunchTest {
                 // The loader's own declaration beats the manifest's.
                 javaMajor = 21,
                 pinnedJava = "/opt/pinned/bin/java",
-                overrideJava = Path.of("/opt/override/bin/java"),
                 boundLaunch = true,
             ),
             host.requests.single(),
@@ -223,6 +220,15 @@ class LauncherServiceLaunchTest {
         val host = FakeHost().apply { refusePrepare = CancellationException("the user pressed cancel") }
 
         assertFailsWith<CancellationException> { service(host).launch() }
+    }
+
+    /** It went on with an empty folder, and the game died as it opened its window with nothing said. A jinput alone is no LWJGL. */
+    @Test
+    fun `a game with no native LWJGL for this machine is refused by name before its Java is asked for`() = runTest {
+        for (natives in listOf(emptyList(), listOf(root.resolve("jinput-platform-2.0.5-natives-linux.jar")))) {
+            val host = FakeHost().apply { refusePrepare = IOException("asked for a Java") }
+            assertEquals(SpawnResult.Failed(LaunchError.NoNatives), service(host, resolved.copy(natives = natives)).launch())
+        }
     }
 
     @Test

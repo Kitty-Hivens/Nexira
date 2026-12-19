@@ -57,6 +57,7 @@ import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.surface.SurfaceKind
+import org.junit.jupiter.api.Tag
 
 /**
  * The version picker as one list instead of two panels.
@@ -78,6 +79,7 @@ import dev.hivens.ui.surface.SurfaceKind
  * The suffix is split off and the loader becomes a chip, which is what makes the
  * pair legible.
  */
+@Tag("integration")
 class VersionListConceptProbe {
 
     private val json = Json { ignoreUnknownKeys = true }

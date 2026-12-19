@@ -38,13 +38,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
+import org.junit.jupiter.api.Tag
 
 /**
  * What a module's themes and particle fields become inside the launcher. The themes are taken by
  * the themes module itself, from what the host hands the modules it trusts of the contributions the
  * modules brought in, as the module list changes.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ModuleContributionsTest {
 

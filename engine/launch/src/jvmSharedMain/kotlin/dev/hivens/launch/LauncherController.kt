@@ -9,10 +9,11 @@ import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.NameUuid
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
@@ -39,8 +40,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -72,6 +74,12 @@ class LauncherController(
     private val dataDirectory: Path,
     private val appScope: CoroutineScope,
     private val work: InstanceWorkRegistry,
+    /** What a game is launched with where its pack sets nothing, asked for as it is started. */
+    private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
+    /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
+    private val playTick: Duration = 30.seconds,
+    /** The clock time played is read off, one that does not jump. */
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
@@ -289,26 +297,25 @@ class LauncherController(
     }
 
     /**
-     * The session of the game that is up: which launch it belongs to, where its
-     * playtime has been counted up to, and what records it.
+     * The session of the game that is up: which launch it belongs to, what it has
+     * played since it was last recorded, and what records it.
      *
-     * Kept outside the launch coroutine because a session has two ways to end. The
-     * usual one is the process exiting, when the coroutine's own tail records it.
-     * The other is the launcher quitting with the game left running, where the tail
-     * never runs and [settleSessionForQuit] records what has been played so far.
-     * Counting from [countedFrom] rather than from a fixed start keeps the two from
-     * adding the same minutes twice.
+     * Recorded as it goes, every [playTick], so a launcher killed or a machine gone
+     * down loses the last tick and not the session. Kept outside the launch coroutine
+     * because a session has two ways to end. The usual one is the process exiting,
+     * when the coroutine's own tail records the rest. The other is the launcher
+     * quitting with the game left running, where the tail never runs and
+     * [settleSessionForQuit] records it. Every record takes what was played since the
+     * one before, so none of them counts the same seconds twice.
      */
-    private class LiveSession(
+    private inner class LiveSession(
         val tag: Any,
-        val countedFrom: AtomicLong,
-        val record: (suspend (sessionSeconds: Long) -> Unit)?,
+        val record: (suspend (playedSeconds: Long) -> Unit)?,
     ) {
-        /** The seconds since the last count, moving the mark to now. */
-        fun take(): Long {
-            val now = Instant.now().epochSecond
-            return (now - countedFrom.getAndSet(now)).coerceAtLeast(0)
-        }
+        private val clock = PlayClock(nanoTime(), playTick.inWholeNanoseconds)
+
+        /** The seconds played since the last take. */
+        fun take(): Long = clock.take(nanoTime())
     }
 
     @Volatile private var liveSession: LiveSession? = null
@@ -327,8 +334,11 @@ class LauncherController(
              * gone (a session-long guard), or null when it has nothing to keep.
              */
             val onSpawned: (suspend (handle: LaunchHandle) -> Job?)? = null,
-            /** Runs once after the game process exits, with the session length in seconds. Guarded like [onSpawned]. */
-            val onExit: (suspend (sessionSeconds: Long) -> Unit)? = null,
+            /**
+             * Records seconds played, as the session goes and once more as it ends, each call with what was
+             * played since the one before. Guarded like [onSpawned].
+             */
+            val recordPlayed: (suspend (playedSeconds: Long) -> Unit)? = null,
             /**
              * Raised by a post-spawn guard that has already called [fail] and ended the
              * process itself. The exit verdict reads it FIRST, because the exit code it
@@ -443,7 +453,7 @@ class LauncherController(
                 is SpawnResult.Started -> {
                     val handle = result.handle
                     spawned = handle
-                    val live = LiveSession(launchTag, AtomicLong(Instant.now().epochSecond), prepared.onExit)
+                    val live = LiveSession(launchTag, prepared.recordPlayed)
                     synchronized(launchLock) {
                         if (ownsController(launchTag)) {
                             runningHandle = handle
@@ -476,9 +486,24 @@ class LauncherController(
                         }
                     }
 
+                    // What was played is written as it goes, so a launcher that does not
+                    // live to see the game end has lost the last tick and no more.
+                    val playing = live.record?.let { hook ->
+                        launch {
+                            while (true) {
+                                delay(playTick)
+                                val played = live.take()
+                                if (played <= 0) continue
+                                runCatchingUnlessStopped { hook(played) }
+                                    .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
+                            }
+                        }
+                    }
+
                     // Reads its OWN captured abortToken, never the
                     // currentAbortToken field -- see that field's KDoc.
                     val exitCode = handle.awaitExit()
+                    playing?.cancelAndJoin()
                     // Whatever the post-spawn guard was still watching for, the
                     // process is gone and there is nothing left to watch it on.
                     // Unconditional: this one is this launch's own.
@@ -490,7 +515,7 @@ class LauncherController(
                     // because the stop cancelled the coroutine and the wait
                     // threw past this tail.
                     live.record?.let { hook ->
-                        runCatching { hook(live.take()) }.onFailure { logger.warn("Post-exit hook failed for {}", label, it) }
+                        runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
                     }
 
                     synchronized(launchLock) {
@@ -701,7 +726,20 @@ class LauncherController(
         }
 
         var session = currentSession
-        if (settings.isOfflineMode || !verdict.verified) {
+        if (!serverBound) {
+            // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
+            // game runs and not who may play it. No SmartyCraft session goes to such a launch. The guards above are
+            // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
+            // scoped to one server.
+            session = if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {
+                emit(LaunchLogEvent.UnboundOffline)
+                currentSession.toOffline()
+            } else {
+                val licensed = preparePackAuth(attempt, PackAuthRequirement.Microsoft, currentSession, refreshedInstance, sessionMintedForLaunch)
+                    ?: return Prepared.Bail
+                if (settings.isOfflineMode) licensed.toOffline().also { emit(LaunchLogEvent.OfflineSkipAuth) } else licensed
+            }
+        } else if (settings.isOfflineMode || !verdict.verified) {
             if (verdict.verified) {
                 emit(LaunchLogEvent.OfflineSkipAuth)
             } else {
@@ -709,31 +747,15 @@ class LauncherController(
                 emit(LaunchLogEvent.InstanceUnverified)
             }
             session = session.toOffline()
-        } else if (!serverBound) {
-            // The guards above are armed by the binding, so the token has to follow the
-            // same answer. Handing the session in hand to an unbound launch put a live
-            // SmartyCraft token on the command line of a game whose mods/ nobody had
-            // checked, and that token is not scoped to one server.
-            session = licensedSession() ?: run {
-                emit(LaunchLogEvent.UnboundOffline)
-                currentSession.toOffline()
-            }
         } else {
             attempt.setStage(PrepareStage.AUTH, 0.4f)
             session = preparePackAuth(attempt, authRequirement, currentSession, refreshedInstance, sessionMintedForLaunch)
                 ?: return Prepared.Bail
         }
 
-        // 4. Java override. The launch picks the LOADER-declared Java itself
-        // (resolved.javaMajor) from the resolved runtime -- same MC + different
-        // loader can need different Java (Cleanroom-1.12.2 -> 25 vs
-        // legacy-Forge-1.12.2 -> 8), so the version-keyed heuristic stays out of
-        // the controller. We only pass the user's explicit global setting; null
-        // means "let the service provision."
+        // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
+        // the same Minecraft on another loader can need another one.
         attempt.setStage(PrepareStage.JVM, 0.7f)
-        val javaOverride: Path? = settings.javaPath
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { Paths.get(it) }
 
         // 5. Spawn binding handed back to launchInternal.
         val contentFailed = AtomicBoolean(false)
@@ -748,9 +770,8 @@ class LauncherController(
                     // so the service's SC binding and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
-                    runtime              = refreshedInstance.runtime,
+                    runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
-                    javaPathOverride     = javaOverride,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
                     // Redirect authlib away from the Mojang hosts only when the
                     // session being carried is an SC one. Keying this on the
@@ -812,7 +833,7 @@ class LauncherController(
                 }.onFailure { logger.warn("Could not record when {} was last played", refreshedInstance.displayName, it) }
                 guard
             },
-            onExit = { secs ->
+            recordPlayed = { secs ->
                 // Added onto the record as it stands (onSpawned wrote lastPlayed, the
                 // user may have edited it mid-session), so neither write clobbers the
                 // other. Nothing is written when it is gone: an instance deleted while
@@ -1034,23 +1055,10 @@ class LauncherController(
     }
 
     /**
-     * The signed-in Microsoft session, when the provider is registered and has one.
-     *
-     * The only token an unbound launch may carry: it is the player's own licence,
-     * valid wherever they take it, rather than a session minted for somebody's
-     * server. Null means the launch goes offline.
-     */
-    private fun licensedSession(): SessionData? {
-        if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) return null
-        return credentialsManager.accountFor(PackAuthRequirement.Microsoft.PROVIDER_KEY)
-    }
-
-    /**
      * Pack-side pre-spawn auth for a server-bound pack, dispatched by its
      * [PackAuthRequirement]. A requirement is enforced only for a provider the
-     * [authProviderRegistry] can satisfy: SC-bound requirements
-     * ([PackAuthRequirement.SmartyCraft], and the SC half of
-     * [PackAuthRequirement.Both]) re-auth via [prepareScAuth] when SC is registered.
+     * [authProviderRegistry] can satisfy: [PackAuthRequirement.SmartyCraft] re-auths
+     * via [prepareScAuth] when SC is registered.
      * A declared [PackAuthRequirement.Microsoft] whose provider is not registered is
      * advisory: the pack launches, offline, since nothing here holds a session that
      * was earned for it. A newly registered provider activates its gate on its own.
@@ -1065,8 +1073,6 @@ class LauncherController(
         val scSatisfiable = authProviderRegistry.contains(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
         return when (requirement) {
             is PackAuthRequirement.SmartyCraft ->
-                if (scSatisfiable) prepareScAuth(attempt, requirement.serverId, currentSession, instance, sessionMintedForLaunch) else currentSession
-            is PackAuthRequirement.Both ->
                 if (scSatisfiable) prepareScAuth(attempt, requirement.serverId, currentSession, instance, sessionMintedForLaunch) else currentSession
             PackAuthRequirement.Microsoft ->
                 if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {
@@ -1210,7 +1216,7 @@ class LauncherController(
      * launchers' offline mode.
      */
     private fun SessionData.toOffline(): SessionData = copy(
-        uuid = if (offline) uuid else OfflineIdentity.dashlessUuidFor(playerName),
+        uuid = if (offline) uuid else NameUuid.dashlessUuidFor(playerName),
         accessToken = "",
         offline = true,
     )

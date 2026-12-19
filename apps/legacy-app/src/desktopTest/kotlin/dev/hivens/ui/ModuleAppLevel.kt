@@ -3,7 +3,7 @@ package dev.hivens.ui
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.DocumentCodec
 import dev.hivens.ui.host.LauncherHostAccess
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.HostTakenContributions

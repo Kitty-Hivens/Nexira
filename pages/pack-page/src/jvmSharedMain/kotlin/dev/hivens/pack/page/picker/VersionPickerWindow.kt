@@ -71,7 +71,6 @@ import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.LocalPlane
@@ -415,7 +414,6 @@ private fun VersionRail(
                     ) {
                         items(versions, key = { it.id }) { v ->
                             VersionRow(v, selected = v.id == selectedId, onClick = { onSelect(v.id) })
-                            PuppetClick("versionPicker.select.${v.id}") { onSelect(v.id) }
                         }
                     }
                     NxVerticalScrollbar(
@@ -650,7 +648,6 @@ private fun Footer(
             }
         }
         val actionable = selected != null && !selected.installed && !busy
-        PuppetClick("versionPicker.confirm", enabled = actionable) { onConfirm() }
         NxButton(
             label = label,
             onClick = onConfirm,

@@ -1,14 +1,12 @@
 package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
-import dev.hivens.look.motion.api.Motion
-import dev.hivens.look.motion.nx.nxMotionAnswers
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -17,12 +15,14 @@ import org.jetbrains.skia.ImageInfo
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import org.junit.jupiter.api.Tag
 
 /**
  * A pose set with motion off appears without anything else happening. The snap
  * moves the animator and leaves the clock alone, and the draw used to read only
  * the clock, so the figure stood in its old pose until a drag or a resize.
  */
+@Tag("integration")
 class SkinViewSnapRedrawTest {
 
     private fun skin() = run {
@@ -44,10 +44,8 @@ class SkinViewSnapRedrawTest {
         val state = SkinViewState(initialYaw = 0.5f)
         val texture = skin()
         val scene = ImageComposeScene(160, 240, density = Density(1f)) {
-            // Motion reduced: no frame loop runs, so nothing but the snap can redraw.
-            CompositionLocalProvider(Motion.local provides nxMotionAnswers(reduceMotion = true)) {
-                SkinView3D(texture, Modifier.fillMaxSize(), interactive = false, autoSpin = false, state = state)
-            }
+            // Held still: no frame loop runs, so nothing but the snap can redraw.
+            SkinView3D(texture, Color.White, moves = false, Modifier.fillMaxSize(), interactive = false, autoSpin = false, state = state)
         }
         try {
             var t = 0L

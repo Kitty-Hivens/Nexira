@@ -17,11 +17,13 @@ import dev.hivens.ui.theme.TestTheme
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The hover overlay of a clickable row is drawn in the draw phase, off state the
  * composition never reads. This is the check that it is still drawn at all.
  */
+@Tag("integration")
 class NxRowHoverRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

@@ -1,7 +1,7 @@
 package dev.hivens.packs
 
 import dev.hivens.accounts.LaunchIdentity
-import dev.hivens.auth.AuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -108,7 +108,9 @@ class LauncherPackActions(
 
     override fun dismissInstall(key: String) = installService.dismiss(key)
 
-    override fun cancelInstall(key: String) = installService.cancel(key)
+    override fun cancelInstall(key: String) {
+        installService.cancel(key)
+    }
 
     override fun update(pack: PackInstance) {
         val _ = operations.startLatestUpdate(pack, updater, hub)
@@ -194,7 +196,7 @@ internal fun launchPack(
     packs: IPackRepository,
     actions: PackActions,
     settings: ISettingsService,
-    offline: AuthProvider,
+    byName: NameAuthProvider?,
     host: PacksHost,
     scope: CoroutineScope,
 ) {
@@ -211,9 +213,8 @@ internal fun launchPack(
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
         LaunchIdentity.Nobody -> scope.launch {
             val name = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
-            if (name.isNullOrBlank()) return@launch
-            val session = withContext(Dispatchers.IO) { offline.login(name, "", "") }
-            if (actions.launch(session, pack)) host.packFound(packId)
+            if (name.isNullOrBlank() || byName == null) return@launch
+            if (actions.launch(byName.named(name), pack)) host.packFound(packId)
         }
     }
 }

@@ -38,11 +38,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The Google icon provider answers the icon axis with every icon of Material Symbols Rounded, asked by
  * the library's own names, and reads its font once whatever the icons are drawn like.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class GoogleRoundedProviderTest {
 

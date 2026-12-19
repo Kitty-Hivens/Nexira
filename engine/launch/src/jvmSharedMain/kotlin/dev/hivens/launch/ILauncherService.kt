@@ -22,19 +22,14 @@ interface ILauncherService {
      *                         command builder needs. Persisted on the
      *                         [PackInstance] at install time so a Play
      *                         click never makes a network round trip.
-     * @param runtime          Per-instance JVM preferences (heap, args,
-     *                         java path).
+     * @param runtime          JVM preferences (heap, args, java path) of the
+     *                         instance, with the launcher's defaults already
+     *                         put in where it sets nothing. Without a path of its own the pack
+     *                         runs on the Java its loader declares, which
+     *                         beats the version heuristic: Cleanroom on 1.12.2
+     *                         wants 25 and legacy Forge on 1.12.2 wants 8.
      * @param clientRootPath   Absolute path to the instance's directory
      *                         (`<dataDir>/instances/<instanceDirName>`).
-     * @param javaPathOverride Optional global Java override (the user's
-     *                         `settings.javaPath`). When null, the launcher
-     *                         provisions the loader-declared Java itself
-     *                         from the resolved runtime's `javaMajor`, which
-     *                         beats the version heuristic (same MC + different
-     *                         loader can need different Java -- Cleanroom-1.12.2
-     *                         wants 25, legacy-Forge-1.12.2 wants 8). The
-     *                         per-instance [InstanceRuntime.javaPath] still wins
-     *                         over both override and managed default.
      * @param displayName      Human label for log lines.
      * @param onLog            Stdout / stderr line callback.
      */
@@ -43,7 +38,6 @@ interface ILauncherService {
         manifest: CachedManifestSnapshot,
         runtime: InstanceRuntime,
         clientRootPath: Path,
-        javaPathOverride: Path?,
         adaptiveEnabled: Boolean = false,
         // Point authlib's auth/account/session hosts at the SmartyCraft host.
         // Only for a session that IS an SC one -- the redirect decides where the

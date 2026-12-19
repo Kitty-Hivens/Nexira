@@ -24,21 +24,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The console's command line while a game runs: what reaches the game on Enter, the
  * history the arrow keys walk, and Escape clearing what is typed.
  */
+@Tag("integration")
 class ConsoleCommandLineTest {
 
     private fun console(body: TypingScene.(sent: List<String>) -> Unit) {
         val dir = Files.createTempDirectory("console-line-")
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val service = GameConsoleService(paths)
         val sent = CopyOnWriteArrayList<String>()
         service.attachCommandSink { sent += it }

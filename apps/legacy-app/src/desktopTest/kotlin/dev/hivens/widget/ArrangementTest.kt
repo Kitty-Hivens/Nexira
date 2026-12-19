@@ -43,12 +43,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Whoever arranges a composition reaches every slot of it by publishing an [Arrangement] on its level, with nothing
  * wrapped around the composition: its roots are drawn with it while it stands, with what the host provides once it goes,
  * and nothing drawn is made again for either.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ArrangementTest {
 

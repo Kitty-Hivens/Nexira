@@ -18,12 +18,14 @@ import dev.hivens.scope.CommandRegistry
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The rail swaps its channel in place. What was loaded belongs to the channel it
  * came from, so the new one is asked for its own first page rather than shown
  * under the old one's rows.
  */
+@Tag("integration")
 class CompactNewsFeedChannelTest {
 
     private val commands = CommandRegistry()

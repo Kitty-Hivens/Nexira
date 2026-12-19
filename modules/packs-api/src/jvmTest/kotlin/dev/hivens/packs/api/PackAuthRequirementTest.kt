@@ -13,7 +13,6 @@ class PackAuthRequirementTest {
         val cases = listOf<PackAuthRequirement>(
             PackAuthRequirement.SmartyCraft("Industrial"),
             PackAuthRequirement.Microsoft,
-            PackAuthRequirement.Both("Survival"),
         )
         for (case in cases) {
             val encoded = json.encodeToString(PackAuthRequirement.serializer(), case)
@@ -25,7 +24,6 @@ class PackAuthRequirementTest {
     @Test
     fun `scServerId is the SC server id for SC-bound variants and null otherwise`() {
         assertEquals("Industrial", PackAuthRequirement.SmartyCraft("Industrial").scServerId)
-        assertEquals("Survival", PackAuthRequirement.Both("Survival").scServerId)
         assertEquals(null, PackAuthRequirement.Microsoft.scServerId)
     }
 }

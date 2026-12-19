@@ -33,6 +33,7 @@ import java.io.File
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.surface.SurfaceKind
+import org.junit.jupiter.api.Tag
 
 /**
  * The prop panel's row vocabulary, drawn at the width it actually gets.
@@ -48,6 +49,7 @@ import dev.hivens.ui.surface.SurfaceKind
  * One field per control the dispatch in [PropFieldRow] can reach, so the sheet is
  * the whole vocabulary rather than a sample of it.
  */
+@Tag("integration")
 class PropRowsRenderProbe {
 
     @Serializable

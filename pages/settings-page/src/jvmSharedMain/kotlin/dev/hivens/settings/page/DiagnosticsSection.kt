@@ -16,7 +16,6 @@ import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxNavRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
@@ -128,8 +127,6 @@ internal fun DiagnosticsSection(
                     enabled  = openFolder != null,
                 )
             }
-            PuppetClick("settings.openLogsDir", enabled = openFolder != null)      { openFolder?.invoke(paths.logsDir.toString()) }
-            PuppetClick("settings.openCrashReports", enabled = openFolder != null) { openFolder?.invoke(paths.crashDir.toString()) }
         }
 
         // Bundle + GitHub button row, with the hint kept tight to it.
@@ -155,8 +152,6 @@ internal fun DiagnosticsSection(
                 }
                 // No reveal under automation: a file manager opening on top of the
                 // window is not something a scripted run can dismiss.
-                PuppetClick("settings.createDiagBundle", enabled = !bundleBusy) { createBundle(reveal = false) }
-                PuppetClick("settings.reportOnGithub", enabled = lastBundlePath != null && openUrl != null) { reportOnGithub() }
             }
             Spacer(Modifier.height(4.dp))
             NxText(
@@ -184,13 +179,11 @@ internal fun DiagnosticsSection(
                 modifier = Modifier.fillMaxWidth(),
                 style    = NxButtonStyle.Secondary,
             )
-            PuppetClick("settings.restartRecovery") { host.restartIntoRecovery(paths.dataDir.toString()) }
         }
     }
 
     Spacer(Modifier.height(16.dp))
 
-    PuppetClick("settings.openAbout") { onOpenAbout() }
     NxNavRow(
         icon     = NxIcon.Info,
         title    = AppInformation.found.name,

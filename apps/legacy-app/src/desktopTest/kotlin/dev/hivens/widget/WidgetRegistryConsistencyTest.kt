@@ -85,9 +85,7 @@ class WidgetRegistryConsistencyTest {
             "net.certificate.prompt",
             "update.manager",
             "legacy.retired.clients",
-            // Phase B.1 widgetized screens (incremental landing)
-            "about.logo",
-            "about.credits",
+            // the launcher's update on the about page, which reads the channel colours of the pack kit
             "about.update.panel",
             // the wallpaper's sound, which reads what the host decodes, and the modules' screen effects, which the
             // host's module list holds, both in the appearance page's slots

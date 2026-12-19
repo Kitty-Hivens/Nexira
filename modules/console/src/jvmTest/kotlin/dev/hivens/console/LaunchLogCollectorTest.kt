@@ -22,7 +22,7 @@ class LaunchLogCollectorTest {
 
     private val dir = Files.createTempDirectory("launch-log-")
     private val console = GameConsoleService(
-        PlatformPaths(osName = "linux", home = dir, bootstrapDataDir = { null }, env = { if (it == "NEXIRA_DATA_DIR") dir.toString() else null }),
+        PlatformPaths(dir),
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val events = MutableSharedFlow<LaunchLogEvent>(extraBufferCapacity = 16)

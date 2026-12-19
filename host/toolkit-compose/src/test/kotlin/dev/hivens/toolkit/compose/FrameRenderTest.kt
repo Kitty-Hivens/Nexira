@@ -3,13 +3,22 @@ package dev.hivens.toolkit.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PointerButton
+import kotlinx.coroutines.channels.Channel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The test the one file of Compose internals stands behind: a frame is actually drawn, and what the interface said
@@ -20,6 +29,7 @@ import kotlin.test.assertTrue
  * Compose bump that moves any of them fails this rather than failing a launcher at its first window. No GPU and no
  * window are needed: Skia draws into memory and the pixels are read back.
  */
+@Tag("integration")
 class FrameRenderTest {
 
     @Test
@@ -75,6 +85,61 @@ class FrameRenderTest {
         root.draw(1L)
 
         assertTrue(platform.invalidations >= asked, "frames are never asked for, so the loop would have to spin")
+        root.close()
+    }
+
+    /**
+     * An animation steps its value inside the frame, and the picture painted a moment later shows that step. It used
+     * to leave a second frame asked for, so the window was drawn twice for every step of everything that moves.
+     */
+    @Test
+    fun `a step made in a frame is shown by it and asks for no other`() {
+        val platform = FakePlatform()
+        var step by mutableIntStateOf(0)
+        val wanted = Channel<Unit>(Channel.UNLIMITED)
+        val painted = mutableListOf<Int>()
+        val root = ComposeToolkit(platform).open(
+            FakeWindow(width = 40, height = 20),
+            RasterTarget(40, 20),
+            ComposeUi {
+                LaunchedEffect(Unit) { for (next in wanted) withFrameNanos { step++ } }
+                Box(Modifier.fillMaxSize().drawBehind { painted += step })
+            },
+        )
+        // The first frames settle the tree: the effect starts in one of them and only then waits for a frame.
+        repeat(3) { root.draw(it.toLong()) }
+        val asked = platform.invalidations
+        val before = painted.size
+
+        wanted.trySend(Unit)
+        repeat(2) { if (platform.invalidations > asked && painted.size == before) root.draw(10L + it) }
+
+        assertEquals(listOf(1), painted.drop(before), "the step was left for another frame")
+        assertEquals(asked + 1, platform.invalidations, "a frame was asked for that had nothing new in it")
+        root.close()
+    }
+
+    /** The other side of the same thing: what changes too late for the frame under way still gets one of its own. */
+    @Test
+    fun `a change made while painting gets a frame of its own`() {
+        val platform = FakePlatform()
+        var late by mutableIntStateOf(0)
+        val painted = mutableListOf<Int>()
+        val root = ComposeToolkit(platform).open(
+            FakeWindow(width = 40, height = 20),
+            RasterTarget(40, 20),
+            ComposeUi {
+                Box(Modifier.fillMaxSize().drawBehind { painted += late })
+                Box(Modifier.fillMaxSize().drawBehind { late = 1; Snapshot.sendApplyNotifications() })
+            },
+        )
+        val asked = platform.invalidations
+
+        root.draw(0L)
+
+        assertTrue(platform.invalidations > asked, "the change was never shown")
+        root.draw(1L)
+        assertEquals(1, painted.last())
         root.close()
     }
 

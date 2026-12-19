@@ -1,9 +1,9 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.auth.SessionData
 
@@ -17,7 +17,7 @@ fun SessionData.toView(provider: String): SessionView =
  * the account list, so off the main thread.
  */
 fun providerOf(session: SessionData, accounts: AccountStore, guess: (SessionData) -> String): String {
-    if (session.offline) return OfflineAuthProvider.PROVIDER_KEY
+    if (session.offline) return AccountKeys.OFFLINE
     val stored = accounts.listAccounts()
     return stored.firstOrNull { session.uuid.isNotBlank() && it.uuid == session.uuid }?.providerId
         ?: stored.firstOrNull { it.username == session.playerName }?.providerId
@@ -25,21 +25,18 @@ fun providerOf(session: SessionData, accounts: AccountStore, guess: (SessionData
 }
 
 /**
- * [account] as a widget reads it, with what [session], its stored session, says of
- * the provider's side: the balance, the clan, and whether it holds a token at all.
+ * [account] as a widget reads it, with what [session], its stored session, knows
+ * better: the name, the uuid, and whether it holds a token at all.
  * The token itself stays here.
  */
 internal fun accountView(account: StoredAccount, session: SessionData? = null): AccountView =
     AccountView(
-        providerKey  = account.providerId,
-        accountId    = account.accountId,
-        name         = session?.playerName?.takeIf { it.isNotBlank() } ?: account.username.ifBlank { account.displayName },
-        uuid         = session?.uuid?.takeIf { it.isNotBlank() } ?: account.uuid,
-        balance      = session?.balance ?: 0,
-        clan         = session?.clan,
-        clanResolved = session?.clanResolved ?: false,
+        providerKey = account.providerId,
+        accountId   = account.accountId,
+        name        = session?.playerName?.takeIf { it.isNotBlank() } ?: account.username.ifBlank { account.displayName },
+        uuid        = session?.uuid?.takeIf { it.isNotBlank() } ?: account.uuid,
         // The profile has always called a token this short no session at all.
-        online       = (session?.accessToken?.length ?: 0) > 10,
+        online      = (session?.accessToken?.length ?: 0) > 10,
     )
 
 /**

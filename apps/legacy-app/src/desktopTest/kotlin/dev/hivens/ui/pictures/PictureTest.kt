@@ -35,8 +35,10 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** What stands where a picture will be, over a server that answers, answers late or has nothing. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class, DelicateCoilApi::class)
 class PictureTest {
 

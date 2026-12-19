@@ -21,6 +21,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The leftover-clients surface, drawn so it can be looked at.
@@ -31,6 +32,7 @@ import dev.hivens.ui.theme.NxColor
  * layout has to survive -- it carries the longest sentence on the surface next
  * to two editable fields.
  */
+@Tag("integration")
 class RetiredClientsRenderProbe {
 
     private fun client(name: String, size: Long, mc: String?, loader: String?, mods: Int) =

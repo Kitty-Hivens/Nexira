@@ -3,6 +3,19 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
+/** How LWJGL names its native libraries for the machine this runs on. */
+val hostNatives: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arm64 = System.getProperty("os.arch").lowercase() in setOf("aarch64", "arm64")
+    val system = when {
+        os.contains("windows") -> "windows"
+        os.contains("mac") -> "macos"
+        os.contains("linux") -> "linux"
+        else -> error("LWJGL is brought for Windows, macOS and Linux here, and this is '$os'")
+    }
+    if (arm64) "natives-$system-arm64" else "natives-$system"
+}
+
 // SDL3 answering the platform contract: it owns the thread, pumps the events and hands out the frames, and says
 // nothing about what a window is or how it is drawn into. Those are contracts of their own with providers of their
 // own, and the root build fails if this one names any of them.
@@ -21,12 +34,10 @@ dependencies {
     implementation(libs.lwjgl.sdl)
     implementation(libs.slf4j.api)
 
-    // Every desktop classifier, so a developer's run and a packaged launcher both find the library they are on. The
-    // release packaging keeps only the one its target needs.
-    for (classifier in listOf("natives-linux", "natives-windows", "natives-macos", "natives-macos-arm64")) {
-        runtimeOnly(variantOf(libs.lwjgl.core) { classifier(classifier) })
-        runtimeOnly(variantOf(libs.lwjgl.sdl) { classifier(classifier) })
-    }
+    // The library of the machine that builds, which is the one a developer runs on and the one a release is for: every
+    // package is built on the system it is meant for, and nothing after this drops a foreign one.
+    runtimeOnly(variantOf(libs.lwjgl.core) { classifier(hostNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.sdl) { classifier(hostNatives) })
 
     testImplementation(kotlin("test"))
 }
@@ -37,6 +48,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // The ordinary tests ask nothing of the desktop they run on. The live probes are the ones that need a real one.
+    if (providers.environmentVariable("NEXIRA_SDL_PROBE").orNull == null) environment("SDL_VIDEO_DRIVER", "dummy")
 }
 
 // What this module says about itself, written into its artifact so a loader that never saw this

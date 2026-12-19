@@ -47,12 +47,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget standing where its page's data is not: drawn on its samples, dimmed and
  * marked while somebody arranges, and not drawn at all for use, so a sample is never
  * shown as the person's own data.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SampledWidgetTest {
 

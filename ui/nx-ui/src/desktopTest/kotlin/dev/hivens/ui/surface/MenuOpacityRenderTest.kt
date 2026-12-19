@@ -30,6 +30,7 @@ import dev.hivens.ui.theme.LocalPlane
 import dev.hivens.ui.theme.Plane
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Isolated (no window, no compositor, no GPU) proof of the materials: a popup, which
@@ -38,6 +39,7 @@ import dev.hivens.ui.theme.NxColor
  * it. Chrome left to itself is solid in the step above the page, over a picture too,
  * because the navigation it carries has to read whatever the picture is.
  */
+@Tag("integration")
 class MenuOpacityRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

@@ -43,8 +43,6 @@ import dev.hivens.ui.nx.NxBasicTextField
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxDialog
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -83,9 +81,6 @@ private fun codeDigits(text: CharSequence): String = text.filter { it in '0'..'9
  *        cells so the user sees what went wrong without losing what they typed.
  * @param isSubmitting disables input and submit while a verify round-trip is in
  *        flight.
- * @param puppetPrefix namespace for the control-surface ids. The same dialog answers
- *        two different demands -- the login form's and a launch's -- and a driver that
- *        cannot tell them apart answers the wrong one and calls the run green.
  */
 @Composable
 fun ConfirmCodeDialog(
@@ -93,7 +88,6 @@ fun ConfirmCodeDialog(
     onSubmit: (String) -> Unit,
     errorMessage: String? = null,
     isSubmitting: Boolean = false,
-    puppetPrefix: String = "login.twoFactor",
 ) {
     val s = strings(ProfilePageModule.ID)
     var code by remember { mutableStateOf("") }
@@ -131,7 +125,6 @@ fun ConfirmCodeDialog(
                     color = NxInk.quiet,
                 )
 
-                PuppetField("$puppetPrefix.code", code, enabled = !isSubmitting) { accept(it) }
 
                 Box {
                     // The real input, invisible but focused: it owns the caret, the
@@ -190,16 +183,12 @@ fun ConfirmCodeDialog(
                         style   = NxButtonStyle.Tertiary,
                         enabled = !isSubmitting,
                     )
-                    PuppetClick("$puppetPrefix.cancel", enabled = !isSubmitting) { onDismiss() }
                     Spacer(Modifier.width(8.dp))
                     NxButton(
                         label   = s.text("auth2faSubmit"),
                         onClick = { onSubmit(code) },
                         enabled = complete && !isSubmitting,
                     )
-                    PuppetClick("$puppetPrefix.submit", enabled = complete && !isSubmitting) {
-                        onSubmit(code)
-                    }
                 }
             }
         }

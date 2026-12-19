@@ -16,11 +16,13 @@ import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The second factor's code typed into the dialog: only digits get in, six of them at
  * most, and Enter sends a whole code and nothing short of one.
  */
+@Tag("integration")
 class ConfirmCodeTypingTest {
 
     private fun dialog(body: TypingScene.(submitted: List<String>) -> Unit) = onEventThread {

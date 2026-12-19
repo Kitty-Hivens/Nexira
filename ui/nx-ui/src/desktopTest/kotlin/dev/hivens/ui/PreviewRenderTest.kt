@@ -27,6 +27,7 @@ import kotlin.io.path.readBytes
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import org.junit.jupiter.api.Tag
 
 /**
  * Draws every `@Preview` in the module off-screen and fails on any that throws or lays out
@@ -40,6 +41,7 @@ import kotlin.test.fail
  * With `-Dnexira.probe.previews=<dir>` every frame is also written there as a PNG named after
  * its function, for looking at the whole library at once. Without it nothing is written.
  */
+@Tag("integration")
 class PreviewRenderTest {
 
     @Test

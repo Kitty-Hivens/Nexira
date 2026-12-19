@@ -64,7 +64,6 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
@@ -150,7 +149,6 @@ private fun BrowseInstalledFilterWidgetBody(instance: WidgetInstance) {
     val toggleHide = rememberScopedAction(CatalogueKeys.ToggleHideInstalled)
     val s = strings(BrowsePageModule.ID)
     if (browse.target?.takes(browse.kind) != true) return
-    PuppetClick("browse.filter.installed") { toggleHide?.invoke() }
     Row(
         Modifier.fillMaxWidth().clickable { toggleHide?.invoke() }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -180,7 +178,6 @@ private fun BrowseSourceFiltersWidgetBody(instance: WidgetInstance) {
     val words = strings(source.module)
     source.filters.forEach { filter ->
         val options = filter.options.map { SourceOption(source.id, filter.id, it.id) to it }
-        options.forEach { (pick, _) -> PuppetClick("browse.filter.${filter.id}.${pick.option}") { toggle?.invoke(pick) } }
         // Tiles switched on and off rather than switches: the same plane as the kind
         // tiles above, so the rail reads as one set of controls, with the mark filling
         // in for what is listed.
@@ -241,7 +238,6 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
     val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.reveal, label = "filterChevron")
     val headerHover = remember { MutableInteractionSource() }
     val headerHovered by headerHover.collectIsHoveredAsState()
-    PuppetClick("browse.filter.${group.name}.toggle") { open = !open }
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -280,7 +276,6 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
                         values = locked.joinToString(", ") { if (it.field == FilterField.Loader) loaderLabel(it.value) else it.value },
                         onUnlock = { unlock?.invoke(group.field) },
                     )
-                    PuppetClick("browse.filter.${group.name}.unlock") { unlock?.invoke(group.field) }
                 } else {
                     when (group) {
                         FilterGroup.GameVersion -> VersionChoices(act, type, choices, chosen, allVersions) { allVersions = it }
@@ -358,7 +353,6 @@ private fun VersionChoices(
         NxText(s.text("browseFilterAllVersions"), style = NxType.labelLarge, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         NxSwitch(checked = allVersions, onCheckedChange = onAllVersions)
     }
-    PuppetClick("browse.filter.allVersions") { onAllVersions(!allVersions) }
 }
 
 private val VERSION_LIST_HEIGHT = 256.dp
@@ -383,7 +377,6 @@ private fun FoldedChoices(
     if (rest.isNotEmpty()) {
         val turn by animateFloatAsState(if (more) 180f else 0f, animationSpec = Motion.reveal, label = "moreChevron")
         TextAction(if (more) s.text("browseFilterShowLess") else s.text("browseFilterShowMore"), NxIcon.ExpandMore, iconRotation = turn) { more = !more }
-        PuppetClick("browse.filter.${group.name}.more") { more = !more }
     }
 }
 
@@ -455,7 +448,6 @@ private fun ChoiceRow(
         label = "choiceMark",
     )
     val main = { if (onlyExcludes) c.exclude(FilterPick(type, choice.filter)) else c.toggle(FilterPick(type, choice.filter)) }
-    PuppetClick("browse.filter.${group.name}.${choice.filter.value}") { main() }
     // One plane for the whole row, the exclude control inside it, so a chosen row's
     // fill runs to the edge instead of stopping short of a gap kept for a control
     // that is only there under the pointer.
@@ -492,7 +484,6 @@ private fun ChoiceRow(
                     Symbol(NxIcon.Block, contentDescription = s.text("browseFilterExclude"), tint = if (excludeHovered) NxColor.status(Status.Error) else NxInk.quiet, size = 16.dp)
                 }
             }
-            PuppetClick("browse.filter.${group.name}.${choice.filter.value}.exclude") { c.exclude(FilterPick(type, choice.filter)) }
         }
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Symbol(

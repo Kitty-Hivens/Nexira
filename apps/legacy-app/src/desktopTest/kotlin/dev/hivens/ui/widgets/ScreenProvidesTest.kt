@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a screen declares it hands the widgets in its slots (@Widget(hands = ...)) is what
@@ -62,6 +63,7 @@ import kotlin.test.assertTrue
  * hand their widgets is the screen's own, so it is there whether or not the module
  * answers the page.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenProvidesTest {
 

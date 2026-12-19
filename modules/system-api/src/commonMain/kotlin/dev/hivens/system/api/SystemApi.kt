@@ -18,8 +18,9 @@ object SystemApi {
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
      * 2.1: [HostSystemKeys.Screen], what the main screen is, which only the host knows.
+     * 2.2: [HostActions.restart], starting the launcher again as it is, for the launcher's own update.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 1)
+    val VERSION: ApiVersion = ApiVersion(2, 2)
 }
 
 /** The system's keys, at the app level. */

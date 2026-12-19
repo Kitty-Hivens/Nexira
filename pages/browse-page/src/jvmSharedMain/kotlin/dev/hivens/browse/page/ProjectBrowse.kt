@@ -83,7 +83,6 @@ import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.nx.Picture
 import dev.hivens.pictures.warm
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -133,7 +132,6 @@ internal fun ProjectResults(
     // The pack installs go into, where the search has one that takes the kind.
     val packId = results.question?.packId?.takeIf { kind != null }
 
-    PuppetClick("browse.retry") { retry?.invoke() }
 
     choosing?.let { subject -> InstallDialog(subject) { choosing = null } }
 
@@ -202,8 +200,6 @@ internal fun ProjectResults(
                                 { choosing = subject }
                             }
                             val problem = results.problems[id]
-                            PuppetClick("browse.project.$id") { open() }
-                            if (kind != null) PuppetClick("browse.install.$id") { install() }
                             ProjectCard(
                                 hit      = hit,
                                 iconSize = icon,

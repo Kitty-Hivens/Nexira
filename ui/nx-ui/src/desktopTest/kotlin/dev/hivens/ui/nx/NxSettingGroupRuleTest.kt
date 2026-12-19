@@ -20,12 +20,14 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Tag
 
 /**
  * A row with nothing to show leaves no trace in a group: the group draws its hairlines from where
  * its rows land and passes over one that measured zero, so two rules never meet where it stands and
  * the group is the same, pixel for pixel, as one that never had it.
  */
+@Tag("integration")
 class NxSettingGroupRuleTest {
 
     @Test

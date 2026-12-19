@@ -16,6 +16,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Moving the pointer must not recompose the wallpaper.
@@ -32,6 +33,7 @@ import kotlin.test.assertTrue
  * one scene and they take the frame-clock and dispatcher locks in opposite orders.
  * See ThresholdOverlayRenderTest for the full account of that hang.
  */
+@Tag("integration")
 class ParallaxRecompositionTest {
 
     @Test

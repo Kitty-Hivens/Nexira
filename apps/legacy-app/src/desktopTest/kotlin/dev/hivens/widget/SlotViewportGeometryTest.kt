@@ -42,6 +42,7 @@ import dev.hivens.widget.model.WidgetKind
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * Where a scrolling slot puts things, read off the pixels, before and after the
@@ -53,6 +54,7 @@ import kotlin.test.assertEquals
  * further down than the window is a page the wheel reaches. Each of those
  * compiles while drawing nothing, so each one is a coordinate here.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SlotViewportGeometryTest {
 

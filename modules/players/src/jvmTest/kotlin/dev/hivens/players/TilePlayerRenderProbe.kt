@@ -25,6 +25,7 @@ import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concepts B and D on screen, in one probe because they share the question.
@@ -41,6 +42,7 @@ import dev.hivens.ui.theme.NxColor
  * end state rather than a hover, and the fade itself is not what these sheets
  * are for.
  */
+@Tag("integration")
 class TilePlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

@@ -46,11 +46,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A right click opens the library's menu: where the pointer is, over a text field without taking the
  * keyboard or the selection from it, and over anything else as a menu does.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class PointerMenuTest {
 

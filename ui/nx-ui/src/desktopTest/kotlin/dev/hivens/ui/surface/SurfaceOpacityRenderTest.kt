@@ -21,6 +21,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A named opacity has to reach the pixel, and an unnamed one is solid.
@@ -33,6 +34,7 @@ import kotlin.test.assertTrue
  * instrument: the ground has none and every ladder tone has plenty, so the green
  * channel falls exactly as far as the ground is allowed through.
  */
+@Tag("integration")
 class SurfaceOpacityRenderTest {
 
     @Test

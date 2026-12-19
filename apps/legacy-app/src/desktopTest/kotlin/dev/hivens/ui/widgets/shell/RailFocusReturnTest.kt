@@ -31,12 +31,14 @@ import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Tag
 
 /**
  * A rail entry that opens a dialog, sign out, gets the keyboard back when the dialog
  * closes. It used to land on the first entry of the rail, Home, because the dialog
  * could only hand the focus back to the group it took it from.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class RailFocusReturnTest {
 

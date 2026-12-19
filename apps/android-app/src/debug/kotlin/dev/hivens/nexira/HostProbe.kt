@@ -61,7 +61,7 @@ object HostProbe {
         val host = AndroidGameHost(context) { major, progress -> manager.homeFor(major, progress) }
         val major = if (scenario == "java8") 8 else 25
         val prepared = try {
-            host.prepare(RuntimeRequest(major, null, null, true)) { m, _ -> Log.i(TAG, "host: $m") }
+            host.prepare(RuntimeRequest(major, pinnedJava = null, boundLaunch = true)) { m, _ -> Log.i(TAG, "host: $m") }
         } catch (e: PackPrepBlocked) {
             Log.i(TAG, "host refused: ${e.error}")
             return@runBlocking

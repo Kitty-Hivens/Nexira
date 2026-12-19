@@ -82,10 +82,6 @@ import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxSteadyText
 import dev.hivens.ui.press.IconButton
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
-import dev.hivens.ui.puppet.PuppetScreen
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.console.page.generated.resources.Res
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.Status
@@ -485,33 +481,6 @@ fun ConsoleContent(
             ConsoleFocus.Log -> null
         } ?: logFocus
         runCatching { requester.requestFocus() }.onFailure { val _ = runCatching { logFocus.requestFocus() } }
-    }
-
-    // ── Puppet hooks ────────────────────────────────────────────────────────
-    // Public contract: existing ids preserved verbatim so older e2e drivers
-    // do not break. New ids for search-open / next-prev added on top.
-    PuppetScreen("Console")
-    PuppetToggle("console.filterInfo",  filterInfo)  { filterInfo = it }
-    PuppetToggle("console.filterWarn",  filterWarn)  { filterWarn = it }
-    PuppetToggle("console.filterError", filterError) { filterError = it }
-    PuppetToggle("console.wrap",        wrapText)    { onSettingsChange(settings.copy(wrapText = it)) }
-    PuppetToggle("console.gutter",      showGutter)  { onSettingsChange(settings.copy(showGutterStrip = it)) }
-    PuppetToggle("console.timestamps",  showTimestamps) { onSettingsChange(settings.copy(showTimestamps = it)) }
-    PuppetToggle("console.regexMode",   regexMode)   { regexMode = it }
-    PuppetToggle("console.searchAsFilter", searchAsFilter) { searchAsFilter = it }
-    PuppetToggle("console.searchOpen",  searchOpen)  { if (it) openSearch() else closeSearch() }
-    PuppetField ("console.search", searchQuery)      { searchQuery = it }
-    PuppetClick ("console.clearSearch", enabled = searchQuery.isNotEmpty()) { searchQuery = "" }
-    PuppetClick ("console.saveToFile")   { val _ = gameConsole.export(entries) }
-    PuppetClick ("console.copyAll")      { copyAll() }
-    PuppetClick ("console.clear", enabled = isLive) { if (isLive) gameConsole.clear() }
-    PuppetClick ("console.jumpToBottom", enabled = models.filteredCount > 0) {
-        scope.launch { canvasState.scroll.animateScrollTo(canvasState.scroll.maxOffset) }
-    }
-    PuppetClick ("console.matchNext",    enabled = models.matches.isNotEmpty()) { jumpNext() }
-    PuppetClick ("console.matchPrev",    enabled = models.matches.isNotEmpty()) { jumpPrev() }
-    FONT_SIZES.forEach { sz ->
-        PuppetClick("console.fontSize.$sz") { onSettingsChange(settings.copy(fontSize = sz)) }
     }
 
     // ── Root layout + key handler ───────────────────────────────────────────

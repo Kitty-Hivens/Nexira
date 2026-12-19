@@ -21,12 +21,14 @@ import dev.hivens.scope.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * What a pack's badge calls its source: the core's own two by the core, a loaded source
  * by its module, and one no module brings by its id with a word that it is not loaded,
  * so a pack from a source module that is gone still lists and says why.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SourceNameTest {
 

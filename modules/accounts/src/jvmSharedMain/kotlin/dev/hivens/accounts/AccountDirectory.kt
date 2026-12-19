@@ -1,5 +1,6 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountRef
 import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.FaceChoice
@@ -32,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * The list is read from the account metadata first, names and uuids, and published
  * at once, so a keyring that is locked or slow leaves the accounts listed. What only
- * a stored session knows (the balance, the clan, whether it holds a token) is read
+ * a stored session knows, whether it holds a token, is read
  * after, account by account, and an account whose session cannot be read stays as
  * its metadata says.
  */
@@ -134,6 +135,20 @@ class AccountDirectory(
         }
     }
 
+    /** Makes [account] its provider's active one, puts that provider in front, and signs [session] in as it. */
+    fun playAs(account: AccountRef, session: SessionStore) {
+        _face.value = FaceChoice(account.providerKey)
+        inTurn {
+            val face = withContext(Dispatchers.IO) {
+                accounts.setActive(account.providerKey, account.accountId)
+                settings.updateSettings { it.copy(preferredFaceProvider = account.providerKey) }
+                faceSession()?.let { it to session.providerOf(it) }
+            }
+            face?.let { (signed, provider) -> session.signIn(signed, provider) }
+            refresh()
+        }
+    }
+
     /**
      * Runs [block] after every face choice and removal asked for before it. Started on the caller's
      * thread, so the turn is taken in call order before anything suspends.
@@ -151,8 +166,8 @@ class AccountDirectory(
     }
 
     /**
-     * Removes the account of [request]'s provider, lets go of the face choice that
-     * named it, and signs [session] in as the face that is left. Where the store gives
+     * Removes the active account of [request]'s provider, lets go of the face choice that
+     * named the provider where it has no other, and signs [session] in as the face that is left. Where the store gives
      * no face for what is left, the launcher stays signed in as it was and the outcome
      * says so, for whoever asked to put the sign-out question to the person: nothing
      * else is cleared without their word. A removal asked for while one of the same
@@ -167,8 +182,8 @@ class AccountDirectory(
                 val face = withContext(Dispatchers.IO) {
                     accounts.listAccounts().firstOrNull { it.providerId == provider }
                         ?.let { accounts.removeAccount(it.providerId, it.accountId) }
-                    // The face choice goes with the account it named.
-                    settings.updateSettings { it.releasingFace(provider) }
+                    // The face choice goes with the last account of the provider it named.
+                    if (accounts.listAccounts().none { it.providerId == provider }) settings.updateSettings { it.releasingFace(provider) }
                     faceSession()?.let { it to session.providerOf(it) }
                 }
                 if (face != null) {

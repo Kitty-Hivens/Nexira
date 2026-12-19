@@ -5,13 +5,15 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.data.ReleaseChannel
+import dev.hivens.update.api.ReleaseChannel
+import dev.hivens.ui.widgets.about.launcherChannelColor
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The launcher's own channels and a pack build's channels are separate
@@ -23,6 +25,7 @@ import kotlin.test.assertNotEquals
  *
  * Pins the tie rather than the colours, so the palette stays free to move.
  */
+@Tag("integration")
 class ChannelColorTest {
 
     private val shared = listOf(
@@ -38,7 +41,7 @@ class ChannelColorTest {
         val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 VersionChannel.entries.forEach { pack[it] = channelColor(it) }
-                ReleaseChannel.entries.forEach { app[it] = channelColor(it) }
+                ReleaseChannel.entries.forEach { app[it] = launcherChannelColor(it) }
             }
         }
         try {

@@ -34,11 +34,13 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Tag
 
 /**
  * The windows a composition owns, as the widgets drawn in it see them: which are open, and the commands that open and
  * close them, each composition with its own, gone when it goes.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class OwnedWindowsTest {
 

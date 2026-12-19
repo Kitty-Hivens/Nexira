@@ -44,6 +44,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkImage
 import java.io.File
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 
 /**
  * The deliberately terrible one, on request.
@@ -59,6 +60,7 @@ import kotlin.test.Test
  *
  * It is not wired to anything and nothing imports it.
  */
+@Tag("integration")
 class CursedPlayerProbe {
 
     private val cover: ImageBitmap by lazy {

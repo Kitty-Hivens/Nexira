@@ -50,12 +50,14 @@ kotlin {
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:i18n-api"))
                 // The skins the profile shows are the wardrobe's, and so is the 3D view they are drawn in.
+                implementation(project(":modules:wardrobe-api"))
+                implementation(project(":modules:smartycraft-api"))
                 implementation(project(":pages:wardrobe-page-api"))
                 implementation(project(":pages:wardrobe-page"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:client-render3d"))
+                implementation(project(":artifacts:raster"))
                 implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)

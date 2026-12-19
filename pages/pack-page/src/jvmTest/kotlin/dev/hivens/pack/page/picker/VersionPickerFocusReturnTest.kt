@@ -27,12 +27,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A content row's versions button opens the version picker, and closing the picker
  * gives the keyboard back to that button. The picker was drawn in place rather than
  * as a layer, so it had nowhere to give the keyboard back to.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class VersionPickerFocusReturnTest {
 

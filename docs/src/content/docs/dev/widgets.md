@@ -119,36 +119,36 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=1.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=6.1, nexira.accounts=3.0, nexira.catalogue=5.1",
+"Nexira-Module-Requires" to "nexira.nx.ui=1.5, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=7.0, nexira.accounts=5.0, nexira.catalogue=6.0",
 ```
 
-| API id                 | Artifact              | Package                    | What it is for                                                                            |
-|------------------------|-----------------------|----------------------------|-------------------------------------------------------------------------------------------|
-| `nexira.i18n`          | `:modules:i18n-api`           | `dev.hivens.i18n.api`          | Looking words up, the language in use, the language setting                               |
-| `nexira.themes`        | `:look:colour-nx-api` | `dev.hivens.themes.api`        | The theme in use, the choice, and bringing a theme                                        |
-| `nexira.packs`         | `:modules:packs-api`          | `dev.hivens.packs.api`         | Listing, launching, installing and updating packs                                         |
-| `nexira.accounts`      | `:modules:accounts-api`       | `dev.hivens.accounts.api`      | Who is signed in, the stored accounts, signing in and out                                 |
-| `nexira.catalogue`     | `:modules:catalogue-api`      | `dev.hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                    |
-| `nexira.update`        | `:modules:update-api`         | `dev.hivens.update.api`        | The launcher's own update, asking for it now, its details and the restart into it         |
-| `nexira.system`        | `:modules:system-api`         | `dev.hivens.system.api`        | What the host can do for the launcher, the machine's facts, and the main screen           |
-| `nexira.console`       | `:modules:console-api`        | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws           |
-| `nexira.sessions`      | `:modules:sessions-api`       | `dev.hivens.sessions.api`      | The games running now                                                                     |
-| `nexira.net`           | `:modules:net-api`            | `dev.hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one |
-| `nexira.news`          | `:modules:news-api`           | `dev.hivens.news.api`          | The news channels, each a feed read a page at a time                                      |
-| `nexira.background`    | `:modules:background-api`     | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background            |
-| `nexira.notices`       | `:modules:notices-api`        | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                     |
-| `nexira.activity`      | `:modules:activity-api`       | `dev.hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected            |
-| `nexira.look.manager`  | `:look:manager-api`   | `dev.hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                        |
-| `nexira.look.colour`   | `:look:colour-api`    | `dev.hivens.look.colour.api`   | Asking colour by role, and answering the colour axis                                      |
-| `nexira.look.motion`   | `:look:motion-api`    | `dev.hivens.look.motion.api`   | Asking movement by role, and answering the motion axis                                    |
-| `nexira.look.shape`    | `:look:shape-api`     | `dev.hivens.look.shape.api`    | Asking corners and outlines by role, and answering the shape axis                         |
-| `nexira.look.stroke`   | `:look:stroke-api`    | `dev.hivens.look.stroke.api`   | Asking strokes by role, and answering the stroke axis                                     |
-| `nexira.look.surface`  | `:look:surface-api`   | `dev.hivens.look.surface.api`  | Asking planes by kind, and answering the surface axis                                     |
-| `nexira.look.timing`   | `:look:timing-api`    | `dev.hivens.look.timing.api`   | Asking the delay before a tooltip appears, and answering the timing axis                  |
-| `nexira.look.feedback` | `:look:feedback-api`  | `dev.hivens.look.feedback.api` | Asking how a widget answers hover, focus, press and drag, and answering the feedback axis |
-| `nexira.look.type`     | `:look:type-api`      | `dev.hivens.look.type.api`     | Asking the face text is drawn in, and answering the type axis                             |
-| `nexira.look.icon`     | `:look:icon-api`      | `dev.hivens.look.icon.api`     | Drawing an icon of the look's library or one of your own, and answering the icon axis     |
-| `nexira.look.cursor`   | `:look:cursor-api`    | `dev.hivens.look.cursor.api`   | Asking the pointer over what you draw, and answering the cursor axis                      |
+| API id                 | Artifact                  | Package                        | What it is for                                                                                                     |
+|------------------------|---------------------------|--------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `nexira.i18n`          | `:modules:i18n-api`       | `dev.hivens.i18n.api`          | Looking words up, the language in use, the language setting                                                        |
+| `nexira.themes`        | `:look:colour-nx-api`     | `dev.hivens.themes.api`        | The theme in use, the choice, and bringing a theme                                                                 |
+| `nexira.packs`         | `:modules:packs-api`      | `dev.hivens.packs.api`         | Listing, launching, installing and updating packs                                                                  |
+| `nexira.accounts`      | `:modules:accounts-api`   | `dev.hivens.accounts.api`      | Who is signed in, the stored accounts, signing in and out                                                          |
+| `nexira.catalogue`     | `:modules:catalogue-api`  | `dev.hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                                             |
+| `nexira.update`        | `:modules:update-api`     | `dev.hivens.update.api`        | The launcher's own update, asking for it now, its details, the restart into it, and what the person chose about it |
+| `nexira.system`        | `:modules:system-api`     | `dev.hivens.system.api`        | What the host can do for the launcher, a restart included, the machine's facts, and the main screen                |
+| `nexira.console`       | `:modules:console-api`    | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws                                    |
+| `nexira.sessions`      | `:modules:sessions-api`   | `dev.hivens.sessions.api`      | The games running now                                                                                              |
+| `nexira.net`           | `:modules:net-api`        | `dev.hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one                          |
+| `nexira.news`          | `:modules:news-api`       | `dev.hivens.news.api`          | The news channels, each a feed read a page at a time                                                               |
+| `nexira.background`    | `:modules:background-api` | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
+| `nexira.notices`       | `:modules:notices-api`    | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |
+| `nexira.activity`      | `:modules:activity-api`   | `dev.hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected                                     |
+| `nexira.look.manager`  | `:look:manager-api`       | `dev.hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                                                 |
+| `nexira.look.colour`   | `:look:colour-api`        | `dev.hivens.look.colour.api`   | Asking colour by role, and answering the colour axis                                                               |
+| `nexira.look.motion`   | `:look:motion-api`        | `dev.hivens.look.motion.api`   | Asking movement by role, and answering the motion axis                                                             |
+| `nexira.look.shape`    | `:look:shape-api`         | `dev.hivens.look.shape.api`    | Asking corners and outlines by role, and answering the shape axis                                                  |
+| `nexira.look.stroke`   | `:look:stroke-api`        | `dev.hivens.look.stroke.api`   | Asking strokes by role, and answering the stroke axis                                                              |
+| `nexira.look.surface`  | `:look:surface-api`       | `dev.hivens.look.surface.api`  | Asking planes by kind, and answering the surface axis                                                              |
+| `nexira.look.timing`   | `:look:timing-api`        | `dev.hivens.look.timing.api`   | Asking the delay before a tooltip appears, and answering the timing axis                                           |
+| `nexira.look.feedback` | `:look:feedback-api`      | `dev.hivens.look.feedback.api` | Asking how a widget answers hover, focus, press and drag, and answering the feedback axis                          |
+| `nexira.look.type`     | `:look:type-api`          | `dev.hivens.look.type.api`     | Asking the face text is drawn in, and answering the type axis                                                      |
+| `nexira.look.icon`     | `:look:icon-api`          | `dev.hivens.look.icon.api`     | Drawing an icon of the look's library or one of your own, and answering the icon axis                              |
+| `nexira.look.cursor`   | `:look:cursor-api`        | `dev.hivens.look.cursor.api`   | Asking the pointer over what you draw, and answering the cursor axis                                               |
 
 Each entry is an API id and the version you compiled against. An API you name is visible to your module. One you do not name is not, even when the launcher carries it.
 
@@ -159,8 +159,8 @@ Each entry is an API id and the version you compiled against. An API you name is
 `Nexira-Module-Uses` names what your module makes use of where it is there and runs without. Nothing is brought in for it and nothing waits. The classes of an API you only use are visible while it is there in a version that serves yours, so ask before you touch them, by a key that answers or a source that is not null.
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.catalogue=5.1",
-"Nexira-Module-Uses" to "nexira.packs=6.1",
+"Nexira-Module-Requires" to "nexira.catalogue=6.0",
+"Nexira-Module-Uses" to "nexira.packs=7.0",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.

@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 internal interface ArgbImage {
     /** The [pixels] (`width * height` of them, row by row) as a bitmap the draw phase may keep. */
     fun toImageBitmap(pixels: IntArray): ImageBitmap
+
+    /** Gives back what [frame] holds, once nothing will draw it again. */
+    fun release(frame: ImageBitmap)
 }
 
 internal expect fun ArgbImage(width: Int, height: Int): ArgbImage

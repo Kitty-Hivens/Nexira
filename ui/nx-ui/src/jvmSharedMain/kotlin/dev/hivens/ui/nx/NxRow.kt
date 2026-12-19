@@ -75,6 +75,8 @@ fun NxRow(
     modifier: Modifier = Modifier,
     icon: IconKey? = null,
     iconTint: Color = NxInk.quiet,
+    /** A picture in place of [icon], for a row about somebody: their avatar, sized by whoever draws it. */
+    leading: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     edgeBleed: Dp = 16.dp,
@@ -114,7 +116,10 @@ fun NxRow(
         // against the far edge whatever the label says.
         val label = if (labelWidth != null) Modifier.width(labelWidth) else Modifier.weight(1f)
         Row(label, verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+            } else if (icon != null) {
                 Symbol(icon, null, tint = iconTint, size = if (compact) 16.dp else 22.dp)
                 Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
             }

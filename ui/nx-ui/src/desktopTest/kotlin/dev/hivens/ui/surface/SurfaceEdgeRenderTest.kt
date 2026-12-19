@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
+import org.junit.jupiter.api.Tag
 
 /**
  * The last two of the seven values have to reach pixels like the rest.
@@ -32,6 +33,7 @@ import dev.hivens.ui.theme.TestTheme
  * one pixel wide and a cast shadow is a gradient: an absolute threshold on either
  * would be pinning the renderer's antialiasing rather than the parameter.
  */
+@Tag("integration")
 class SurfaceEdgeRenderTest {
 
     @Test

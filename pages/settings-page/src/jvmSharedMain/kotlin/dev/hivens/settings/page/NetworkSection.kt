@@ -17,7 +17,6 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxSection
-import dev.hivens.ui.puppet.PuppetClick
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import dev.hivens.ui.theme.NxInk
@@ -76,10 +75,6 @@ internal fun NetworkSection() {
                         style   = NxButtonStyle.Secondary,
                         compact = true,
                     )
-                    PuppetClick("settings.sslBypass.revoke.${entry.host}") {
-                        ActionRing.record("SSL bypass revoked by puppet driver: ${entry.host}")
-                        bypassStore.revoke(entry.host)
-                    }
                 }
             }
         }

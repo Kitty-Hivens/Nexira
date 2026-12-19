@@ -1,6 +1,14 @@
 package dev.hivens.tray
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.InputStream
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The launcher's system-tray seam. One implementation ([LibTrayController],
@@ -21,11 +29,17 @@ import java.io.InputStream
  */
 interface TrayController {
 
-    /** True only when libtray has a live tray icon up. */
-    val isSupported: Boolean
+    /**
+     * Whether the icon is up and the desktop has a place that shows it. It changes as the launcher runs: a panel starts
+     * later than the launcher, is restarted, or goes for good. An icon in a folded part of the panel counts as shown.
+     */
+    val shown: StateFlow<Boolean>
+
+    /** [shown] as it is now. What may hide the last window asks this. */
+    val isSupported: Boolean get() = shown.value
 
     /**
-     * True when the tray is up OR still initializing. Close-request handlers use
+     * True when [isSupported], OR while the tray is still initializing. Close-request handlers use
      * this (not [isSupported]) so they prefer "hide to tray" over "quit" while
      * libtray is still settling its D-Bus / SNI registration -- killing the
      * launcher because the tray library is taking its time would be wrong when
@@ -59,6 +73,23 @@ data class TrayStrings(
     val statusIdle: String,
     val statusRunning: String,
     val show: String,
-    val console: String,
+    /** Null leaves the console out of the menu, for an application that has none. */
+    val console: String?,
     val exit: String,
 )
+
+/**
+ * Calls [back] when a window has been [away] with no icon on the desktop to bring it back by, for as long as [grace]:
+ * the panel went, or the tray it was put away into never came up. A panel that restarts is back sooner than that, and
+ * the window stays where it was put. Runs until it is cancelled.
+ */
+suspend fun TrayController.bringBack(away: Flow<Boolean>, grace: Duration = PANEL_RESTART, back: () -> Unit) =
+    combine(away, shown) { gone, icon -> gone && !icon }.distinctUntilChanged().collectLatest { stranded ->
+        if (stranded) {
+            delay(grace)
+            back()
+        }
+    }
+
+/** Longer than a panel takes to start again, and than a tray takes to come up. */
+private val PANEL_RESTART = 10.seconds

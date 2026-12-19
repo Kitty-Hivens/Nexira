@@ -5,7 +5,7 @@ import dev.hivens.look.manager.LookSettingsDomain
 import dev.hivens.themes.Themes
 import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull

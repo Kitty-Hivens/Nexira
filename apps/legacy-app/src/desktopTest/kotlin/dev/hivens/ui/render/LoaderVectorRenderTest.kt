@@ -41,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The loader glyph as a PATH against the loader glyph as a PICTURE.
@@ -65,6 +66,7 @@ import dev.hivens.ui.theme.NxColor
  * carry gradients, filters and embedded rasters, which is what its pixel budget
  * exists for. A known glyph is not that.
  */
+@Tag("integration")
 class LoaderVectorRenderTest {
 
     /** One stroked path of a glyph: its data, its width, and the matrix that places it. */

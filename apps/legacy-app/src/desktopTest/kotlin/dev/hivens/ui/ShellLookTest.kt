@@ -31,12 +31,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The console beside the main window, drawn in the shape the shell draws it: the look read off the app
  * level and the bridge deep inside the window, and the words published from a scope above that reads
  * none of the look.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ShellLookTest {
 

@@ -17,8 +17,10 @@ import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** The recent row fills the width it is given rather than stopping at a fixed count. */
+@Tag("integration")
 class RecentTileGridTest {
 
     @Test
@@ -48,6 +50,7 @@ class RecentTileGridTest {
 }
 
 /** The pack list, on a Home that does not scroll and on a page that does. */
+@Tag("integration")
 class PackListFitTest {
 
     @Test

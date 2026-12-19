@@ -19,10 +19,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformRootForTest
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
+import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.cursor.api.Cursors
@@ -30,6 +32,12 @@ import dev.hivens.cursor.compose.NoPointer
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.StringSelection
@@ -49,6 +57,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.slf4j.LoggerFactory
+import androidx.compose.runtime.snapshots.ObserverHandle
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Compose answering the toolkit contract, and THE ONE FILE in this launcher that reaches into Compose's internals.
@@ -151,6 +162,26 @@ private class ComposeRoot(
     private var focused by mutableStateOf(window.state.value.focused)
     private var container by mutableStateOf(IntSize(target.width, target.height))
 
+    /** What the tree puts off, on the platform's thread and for as long as the tree is there. */
+    private val later = CoroutineScope(platform.main + SupervisorJob())
+
+    /** What ended the interface outside of a frame, until a frame is there to say it. */
+    @Volatile
+    private var fallen: Throwable? = null
+
+    /**
+     * A recomposition runs in a coroutine, and so does every effect in it. What one throws ends the recomposer and
+     * reaches nobody who knows the window: the interface stood there as a picture of itself that answered nothing.
+     * Kept here, it is thrown out of the next frame, where whoever runs the window looks for it.
+     */
+    private val falls = CoroutineExceptionHandler { _, thrown ->
+        if (fallen == null) fallen = thrown else log.error("The interface had fallen over already", thrown)
+        platform.invalidate()
+    }
+
+    /** What takes a press where, which [takesPress] answers from. Filled by [RootContext] before the scene exists. */
+    private val pressables = Pressables()
+
     private val context = RootContext()
 
     /**
@@ -166,7 +197,7 @@ private class ComposeRoot(
      * this one, and the tree was mutated in the middle of a pass over it. The crashes reading
      * `LayoutNode N not found in RectList` and `LayoutNode should be attached to an owner` are that.
      */
-    private val recomposer = FrameRecomposer(platform.main) { platform.invalidate() }
+    private val recomposer = FrameRecomposer(platform.main + falls) { platform.invalidate() }
 
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = recomposer,
@@ -178,8 +209,8 @@ private class ComposeRoot(
         // change that needs no recomposition was simply not drawn: something written into state that only a
         // measure or a draw lambda reads, which is most of what moves in this launcher. It stayed invisible while
         // anything on screen was animating, because an animation asks for every frame anyway.
-        invalidateLayout = { platform.invalidate() },
-        invalidateDraw = { platform.invalidate() },
+        invalidateLayout = ::frameWanted,
+        invalidateDraw = ::frameWanted,
     )
 
     /** Which buttons are down, so a move carries them: Compose is told the state, not the change. */
@@ -193,8 +224,18 @@ private class ComposeRoot(
 
     private var closed = false
 
+    /** Whether a frame is being made right now, see [frameWanted]. */
+    @Volatile
+    private var drawing = false
+
     /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
     private var hidden = false
+
+    /** Set from the first write nobody has been told of until they are, so a hundred writes are one word. */
+    private val untold = AtomicBoolean(false)
+
+    /** See [tellOfWrites]. Let go of with the interface. */
+    private val writes: ObserverHandle = Snapshot.registerGlobalWriteObserver { tellOfWrites() }
 
     private val composeClipboard = clipboard?.let { ComposeClipboard(it, platform) }
 
@@ -204,6 +245,35 @@ private class ComposeRoot(
         // provider, so Compose keeps whatever default it has.
         scene.setContent {
             if (composeClipboard == null) body() else CompositionLocalProvider(LocalClipboard provides composeClipboard) { body() }
+        }
+    }
+
+    /**
+     * The scene has something new to show.
+     *
+     * Said in the middle of a frame it is mostly about that same frame: an animation steps its value, the scene hears
+     * of it and asks, and the picture is painted a moment later with the new value in it. Passed on regardless, that
+     * ask drew the window a second time with nothing changed, for every step of everything that moves. So a frame
+     * under way keeps it, and asks once at its end whether anything is left.
+     */
+    private fun frameWanted() {
+        if (!drawing) platform.invalidate()
+    }
+
+    /**
+     * State was written outside of a frame: an answer arrived from the network, a flow took a value.
+     *
+     * Compose looks at such writes only once it is told there are some. On a desktop its own `GlobalSnapshotManager`
+     * tells it, over the AWT event thread, and with no AWT here nobody did: what came from another thread stood unseen
+     * until the pointer moved or something else asked for a frame. Telling costs a frame only where what was written
+     * is on screen, so a launcher nobody looks for anything in still draws nothing.
+     */
+    private fun tellOfWrites() {
+        // A frame publishes what is written in it by itself, on both sides of the recomposition.
+        if (drawing || !untold.compareAndSet(false, true)) return
+        platform.main.dispatch(EmptyCoroutineContext) {
+            untold.set(false)
+            if (!closed) Snapshot.sendApplyNotifications()
         }
     }
 
@@ -266,20 +336,32 @@ private class ComposeRoot(
         }
     }
 
+    override fun takesPress(x: Float, y: Float): Boolean = !closed && pressables.at(x, y)
+
     override fun draw(nanos: Long) {
         if (closed) return
+        fallen?.let { throw it }
         // Changes made off the frame, by a coroutine or by an event just delivered, are published before the frame
         // reads them. Without this a press is seen a frame late, which feels like the interface lagging the pointer.
-        Snapshot.sendApplyNotifications()
-        recomposer.performFrame(nanos)
-        scene.measureAndLayout()
-        target.frame { canvas -> scene.draw(canvas.asComposeCanvas()) }
+        drawing = true
+        try {
+            Snapshot.sendApplyNotifications()
+            recomposer.performFrame(nanos)
+            // And what the frame's own callbacks wrote: an animation steps its value in there.
+            Snapshot.sendApplyNotifications()
+            scene.measureAndLayout()
+            target.frame { canvas -> scene.draw(canvas.asComposeCanvas()) }
+        } finally {
+            drawing = false
+        }
+        if (scene.hasPendingMeasureOrLayout || scene.hasPendingDraw) platform.invalidate()
         publishCaret()
     }
 
     override fun close() {
         if (closed) return
         closed = true
+        writes.dispose()
         // A pointer hidden for a drag belongs to the tree that asked for it, and the tree is going. Without this, an
         // interface that fell over mid drag would leave the person with no pointer on the desktop and no way back.
         if (hidden) {
@@ -291,7 +373,17 @@ private class ComposeRoot(
         // recomposition loop. The interface is replaced wholesale on every crash and once at every start, so a
         // recomposer left behind is one per restart, each still holding the callback that asks for a frame.
         recomposer.close()
+        later.cancel()
         _caret.value = null
+    }
+
+    /** Runs [block] on the platform's thread once [delayMillis] are over, unless what comes back is called first. */
+    private fun putOff(delayMillis: Long, block: Runnable): Runnable {
+        val waiting = later.launch {
+            delay(delayMillis)
+            block.run()
+        }
+        return Runnable { waiting.cancel() }
     }
 
     private fun buttons(): PointerButtons = PointerButtons(
@@ -353,6 +445,33 @@ private class ComposeRoot(
         override val windowInfo: WindowInfo = object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
             override val containerSize: IntSize get() = container
+        }
+
+        /**
+         * Told of every tree of nodes the scene makes, its own and one for each layer over it, before anything is in it.
+         *
+         * Named for tests and used here because it is the one place Compose hands each of them over. See [PutOffWork].
+         */
+        override val rootForTestListener = object : PlatformContext.RootForTestListener {
+            override fun onRootForTestCreated(root: PlatformRootForTest) {
+                PutOffWork.runIn(root.semanticsOwner, ::putOff)
+            }
+
+            override fun onRootForTestDisposed(root: PlatformRootForTest) = Unit
+        }
+
+        /**
+         * Told as each tree's semantics comes, changes and goes, the scene's own and one per layer over it. What is
+         * pressable where is read from them, see [Pressables].
+         */
+        override val semanticsOwnerListener = object : PlatformContext.SemanticsOwnerListener {
+            override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) = pressables.appended(semanticsOwner)
+
+            override fun onSemanticsOwnerRemoved(semanticsOwner: SemanticsOwner) = pressables.removed(semanticsOwner)
+
+            override fun onSemanticsChange(semanticsOwner: SemanticsOwner) = pressables.changed()
+
+            override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) = pressables.changed()
         }
 
         /**

@@ -37,6 +37,7 @@ import org.jetbrains.skia.Rect as SkRect
 import java.io.File
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Throwaway: what each tooltip content actually draws, one per sheet at density 4.
@@ -45,6 +46,7 @@ import dev.hivens.ui.theme.NxColor
  * four arrives resampled and everything that matters here (a glyph's weight, four
  * points of padding, where a baseline sits) is under the noise floor once it is.
  */
+@Tag("integration")
 class TooltipContentProbeTest {
 
     private val cover: ImageBitmap by lazy {

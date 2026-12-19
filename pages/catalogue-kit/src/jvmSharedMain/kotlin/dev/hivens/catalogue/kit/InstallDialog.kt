@@ -54,6 +54,7 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -73,7 +74,6 @@ import androidx.compose.ui.draw.alpha
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -107,9 +107,6 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
     val model = rememberInstallDialogModel(subject)
     var tab by remember { mutableStateOf(InstallTab.Existing) }
 
-    PuppetClick("installDialog.close") { onDismiss() }
-    PuppetClick("installDialog.tab.new") { tab = InstallTab.New }
-    PuppetClick("installDialog.tab.existing") { tab = InstallTab.Existing }
 
     // Read inside the dialog's own slot rather than captured by it, so an answer redraws the
     // layer the slot is composed on. Captured, the answer arrived here and the layer went on
@@ -335,7 +332,6 @@ private fun ExistingPacks(model: InstallDialogModel) {
                 )
             }
         }
-        PuppetClick("installDialog.hideUnfit") { hideUnfit = !hideUnfit }
         Spacer(Modifier.height(10.dp))
         val list = model.candidates
         when {
@@ -360,7 +356,6 @@ private fun ExistingPacks(model: InstallDialogModel) {
                                 onOpen = { model.openPack(candidate.packId) },
                                 modifier = Modifier.animateItem(fadeInSpec = Motion.fade, placementSpec = Motion.reveal.of<IntOffset>(), fadeOutSpec = Motion.fade),
                             )
-                            PuppetClick("installDialog.install.${candidate.packId}") { model.install(candidate) }
                         }
                     }
                 }
@@ -510,7 +505,7 @@ private fun NewPack(model: InstallDialogModel) {
                 Spacer(Modifier.weight(1f))
                 if (state is NewPackState.Failed) {
                     NxText(
-                        state.message.ifBlank { s.text("contentInstallFailed") },
+                        installFailureText(state.refusedLoader),
                         style = NxType.labelMedium,
                         color = NxColor.status(Status.Error),
                         maxLines = 2,
@@ -524,9 +519,6 @@ private fun NewPack(model: InstallDialogModel) {
                         enabled = mc.isNotBlank(),
                         compact = true,
                     )
-                }
-                PuppetClick("installDialog.create", enabled = mc.isNotBlank()) {
-                    model.createAndInstall(name.trim().ifBlank { defaultName }, mc, loader)
                 }
             }
             is NewPackState.Creating, NewPackState.Installing -> CreatingNote(state)
@@ -593,6 +585,5 @@ fun InstallChooser(subject: InstallSubject) {
     val s = strings(CatalogueKitModule.ID)
     var open by remember { mutableStateOf(false) }
     NxButton(label = s.text("modPageInstallChoose"), onClick = { open = true }, icon = NxIcon.Download)
-    PuppetClick("modPage.installChoose") { open = true }
     if (open) InstallDialog(subject) { open = false }
 }

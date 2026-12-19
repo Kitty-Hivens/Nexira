@@ -12,7 +12,7 @@ Nexira's Windows builds are not code signed with a certificate of the project ye
 
 ## What is not signed
 
-- `Nexira.exe` and the installer (`Nexira-*-Setup.exe`).
+- `Nexira.exe` and the installer (`Nexira-*-Setup.exe`, `Nexira-*-Windows-arm64-Installer.exe`).
 - The graphics library the interface draws with, unpacked on first start.
 - The video decoding libraries (FFmpeg) that play moving wallpapers and videos, unpacked on first use.
 - Files a game downloads for itself, such as the native libraries of its mod loader.
@@ -29,15 +29,43 @@ Nexira is maintained by one person. A change proposed by anyone else arrives as 
 
 ## Privacy
 
-Nexira collects no telemetry, sends no analytics and uploads no crash reports. Crash reports and logs stay on your computer until you choose to share them.
+Nexira collects no telemetry, sends no analytics and uploads no crash reports. Crash reports and logs stay on your computer until you choose to share them. When you press "Report on GitHub", your browser opens GitHub's new-issue page with the report filled in, which means the report reaches GitHub as the page opens, before you submit it. Read it there and remove what you do not want to share.
 
-The launcher connects to other systems only to do what it is used for:
+What the launcher contacts by itself, without you asking:
 
-- **GitHub**, to check for launcher updates and read their release notes, to find releases of the Cleanroom and lwjgl3ify loaders, and on Android to download the Java and graphics libraries made for the phone.
-- **The services of the content you choose to play**: Mojang and Microsoft for the game, your SMARTYcraft account when you sign in, SMARTYcraft and its mirror for SMARTYcraft packs, Modrinth when you browse or install from it, and the repositories of mod loaders a pack uses.
-- **BellSoft**, to download the Java runtime a game needs.
-- **The news sources** shown on the home screen.
-- **YouTube's image server**, for the preview picture of a video a description embeds.
-- **The video sites you link to**, when you play a video or set one as a background by its address: the launcher fetches it with yt-dlp, which it downloads from GitHub the first time.
+- **GitHub**, at every start and every six hours after, to see whether there is a newer launcher, which tells GitHub the launcher's version, its platform and the language of the release notes. With no network it waits, and asks the name `api.github.com` every fifteen seconds until there is one. With mandatory updates on, it also reads a small file of the project's every five minutes.
+- **The project's SMARTYcraft service** (`smartycraft-api-bridge.hivens.dev`), for the news on the home screen.
+- **The project's mirror** (`smrt.hivens.dev`), at start, to update the mirror packs you installed, while automatic pack updates are on.
+
+What the launcher contacts because you did something:
+
+- **The project's SMARTYcraft service**, when you sign in to SMARTYcraft, enter a second-factor code or put on a skin or a cape there, and for the skin and cape of a SMARTYcraft account the launcher shows. A game of a SMARTYcraft pack joins its servers through it as well. What passes through it is below.
+- **SMARTYcraft's site**, only for a skin or a cape the launcher shows while the project's service cannot be reached.
+- **Mojang and Microsoft**: the game's files and libraries, Microsoft sign-in, and skins.
+- **Modrinth**, when you browse or install from it, and when you open a pack's content: the launcher asks which project each installed file is, by its SHA-1, to offer updates.
+- **The repositories of mod loaders and of libraries** a version needs: Fabric, Quilt, Legacy Fabric, Forge, NeoForge, LiteLoader, Maven Central, and GitHub for Cleanroom and lwjgl3ify.
+- **BellSoft**, to download the Java a game needs, and **Adoptium** on GitHub where BellSoft cannot be reached. On Android, GitHub for the Java and the graphics libraries made for the phone.
+- **The sites of pictures in a description**: a mod's or a pack's description shows the pictures its author embedded, from wherever they put them, and YouTube's image server for the preview of a video in it.
+- **The video sites you link to**, when you play a video or set one as a background by its address. The launcher fetches it with yt-dlp, which it downloads from GitHub the first time.
+- **An RSS or Atom feed** you set in the settings.
+- **GitHub** for the pictures of the author and of the testers on the About page.
 
 Each of those services has its own privacy policy, which applies to what you do there.
+
+The launcher asks nothing of your local network. A name only the local network could answer, one ending in `.local` or a single word, is answered by the launcher itself as your own computer, so no multicast lookup leaves it and macOS has nothing to ask permission for.
+
+### The SMARTYcraft service
+
+Nexira reaches SMARTYcraft through a service of the project, `smartycraft-api-bridge.hivens.dev`, and in no other way, so what you send to SMARTYcraft passes through it. Our commitment is that it only passes it on: nobody running it reads what you send, and nothing of yours is written down, logged or kept.
+
+| What passes through                      | What the service does with it                                                                                                                   |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| your login and password                  | sends them on to SMARTYcraft in the same request, the password hashed the way SMARTYcraft demands, and drops both                               |
+| a second-factor code                     | sends it on. The sign-in it unlocks waits in memory for at most five minutes and is gone after                                                  |
+| your session and the game's access token | builds them from SMARTYcraft's answer and hands them to the launcher without keeping them. An upload brings back what it needs                  |
+| a skin or a cape you put on              | sends it on and does not keep it                                                                                                                |
+| the game joining a server                | forwards it as it is, unread                                                                                                                    |
+| the game's connection                    | reads one field of its first packet to put the server's name back and copies the rest, which the game and the server encrypt between themselves |
+| your IP address                          | sees it, as any server you connect to does, and does not log it                                                                                 |
+
+What of this can be checked, and what the checks do not prove, is on [the page about the service](../dev/bridge/).

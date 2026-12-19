@@ -30,23 +30,20 @@ import kotlin.test.assertTrue
 
 /**
  * Tests the v6 provider-keyed multi-account CredentialsManager: composite-keyed
- * secrets in the vault, an account list on disk, and the migrations off v5
- * (flat keys) and the v4 legacy keyring/AES store. In-memory [FakeVault] +
- * [FakeKeyring].
+ * secrets in the vault, an account list on disk, and what becomes of a file
+ * older than v6. In-memory [FakeVault].
  */
 class CredentialsManagerTest {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true }
     private lateinit var workDir: Path
     private lateinit var vault: FakeVault
-    private lateinit var legacyKeyring: FakeKeyring
     private lateinit var manager: CredentialsManager
 
     @BeforeTest
     fun setup() {
         workDir = Files.createTempDirectory("nexira-creds-test-")
         vault = FakeVault()
-        legacyKeyring = FakeKeyring()
         manager = newManager()
     }
 
@@ -57,9 +54,7 @@ class CredentialsManagerTest {
         }
     }
 
-    private fun newManager() = CredentialsManager(workDir, json, vault) {
-        LegacyCredentialsManager(workDir, json, legacyKeyring)
-    }
+    private fun newManager() = CredentialsManager(workDir, json, vault)
 
     private val scUuid = "550e8400e29b41d4a716446655440000"
     private fun scKey(field: String) = "smartycraft:$scUuid:$field"
@@ -267,8 +262,34 @@ class CredentialsManagerTest {
     fun `setActive switches which account load returns`() {
         manager.saveAccount(session(), "smartycraft")
         manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT"), "microsoft")
-        manager.setActive(scUuid)
+        manager.setActive("smartycraft", scUuid)
         assertEquals("ChaosA", manager.load()?.playerName)
+    }
+
+    @Test
+    fun `a provider has any number of accounts and one active`() {
+        manager.saveAccount(session(), "smartycraft")
+        manager.saveAccount(session(uuid = "second", playerName = "Second"), "smartycraft")
+        assertEquals("Second", manager.accountFor("smartycraft")?.playerName, "the one signed in to last")
+
+        manager.setActive("smartycraft", scUuid)
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        assertEquals("ChaosA", manager.primarySession("smartycraft")?.playerName)
+
+        // Another provider's account chosen leaves this one's active account alone.
+        manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT"), "microsoft")
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        assertEquals(3, manager.listAccounts().size)
+    }
+
+    @Test
+    fun `a session refreshed behind the person's back does not change who is active`() {
+        manager.saveAccount(session(uuid = "second", playerName = "Second"), "smartycraft")
+        manager.saveAccount(session(), "smartycraft")
+        manager.refreshStored("smartycraft", session(uuid = "second", playerName = "Second"))
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        manager.refreshStored("smartycraft", session())
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
     }
 
     @Test
@@ -276,7 +297,7 @@ class CredentialsManagerTest {
         manager.saveAccount(session(), "smartycraft")                                                  // SC saved first
         manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT", password = null), "microsoft")
         // Even with SC made active, the licensed account fronts the shell.
-        manager.setActive(scUuid)
+        manager.setActive("smartycraft", scUuid)
         assertEquals("MsGamer", manager.primarySession()?.playerName)
     }
 
@@ -527,63 +548,27 @@ class CredentialsManagerTest {
         assertEquals(6, fileJson()["version"]?.jsonPrimitive?.int)
     }
 
-    // ── migration: v4 legacy store -> v6 ────────────────────────────────────────
+    // ── a file older than v5 ────────────────────────────────────────────────────
 
+    /**
+     * The store those files were written by is gone, so there is nothing left to ask
+     * and the account cannot come back. What must not happen is the read failing: the
+     * person signs in again, and the file stops being a question on every read.
+     */
     @Test
-    fun `migrates a v4 keyring-mode file into the v6 store and purges old entries`() {
-        LegacyCredentialsManager(workDir, json, legacyKeyring).save(session())
-        assertEquals(4, fileJson()["version"]?.jsonPrimitive?.int)
-
-        val loaded = manager.load()
-        assertNotNull(loaded)
-        assertEquals("fake-game-token", loaded.accessToken)
-        assertEquals("secret-pw", loaded.cachedPassword)
-
-        assertEquals("fake-game-token", vault.entries[scKey("accessToken")]?.decodeToString())
-        assertEquals(6, fileJson()["version"]?.jsonPrimitive?.int)
-        assertTrue(legacyKeyring.entries.isEmpty(), "old keyring entries purged after migration")
-        assertEquals("fake-game-token", newManager().load()?.accessToken)
-    }
-
-    @Test
-    fun `legacy file with unrecoverable secrets returns null and stamps v6`() {
-        LegacyCredentialsManager(workDir, json, legacyKeyring).save(session())
-        legacyKeyring.entries.clear()
-
-        assertNull(manager.load(), "no recoverable secret -> re-login")
-        assertEquals(6, fileJson()["version"]?.jsonPrimitive?.int)
-    }
-
-    @Test
-    fun `a keyring that is down leaves the legacy file for the next launch`() {
-        LegacyCredentialsManager(workDir, json, legacyKeyring).save(session())
-        // The secret is still in the store. The store is simply not answering, which
-        // is what a locked Secret Service or a daemon that has not come up looks
-        // like, and its retrieve returns null exactly as an empty one would.
-        legacyKeyring.available = false
-
-        assertNull(manager.load(), "nothing to hand back while the store is down")
-        assertEquals(4, fileJson()["version"]?.jsonPrimitive?.int, "the old file must survive an outage")
-
-        // And it is still there once the store comes back.
-        legacyKeyring.available = true
-        assertEquals("fake-game-token", newManager().load()?.accessToken)
-        assertEquals(6, fileJson()["version"]?.jsonPrimitive?.int)
-    }
-
-    @Test
-    fun `an envelope that does not decrypt leaves the legacy file alone`() {
-        // File-fallback mode with a ciphertext this machine cannot read. The key is
-        // derived from the OS user, the home path and the platform, so a moved home
-        // reads exactly like corruption and comes back when the seed does.
+    fun `a file older than v5 is stamped v6 and signs in again`() {
         Files.writeString(
             workDir / "credentials.json",
-            """{"username":"ChaosA","uuid":"$scUuid","uid":"1","keyringHasAccessToken":false,""" +
-                """"encryptedAccessToken":"not-a-ciphertext","accessTokenIv":"not-an-iv","version":4}""",
+            """{"username":"ChaosA","uuid":"$scUuid","uid":"1","keyringHasAccessToken":true,"version":4}""",
         )
 
-        assertNull(manager.load())
-        assertEquals(4, fileJson()["version"]?.jsonPrimitive?.int, "an unreadable envelope is not an absent one")
+        assertNull(manager.load(), "nothing to recover -> re-login")
+        assertEquals(6, fileJson()["version"]?.jsonPrimitive?.int, "stamped, so the path is walked once")
+        assertTrue(manager.listAccounts().isEmpty())
+
+        // And the profile is a working one from there: a sign-in lands in the v6 store.
+        manager.saveAccount(session(), "smartycraft")
+        assertEquals("fake-game-token", newManager().load()?.accessToken)
     }
 
     @Test
@@ -623,31 +608,23 @@ class CredentialsManagerTest {
     }
 
     @Test
-    fun `a legacy migration the vault will not write keeps the old keyring`() {
-        LegacyCredentialsManager(workDir, json, legacyKeyring).save(session())
-        vault.refuseStore = true
-
-        manager.load()
-
-        assertEquals(4, fileJson()["version"]?.jsonPrimitive?.int)
-        assertTrue(legacyKeyring.entries.isNotEmpty(), "purged with nothing written, the account is gone")
-
-        vault.refuseStore = false
-        assertEquals("fake-game-token", newManager().load()?.accessToken)
-    }
-
-    @Test
     fun `a failed migration is attempted once per run, not per read`() {
-        LegacyCredentialsManager(workDir, json, legacyKeyring).save(session())
-        legacyKeyring.available = false
+        Files.writeString(
+            workDir / "credentials.json",
+            """{"username":"ChaosA","uuid":"$scUuid","uid":"1","version":5}""",
+        )
+        vault.entries["accessToken"] = "fake-game-token".toByteArray()
+        vault.refuseStore = true
 
         val mgr = newManager()
         repeat(5) { mgr.load(); mgr.listAccounts(); mgr.activeAccountId() }
 
         // Every read path runs through the migration, and three of them sit inside
-        // composition, so retrying per read would be a Secret Service probe per frame.
-        assertEquals(4, fileJson()["version"]?.jsonPrimitive?.int)
+        // composition, so retrying per read would be a Secret Service probe per frame
+        // on a profile whose vault is a keyring that is down.
+        assertEquals(5, fileJson()["version"]?.jsonPrimitive?.int)
         assertTrue(mgr.listAccounts().isEmpty())
+        assertEquals(1, vault.storeAttempts, "one attempt for the run, however many reads")
     }
 
     // ── Fakes ─────────────────────────────────────────────────────────────────
@@ -660,7 +637,12 @@ class CredentialsManagerTest {
         /** A vault that answers but will not take anything, the way a locked keyring does. */
         var refuseStore: Boolean = false
 
+        /** How many times a write was asked for, which is what tells one attempt from one per read. */
+        @Volatile
+        var storeAttempts: Int = 0
+
         override fun store(key: String, secret: ByteArray): Boolean {
+            storeAttempts++
             if (refuseStore) return false
             entries[key] = secret.copyOf()
             return true
@@ -676,33 +658,6 @@ class CredentialsManagerTest {
         override fun contains(key: String): Boolean = entries.containsKey(key)
 
         override fun close() {}
-    }
-
-    private class FakeKeyring : IKeyringStorage {
-        val entries: MutableMap<String, String> = mutableMapOf()
-        var failStore: Boolean = false
-
-        /**
-         * A store that is down rather than empty. Its retrieve returns null either
-         * way, which is what the interface documents and what the migration has to
-         * tell apart.
-         */
-        var available: Boolean = true
-
-        private fun key(service: String, account: String) = "$service::$account"
-
-        override fun isAvailable(): Boolean = available
-
-        override fun store(service: String, account: String, secret: String): Boolean {
-            if (failStore) return false
-            entries[key(service, account)] = secret
-            return true
-        }
-
-        override fun retrieve(service: String, account: String): String? =
-            if (available) entries[key(service, account)] else null
-
-        override fun clear(service: String, account: String): Boolean = entries.remove(key(service, account)) != null
     }
 
     @Test

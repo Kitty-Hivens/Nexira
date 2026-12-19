@@ -1,3 +1,52 @@
+public final class dev/hivens/update/api/LauncherUpdateMode : java/lang/Enum {
+	public static final field Ask Ldev/hivens/update/api/LauncherUpdateMode;
+	public static final field AtStart Ldev/hivens/update/api/LauncherUpdateMode;
+	public static final field Background Ldev/hivens/update/api/LauncherUpdateMode;
+	public static final field Companion Ldev/hivens/update/api/LauncherUpdateMode$Companion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/update/api/LauncherUpdateMode;
+	public static fun values ()[Ldev/hivens/update/api/LauncherUpdateMode;
+}
+
+public final class dev/hivens/update/api/LauncherUpdateMode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/update/api/LauncherUpdateSettings {
+	public static final field Companion Ldev/hivens/update/api/LauncherUpdateSettings$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/hivens/update/api/LauncherUpdateMode;Ldev/hivens/update/api/ReleaseChannel;ZZ)V
+	public synthetic fun <init> (Ldev/hivens/update/api/LauncherUpdateMode;Ldev/hivens/update/api/ReleaseChannel;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/update/api/LauncherUpdateMode;
+	public final fun component2 ()Ldev/hivens/update/api/ReleaseChannel;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (Ldev/hivens/update/api/LauncherUpdateMode;Ldev/hivens/update/api/ReleaseChannel;ZZ)Ldev/hivens/update/api/LauncherUpdateSettings;
+	public static synthetic fun copy$default (Ldev/hivens/update/api/LauncherUpdateSettings;Ldev/hivens/update/api/LauncherUpdateMode;Ldev/hivens/update/api/ReleaseChannel;ZZILjava/lang/Object;)Ldev/hivens/update/api/LauncherUpdateSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Ldev/hivens/update/api/ReleaseChannel;
+	public final fun getMandatory ()Z
+	public final fun getMode ()Ldev/hivens/update/api/LauncherUpdateMode;
+	public final fun getNightlies ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/update/api/LauncherUpdateSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/update/api/LauncherUpdateSettings$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/update/api/LauncherUpdateSettings;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/update/api/LauncherUpdateSettings;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/update/api/LauncherUpdateSettings$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/hivens/update/api/LayerState : java/lang/Enum {
 	public static final field Done Ldev/hivens/update/api/LayerState;
 	public static final field Fetching Ldev/hivens/update/api/LayerState;
@@ -60,6 +109,25 @@ public final class dev/hivens/update/api/LinkView {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/update/api/ReleaseChannel : java/lang/Enum {
+	public static final field Alpha Ldev/hivens/update/api/ReleaseChannel;
+	public static final field Beta Ldev/hivens/update/api/ReleaseChannel;
+	public static final field Companion Ldev/hivens/update/api/ReleaseChannel$Companion;
+	public static final field Dev Ldev/hivens/update/api/ReleaseChannel;
+	public static final field Git Ldev/hivens/update/api/ReleaseChannel;
+	public static final field Nightly Ldev/hivens/update/api/ReleaseChannel;
+	public static final field Release Ldev/hivens/update/api/ReleaseChannel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun isSourceBuild ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/update/api/ReleaseChannel;
+	public static fun values ()[Ldev/hivens/update/api/ReleaseChannel;
+}
+
+public final class dev/hivens/update/api/ReleaseChannel$Companion {
+	public final fun classify (Ljava/lang/String;)Ldev/hivens/update/api/ReleaseChannel;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/hivens/update/api/UpdateApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/update/api/UpdateApi;
@@ -73,13 +141,17 @@ public final class dev/hivens/update/api/UpdateKeys {
 	public static final field FETCH_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/update/api/UpdateKeys;
 	public static final field RESTART_ID Ljava/lang/String;
+	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field STATE_ID Ljava/lang/String;
+	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
 	public final fun getCheck ()Ldev/hivens/scope/CommandKey;
 	public final fun getDetailsAsked ()Ldev/hivens/scope/SourceKey;
 	public final fun getFetch ()Ldev/hivens/scope/CommandKey;
 	public final fun getRestart ()Ldev/hivens/scope/CommandKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
 	public final fun getShowDetails ()Ldev/hivens/scope/CommandKey;
 	public final fun getState ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
 }
 
 public abstract interface class dev/hivens/update/api/UpdatePhase {

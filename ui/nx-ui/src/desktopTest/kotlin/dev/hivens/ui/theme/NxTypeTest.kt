@@ -18,12 +18,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The kit's text roles from the type axis: each in its role's face, its size, line height and tracking
  * the kit's own, so no look moves a layout by its metrics, and read where the text is drawn with nothing
  * set around it. An interface in a script the faces lack is drawn in the face the look has for it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxTypeTest {
 

@@ -92,8 +92,6 @@ import dev.hivens.ui.nx.PlayButton
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.press.IconButton
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.console.page.ConsoleContent
 import dev.hivens.console.page.ConsoleSource
 import dev.hivens.catalogue.api.ProjectTarget
@@ -150,8 +148,6 @@ fun PackDetailScreen(
     /** Opens the launcher's browse aimed at this pack. */
     onFindProjects: () -> Unit = {},
 ) {
-    PuppetScreen("PackDetail.$instanceId")
-    PuppetClick("packDetail.back") { onBack() }
 
     val state = rememberPackDetailState(instanceId)
     val updateHub = packPageEngine().hub
@@ -189,10 +185,6 @@ fun PackDetailScreen(
     // The hero's play/abort are the only way to drive a pack launch, so the control
     // surface has to reach them -- a scenario that cannot start a launch cannot check
     // what a launch does to the instance.
-    PuppetClick("packDetail.play", enabled = launchControl.actionable) {
-        launchControl.onClick()
-    }
-    PuppetClick("packDetail.abort") { state.abortLaunch() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
     // A low window, a phone on its side, has to leave the tab body room under the hero

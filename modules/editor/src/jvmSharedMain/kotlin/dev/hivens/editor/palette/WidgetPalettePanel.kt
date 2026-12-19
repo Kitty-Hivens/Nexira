@@ -28,6 +28,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import dev.hivens.ui.nx.NxVerticalScrollbar
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.hivens.ui.cursor.dragCursor
 import dev.hivens.editor.editorStrings
@@ -263,9 +268,15 @@ fun WidgetPalettePanel(
                     // a second place the namespaces are written down, and the one
                     // that goes stale when a widget is added under a new one.
                     val groups = remember(filtered) { filtered.groupBy { it.kind.value.substringBefore('.') } }
+                    // A bar to drag, as every long list has: sixty tiles are no list to wheel through.
+                    val grid = rememberLazyGridState()
+                    val hover = remember { MutableInteractionSource() }
+                    val hovered by hover.collectIsHoveredAsState()
+                    Box(Modifier.fillMaxWidth().weight(1f).hoverable(hover)) {
                     LazyVerticalGrid(
                         columns             = GridCells.Adaptive(TILE_MIN),
-                        modifier            = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        state               = grid,
+                        modifier            = Modifier.fillMaxSize().padding(horizontal = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement   = Arrangement.spacedBy(6.dp),
                     ) {
@@ -283,6 +294,12 @@ fun WidgetPalettePanel(
                                 )
                             }
                         }
+                    }
+                    NxVerticalScrollbar(
+                        state    = grid,
+                        revealed = hovered || grid.isScrollInProgress,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    )
                     }
                 }
             }

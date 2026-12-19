@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter
  * Constructor-injected [paths] (rather than a mutable static field
  * resolved from `PlatformPaths.system()`) so all the other declared
  * components and this one share one `PlatformPaths` instance --
- * a mid-session migration via [dev.hivens.launcher.platform.DataDirMover] would
+ * a mid-session migration via [dev.hivens.app.files.api.AppFiles.finishMove] would
  * otherwise leave crash reports landing in the old directory while
  * everything else writes to the new one.
  *

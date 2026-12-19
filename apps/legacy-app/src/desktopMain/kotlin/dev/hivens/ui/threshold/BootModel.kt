@@ -18,17 +18,15 @@ sealed class BootOutcome {
  */
 enum class BootStage(val floor: Float, val ceiling: Float) {
     Files(0.02f, 0.20f),
-    Network(0.20f, 0.32f),
-    Migration(0.32f, 0.40f),
+    Network(0.20f, 0.40f),
     Modules(0.40f, 0.92f),
     Done(1f, 1f),
 }
 
 fun LauncherBootstrap.Phase.toStage(): BootStage = when (this) {
-    LauncherBootstrap.Phase.Data      -> BootStage.Files
-    LauncherBootstrap.Phase.Network   -> BootStage.Network
-    LauncherBootstrap.Phase.Migration -> BootStage.Migration
-    LauncherBootstrap.Phase.Modules   -> BootStage.Modules
+    LauncherBootstrap.Phase.Data    -> BootStage.Files
+    LauncherBootstrap.Phase.Network -> BootStage.Network
+    LauncherBootstrap.Phase.Modules -> BootStage.Modules
 }
 
 /**

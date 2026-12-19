@@ -21,8 +21,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** The shaders compile on this Skia, the module offers what it says it does, and an effect changes the picture only when asked to. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenEffectsTest {
 

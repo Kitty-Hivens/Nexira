@@ -25,7 +25,8 @@ import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
+import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
@@ -47,6 +48,7 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.auth.SessionData
+import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launch.LaunchState
@@ -128,7 +130,7 @@ import dev.hivens.ui.onEventThread
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.reportedTo
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.settle
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.uiCommandRegistry
@@ -201,6 +203,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import dev.hivens.launcher.SettingsService
+import org.junit.jupiter.api.Tag
 
 /**
  * The launcher's core data and actions as sources and commands: each resolves at
@@ -208,6 +211,7 @@ import dev.hivens.launcher.SettingsService
  * the level's services, with nothing of the shell drawn, and each command does what
  * the screen or the shell used to do itself. What cannot be done is said out loud.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class CoreKeysTest {
 
@@ -271,7 +275,7 @@ class CoreKeysTest {
             return if (cleared) null else saved
         }
         override fun loadSession(providerId: String, accountId: String): SessionData? = saved
-        override fun setActive(accountId: String) = Unit
+        override fun setActive(providerId: String, accountId: String) = Unit
         override fun removeAccount(providerId: String, accountId: String) = Unit
         override fun clear() {
             if (failClear) error("the keyring is locked")
@@ -516,12 +520,7 @@ class CoreKeysTest {
                 nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
             )
         }.also { hostKeys += it }
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val windows = CompositionWindows { StandardDocument.load() }
 
         val application: LauncherGraph = testGraph { graph ->
@@ -533,9 +532,10 @@ class CoreKeysTest {
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
             single<AuthProvider> { auth }
-            single { OfflineAuthProvider() }
-            single { AuthProviderRegistry(emptyList()) }
+            single<NameAuthProvider> { OfflineAuthProvider() }
+            single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
             single<SslBypassStore> { Grants() }
+            single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<IPackRepository> { packs }
             single<PackUpdateStatusHub> { hub }
@@ -654,7 +654,7 @@ class CoreKeysTest {
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
         AccountKeys.SignInSmartyCraft, AccountKeys.SignInMicrosoft, AccountKeys.SignInOffline, AccountKeys.SignInCode,
-        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.SetRemember,
+        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
 

@@ -5,12 +5,14 @@ import java.nio.file.Files
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * Routing of a background file to the still path or to the player. The decoders
  * answer, not the file name: Skia says how many frames it finds, and what it
  * will not open is the player's.
  */
+@Tag("integration")
 class BackgroundMediaKindTest {
 
     @Test

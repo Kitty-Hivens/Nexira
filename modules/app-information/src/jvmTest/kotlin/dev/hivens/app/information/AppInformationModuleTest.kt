@@ -8,6 +8,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What the provider says about itself, and whether what it says agrees with what the packaging installs. */
@@ -52,6 +53,13 @@ class AppInformationModuleTest {
     @Test
     fun `the version is the one the build stamped`() {
         assertTrue(AppInformation.found.version.isNotBlank())
+    }
+
+    /** Built from a git checkout, which every build of this repository is, so the commit's time is there to read. */
+    @Test
+    fun `the time of the commit is the one the build stamped`() {
+        val committed = assertNotNull(AppInformation.found.committedAt, "the build stamped no commit time")
+        assertTrue(committed > 0L)
     }
 
     @Test

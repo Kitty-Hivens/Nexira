@@ -48,6 +48,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.Status as SchemeStatus
+import org.junit.jupiter.api.Tag
 
 /**
  * The module's colour provider answers the colour axis from the theme and the mode in use: the same
@@ -55,6 +56,7 @@ import dev.hivens.ui.theme.Status as SchemeStatus
  * module's own settings alone, and with every role nx-ui drew from the scheme before it read the axis
  * answered and drawn exactly as it was, the bridge's Material scheme and locals among them.
  */
+@Tag("integration")
 @OptIn(ExperimentalCoroutinesApi::class)
 class NxColourProviderTest {
 

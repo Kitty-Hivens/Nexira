@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * nx's motion answers every role exactly as nx-ui moved before the motion axis, with reduce motion off
@@ -38,6 +39,7 @@ import kotlin.test.assertTrue
  * values on the "before" side are the ones the old `Motion` object and the call sites spelled, copied
  * here as they were written.
  */
+@Tag("integration")
 class NxMotionTest {
 
     // The old object's curves.

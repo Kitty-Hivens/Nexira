@@ -208,9 +208,10 @@ class GameCommandBuilder(
         // authlib redirect: point every era's host set at the SC backend so
         // joining an SC/mirror-derived server authenticates there. Legacy
         // auth/account flows live under /launcher/; the SESSION
-        // service -- the join -- lives at the BARE host over plain http (SC's own
-        // patched authlib hardcodes http://<host>; https and /launcher/ both
-        // 404). Modern authlib (1.16.4+) additionally IGNORES the redirect
+        // service -- the join -- lives at the BARE host. Over https, since the host
+        // is the bridge and the join carries the account's access token: SC's own
+        // patched authlib hardcoded http://<host>, which is where the plain http
+        // came from, and the bridge forwards to SC itself. Modern authlib (1.16.4+) additionally IGNORES the redirect
         // unless session AND services are both set -- it then joins against PROD
         // Mojang and the SC server kicks the session as invalid. Mirror-derived
         // packs ONLY -- a Modrinth / local / own pack keeps the default Mojang
@@ -219,8 +220,8 @@ class GameCommandBuilder(
         if (redirectAuthHost) {
             args.add("-Dminecraft.api.auth.host=${redirect.launcherUrl}")
             args.add("-Dminecraft.api.account.host=${redirect.launcherUrl}")
-            args.add("-Dminecraft.api.session.host=http://${redirect.sessionHost}")
-            args.add("-Dminecraft.api.services.host=http://${redirect.sessionHost}")
+            args.add("-Dminecraft.api.session.host=https://${redirect.sessionHost}")
+            args.add("-Dminecraft.api.services.host=https://${redirect.sessionHost}")
         }
         args.add("-Dminecraft.launcher.brand=${AppInformation.found.upstream}")
         // This launcher's own version, which is what it is. It used to be the version of the

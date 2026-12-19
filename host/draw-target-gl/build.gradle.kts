@@ -39,5 +39,5 @@ tasks.withType<Test>().configureEach {
 module {
     id = "nexira.draw.gl"
     provides("nexira.draw" to "1.0")
-    requires("nexira.draw.api" to "1.0", "nexira.platform" to "1.0")
+    requires("nexira.draw.api" to "1.1", "nexira.platform" to "1.0")
 }

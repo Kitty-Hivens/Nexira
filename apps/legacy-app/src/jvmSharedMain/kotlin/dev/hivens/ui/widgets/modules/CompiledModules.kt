@@ -4,6 +4,7 @@ import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
 import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.app.information.AppInformationModule
+import dev.hivens.app.notices.AppNoticesModule
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.editor.EditorModule
 import dev.hivens.history.HistoryModule
@@ -72,6 +73,8 @@ import dev.hivens.theme.picker.page.ThemePickerPageModule
 import dev.hivens.about.page.AboutPageModule
 import dev.hivens.settings.page.SettingsPageModule
 import dev.hivens.profile.page.ProfilePageModule
+import dev.hivens.auth.smartycraft.SmartyCraftModule
+import dev.hivens.wardrobe.WardrobeModule
 import dev.hivens.wardrobe.page.WardrobePageModule
 import dev.hivens.background.page.BackgroundPageModule
 import dev.hivens.pack.ui.kit.PackUiKitModule
@@ -105,7 +108,7 @@ import dev.hivens.projectbuild.page.ProjectBuildPageModule
  */
 val CompiledModules: List<CompiledModule> =
     listOf(
-        AppInformationModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
+        AppInformationModule, AppNoticesModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
         MotionModule, MotionNxModule, MotionNxControls,
         ShapeModule, ShapeNxModule,
         StrokeModule, StrokeNxModule,
@@ -115,7 +118,7 @@ val CompiledModules: List<CompiledModule> =
         TypeModule, TypeNxModule,
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
-        LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
+        LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
@@ -179,7 +182,7 @@ internal val HostDomainApis: List<HostDomainApi> = listOf(
 private val HostNode = ModuleNode(
     HOST_ID,
     KernelApis + HostDomainApis.associate { it.id to it.version } +
-        listOf(HostGates.SECRETS, HostGates.UPDATE).associateWith { ApiVersion(1, 0) },
+        listOf(HostGates.SECRETS).associateWith { ApiVersion(1, 0) },
 )
 
 /** The host's id in the module graph, which no module takes. */

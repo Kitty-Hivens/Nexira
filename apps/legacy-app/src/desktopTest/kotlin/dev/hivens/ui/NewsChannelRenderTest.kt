@@ -39,6 +39,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The two news channels side by side, because the difference between them is
@@ -49,6 +50,7 @@ import dev.hivens.ui.theme.NxColor
  * unit test in the tree and be wrong in the one way that matters -- the reader
  * would keep clicking a row that does nothing.
  */
+@Tag("integration")
 class NewsChannelRenderTest {
 
     private val services = testGraph { graph ->

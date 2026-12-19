@@ -35,6 +35,7 @@ import dev.hivens.news.api.NewsKeys
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.packs.PacksHost
+import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.pages.api.read
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations
@@ -101,7 +102,7 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.settings.LegacySettingsThroughService
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter
@@ -423,6 +424,15 @@ fun Declarations.uiCore(
         )
     }
 
+    // Where the clients of the game are, which the wardrobe reads the standard skins out of.
+    single<WardrobeHost> {
+        val paths: PlatformPaths = get()
+        object : WardrobeHost {
+            override val libraries = paths.librariesDir
+            override val retiredClients = paths.clientsDir
+        }
+    }
+
     // What the accounts module needs from the application around it: where a failed
     // sign-in or sign-out is said, the writer for the person's choices, and the
     // certificate question about the launcher's own server.
@@ -624,7 +634,7 @@ fun Declarations.uiCore(
             activities      = get(),
             showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
             appScope        = get(),
-            offlineProvider = get(),
+            byName = find(),
             settingsService = settingsService,
             credentialStore = get(),
             twoFactorGate   = get(),

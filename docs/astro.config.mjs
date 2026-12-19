@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { moduleItems } from './src/module-readmes.ts';
 
 export default defineConfig({
   integrations: [
@@ -51,6 +52,13 @@ export default defineConfig({
             { label: 'Writing a widget module', slug: 'dev/widgets', translations: { ru: 'Как написать модуль виджета' } },
             { label: 'The look, axis by axis', slug: 'look', translations: { ru: 'Внешний вид, ось за осью' } },
           ],
+        },
+        {
+          // The READMEs of the parts themselves, gathered by src/module-readmes.ts. A part with one is here by having it.
+          label: 'Using a module',
+          translations: { ru: 'Пользоваться модулем' },
+          items: await moduleItems(),
+          collapsed: true,
         },
         {
           label: 'Under the hood',

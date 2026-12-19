@@ -109,6 +109,17 @@ class JdkCatalogTest {
     }
 
     @Test
+    fun `Windows on arm64 gets aarch64 archives from 17 on, and no Java 8`() {
+        fun urls(major: Int) = JdkCatalog.urls(major, RuntimeTarget("win", "arm64", Libc.UNKNOWN))
+        assertTrue(urls(8).isEmpty(), "nobody builds one")
+        for (major in majors - 8) {
+            assertTrue(urls(major).first().endsWith("-windows-aarch64.zip"), "$major: ${urls(major)}")
+            assertFalse(urls(major).any { "amd64" in it || "_x64_" in it }, "$major: ${urls(major)}")
+        }
+        assertTrue("_aarch64_windows_" in urls(21).last(), "and 21 has a second mirror")
+    }
+
+    @Test
     fun `a CPU and a Java nothing is built for gets no archive`() {
         assertTrue(JdkCatalog.urls(21, linux("x32", Libc.GLIBC)).isEmpty())
         assertTrue(JdkCatalog.urls(11, linux("x64", Libc.GLIBC)).isEmpty())

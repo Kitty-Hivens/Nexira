@@ -10,8 +10,10 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 
 /** A clickable row measured with no width limit, as a horizontal scroller measures it. */
+@Tag("integration")
 class NxRowUnboundedTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

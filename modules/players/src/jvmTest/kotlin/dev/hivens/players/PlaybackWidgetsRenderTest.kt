@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
+import org.junit.jupiter.api.Tag
 
 /**
  * What the two playback surfaces actually look like, off-screen, across both
@@ -38,6 +39,7 @@ import dev.hivens.ui.theme.Status
  * exercised here is the presentation -- [ReadoutPlayerCard] and
  * [PlaybackMiniControl] handed state directly.
  */
+@Tag("integration")
 class PlaybackWidgetsRenderTest {
 
     private val width = 460

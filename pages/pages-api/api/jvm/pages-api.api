@@ -151,12 +151,13 @@ public final class dev/hivens/pages/api/PagesKeys {
 }
 
 public final class dev/hivens/pages/api/ScreenContribution : dev/hivens/module/api/ModuleContribution {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getIcon ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
 	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
 	public fun getLabel ()Ljava/lang/String;
+	public final fun getPresentation ()Ldev/hivens/pages/api/ScreenPresentation;
 	public fun getSettings ()Ljava/util/List;
 }
 
@@ -190,21 +191,31 @@ public final class dev/hivens/pages/api/ScreenId$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/hivens/pages/api/ScreenPresentation : java/lang/Enum {
+	public static final field Overlay Ldev/hivens/pages/api/ScreenPresentation;
+	public static final field Page Ldev/hivens/pages/api/ScreenPresentation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/pages/api/ScreenPresentation;
+	public static fun values ()[Ldev/hivens/pages/api/ScreenPresentation;
+}
+
 public final class dev/hivens/pages/api/ScreenView {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-SV3-5KA ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5-kqBp1Nw ()Ljava/lang/String;
-	public final fun copy-1MRIbvw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pages/api/ScreenView;
-	public static synthetic fun copy-1MRIbvw$default (Ldev/hivens/pages/api/ScreenView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pages/api/ScreenView;
+	public final fun component6 ()Ldev/hivens/pages/api/ScreenPresentation;
+	public final fun copy-x2FbiRk (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;)Ldev/hivens/pages/api/ScreenView;
+	public static synthetic fun copy-x2FbiRk$default (Ldev/hivens/pages/api/ScreenView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/pages/api/ScreenPresentation;ILjava/lang/Object;)Ldev/hivens/pages/api/ScreenView;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIcon ()Ljava/lang/String;
 	public final fun getId-SV3-5KA ()Ljava/lang/String;
 	public final fun getKind-kqBp1Nw ()Ljava/lang/String;
 	public final fun getOwner ()Ljava/lang/String;
+	public final fun getPresentation ()Ldev/hivens/pages/api/ScreenPresentation;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -24,12 +24,14 @@ import dev.hivens.ui.theme.TestTheme
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Tabs wider together than the row keep every label whole and scroll instead. A
  * pack's settings on a phone held upright showed its last tab as "D..." and the
  * ones before it hardly better.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxTabRowFitTest {
 

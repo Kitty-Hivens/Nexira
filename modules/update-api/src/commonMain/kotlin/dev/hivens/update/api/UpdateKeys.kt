@@ -2,6 +2,7 @@ package dev.hivens.update.api
 
 import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
+import dev.hivens.services.SettingsChange
 import dev.hivens.scope.SourceKey
 
 /** What a widget reads of the launcher's own update and what it may ask of it, at the app level. */
@@ -12,6 +13,8 @@ object UpdateKeys {
     const val RESTART_ID: String = "update.restart"
     const val DETAILS_ID: String = "update.details"
     const val DETAILS_ASKED_ID: String = "update.details.asked"
+    const val SETTINGS_ID: String = "update.settings"
+    const val UPDATE_SETTINGS_ID: String = "update.settings.update"
 
     /** The update as it is now, [UpdatePhase.Unavailable] where this launcher takes no update of its own. */
     val State: SourceKey<UpdateView> = SourceKey(STATE_ID, ScopeLevel.App)
@@ -33,4 +36,10 @@ object UpdateKeys {
      * and the count a drawer first reads is asks it did not see.
      */
     val DetailsAsked: SourceKey<Int> = SourceKey(DETAILS_ASKED_ID, ScopeLevel.App)
+
+    /** What the person chose about the update, as stored. */
+    val Settings: SourceKey<LauncherUpdateSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
+
+    /** Changes what the person chose: `update { it.copy(mode = LauncherUpdateMode.Ask) }`. */
+    val UpdateSettings: CommandKey<SettingsChange<LauncherUpdateSettings>> = CommandKey(UPDATE_SETTINGS_ID, ScopeLevel.App)
 }

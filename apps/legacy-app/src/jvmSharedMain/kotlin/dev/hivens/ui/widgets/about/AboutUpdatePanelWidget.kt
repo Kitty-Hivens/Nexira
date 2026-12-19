@@ -21,8 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.ReleaseChannel
+import dev.hivens.update.api.ReleaseChannel
+import dev.hivens.pack.ui.kit.ChannelHeat
 import dev.hivens.pack.ui.kit.channelColor
+import dev.hivens.core.update.VersionChannel
+import androidx.compose.ui.graphics.Color
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -71,7 +74,7 @@ private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
     val s = nexiraStrings()
 
     val versionText = remember(view.running) { "v${view.running}" }
-    val accent = channelColor(remember(view.running) { ReleaseChannel.classify(view.running) })
+    val accent = launcherChannelColor(remember(view.running) { ReleaseChannel.classify(view.running) })
 
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionUpdates") })
@@ -96,7 +99,7 @@ private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
         val target = view.target ?: return@Column
         if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return@Column
         val critical = view.urgency != UpdateUrgency.Normal
-        val targetAccent = if (critical) NxColor.status(Status.Error) else channelColor(ReleaseChannel.classify(target))
+        val targetAccent = if (critical) NxColor.status(Status.Error) else launcherChannelColor(ReleaseChannel.classify(target))
 
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,4 +120,19 @@ private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
             style = if (critical) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
         )
     }
+}
+
+/**
+ * A launcher version's channel on the scale a pack build's channel is drawn on: the three words both have take the
+ * pack's three colours, and the tiers only a launcher build has take the hotter ones past them. A build from source
+ * is plain text, since it is no tier of release at all.
+ */
+@Composable
+internal fun launcherChannelColor(channel: ReleaseChannel): Color = when (channel) {
+    ReleaseChannel.Release -> channelColor(VersionChannel.Release)
+    ReleaseChannel.Beta    -> channelColor(VersionChannel.Beta)
+    ReleaseChannel.Alpha   -> channelColor(VersionChannel.Alpha)
+    ReleaseChannel.Git     -> ChannelHeat.Git
+    ReleaseChannel.Dev     -> NxInk.main
+    ReleaseChannel.Nightly -> ChannelHeat.Nightly
 }

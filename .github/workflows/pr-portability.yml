@@ -19,7 +19,18 @@ name: PR Portability
 on:
   pull_request:
     paths:
-      - 'client-**'
+      # What the AppImage is built from. The phone has a build of its own, and a README ships in neither.
+      - 'apps/**'
+      - 'artifacts/**'
+      - 'buildSrc/**'
+      - 'engine/**'
+      - 'host/**'
+      - 'kernel/**'
+      - 'loaders/**'
+      - 'look/**'
+      - 'modules/**'
+      - 'pages/**'
+      - 'ui/**'
       - 'gradle/**'
       - 'gradle.properties'
       - 'settings.gradle.kts'
@@ -27,6 +38,8 @@ on:
       - 'scripts/build-appimage.sh'
       - 'resources/**'
       - '.github/workflows/pr-portability.yml'
+      - '!apps/android-app/**'
+      - '!**/*.md'
 
 # A force-push to the PR cancels the previous in-progress run. The older
 # artefact would be tested against stale code anyway.

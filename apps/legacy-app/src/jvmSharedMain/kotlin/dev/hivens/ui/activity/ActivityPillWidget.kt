@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,23 +130,14 @@ data class PillProps(
 @Composable
 fun ActivityPillWidget(instance: WidgetInstance) {
     val props = instance.rememberProps<PillProps>()
-    val perform = rememberCommand(ActivityKeys.Perform)
     val selection by rememberSource(ActivityKeys.Selection)
     val activities by rememberSource(ActivityKeys.Feed)
-    val s = nexiraStrings()
 
-    // One line, so one subject. A failure outranks live work -- it is the only
-    // record the user gets -- and otherwise the newest job narrates.
-    val subject = remember(activities) {
-        activities.lastOrNull { it.phase is ActivityPhase.Failed } ?: activities.lastOrNull()
-    }
     // A pick survives a re-emission but not the job leaving: the stack is the
     // control, so choosing a face is how the user changes what is narrated. One
     // line stays one line -- the alternative, growing into a list of rows, is the
     // toast stack this surface replaced, moored to a different corner.
-    var picked by remember { mutableStateOf<String?>(null) }
-    val subjectKey = picked?.takeIf { key -> activities.any { it.key == key } }
-    val shown = subjectKey?.let { key -> activities.first { it.key == key } } ?: subject
+    val picked = remember { mutableStateOf<String?>(null) }
 
     // Drawn over the window rather than in the slot it is placed in. The slot sits in
     // the content column, so the object centred on that column and rested on its
@@ -161,66 +153,89 @@ fun ActivityPillWidget(instance: WidgetInstance) {
     // only the next one leaves. Without a selection there is nothing here to close,
     // and Escape goes on to whatever is open beneath.
     val presence = remember { MutableTransitionState(false) }
-    presence.targetState = subject != null || selection != null
+    presence.targetState = activities.isNotEmpty() || selection != null
     Layer(
         visible = presence.currentState || presence.targetState,
         staysUsable = true,
         onDismissRequest = selection?.clear,
     ) {
-        // The object must not outgrow the window it floats in: a long pack name on a
-        // narrow window would otherwise push it past the edge, since the pill sizes to
-        // its content. The cap turns that into an ellipsis instead.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val cap = maxWidth * MAX_WIDTH_SHARE
-            Box(
-                Modifier
-                    .align(if (props.anchor == PillAnchor.Center) Alignment.BottomCenter else Alignment.BottomStart)
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = LIFT),
+        PillLayer(props, presence, picked)
+    }
+}
+
+/**
+ * What the pill's layer draws. It reads the feed and the selection itself rather than taking them from the widget
+ * that opened the layer: drawn from values captured at the call site, the layer on Android kept the first state it
+ * was opened with, and a failed install went on showing as running with a Cancel for work that was over.
+ */
+@Composable
+private fun PillLayer(props: PillProps, presence: MutableTransitionState<Boolean>, picked: MutableState<String?>) {
+    val perform = rememberCommand(ActivityKeys.Perform)
+    val selection by rememberSource(ActivityKeys.Selection)
+    val activities by rememberSource(ActivityKeys.Feed)
+    val s = nexiraStrings()
+
+    // One line, so one subject. A failure outranks live work -- it is the only
+    // record the user gets -- and otherwise the newest job narrates.
+    val subject = remember(activities) {
+        activities.lastOrNull { it.phase is ActivityPhase.Failed } ?: activities.lastOrNull()
+    }
+    val subjectKey = picked.value?.takeIf { key -> activities.any { it.key == key } }
+    val shown = subjectKey?.let { key -> activities.first { it.key == key } } ?: subject
+
+    // The object must not outgrow the window it floats in: a long pack name on a
+    // narrow window would otherwise push it past the edge, since the pill sizes to
+    // its content. The cap turns that into an ellipsis instead.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val cap = maxWidth * MAX_WIDTH_SHARE
+        Box(
+            Modifier
+                .align(if (props.anchor == PillAnchor.Center) Alignment.BottomCenter else Alignment.BottomStart)
+                .padding(horizontal = 20.dp)
+                .padding(bottom = LIFT),
+        ) {
+            AnimatedVisibility(
+                visibleState = presence,
+                // Stage one: the object arrives as a ball, rising into place with
+                // an overshoot. It is not yet a panel and does not pretend to be
+                // one -- there is nothing to read until it has drawn itself out.
+                enter = slideInVertically(
+                    animationSpec = Motion.emphasis.of(),
+                    initialOffsetY = { it * 2 },
+                ) + scaleIn(
+                    animationSpec = Motion.emphasis.of(),
+                    initialScale = 0.5f,
+                ) + fadeIn(Motion.fade.of()),
+                exit = scaleOut(
+                    animationSpec = Motion.fade.of(),
+                    targetScale = 0.96f,
+                ) + fadeOut(Motion.fade.of()),
             ) {
-                AnimatedVisibility(
-                    visibleState = presence,
-                    // Stage one: the object arrives as a ball, rising into place with
-                    // an overshoot. It is not yet a panel and does not pretend to be
-                    // one -- there is nothing to read until it has drawn itself out.
-                    enter = slideInVertically(
-                        animationSpec = Motion.emphasis.of(),
-                        initialOffsetY = { it * 2 },
-                    ) + scaleIn(
-                        animationSpec = Motion.emphasis.of(),
-                        initialScale = 0.5f,
-                    ) + fadeIn(Motion.fade.of()),
-                    exit = scaleOut(
-                        animationSpec = Motion.fade.of(),
-                        targetScale = 0.96f,
-                    ) + fadeOut(Motion.fade.of()),
-                ) {
-                    val hasBody = selection != null || subject != null
-                    if (hasBody) {
-                        // Stage two: having landed, it opens. Width comes from the
-                        // content and the corner travels from a circle to the panel's
-                        // own radius, so one object becomes the other rather than a
-                        // ball being swapped for a bar.
-                        val birthKey = selection?.let { "selection" } ?: subject?.key
-                        var open by remember(birthKey) { mutableStateOf(false) }
-                        // Opens once the arrival has finished, so the two stages read
-                        // as one object rather than overlapping. Read out here: a role
-                        // needs composition, the effect body does not have it.
-                        val arrivalMs = Motion.emphasis.durationMs.toLong()
-                        LaunchedEffect(birthKey) {
-                            delay(arrivalMs.milliseconds)
-                            open = true
-                        }
-                        // Selection takes the body. What the launcher is doing on its
-                        // own carries on underneath -- its lead face stays at the left
-                        // as a token so nothing is lost, and clicking it drops the
-                        // selection and hands the body back.
-                        val sel = selection
-                        if (sel != null) {
-                            SelectionPill(sel, shown, props, s, cap, open)
-                        } else if (subject != null) {
-                            Pill(shown ?: subject, activities, { picked = it.key }, props, perform, s, cap, open)
-                        }
+                val hasBody = selection != null || subject != null
+                if (hasBody) {
+                    // Stage two: having landed, it opens. Width comes from the
+                    // content and the corner travels from a circle to the panel's
+                    // own radius, so one object becomes the other rather than a
+                    // ball being swapped for a bar.
+                    val birthKey = selection?.let { "selection" } ?: subject?.key
+                    var open by remember(birthKey) { mutableStateOf(false) }
+                    // Opens once the arrival has finished, so the two stages read
+                    // as one object rather than overlapping. Read out here: a role
+                    // needs composition, the effect body does not have it.
+                    val arrivalMs = Motion.emphasis.durationMs.toLong()
+                    LaunchedEffect(birthKey) {
+                        delay(arrivalMs.milliseconds)
+                        open = true
+                    }
+                    // Selection takes the body. What the launcher is doing on its
+                    // own carries on underneath -- its lead face stays at the left
+                    // as a token so nothing is lost, and clicking it drops the
+                    // selection and hands the body back.
+                    val sel = selection
+                    if (sel != null) {
+                        SelectionPill(sel, shown, props, s, cap, open)
+                    } else if (subject != null) {
+                        Pill(shown ?: subject, activities, { picked.value = it.key }, props, perform, s, cap, open)
                     }
                 }
             }
@@ -480,10 +495,19 @@ private fun SubjectStack(
     }
 }
 
-/** Null when the job's size is unknown, which the measure renders as busy. */
-private fun Activity.fraction(): Float? {
-    val running = phase as? ActivityPhase.Running ?: return 1f
-    return if (running.total > 0) (running.done.toFloat() / running.total) else null
+/**
+ * Null when the job's size is unknown, which the measure renders as busy.
+ *
+ * A job that ended badly measures nothing. It used to measure full, like a
+ * success, so a failed install drew a complete ring in the error colour, which is
+ * the shape of a finished download wearing the colour of a broken one. Zero rather
+ * than null: null is the unknown size, and that draws the travelling arc, which
+ * reads as still working.
+ */
+private fun Activity.fraction(): Float? = when (val p = phase) {
+    is ActivityPhase.Running -> if (p.total > 0) (p.done.toFloat() / p.total) else null
+    ActivityPhase.Succeeded -> 1f
+    is ActivityPhase.Failed, ActivityPhase.Cancelled -> 0f
 }
 
 /**
@@ -491,10 +515,17 @@ private fun Activity.fraction(): Float? {
  * it is narrated by how long it has been up; everything else counts its work.
  * "34 of 97" and "14:32" sharing a slot is what makes a download and a running
  * game read as one object rather than two designs.
+ *
+ * A failure says so in the launcher's own words. [ActivityPhase.Failed.reason] is
+ * an exception message, which the contract says is machine text for the frontend
+ * to speak in its own voice, and this zone used to print it as the sentence: a
+ * player on a Russian interface read `neoforge for Minecraft 1.21.1 is installed
+ * by its official installer, which this device cannot run`. The reason is still
+ * carried by the notification, where a body under a translated title is the place
+ * for machine detail, and by the log.
  */
-private fun Activity.measure(s: Strings): String? {
-    val failed = phase as? ActivityPhase.Failed
-    if (failed != null) return failed.reason
+internal fun Activity.measure(s: Strings): String? {
+    if (phase is ActivityPhase.Failed) return s.text("activityPillFailed")
     val running = phase as? ActivityPhase.Running ?: return null
     // A job whose size is not known yet still has something to say -- the stage
     // it is in, or the file it is on. Leaving the zone empty is what made the

@@ -10,9 +10,11 @@ import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.instance.InstanceContentUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -60,25 +62,60 @@ class ActivityDriver(
      */
     private val reported = ConcurrentHashMap<String, ActivityPhase>()
 
+    private val log = LoggerFactory.getLogger(ActivityDriver::class.java)
+
     fun start() {
         appScope.launch {
-            installs.collect { snapshots ->
-                forgetGone(INSTALL, snapshots.values.mapTo(HashSet()) { it.key })
-                snapshots.values.forEach(::onInstall)
+            watched("installs") {
+                installs.collect { snapshots ->
+                    forgetGone(INSTALL, snapshots.values.mapTo(HashSet()) { it.key })
+                    snapshots.values.forEach(::onInstall)
+                }
             }
         }
-        appScope.launch { updates.collect(::onUpdates) }
+        appScope.launch { watched("updates") { updates.collect(::onUpdates) } }
         appScope.launch {
-            contentUpdates.collect { runs ->
-                forgetGone(CONTENT, runs.keys)
-                runs.forEach { (key, run) -> onContentUpdate(key, run) }
+            watched("content") {
+                contentUpdates.collect { runs ->
+                    forgetGone(CONTENT, runs.keys)
+                    runs.forEach { (key, run) -> onContentUpdate(key, run) }
+                }
             }
         }
     }
 
-    /** Drops the remembered phase of every [prefix] key whose source no longer lists it. */
+    /**
+     * Runs one of the three collectors and says so if it ever stops.
+     *
+     * A collector that throws is not restarted here, because what would restart is
+     * a feed whose source has just been found to produce something this cannot
+     * handle. What it must not do is stop in silence: the surface then holds
+     * whatever it was last told for the rest of the session, which from the outside
+     * is a job that never finishes, and nothing anywhere names the cause. A report
+     * of exactly that shape (a failed install still narrating progress, see the
+     * issue this comment belongs to) could not be traced because this line did not
+     * exist. Cancellation is the scope ending and is not a fault.
+     */
+    private suspend fun watched(what: String, body: suspend () -> Unit) {
+        try {
+            body()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            log.error("the {} feed stopped, so the activity surface will not change again this session", what, e)
+        }
+    }
+
+    /**
+     * Drops the remembered phase of every [prefix] key whose source no longer lists it.
+     *
+     * One last seen running goes off the surface as well. The sources hand over their latest map and not every one, so
+     * an end that was dismissed at once is never seen here, and the entry stayed with a Cancel for work that was over.
+     */
     private fun forgetGone(prefix: String, live: Set<String>) {
-        reported.keys.removeIf { it.startsWith(prefix) && it.removePrefix(prefix) !in live }
+        reported.keys.filter { it.startsWith(prefix) && it.removePrefix(prefix) !in live }.forEach { key ->
+            if (reported.remove(key) is ActivityPhase.Running) registry.dismiss(key)
+        }
     }
 
     /** Report only what changed. Returns false when the registry already has this. */

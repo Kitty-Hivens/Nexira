@@ -15,8 +15,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
 
 /** A drag out of the palette drops what it carries when let go, and nothing once Escape has cut it. */
+@Tag("integration")
 class DragSourceCutTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

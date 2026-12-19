@@ -21,6 +21,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The digit cells carry the code itself, so "invisible under some style" is the one
@@ -29,6 +30,7 @@ import dev.hivens.ui.theme.NxColor
  * palettes, and each frame is measured for a digit that actually stands off its
  * cell -- not merely for the composable surviving composition.
  */
+@Tag("integration")
 class ConfirmCodeCellsRenderTest {
 
     private val width = 420

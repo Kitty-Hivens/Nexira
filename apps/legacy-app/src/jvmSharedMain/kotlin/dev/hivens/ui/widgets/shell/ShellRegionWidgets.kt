@@ -232,11 +232,8 @@ fun ShellLeftRegion(instance: WidgetInstance) {
         if (LocalArranging.current) CollapsedRegionStrip()
         return
     }
-    val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
-    val show = rememberScopedCommand(PagesKeys.Show) ?: return
-    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
-    // Asks first, through the window's sign-out question.
-    val signOut = rememberSignOutRequest()
+    // No rail where no module shows pages: its entries lead to screens, and there would be none to lead to.
+    rememberScopedCommand(PagesKeys.Show) ?: return
     Row(Modifier.fillMaxHeight()) {
         // The width lands on the rail, not on the row that also holds the divider.
         // On the row, the surface took whatever the divider left, so a named width
@@ -259,11 +256,8 @@ fun ShellLeftRegion(instance: WidgetInstance) {
         ) {
             CompositionLocalProvider(LocalNavSelection provides props.navSelection()) {
                 AppSidebar(
-                    instance        = instance,
-                    isAuthenticated = appState is SessionState.SignedIn && signOut != null,
-                    onSection       = { show(LauncherScreens.section(it, start)) },
-                    onLogout        = signOut ?: {},
-                    modifier        = Modifier.fillMaxSize().padding(start = edge.start, bottom = edge.bottom),
+                    instance = instance,
+                    modifier = Modifier.fillMaxSize().padding(start = edge.start, bottom = edge.bottom),
                 )
             }
         }

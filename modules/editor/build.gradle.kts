@@ -47,7 +47,6 @@ kotlin {
                 // The look's API the kit's components read, which the module declares it uses.
                 implementation(project(":look:manager-api"))
                 implementation(project(":ui:ui-layers"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's colours and elevation in their parameters.

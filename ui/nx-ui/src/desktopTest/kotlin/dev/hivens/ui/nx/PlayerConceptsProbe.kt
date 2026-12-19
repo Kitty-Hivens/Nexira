@@ -55,6 +55,7 @@ import java.io.File
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Four concepts for a small player, one per sheet.
@@ -64,6 +65,7 @@ import dev.hivens.ui.theme.NxColor
  * differently: A never draws one, B is nothing but one, C refuses the question,
  * D has no room for one.
  */
+@Tag("integration")
 class PlayerConceptsProbe {
 
     private val title = "Зумеры оказались умнее всех"

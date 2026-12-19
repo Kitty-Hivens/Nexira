@@ -46,12 +46,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import dev.hivens.pages.api.PagesKeys
+import org.junit.jupiter.api.Tag
 
 /**
  * The document decides which modules bring their keys. One that does not name the
  * packs module leaves the pack keys absent, and the home page's widget that needs them
  * hands its place to the placeholder rather than drawing on nothing or throwing.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ModuleKeysTest {
 

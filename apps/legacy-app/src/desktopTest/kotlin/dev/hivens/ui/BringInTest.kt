@@ -48,13 +48,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
+import org.junit.jupiter.api.Tag
 
 /**
  * A module the host trusts brings in a compiled module the document does not name: it goes in through
  * the checks the document's modules go through, its keys, settings and contributions with it, and the
  * readers that found its keys missing read them again.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class BringInTest {
 

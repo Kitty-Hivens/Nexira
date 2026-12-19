@@ -6,6 +6,9 @@ on:
       - stable
     paths:
       - 'docs/**'
+      # The site shows the READMEs of the parts, which lie beside their code.
+      - '**/README.md'
+      - '**/README.ru.md'
   workflow_dispatch:
 
 permissions:

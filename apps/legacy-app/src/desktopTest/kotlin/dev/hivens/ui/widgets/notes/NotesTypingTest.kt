@@ -18,11 +18,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The notes and checklist widgets typed into: what is typed is what the widget's store
  * keeps, a line at a time in the notes and an item per Enter in the checklist.
  */
+@Tag("integration")
 class NotesTypingTest {
 
     /** The widget state store, kept in memory. */

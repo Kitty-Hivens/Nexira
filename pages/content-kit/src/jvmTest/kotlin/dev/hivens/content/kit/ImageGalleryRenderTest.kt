@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render of the screenshot grid. The images themselves never load --
@@ -28,6 +29,7 @@ import dev.hivens.ui.theme.NxColor
  * file was written. A test that only weighs the PNG passes when the grid renders
  * one column instead of three, or nothing at all.
  */
+@Tag("integration")
 class ImageGalleryRenderTest {
 
     /** Uncaptioned, so a cell is exactly its frame and the geometry below is the frame's. */

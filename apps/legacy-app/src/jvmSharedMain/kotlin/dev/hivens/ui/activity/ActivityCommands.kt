@@ -32,7 +32,9 @@ class ActivityCommands(
     fun perform(activity: Activity, action: ActivityAction) {
         when (action) {
             ActivityAction.Cancel -> when (activity.kind) {
-                ActivityKind.Install -> installs.cancel(activity.key.removePrefix(INSTALL_PREFIX))
+                // An install whose job is over has nothing left to stop, and its entry is taken off rather than left
+                // offering a Cancel that does nothing.
+                ActivityKind.Install -> if (!installs.cancel(activity.key.removePrefix(INSTALL_PREFIX))) registry.dismiss(activity.key)
                 // Cancelling a launch is the same abort the launch panel offers
                 // while a launch is preparing or downloading.
                 ActivityKind.Launch -> controller.abort()

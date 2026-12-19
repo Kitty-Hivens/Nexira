@@ -1,8 +1,6 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploader
 import dev.hivens.auth.smartycraft.BridgeConfig
 import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.core.security.SslBypassStore
@@ -55,8 +53,6 @@ class NetworkModuleGraphTest {
         graph.get<HttpClientProvider>()
         graph.get<DirectChannel>().provider
         graph.get<Call.Factory>()
-        graph.get<SkinUploader>()
-        graph.get<AccountAppearances>()
         graph.get<SslBypassStore>()
     }
 

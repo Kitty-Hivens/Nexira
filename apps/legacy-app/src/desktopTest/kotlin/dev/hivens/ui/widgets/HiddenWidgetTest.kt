@@ -57,11 +57,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget whose show condition does not hold is left out for use and, while somebody arranges, drawn
  * dimmed in its place under a mark naming the source it waits for, the way a widget on samples is.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class HiddenWidgetTest {
 

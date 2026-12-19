@@ -19,7 +19,6 @@ import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -80,7 +79,6 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
         )
         options.forEach { (key, label) ->
             FaceOption(label = label, selected = key == face.providerKey) { choose(key) }
-            PuppetClick("profile.face.${key ?: "auto"}") { choose(key) }
         }
     }
 }

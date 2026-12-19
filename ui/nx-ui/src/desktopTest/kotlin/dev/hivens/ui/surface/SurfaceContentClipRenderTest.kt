@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
+import org.junit.jupiter.api.Tag
 
 /**
  * A rounded surface has to round what is INSIDE it too.
@@ -34,6 +35,7 @@ import dev.hivens.ui.theme.TestTheme
  * shapes the content with it. A full-bleed green fill inside a 24dp corner is the
  * instrument: at the corner the page must still show.
  */
+@Tag("integration")
 class SurfaceContentClipRenderTest {
 
     @Test

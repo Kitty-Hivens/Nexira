@@ -5,7 +5,8 @@ import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.NameUuid
+import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
@@ -34,6 +35,7 @@ class AutoLoginCoordinatorTest {
             saved = saved,
             authService = authService,
             msaProvider = msa,
+            byName = OfflineAuthProvider(),
         )
 
     private fun session(resolution: Resolution): SessionData {
@@ -62,8 +64,16 @@ class AutoLoginCoordinatorTest {
         val session = session(resolve(SettingsData(isOfflineMode = true, offlinePlayerName = "Steve"), saved = null))
         assertTrue(session.offline)
         assertEquals("Steve", session.playerName)
-        assertEquals(OfflineIdentity.dashlessUuidFor("Steve"), session.uuid)
+        assertEquals(NameUuid.dashlessUuidFor("Steve"), session.uuid)
         assertEquals("", session.accessToken)
+    }
+
+    @Test
+    fun `offline mode leaves the stored account as it is where nobody plays under a name alone`() = runTest {
+        suspend fun without(saved: SessionData?) =
+            AutoLoginCoordinator.resolveSession(SettingsData(isOfflineMode = true, offlinePlayerName = "Steve"), saved, authService)
+        assertEquals(scSaved, session(without(scSaved)))
+        assertIs<Resolution.NoCredentials>(without(null))
     }
 
     @Test
@@ -76,7 +86,7 @@ class AutoLoginCoordinatorTest {
         )
         assertTrue(session.offline)
         assertEquals("OldName", session.playerName)
-        assertEquals(OfflineIdentity.dashlessUuidFor("OldName"), session.uuid)
+        assertEquals(NameUuid.dashlessUuidFor("OldName"), session.uuid)
     }
 
     @Test
@@ -99,7 +109,7 @@ class AutoLoginCoordinatorTest {
         val session = session(resolve(SettingsData(offlinePlayerName = "Steve"), saved = null))
         assertTrue(session.offline)
         assertEquals("Steve", session.playerName)
-        assertEquals(OfflineIdentity.dashlessUuidFor("Steve"), session.uuid)
+        assertEquals(NameUuid.dashlessUuidFor("Steve"), session.uuid)
         assertEquals("", session.accessToken)
     }
 

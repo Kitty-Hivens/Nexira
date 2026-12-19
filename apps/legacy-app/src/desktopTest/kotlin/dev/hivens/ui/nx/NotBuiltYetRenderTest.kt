@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.surface.SurfaceKind
+import org.junit.jupiter.api.Tag
 
 /**
  * The unbuilt-feature placeholder beside the error it must not be mistaken for.
@@ -34,6 +35,7 @@ import dev.hivens.ui.surface.SurfaceKind
  * tell "we have not made this" from "this broke", and that is a claim about how
  * the two look next to each other rather than about either one alone.
  */
+@Tag("integration")
 class NotBuiltYetRenderTest {
 
     @Test

@@ -15,6 +15,7 @@ import java.time.LocalDateTime
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Draws [frame] until the scene holds a painting other than [since]. The painting runs off the drawing thread and the
@@ -30,6 +31,7 @@ internal fun untilPainted(stage: Stage, since: Painted? = null, frame: () -> Uni
 }
 
 /** The village drawn off screen at several moments, written to `build/render` to be looked at. */
+@Tag("integration")
 class VillageRenderTest {
 
     private fun shoot(name: String, at: LocalDateTime) {

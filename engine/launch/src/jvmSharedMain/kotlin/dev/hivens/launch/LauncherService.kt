@@ -20,6 +20,8 @@ import dev.hivens.launch.ContentAdvisory
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.PackPrepBlocked
 import dev.hivens.launch.RuntimeRequest
+import dev.hivens.machine.OS
+import dev.hivens.launch.runtime.hasLwjglNatives
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import kotlinx.coroutines.CancellationException
@@ -56,7 +58,6 @@ class LauncherService(
         manifest: CachedManifestSnapshot,
         runtime: InstanceRuntime,
         clientRootPath: Path,
-        javaPathOverride: Path?,
         adaptiveEnabled: Boolean,
         redirectAuthHost: Boolean,
         useNetworkAgent: Boolean,
@@ -122,11 +123,15 @@ class LauncherService(
         // pack ALWAYS declares its major in the manifest. Which Java that major means,
         // and whether one has to be fetched, is the host's to answer.
         val javaMajor = resolved.javaMajor ?: manifest.javaMajor
+        // Before a Java is fetched for a game that cannot start on it.
+        if (!resolved.hasLwjglNatives) {
+            log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })
+            throw PackPrepBlocked(LaunchError.NoNatives)
+        }
         val prepared = host.prepare(
             RuntimeRequest(
                 javaMajor = javaMajor,
                 pinnedJava = runtime.javaPath,
-                overrideJava = javaPathOverride,
                 boundLaunch = boundLaunch,
             ),
             onLog,

@@ -55,24 +55,21 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a window of a composition draws inside itself, drawn off screen with exactly what such a window is handed: the
  * launcher's graph and the kernel's locals. The console's window once drew with less than its widget reads and took
  * the interface down every time it opened, and again at every restart, since the window stays open across one.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class CompositionWindowContentTest {
 
     private val dir = Files.createTempDirectory("composition-window-")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val json = Json { ignoreUnknownKeys = true }
-    private val paths = PlatformPaths(
-        osName = "linux",
-        home = dir,
-        bootstrapDataDir = { null },
-        env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-    )
+    private val paths = PlatformPaths(dir)
     private val console = GameConsoleService(paths)
 
     /** The host's own widgets and the console page's, which draws the console's composition. */

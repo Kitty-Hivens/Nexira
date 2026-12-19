@@ -16,6 +16,7 @@ import dev.hivens.ui.nx.NxFit
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * Does the fallback actually engage? Asked in isolation because the surface that
@@ -26,6 +27,7 @@ import kotlin.test.assertEquals
  * Marked by colour rather than by pixel count: red is the preferred version,
  * green the compact one, so which branch ran is a fact rather than an inference.
  */
+@Tag("integration")
 class NxFitTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

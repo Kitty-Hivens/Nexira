@@ -19,10 +19,6 @@ class PackAuthRequirementNamesTest {
             PackAuthRequirement.Microsoft,
             json.decodeFromString(PackAuthRequirement.serializer(), """{"type":"hivens.core.data.PackAuthRequirement.Microsoft"}"""),
         )
-        assertEquals(
-            PackAuthRequirement.Both("hitech"),
-            json.decodeFromString(PackAuthRequirement.serializer(), """{"type":"hivens.core.data.PackAuthRequirement.Both","serverId":"hitech"}"""),
-        )
     }
 
     @Test

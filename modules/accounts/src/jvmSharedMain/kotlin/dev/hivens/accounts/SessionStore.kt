@@ -1,9 +1,10 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.SessionData
@@ -58,6 +59,7 @@ class SessionStore(
     private val settings: ISettingsService,
     private val auth: AuthProvider,
     private val refreshable: RefreshableAuthProvider?,
+    private val byName: NameAuthProvider?,
     certificateGrants: StateFlow<Any?>,
     private val host: AccountsHost,
     parent: CoroutineScope,
@@ -163,7 +165,7 @@ class SessionStore(
      * ask the store, [providerOf] asks it.
      */
     fun providerGuess(session: SessionData): String = when {
-        session.offline -> OfflineAuthProvider.PROVIDER_KEY
+        session.offline -> AccountKeys.OFFLINE
         session.refreshToken != null -> (refreshable as? AuthProvider)?.id ?: auth.id
         else -> auth.id
     }
@@ -253,6 +255,7 @@ class SessionStore(
                 saved       = saved,
                 authService = auth,
                 msaProvider = refreshable,
+                byName      = byName,
             )
         }
         return when (resolution) {

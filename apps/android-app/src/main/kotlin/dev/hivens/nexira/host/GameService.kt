@@ -86,7 +86,7 @@ class GameService : Service() {
     private fun start(client: Messenger?, specPath: String?) {
         if (client == null || specPath == null) return
         if (started) {
-            client.send(Message.obtain(null, GameIpc.MSG_EXIT, REFUSED, 0))
+            client.send(Message.obtain(null, GameIpc.MSG_EXIT, GameIpc.EXIT_REFUSED, 0))
             return
         }
         started = true
@@ -94,7 +94,7 @@ class GameService : Service() {
             LaunchSpec.fromJson(File(specPath).readText())
         } catch (e: Exception) {
             Log.e(TAG, "unreadable launch spec $specPath", e)
-            client.send(Message.obtain(null, GameIpc.MSG_EXIT, UNREADABLE, 0))
+            client.send(Message.obtain(null, GameIpc.MSG_EXIT, GameIpc.EXIT_UNREADABLE, 0))
             stopSelf()
             return
         }
@@ -121,7 +121,7 @@ class GameService : Service() {
         // A thread with a stack of its own: the JVM's main thread is whichever thread
         // creates it, and the launcher it replaces gives it a larger one than a default.
         Thread(null, {
-            val code = JvmHost.run(spec.javaHome, spec.options.toTypedArray(), spec.mainClass, spec.args.toTypedArray(), listener)
+            val code = JvmHost.run(spec.javaHome, spec.options.toTypedArray(), spec.mainClass, spec.args.toTypedArray(), exitAfterMain = false, listener = listener)
             val _ = runCatching { client.send(Message.obtain(null, GameIpc.MSG_EXIT, code, 0)) }
             // The VM cannot be made again in this process, so the process goes with it.
             handler.postDelayed({ Process.killProcess(Process.myPid()) }, GRACE_AFTER_EXIT_MS)
@@ -179,7 +179,5 @@ class GameService : Service() {
         const val NOTIFICATION = 1
         const val MAIN_THREAD_STACK = 32L shl 20
         const val GRACE_AFTER_EXIT_MS = 500L
-        const val REFUSED = -2
-        const val UNREADABLE = -3
     }
 }

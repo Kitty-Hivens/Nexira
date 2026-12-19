@@ -24,6 +24,7 @@ import java.io.File
 import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept C on screen: the shape whose whole point is that it never shows a
@@ -35,6 +36,7 @@ import dev.hivens.ui.theme.NxColor
  * ten-minute rollover, because a proportional clock changes width on both and the
  * hero would shuffle sideways five times a second.
  */
+@Tag("integration")
 class ReadoutPlayerRenderProbe {
 
     private fun playing(pos: Long, dur: Long = 295_000L) = PlaybackState.Playing(

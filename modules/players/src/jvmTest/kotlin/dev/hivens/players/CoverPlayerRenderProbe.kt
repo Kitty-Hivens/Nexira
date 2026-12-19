@@ -26,8 +26,10 @@ import java.io.File
 import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /** Renders the cover player over fixed data so its layout can be looked at. */
+@Tag("integration")
 class CoverPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

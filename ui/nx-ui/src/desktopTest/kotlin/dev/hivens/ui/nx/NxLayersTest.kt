@@ -58,11 +58,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The library's popups and dialogs as layers of one window: what draws above what,
  * what takes the pointer and the keyboard, and what Escape closes in which order.
  */
+@Tag("integration")
 class NxLayersTest {
 
     @Test

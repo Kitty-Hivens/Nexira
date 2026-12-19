@@ -8,52 +8,101 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
-## [2.4.11] - 2026-12-14
+## [2.5.0] - 2026-12-19
 
-2.4.11 ist eine kleine Version. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, ein Launcher, der nicht starten konnte, sagt mehr darüber, warum, und die App auf dem Handy öffnet ihren Startbildschirm.
+2.5.0 ist eine große Version. Sie enthält 2.4.11, die nie für sich allein erschienen ist, und anderthalb Wochen Arbeit darüber hinaus: eine neue Info-Seite, Einstellungen, die sich über der aktuellen Seite öffnen, eine abgesicherte Verbindung zu SmartyCraft-Servern, einen Launcher, der unter macOS wieder startet, eine erste Beta für Windows und Linux auf ARM, und Forge und NeoForge, die sich auf dem Handy installieren lassen.
 
-### Fenster schließen
+### Modpacks ohne Serverbindung brauchen eine Lizenz
 
-Wird das Launcher-Fenster geschlossen, während das Symbol im Infobereich liegt, wandert es wieder dorthin, so wie es gedacht war. Zuletzt hat es den Launcher stattdessen beendet, und das Schließen des Konsolenfensters hat ihn ebenfalls beendet, solange er im Infobereich lag.
+Ein Modpack, das keinen Server nennt, ob von Modrinth, aus dem Katalog oder selbst erstellt, startet jetzt mit dem eigenen Microsoft-Konto, und ohne angemeldetes Konto startet der Launcher es nicht. Bisher startete es unter einem beliebigen Namen. Die Anmeldung über Microsoft ist selbst noch nicht offen: Microsoft hat den Launcher noch nicht für seine Spieledienste freigegeben, und bis dahin bricht die Anmeldung beim letzten Schritt ab. Modpacks von SmartyCraft sind nicht betroffen.
 
-### Die Widget-Galerie
+### Verbindung zu einem SmartyCraft-Server
 
-Die Galerie der Widgets konnte den Launcher einfrieren lassen, bis er abgeschossen wurde, nämlich bei einem Widget, das ein eigenes Bild nachlädt. Das passiert nicht mehr.
+Das Spiel verbindet sich jetzt über unseren Dienst und verschlüsselt. Bisher ging das Token des Kontos bei jedem Betreten eines Servers über einfaches http und war für jeden im selben Netz lesbar, weil die Spielbibliothek von SmartyCraft selbst es so festgeschrieben hatte.
 
-### Das Pixeldorf
+### Erneut anmelden
 
-Das Dorf gehört nicht mehr zum Launcher. Es lag dort als Hintergrund, gehört aber zur Pixeloberfläche, die darum herum entsteht, und wird deshalb als Modul ausgeliefert. Wer das Dorf als Hintergrund hatte, wählt in den Hintergrund-Einstellungen einen anderen.
+Wer den Launcher seit Juli nicht gestartet hat, wird einmal erneut nach der Anmeldung gefragt. Der alte Speicher, aus dem die Konten im Juli umgezogen sind, ist entfernt. Modpacks, Einstellungen und Welten bleiben, wo sie sind.
 
-### Start in die Wiederherstellung
+### Die Info-Seite
 
-Die beim Start gehaltene Umschalttaste, mit der man in die Wiederherstellung kommt, funktioniert jetzt auch auf einem Wayland-Desktop. Der Launcher hat die X11-Kompatibilitätsschicht gefragt, welche Tasten gedrückt sind, und eine Wayland-Sitzung ohne diese Schicht beantwortet diese Frage überhaupt nicht, also passierte dort nichts.
+Die Info-Seite ist jetzt ein einzelnes Blatt: die Feder, ein Motto, die Version, die Leute hinter dem Launcher und die, die ihn getestet haben, ein Dank an dich, und die Lizenzen von allem, was der Launcher mitbringt, jeweils mit dem, was sie erlauben und verlangen, und einem Link zum Quellcode genau der laufenden Version. Die Angaben zum Rechner liegen hinter einem kleinen Griff und lassen sich mit einem Druck kopieren, für einen Fehlerbericht. Der Update-Knopf dort sagt, wie es um das Update steht: bereit für einen Neustart oder eines, das installiert werden muss.
 
-### Wenn der Launcher gar kein Fenster öffnen kann
+### Einstellungen über der Seite
 
-Er sagt es jetzt mit einer Benachrichtigung auf dem Desktop, in der Sprache, auf die er selbst eingestellt ist. Darin steht, wo der Bericht liegt, und sie bietet an, den Ordner zu öffnen oder den Bericht zu senden. Vorher war es ein Dialogfenster auf Englisch, das auf dem Bildschirm stehen blieb, bis jemand etwas drückte, und auf einem gerade aktualisierten Launcher bedeutete das anderthalb Minuten Warten, bevor die vorherige Version zurückkam.
+Die Einstellungen und die Versionen eines Modpacks öffnen sich über der aktuellen Seite, und beim Schließen geht es dorthin zurück statt zur Startseite. Auf dem Handy nehmen sie den ganzen Bildschirm ein, um die Kameraaussparung herum, und Zurück geht erst einen Schritt zurück, bevor es schließt.
 
-### Texteingabe
+### Updates
 
-Ein Wort, das über eine Eingabemethode geschrieben wird, kommt jetzt im Textfeld an. Vorher kam es nirgendwo an, was alle betrifft, die japanisch, chinesisch oder koreanisch schreiben.
+- Wird der Launcher während des Starts nach einem Update mit Strg+C, durch ein geschlossenes Terminal oder eine Abmeldung beendet, wird das Update nicht mehr verworfen.
+- Die Versionshinweise im Update-Dialog haben eine Bildlaufleiste.
 
-### Bilder in Beschreibungen
+### Spielzeit
 
-Die Beschreibung eines Modpacks oder einer Mod steckt voller kleiner Abzeichen, die aus einem Vektordokument gezeichnet werden, und dafür liefert der Launcher jetzt seinen eigenen Renderer mit. Ein in ein solches Bild eingebettetes Symbol ist zu sehen, wo es vorher erst in ein eigenes Bild umgewandelt wurde, und der blasse graue Saum an den Kanten solcher Bilder ist weg.
+Die Spielzeit wird beim Spielen geschrieben, alle halbe Minute, sodass ein abgestürzter Launcher oder ein ausgefallener Rechner eine halbe Minute verliert und nicht die ganze Sitzung. Ein Laptop, der mit offenem Spiel die Nacht verschlafen hat, zählt die Nacht nicht mehr als gespielt.
+
+### Modpacks und Katalog
+
+- Eine Modpack-Seite und eine Katalogkarte zeigen die neueste Version, sobald der Mirror sie hat. Bisher konnte bis zu einen Tag lang die vorige zu sehen sein.
+- Ressourcenpakete und Shader zeigen einen Namen und eine Version, aus dem Dateinamen gelesen, wo das Paket selbst nichts dazu sagt.
+- Eine fehlgeschlagene Installation sagt es in der Sprache der Oberfläche, und ihr Ring sieht nicht mehr aus wie ein fertiger Download in Rot. Eine beendete Installation bietet kein Abbrechen mehr an.
+- Ein Loader, den das Gerät nicht installieren kann, wird mit Worten abgelehnt, in der eigenen Sprache.
+- Die Widget-Palette, die Beschreibung eines Modpacks und die eines Projekts haben Bildlaufleisten. Jetzt sieht man, wie lang diese eine Beschreibung wirklich ist.
+
+### Garderobe und Figur
+
+- Der Umhang, den das Konto auf dem Server trägt, wird angezeigt und als getragen markiert, auch ein Clan-Umhang und auch einer, der außerhalb des Launchers gesetzt wurde.
+- Die Figur zeichnet die Grafikkarte, sie ist beleuchtet und kommt mit dem Mausrad näher. Ein Doppelklick setzt sie zurück.
+- Ein bewegter Skin frisst keinen Speicher mehr. Eine Sitzung konnte auf über zwei Gigabyte anwachsen.
+- Ein Standard-Skin des Spiels auf dem Konto wird als getragen markiert statt kopiert, dasselbe Bild zweimal importiert ist ein Aussehen, und ein Bild, das kein Skin ist, wird schon bei der Auswahl abgelehnt.
+
+### Das Fenster
+
+- Knöpfe, die über der Titelleiste liegen, lassen sich auf einem schwebenden Fenstermanager drücken. Bisher zogen sie das Fenster.
+- Der erste Klick auf ein Fenster, das nicht vorne liegt, ist ein Klick.
+- Schließen des Fensters bei sichtbarem Symbol im Infobereich legt es dort ab. Ein Fenster wird nie in einen Infobereich gelegt, den es nicht gibt, und kommt von selbst zurück, wenn die Leiste verschwindet.
+- Suchergebnisse und andere Antworten erscheinen sofort, wo sie auf eine Mausbewegung warteten.
+- Eine Größenänderung leert kein halb ausgefülltes Anmeldeformular mehr.
+- Der erste japanische, chinesische oder koreanische Titel, der ins Bild gescrollt wird, friert das Fenster nicht mehr ein, und das erste Öffnen eines Bildschirms lässt es nicht mehr ab und zu abstürzen.
+- Ein bewegter Skin läuft flüssig, auch ohne dass die Maus sich bewegt, und das Fenster zeichnet jedes Bild einmal statt zweimal.
+- Die Widget-Galerie friert bei einem Widget, das ein eigenes Bild nachlädt, nicht mehr ein.
+
+### Speicher
+
+Der Cache der Datenbanken des Launchers bleibt innerhalb von 32 MB, wo er auf Gigabytes wachsen konnte, und der Speicher, den ein Start belegt, wird binnen Sekunden zurückgegeben.
+
+### macOS
+
+- Der installierte Launcher startet wieder. Das Paket blieb seit 2.4.9 beim Start stehen.
+- macOS fragt nicht mehr, ob der Launcher Geräte im lokalen Netz suchen darf. Er fragt das lokale Netz nichts.
+- Ein Mac, dessen Grafik sich nicht nutzen lässt, zeichnet mit dem Prozessor, statt stehen zu bleiben, und Windows ebenso.
+- Für Macs mit Intel-Prozessor gibt es keine Version. Die Bibliotheken für Video und für die Abzeichen in Beschreibungen werden dafür nicht mehr gebaut. 2.4.10 ist die letzte solche Version und läuft weiter.
+
+### ARM
+
+- Windows und Linux auf arm64 haben eigene Versionen, als Beta.
+- Minecraft 1.12.2 und älter bekommt seine nativen Bibliotheken auf einem ARM-Mac und unter ARM-Linux, und eine Version, für die es keine gibt, sagt das vor dem Start, statt still zu sterben.
 
 ### Auf dem Handy
 
-Die Android-App startet und zeichnet ihren Startbildschirm. Auf 2.4.10 hat sie sich ein, zwei Sekunden nach dem Tippen auf das Symbol selbst beendet, ohne irgendetwas zu zeichnen, und das Handy meldete nur, dass die App beendet wurde. Android ist weiterhin eine Beta.
+Die App startet und zeichnet ihren Startbildschirm. 2.4.10 beendete sich eine Sekunde nach dem Tippen. Forge ab 1.13 und NeoForge lassen sich auf dem Handy installieren: Ein Modpack auf NeoForge 1.21.1 braucht etwa zwei Minuten. Android ist weiterhin eine Beta, und die aus einem Vektordokument gezeichneten Abzeichen erscheinen dort weiterhin nicht.
 
-Eines kann das Handy noch nicht: Bilder, die aus einem Vektordokument gezeichnet werden, und das sind die meisten Abzeichen am Anfang einer Beschreibung, erscheinen dort nicht. Der Launcher bringt für diese Plattform keinen Renderer dafür mit, und hat das nie getan.
+### Eingabe und Wiederherstellung
 
-### Macs mit Intel-Prozessor
+- Ein über eine Eingabemethode geschriebenes Wort kommt im Feld an. Vorher kam es nirgends an, was alle betrifft, die japanisch, chinesisch oder koreanisch schreiben.
+- Die beim Start gehaltene Umschalttaste für die Wiederherstellung funktioniert unter Wayland.
+- Ein Launcher, der gar kein Fenster öffnen kann, meldet das mit einer Benachrichtigung in seiner eigenen Sprache: wo der Bericht liegt und wie er sich senden lässt.
 
-Für sie gibt es keine Version mehr, auch diese nicht. Die Bibliotheken, die der Launcher für Video und für die Abzeichen in Beschreibungen mitbringt, werden für diesen Prozessor nicht mehr gebaut, eine Intel-Version wäre also ohne beide angekommen. Die letzte Version mit einem Intel-Abbild ist 2.4.10, und ein auf einem solchen Mac installierter Launcher läuft weiter und bietet dieses Update nicht an.
+### Entfernt
+
+- Das Dorf ist nicht mehr eingebaut. Es wird als Modul der Pixeloberfläche ausgeliefert. Wer es als Hintergrund hatte, wählt einen anderen.
+- Die Übernahme von Daten aus Aura, dem früheren Namen des Launchers. Wer diese Daten noch hat, startet einmal 2.4.10 oder kopiert den Ordner von Hand.
 
 ### Sonstiges
 
-- Die Info-Seite nennt die Bildwiederholrate des Bildschirms, an Stelle eines Punkte-pro-Zoll-Werts, der nie eine Messung von irgendetwas war.
-- Stürzt die Oberfläche ab, während etwas gezogen wird, kommt der Mauszeiger zurück, statt unsichtbar zu bleiben.
+- Die Abzeichen in Beschreibungen zeichnet ein Renderer, den der Launcher mitbringt, mit ihren eingebetteten Symbolen und ohne grauen Saum.
+- Die Info-Seite nennt die Bildwiederholrate des Bildschirms statt eines Punkte-pro-Zoll-Werts, der nie etwas gemessen hat.
+- Stürzt die Oberfläche ab, während etwas gezogen wird, kommt der Mauszeiger zurück.
 
 ## [2.4.10] - 2026-12-10
 

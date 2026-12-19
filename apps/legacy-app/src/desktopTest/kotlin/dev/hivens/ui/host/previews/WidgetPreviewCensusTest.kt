@@ -38,6 +38,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 
 /**
  * How many widgets stand up in an off-screen scene, and what stops the rest.
@@ -56,6 +57,7 @@ import kotlin.test.Test
  * things that would make the report a lie: that the census ran at all, and that
  * a widget failing takes nothing with it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class WidgetPreviewCensusTest {
 

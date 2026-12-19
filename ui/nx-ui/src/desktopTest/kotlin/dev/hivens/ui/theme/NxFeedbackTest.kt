@@ -25,8 +25,10 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** A plane drawn by NxSurface takes its feedback from the feedback axis, and so does a component. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxFeedbackTest {
 

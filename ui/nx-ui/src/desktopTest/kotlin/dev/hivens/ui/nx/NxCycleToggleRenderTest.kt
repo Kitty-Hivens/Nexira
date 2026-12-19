@@ -23,6 +23,7 @@ import java.io.File
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Every state of the cycle control, on both palettes.
@@ -33,6 +34,7 @@ import dev.hivens.ui.theme.NxColor
  * gone. That is four frames, and none of them is the one a call site happens to
  * draw first.
  */
+@Tag("integration")
 class NxCycleToggleRenderTest {
 
     private val modes = listOf(

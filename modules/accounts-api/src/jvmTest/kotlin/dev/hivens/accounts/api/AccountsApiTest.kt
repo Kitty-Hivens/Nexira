@@ -37,10 +37,12 @@ class AccountsApiTest {
             AccountKeys.SIGN_OUT_ID to AccountKeys.SignOut,
             AccountKeys.REMOVE_ACCOUNT_ID to AccountKeys.RemoveAccount,
             AccountKeys.SET_FACE_ID to AccountKeys.SetFace,
+            AccountKeys.PLAY_AS_ID to AccountKeys.PlayAs,
             AccountKeys.SET_REMEMBER_ID to AccountKeys.SetRemember,
             AccountKeys.ANSWER_SECOND_FACTOR_ID to AccountKeys.AnswerSecondFactor,
             AccountKeys.DISMISS_SECOND_FACTOR_ID to AccountKeys.DismissSecondFactor,
             AccountKeys.UPLOAD_SKIN_ID to AccountKeys.UploadSkin,
+            AccountKeys.CHOOSE_CAPE_ID to AccountKeys.ChooseCape,
         )
         pairs.forEach { (id, key) ->
             val (keyId, level) = when (key) {
@@ -72,7 +74,7 @@ class AccountsApiTest {
     fun `what a widget reads of a session or an account carries no secret`() {
         assertEquals(setOf("name", "uuid", "providerKey", "offline"), fieldsOf(SessionView::class.java))
         assertEquals(
-            setOf("providerKey", "accountId", "name", "uuid", "balance", "clan", "clanResolved", "online"),
+            setOf("providerKey", "accountId", "name", "uuid", "online"),
             fieldsOf(AccountView::class.java),
         )
     }

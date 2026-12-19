@@ -16,6 +16,7 @@ import dev.hivens.ui.theme.TestTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A selected label must not be wider than the same label unselected.
@@ -26,6 +27,7 @@ import kotlin.test.assertTrue
  * shift is a couple of device pixels, which is exactly the size of thing that
  * survives a review of a screenshot and annoys every day.
  */
+@Tag("integration")
 class NxSteadyTextWidthTest {
 
     /** Width in pixels of whatever [body] draws, measured in a real layout pass. */

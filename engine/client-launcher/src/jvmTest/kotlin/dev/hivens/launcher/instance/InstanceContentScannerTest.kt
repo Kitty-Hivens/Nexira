@@ -82,6 +82,25 @@ class InstanceContentScannerTest {
     }
 
     @Test
+    fun `a resource pack or a shader reads its version off its file name`() = runBlocking {
+        val meta = mapOf("pack.mcmeta" to """{"pack":{"pack_format":15,"description":"x"}}""".toByteArray())
+        zip(dir.resolve("resourcepacks").resolve("Dark Skyblock v2.0c.cats.zip"), meta)
+        zip(dir.resolve("resourcepacks").resolve("! §3defrosted §8[§f16x§8] [v1.5].zip"), meta)
+        zip(dir.resolve("resourcepacks").resolve("Faithful 32x.zip"), meta)
+        zip(dir.resolve("shaderpacks").resolve("ComplementaryUnbound r5.10.1.zip"), mapOf("shaders/x.fsh" to byteArrayOf(1)))
+        zip(dir.resolve("shaderpacks").resolve("BSL_v8.2.09.zip"), mapOf("shaders/x.fsh" to byteArrayOf(1)))
+
+        val items = InstanceContentScanner().scan(dir).associate { it.displayName to it.version }
+
+        assertEquals("v2.0c.cats", items["Dark Skyblock"])
+        assertEquals("v1.5", items["! defrosted [16x]"], "formatting codes are dropped and a bracketed version is still a version")
+        assertTrue("Faithful 32x" in items, "a resolution is part of the name, not a version")
+        assertNull(items["Faithful 32x"])
+        assertEquals("r5.10.1", items["ComplementaryUnbound"])
+        assertEquals("v8.2.09", items["BSL"])
+    }
+
+    @Test
     fun `toml display name keeps apostrophes inside double quotes`() = runBlocking {
         zip(dir.resolve("mods").resolve("brewin.jar"), mapOf(
             "META-INF/mods.toml" to """

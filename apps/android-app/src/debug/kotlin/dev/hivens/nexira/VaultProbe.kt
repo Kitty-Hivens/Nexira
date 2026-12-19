@@ -30,7 +30,6 @@ object VaultProbe {
             workDir = dir.toPath(),
             json = Json { ignoreUnknownKeys = true },
             vault = vault,
-            legacyProvider = { error("there is no older store on Android") },
         )
         val token = "probe-token-" + System.nanoTime()
         store.saveAccount(
@@ -45,7 +44,7 @@ object VaultProbe {
         Log.i(TAG, "credentials.json holds the token=${text.contains(token)} holds the password=${text.contains("probe-password")}")
 
         // A second store over the same directory and vault is what a restart looks like.
-        val reopened = CredentialsManager(dir.toPath(), Json { ignoreUnknownKeys = true }, vault) { error("no legacy") }
+        val reopened = CredentialsManager(dir.toPath(), Json { ignoreUnknownKeys = true }, vault)
         Log.i(TAG, "after reopen: tokenMatches=${reopened.load()?.accessToken == token}")
         vault.close()
     }

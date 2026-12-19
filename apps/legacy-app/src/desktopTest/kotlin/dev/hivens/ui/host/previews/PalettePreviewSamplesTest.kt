@@ -25,7 +25,7 @@ import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.onEventThread
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
@@ -61,12 +61,14 @@ import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
 import kotlin.test.assertIs
 import dev.hivens.launcher.SettingsService
+import org.junit.jupiter.api.Tag
 
 /**
  * A tile in the gallery for a widget that reads what its page hands it. The gallery
  * has no page, so it draws the widget on the samples the keys declare, and only a key
  * with none leaves the tile on its letter, which is [WidgetPreview.Refused].
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class PalettePreviewSamplesTest {
 

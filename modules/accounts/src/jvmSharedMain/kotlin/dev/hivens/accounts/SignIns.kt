@@ -1,5 +1,6 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.DeviceCodeSignIn
 import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.SignInCode
@@ -9,7 +10,7 @@ import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.DeviceCodeAuthProvider
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -53,7 +54,6 @@ class SignIns(
     private val registry: AuthProviderRegistry,
     /** The provider bound for a password sign-in where the registry carries none of that key. */
     private val password: AuthProvider,
-    private val offline: OfflineAuthProvider,
     private val accounts: AccountStore,
     private val settings: ISettingsService,
     private val host: AccountsHost,
@@ -88,7 +88,7 @@ class SignIns(
 
     /** The provider of [key] that takes a password, or null where this build carries none. */
     private fun passwordProvider(key: String): AuthProvider? =
-        (registry[key] ?: password.takeIf { it.id == key })?.takeIf { !it.capabilities.supportsDeviceCode && it.id != OfflineAuthProvider.PROVIDER_KEY }
+        (registry[key] ?: password.takeIf { it.id == key })?.takeIf { !it.capabilities.supportsDeviceCode && it !is NameAuthProvider }
 
     /** Signs in with a name and a password at the provider of [providerKey]. */
     fun password(providerKey: String, request: PasswordSignIn) {
@@ -196,9 +196,14 @@ class SignIns(
         }
     }
 
-    /** Signs in offline as [name], and keeps the name so a restart signs the same identity in. */
+    /** Signs in offline as [name], and keeps the name so a restart signs the same identity in. Unavailable where no provider takes a name alone. */
     fun offline(name: String) {
-        val provider = OfflineAuthProvider.PROVIDER_KEY
+        val provider = AccountKeys.OFFLINE
+        val byName = registry.byName
+        if (byName == null) {
+            put(provider, SignInFlow.Failed(SignInError(SignInError.UNAVAILABLE)))
+            return
+        }
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
             put(provider, SignInFlow.Failed(SignInError(SignInError.EMPTY)))
@@ -210,7 +215,7 @@ class SignIns(
             // is a failed sign-in, not a crash.
             val signed = try {
                 withContext(Dispatchers.IO) {
-                    offline.login(trimmed, "", "").also {
+                    byName.named(trimmed).also {
                         settings.updateSettings { it.copy(offlinePlayerName = trimmed) }
                     }
                 }

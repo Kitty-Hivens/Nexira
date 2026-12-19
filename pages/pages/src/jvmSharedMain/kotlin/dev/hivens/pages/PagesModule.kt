@@ -2,6 +2,8 @@ package dev.hivens.pages
 
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.i18n.api.I18nApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.pagesHost
@@ -9,6 +11,7 @@ import dev.hivens.pages.api.pagesHostProps
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.pages.api.ScreenView
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
@@ -59,7 +62,13 @@ object PagesModule : CompiledModule {
     /** What it draws with, so a change to the components is a version it can be refused on. */
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
-    override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
+    // The look's motion for the swap, the way back for closing a screen shown over the page, and the words a screen's
+    // title is in.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        MotionApi.ID to MotionApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+    )
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution, widgetsOf(pagesWidgets))
@@ -136,7 +145,11 @@ internal class ShownPage(private val composition: LevelContext) {
         }
     }
 
-    /** Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. */
+    /**
+     * Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. A screen shown
+     * over the page goes on top of what is shown whatever [Show.over] says: the page under it is the one drawn, so
+     * closing it has to come back there and not to the screen a rail cuts back to.
+     */
     fun show(show: Show) {
         if (!has(show.screen)) return
         val target = HistoryEntry(show.screen, show.values)
@@ -145,7 +158,8 @@ internal class ShownPage(private val composition: LevelContext) {
             left = now
             if (now?.page == target.page) now else target
         }
-        composition.findCommand(PagesKeys.Opened)?.run(Opening(show, left))
+        val asked = if (overlay(show.screen)) show.copy(over = null) else show
+        composition.findCommand(PagesKeys.Opened)?.run(Opening(asked, left))
     }
 
     /** Shows [entry] as it is, where the composition has its screen. */
@@ -157,6 +171,9 @@ internal class ShownPage(private val composition: LevelContext) {
     fun rewrite(values: Map<String, JsonElement?>) = state.update { it?.rewritten(values) }
 
     private fun start(): HistoryEntry? = start.value?.let { HistoryEntry(it) }
+
+    private fun overlay(screen: ScreenId): Boolean =
+        screens.value.firstOrNull { it.id == screen }?.presentation == ScreenPresentation.Overlay
 
     // True where nothing says which screens the composition has.
     private fun has(screen: ScreenId): Boolean = screens.value.takeIf { it.isNotEmpty() }?.any { it.id == screen } ?: true
@@ -170,7 +187,14 @@ private fun LevelContext.record(): StateFlow<Composition?> =
 /** The screens the modules brought, each once, the first to bring an id keeping it. */
 internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>): List<ScreenView> =
     contributed.distinctBy { it.item.id }.map { taken ->
-        ScreenView(id = ScreenId(taken.item.id), title = taken.item.label, owner = taken.moduleId, icon = taken.item.icon, kind = taken.item.kind)
+        ScreenView(
+            id = ScreenId(taken.item.id),
+            title = taken.item.label,
+            owner = taken.moduleId,
+            icon = taken.item.icon,
+            kind = taken.item.kind,
+            presentation = taken.item.presentation,
+        )
     }
 
 /** The screen [host] starts on where it names one there is, or the first of [screens]. */

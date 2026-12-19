@@ -6,8 +6,8 @@ import dev.hivens.module.ApiVersion
  * The launch module's API: what another module compiles against to read where the launch stands.
  *
  * Starting a game is a subject of its own, which is why this is not part of the packs API. What is launched is a
- * pack, and asking for one to start is a pack command, so [LaunchKeys] carries only what the launch itself knows:
- * how far along it is, and how it ended.
+ * pack, and asking for one to start is a pack command, so `LaunchKeys` carries only what the launch itself knows:
+ * how far along it is, how it ended, and what a game is launched with where its pack sets nothing.
  *
  * Beside the key it carries the loader contract, in `dev.hivens.launch.api.loader`: what a module brings a mod
  * loader as, what that loader answers with, and the format both it and the launch read a profile in. A module
@@ -33,6 +33,8 @@ object LaunchApi {
      * 1.0: where the launch stands, which was the packs API's `launch.state` through its version 5.
      * 1.1: the loader contract, which a module brings a mod loader through.
      * 1.2: `LoaderChoice`, the loaders a person can pick, so that what offers them does not carry a list of its own.
+     * 1.3: `LaunchDefaults`, with the key that reads them and the command that changes them.
+     * 1.4: `LoaderRefused`, which a loader throws where the device cannot install it.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 2)
+    val VERSION: ApiVersion = ApiVersion(1, 4)
 }

@@ -6,6 +6,7 @@ import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
+import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +73,8 @@ class InstallDriver(
                 severity  = Severity.Critical,
                 kind      = Kind.Sticky,
                 title     = s.text("notifInstallFailed", snapshot.title),
-                body      = phase.message.ifBlank { null },
+                body      = phase.refusedLoader?.let { s.text("notifInstallLoaderRefused", loaderLabel(it)) }
+                    ?: phase.message.ifBlank { null },
             )
             InstallPhase.Cancelled -> notifications.push(
                 sourceKey = sourceKey,

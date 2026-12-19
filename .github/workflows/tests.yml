@@ -106,11 +106,11 @@ jobs:
   # while Windows and macOS were first started by the release job, which is the last possible moment. A break
   # there stops a release instead of a pull request.
   #
-  # Not the packaged form, which is the release job's half of this and stays there: this starts the launcher
-  # the way a person running from source does, so it costs a build and no jlink or jpackage. SDL's dummy video
-  # driver means no display is needed, which is what a hosted runner cannot be relied on for, and the launcher
-  # writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the installed
-  # launcher waits for when it hands a start over.
+  # Windows and Linux on arm64 are started the way a person running from source does, so it costs a build and no jlink
+  # or jpackage, on SDL's dummy video driver. macOS is started as the PACKAGE and on the real driver, since what stopped it there was
+  # in the package's own arguments, and the dummy driver answered that all was well while no Mac could open a window.
+  # The launcher writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the
+  # installed launcher waits for when it hands a start over.
   starts:
     name: Starts and draws
     needs: decide
@@ -118,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-26]
+        os: [windows-2025, windows-11-arm, ubuntu-22.04-arm, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -129,23 +129,19 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'gradle'
 
+      # Skia's library for Linux on arm64 is linked against EGL, which the x64 one is not. A desktop has it and
+      # the runner does not.
+      - name: Install what Skia links on arm64
+        if: matrix.os == 'ubuntu-22.04-arm'
+        run: sudo apt-get update -q && sudo apt-get install -y libegl1
+
       - name: It starts and draws a frame
+        if: matrix.os != 'macos-26'
         shell: bash
         env:
           SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
-          # macOS only, and it is the runner's doing rather than the launcher's. The java launcher there brings
-          # up AppKit for any process that is not headless, and a hosted runner has no window server behind
-          # it, so the first system appearance notification has AppKit draw into an image that cannot be drawn
-          # into and the process aborts while the launcher itself is running fine by its own log. Asking for
-          # no Dock tile was tried first and changed nothing, because the notification arrives either way.
-          #
-          # So AWT is not started at all. The launcher draws through SDL and Skia and asks nothing of AWT for
-          # a window, and what still needs java.desktop is the toolkit's cursors, which a headless JVM makes
-          # as objects without a screen behind them. If this turns out to need more than that, the macOS leg
-          # belongs in the release job alone, which starts the packaged application rather than a dev run.
-          JAVA_TOOL_OPTIONS: ${{ matrix.os == 'macos-26' && '-Djava.awt.headless=true' || '' }}
         run: |
           FRAME="${{ runner.temp }}/first-frame"
           LOG="${{ runner.temp }}/run.log"
@@ -169,10 +165,81 @@ jobs:
           fi
           kill "$RUN" 2>/dev/null || true
 
+      - name: The package starts, draws a frame and stays up
+        if: matrix.os == 'macos-26'
+        shell: bash
+        env:
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
+        run: |
+          ./gradlew :apps:legacy-app:customJpackageImage
+          FRAME="${{ runner.temp }}/first-frame"
+          rm -f "$FRAME"
+          apps/legacy-app/build/customJpackageImage/Nexira.app/Contents/MacOS/Nexira > "${{ runner.temp }}/run.log" 2>&1 &
+          APP=$!
+          for _ in $(seq 1 90); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$APP" 2>/dev/null || break
+            sleep 1
+          done
+          # A frame and then an end is a launcher nobody can use, so it is asked again a little later.
+          sleep 8
+          if [ -f "$FRAME" ] && kill -0 "$APP" 2>/dev/null; then
+            echo "::notice title=Starts and draws::The macOS package drew its first frame and stayed up"
+            kill "$APP" 2>/dev/null || true
+          else
+            echo "::error title=Starts and draws::The macOS package drew no frame, or drew one and ended."
+            tail -80 "${{ runner.temp }}/run.log" || true
+            tail -80 "${{ runner.temp }}/nexira-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
+
       - name: Let go of what it started
         if: always()
         shell: bash
         run: ./gradlew --stop || true
+
+  # What the assembled launchers cost while nobody touches them: the frames they draw, the processor they take, the
+  # memory they hold. Each of these has crept up unseen before, since nothing but a person looking at a monitor asked.
+  # The limits stand in the build files of apps/*-desktop. Laid out first and measured after, so that no compiler is
+  # running beside what is being measured.
+  budget:
+    name: At rest
+    needs: decide
+    if: needs.decide.outputs.wanted == 'yes'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lay the launchers out
+        run: ./gradlew layout -Pnexira.androidApp=off
+
+      - name: Hold them to their budgets
+        run: ./gradlew budget --continue -Pnexira.androidApp=off
+
+      - name: Say what they cost
+        if: always()
+        run: |
+          for verdict in apps/*/build/budget/*/verdict.md; do
+            [ -f "$verdict" ] && tail -n +2 "$verdict" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Keep the shares of the modules
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: budget
+          path: |
+            apps/*/build/budget/*/verdict.md
+            apps/*/build/budget/*/modules.tsv
 
   # The Android app as the nightly builds it, without the signing key. Nothing else
   # here compiles an Android target, and a release build is the only one that checks

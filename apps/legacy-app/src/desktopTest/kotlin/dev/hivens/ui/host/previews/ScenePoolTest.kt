@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What the gallery saves by keeping its scenes, and what it refuses to keep.
@@ -22,6 +23,7 @@ import kotlin.test.assertTrue
  * gallery back to a scene per tile with every other test still green. So what is
  * asserted here is the count of constructions, not the outcome of a render.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ScenePoolTest {
 

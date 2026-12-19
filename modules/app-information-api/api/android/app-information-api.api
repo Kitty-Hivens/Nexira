@@ -1,5 +1,6 @@
 public abstract interface class dev/hivens/app/information/api/AppInformation {
 	public static final field Companion Ldev/hivens/app/information/api/AppInformation$Companion;
+	public fun getCommittedAt ()Ljava/lang/Long;
 	public abstract fun getDesktopEntry ()Ljava/lang/String;
 	public abstract fun getIcon ()Ljava/lang/String;
 	public abstract fun getId ()Ljava/lang/String;
@@ -12,6 +13,10 @@ public abstract interface class dev/hivens/app/information/api/AppInformation {
 
 public final class dev/hivens/app/information/api/AppInformation$Companion {
 	public final fun getFound ()Ldev/hivens/app/information/api/AppInformation;
+}
+
+public final class dev/hivens/app/information/api/AppInformation$DefaultImpls {
+	public static fun getCommittedAt (Ldev/hivens/app/information/api/AppInformation;)Ljava/lang/Long;
 }
 
 public final class dev/hivens/app/information/api/AppInformationApi {

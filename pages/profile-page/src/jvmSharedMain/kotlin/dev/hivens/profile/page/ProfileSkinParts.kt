@@ -34,7 +34,17 @@ import dev.hivens.widget.api.PickedCopies
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.wardrobe.api.AskPlayer
+import dev.hivens.wardrobe.api.PlayerRef
+import dev.hivens.wardrobe.api.WardrobeKeys
+import dev.hivens.raster.decodeRaster
+import dev.hivens.ui.skin3d.SkinModel
+import dev.hivens.ui.skin3d.guessModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.nio.file.Path
+import kotlin.io.path.readBytes
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
@@ -45,7 +55,7 @@ import dev.hivens.ui.theme.Status
 // hero) and the dormant skin-studio widget, so upload lives in exactly one place.
 
 /** Pick-a-PNG-and-upload plus refresh, with a transient [status]. Invalidates the
- *  cache and calls onSkinChanged so a sibling [dev.hivens.wardrobe.page.SkinHero] re-loads. */
+ *  skin the wardrobe keeps of the player, so every [dev.hivens.wardrobe.page.SkinHero] of them draws the new one. */
 class SkinUploader internal constructor(
     val status: UploadStatus,
     val pick: () -> Unit,
@@ -63,7 +73,7 @@ fun rememberSkinUploader(
     providerKey: String,
     playerName: String,
     asSignedIn: Boolean = false,
-    onSkinChanged: () -> Unit,
+    uuid: String = "",
 ): SkinUploader {
     val s = strings(ProfilePageModule.ID)
     val skins = profileSkins()
@@ -76,6 +86,9 @@ fun rememberSkinUploader(
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
     val files = rememberScopedCommand(WindowKeys.PickFiles)
+
+    val ask = rememberScopedCommand(WardrobeKeys.AskPlayer)
+    val refresh: () -> Unit = { ask?.invoke(AskPlayer(PlayerRef(playerName, providerKey, uuid), again = true)) }
 
     val pick: () -> Unit = pick@{
         // One upload at a time, as the diagnostic bundle's button holds one write:
@@ -101,13 +114,12 @@ fun rememberSkinUploader(
                     return@launch
                 }
                 val ticket = UUID.randomUUID().toString()
-                upload(SkinUpload(providerKey, path.toString(), cape = false, ticket = ticket, asSignedIn = asSignedIn))
+                upload(SkinUpload(providerKey, path.toString(), slim = withContext(Dispatchers.IO) { isSlim(path) }, ticket = ticket, asSignedIn = asSignedIn))
                 uploadScope.launch {
                     try {
                         status = when (val outcome = uploads.outcomeOf(providerKey, ticket)) {
                             SkinUploadStatus.Done -> {
-                                skins.skins.invalidate(playerName)
-                                onSkinChanged()
+                                refresh()
                                 UploadStatus.Success(s.text("profileUploadSuccess"))
                             }
                             is SkinUploadStatus.Failed -> UploadStatus.Error(s.text("profileUploadError", uploadFailureText(s, outcome)))
@@ -120,12 +132,12 @@ fun rememberSkinUploader(
             }
         }
     }
-    val refresh: () -> Unit = {
-        skins?.skins?.invalidate(playerName)
-        onSkinChanged()
-    }
     return SkinUploader(status, pick, refresh)
 }
+
+/** Whether the skin at [path] is drawn for the narrow arms. One that cannot be read is the upload's to refuse. */
+private fun isSlim(path: Path): Boolean =
+    runCatching { decodeRaster(path.readBytes()) }.getOrNull()?.let { guessModel(it.width, it.height, it::alphaAt) } == SkinModel.Slim
 
 /**
  * A change-skin + refresh control block with the upload status above it, for the
@@ -135,12 +147,11 @@ fun rememberSkinUploader(
 fun SkinControls(
     providerKey: String,
     playerName: String,
-    onSkinChanged: () -> Unit,
     modifier: Modifier = Modifier,
     asSignedIn: Boolean = false,
 ) {
     val s = strings(ProfilePageModule.ID)
-    val uploader = rememberSkinUploader(providerKey, playerName, asSignedIn, onSkinChanged)
+    val uploader = rememberSkinUploader(providerKey, playerName, asSignedIn)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SkinUploadStatusLine(uploader.status)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

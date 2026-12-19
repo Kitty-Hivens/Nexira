@@ -1,0 +1,6 @@
+{
+  "components": [
+    { "kind": "font", "name": "Marck Script", "license": "OFL-1.1", "url": "https://fonts.google.com/specimen/Marck+Script", "text": "/dev/hivens/about/page/OFL-MarckScript.txt", "files": ["marck_script.ttf"] },
+    { "kind": "font", "name": "Yuji Syuku", "license": "OFL-1.1", "url": "https://fonts.google.com/specimen/Yuji+Syuku", "text": "/dev/hivens/about/page/OFL-YujiSyuku.txt", "files": ["yuji_syuku_motto.ttf"] }
+  ]
+}

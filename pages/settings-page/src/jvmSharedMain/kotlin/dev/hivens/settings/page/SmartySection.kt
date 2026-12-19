@@ -5,7 +5,6 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxToggle
-import dev.hivens.ui.puppet.PuppetToggle
 
 /**
  * How an SC-bound pack reaches SmartyCraft: the authlib-redirect agent, which is a no-op for a pack that declares
@@ -24,11 +23,9 @@ internal fun SmartySection(
         NxToggle(s.text("settingsNetworkAgentTitle"), form.useNetworkAgent, description = s.text("settingsNetworkAgentDesc"), icon = NxIcon.Lan) {
             form.useNetworkAgent = it; save()
         }
-        PuppetToggle("settings.useNetworkAgent", form.useNetworkAgent) { form.useNetworkAgent = it; save() }
 
         NxToggle(s.text("settingsReuseSessionTitle"), form.experimentalReuseSession, description = s.text("settingsReuseSessionDesc"), icon = NxIcon.Sync) {
             form.experimentalReuseSession = it; save()
         }
-        PuppetToggle("settings.experimentalReuseSession", form.experimentalReuseSession) { form.experimentalReuseSession = it; save() }
     }
 }

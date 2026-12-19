@@ -6,6 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import dev.hivens.ui.nx.NxVerticalScrollbar
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +48,6 @@ import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.ui.press.Button
 import dev.hivens.ui.press.NxButtonDefaults
 import dev.hivens.ui.press.TextButton
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -86,13 +90,6 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
     val ready = phase == UpdatePhase.Ready
     val working = phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.WaitingForNetwork
 
-    PuppetScreen("UpdateDialog")
-    PuppetClick("update.viewOnGithub", enabled = view.page != null && openUrl != null) { view.page?.let { openUrl?.invoke(it) } }
-    PuppetClick("update.dismiss", enabled = !blocking) { onDismiss() }
-    PuppetClick("update.exitForMandatory", enabled = mandatory != null && !ready) { exitProcess(0) }
-    PuppetClick("update.download", enabled = phase == UpdatePhase.Available && fetch != null) { fetch?.invoke() }
-    PuppetClick("update.install", enabled = ready && restart != null) { restart?.invoke() }
-    PuppetClick("update.retry", enabled = phase is UpdatePhase.Failed && check != null) { check?.invoke() }
 
     val title = when {
         ready -> s.text("updateReadyTitle")
@@ -141,10 +138,19 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
 
                     NxText(s.text("updateHighlights"), style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
+                    // Release notes run long, so the box shows where in them the reader is and gives a bar to drag.
+                    val notesScroll = rememberScrollState()
+                    val notesHover = remember { MutableInteractionSource() }
+                    val notesHovered by notesHover.collectIsHoveredAsState()
+                    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).hoverable(notesHover)) {
                         ReleaseNotes(
                             markdown = view.notes?.takeIf { it.isNotBlank() } ?: s.text("updateNoChangelog"),
-                            modifier = Modifier.padding(12.dp).verticalScroll(rememberScrollState()),
+                            modifier = Modifier.padding(12.dp).verticalScroll(notesScroll),
+                        )
+                        NxVerticalScrollbar(
+                            state = notesScroll,
+                            revealed = notesHovered || notesScroll.isScrollInProgress,
+                            modifier = Modifier.align(Alignment.CenterEnd).matchParentSize().wrapContentWidth(Alignment.End),
                         )
                     }
                     Spacer(Modifier.height(16.dp))

@@ -25,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a widget drawn for the gallery is not allowed to touch.
@@ -40,6 +41,7 @@ import kotlin.test.assertTrue
  * the widget never registered anything in the first place, and goes on passing
  * after somebody deletes the line it exists to protect.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewIsolationTest {
 

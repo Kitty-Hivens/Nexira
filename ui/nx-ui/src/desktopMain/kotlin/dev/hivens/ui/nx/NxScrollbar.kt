@@ -6,6 +6,7 @@ import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.runtime.Composable
@@ -49,6 +50,10 @@ actual fun NxVerticalScrollbar(state: ScrollState, revealed: Boolean, modifier: 
 
 @Composable
 actual fun NxVerticalScrollbar(state: LazyListState, revealed: Boolean, modifier: Modifier) =
+    NxVerticalScrollbar(adapter = rememberScrollbarAdapter(state), revealed = revealed, modifier = modifier)
+
+@Composable
+actual fun NxVerticalScrollbar(state: LazyGridState, revealed: Boolean, modifier: Modifier) =
     NxVerticalScrollbar(adapter = rememberScrollbarAdapter(state), revealed = revealed, modifier = modifier)
 
 @Composable

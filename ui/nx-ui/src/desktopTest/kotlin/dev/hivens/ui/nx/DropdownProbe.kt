@@ -30,6 +30,7 @@ import javax.swing.SwingUtilities
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * What the dropdown work actually looks like.
@@ -39,6 +40,7 @@ import dev.hivens.ui.theme.NxColor
  * select in both of its states. The pointer is driven for the hover sheets, because
  * a hover state nobody has looked at is a hover state nobody has checked.
  */
+@Tag("integration")
 class DropdownProbe {
 
     private val density = 2f

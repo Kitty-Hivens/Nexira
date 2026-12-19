@@ -50,6 +50,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concepts built on one real track rather than on a synthetic square.
@@ -59,6 +60,7 @@ import dev.hivens.ui.theme.NxColor
  * because the peak envelope of this master is a solid block (mean 0.856 of full
  * scale) and draws as a rectangle: a loudness-war master has no peak shape left.
  */
+@Tag("integration")
 class RealTrackConceptsProbe {
 
     private val title = "Sacrifice"

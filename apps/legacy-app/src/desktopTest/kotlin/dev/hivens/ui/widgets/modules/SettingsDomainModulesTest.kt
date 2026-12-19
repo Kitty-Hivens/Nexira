@@ -17,7 +17,7 @@ import dev.hivens.ui.followModuleReloads
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.jarKeysOf
 import dev.hivens.ui.moduleKeys
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.services.ContributedServices

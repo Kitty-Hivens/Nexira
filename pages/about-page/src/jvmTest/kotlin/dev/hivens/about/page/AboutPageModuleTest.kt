@@ -11,15 +11,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** What the module brings: the page's screen and cards, the screen it contributes, the API it answers and their words. */
+/** What the module brings: the page's screen, its sheet and its cards, the screen it contributes, the API it answers and their words. */
 class AboutPageModuleTest {
 
     @Test
-    fun `the module brings the screen the pages draw the about page with, its two slots and none in the palette`() {
+    fun `the module brings the screen the pages draw the about page with, its sheet and its two columns, and none in the palette`() {
         val screen = assertNotNull(AboutPageModule.widgets.all().values.singleOrNull { it.kind.value == "screen.${AboutPage.Screen.value}" })
-        assertEquals(listOf("left", "right"), screen.slots.map { it.value })
+        assertEquals(listOf("sheet", "left", "right"), screen.slots.map { it.value })
         assertFalse(screen.removable)
-        assertEquals(setOf("screen.about", "about.links.card", "about.system.card"), AboutPageModule.widgets.all().keys.map { it.value }.toSet())
+        assertEquals(
+            setOf("screen.about", "about.colophon", "about.logo", "about.credits", "about.links.card", "about.system.card"),
+            AboutPageModule.widgets.all().keys.map { it.value }.toSet())
     }
 
     @Test

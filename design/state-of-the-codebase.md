@@ -108,9 +108,7 @@ grep -rn 'ActiveSessionsSection' --include=*.kt --exclude-dir=build .
 
 A value that is produced, threaded through two or three layers, and dropped on the last one. Distinct from dead code: every link but the last is live, so nothing looks unused from either end.
 
-- **The top-up URL is written twice.** The button in the profile account widget and its puppet mirror in the profile surface each carry a literal `smartycraft.ru/cabinet`, while `ServerProtocolConfig.baseUrl` exists precisely so a mirror operator can point the launcher elsewhere. The two agree on the scheme again, which is the second time they have had to be brought back into step; nothing keeps them there.
-
-The puppet layer generalises that: every automated click re-implements the body of the control it drives, so a control and its mirror are two copies of one decision with no compiler relation between them. It is the one duplication in the tree that cannot be factored away, because the point of the mirror is to reach the action without the widget.
+- **The top-up URL ignores the setting made for it.** The button in the profile account widget carries a literal `smartycraft.ru/cabinet`, while `ServerProtocolConfig.baseUrl` exists precisely so a mirror operator can point the launcher elsewhere.
 
 Two entries left this section by being connected rather than deleted -- the pack label the console divider now prints, and the wardrobe's back -- which is the distinction worth keeping: an unread value is usually a missing wire, not a dead one. What made both hard to see is that every link except the last was live.
 

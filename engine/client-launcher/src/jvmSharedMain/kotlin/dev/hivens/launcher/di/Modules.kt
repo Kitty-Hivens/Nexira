@@ -4,18 +4,18 @@ import dev.hivens.app.information.api.AppInformation
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
-import dev.hivens.auth.LegacyCredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.IKeyringStorage
 import dev.hivens.libvault.SecretVault
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
 import kotlinx.coroutines.flow.StateFlow
 import dev.hivens.launch.LaunchState
+import dev.hivens.launch.LaunchDefaultsNow
 import dev.hivens.launch.LaunchStates
+import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.CertificateTrustInterceptor
 import dev.hivens.launcher.network.JsonSslBypassStore
@@ -28,11 +28,14 @@ import dev.hivens.auth.smartycraft.SmartyCraftNews
 import dev.hivens.auth.smartycraft.SmartyCraftAppearances
 import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
+import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.AppearancesByProvider
+import dev.hivens.auth.SkinUploaders
+import dev.hivens.auth.microsoft.MsaWardrobe
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
@@ -56,10 +59,6 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
-import dev.hivens.core.api.dto.smrt.SmrtPackListing
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
@@ -77,9 +76,7 @@ import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
 import dev.hivens.launcher.cache.ModIconCaches
 import dev.hivens.launcher.cache.ModIconLookups
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.core.io.IconProcessor
 import dev.hivens.core.security.SslBypassStore
@@ -374,9 +371,7 @@ fun Declarations.network() {
         BridgeConfigLoader(get()).load(get<Path>())
     }
 
-    // MsaConfig -- Microsoft OAuth client id, blank by default (sign-in disabled).
-    // Loads from <dataDir>/msa-config.json; nexira.msa.clientId / NEXIRA_MSA_CLIENT_ID
-    // override the client id. Blank keeps the launcher at Phase A behavior.
+    // Which application Microsoft sign-in goes out as, the launcher's own unless the file or the environment says another.
     single<MsaConfig> {
         MsaConfigLoader(get()).load(get<Path>())
     }
@@ -384,14 +379,6 @@ fun Declarations.network() {
     // Two strings of the upstream for the shell: where a person reads, which is the site, and the
     // host a certificate they let through is keyed by. Neither is where the launcher asks.
     single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
-
-    // What puts a skin on an account, bound by the contract the accounts read rather than by the
-    // provider's class.
-    single<SkinUploader> { SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()) }
-
-    // What SmartyCraft says about a player by name, which the wardrobe reads for the clan cape and
-    // for where a skin texture is.
-    single<AccountAppearances> { SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -402,14 +389,10 @@ fun Declarations.network() {
 
 /**
  * Auth + credential storage seam. The load-bearing target of the client-auth
- * extraction: keyring, credential manager, and the SmartyCraft auth provider.
+ * extraction: the credential manager and the SmartyCraft auth provider.
  */
 fun Declarations.auth() {
-    // Legacy keyring + AES reader, kept one release for the migration shim. Lazy
-    // single: built -- and the old keyring probed -- only when CredentialsManager
-    // hits a pre-v5 credentials.json and resolves the provider lambda below.
-    single { LegacyCredentialsManager(get(), get(), get<IKeyringStorage>()) }
-    single { CredentialsManager(get(), get(), get<SecretVault>(), legacyProvider = { get() }) }
+    single { CredentialsManager(get(), get(), get<SecretVault>()) }
     // Interface aliases for the launch-flow seam. LauncherController binds the
     // I* slices; other consumers keep the concrete type. get<Concrete>() reuses
     // the single instance rather than building a second.
@@ -421,23 +404,42 @@ fun Declarations.auth() {
     // bypassed channel kept its own copy of both: a code completed through one was
     // unknown to the other, which the launch asked next. The channel is the
     // protocol's choice per request, so the bypass never needed a provider.
+    single { SmartyCraftStandings() }
     single<AuthProvider> {
-        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER)
+        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
     }
 
-    // Offline-play provider + the Microsoft provider + the registry the content
+    // The Microsoft provider + the registry the content
     // router and launch gate consult. Microsoft is always constructible but only
     // JOINS the registry -- and so surfaces in the login UI and activates its
     // launch gate -- when a client id is configured. It uses the "direct" HTTP
     // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
     // bypass the user granted for the SC host.
-    single { OfflineAuthProvider() }
     single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
+
+    // How the accounts look and what dresses them, each asked of the service that holds the account.
+    single { get<AccountStore>().let { kept -> MsaWardrobe(get<DirectChannel>().provider) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
+    single<AccountAppearances> {
+        AppearancesByProvider(
+            mapOf(
+                get<AuthProvider>().id to SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()),
+                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
+            ),
+        )
+    }
+    single {
+        SkinUploaders(
+            mapOf(
+                get<AuthProvider>().id to SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()),
+                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
+            ),
+        )
+    }
     single {
         AuthProviderRegistry(
             buildList {
                 add(get<AuthProvider>())
-                add(get<OfflineAuthProvider>())
+                find<NameAuthProvider>()?.let(::add)
                 if (get<MsaConfig>().enabled) add(get<MsaAuthProvider>())
             },
         )
@@ -447,7 +449,7 @@ fun Declarations.auth() {
 /**
  * Cross-cutting disk cache layer (TTL + stale-while-revalidate). CacheFactory
  * shares the app Json, the process-lifetime IO scope, and a system clock; the
- * per-endpoint pack-metadata namespaces live in the [smrtPackCaches] factory.
+ * per-endpoint pack-metadata namespaces live in the [SmrtPackCaches.from] factory.
  */
 fun Declarations.cache() {
     single<Clock> { SystemClock }
@@ -462,7 +464,7 @@ fun Declarations.cache() {
     // Icon processor is bound by the UI module (ImageIO lives outside the
     // headless engine); a GUI-less assembly scans without one.
     single { InstanceContentScanner(get(), find<IconProcessor>()) }
-    single { smrtPackCaches() }
+    single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }
 }
 
@@ -717,6 +719,8 @@ fun Declarations.launchPipeline() {
             dataDirectory        = get(),
             appScope             = get(),
             work                 = get(),
+            // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
+            launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
         )
     }
 
@@ -883,42 +887,6 @@ class SmartyCraftTransfers(val engine: TransferEngine)
 class EarlyScreenRestore(val job: Job)
 
 // ── Module factories ────────────────────────────────────────────────────────
-
-/**
- * Pack-metadata cache namespaces. The Browse listing is kept for a month and
- * polled while Browse is open. The per-pack summary changes occasionally and is
- * served stale for a day on an outage. Manifests change on a pack release, but
- * pinned-version manifests are immutable and are served stale for a week.
- */
-private fun Maker.smrtPackCaches(): SmrtPackCaches {
-    val f: CacheFactory = get()
-    val min = 60_000L
-    val hour = 60 * min
-    val day = 24 * hour
-    return SmrtPackCaches(
-        // An empty listing is not stored. This one is on disk, so a mirror that
-        // answered once with nothing would otherwise serve that nothing for weeks,
-        // across restarts -- the case shouldStore is documented for. Kept long
-        // because it is what Browse draws while it asks: an open Browse polls the
-        // mirror itself (the mirror source module's listing), so the TTL is only when an ambient
-        // read considers the copy worth asking about again.
-        listing = f.create(
-            "pack-listing",
-            SmrtPackListing.serializer(),
-            CacheConfig(ttlMs = 5 * min, staleTtlMs = 30 * day, shouldStore = { it.packs.isNotEmpty() }),
-        ),
-        summary = f.create("pack-summary", SmrtPackSummary.serializer(), CacheConfig(ttlMs = 10 * min, staleTtlMs = day)),
-        manifest = f.create("pack-manifest", SmrtPackManifest.serializer(), CacheConfig(ttlMs = 10 * min, staleTtlMs = 7 * day)),
-        versions = f.create("pack-versions", SmrtManifestVersions.serializer(), CacheConfig(ttlMs = 5 * min, staleTtlMs = day)),
-        // Stored even when empty: unlike the official listing, a mirror with no
-        // community packs yet is the ordinary answer and not a glitch to wait out.
-        community = f.create(
-            "pack-community",
-            ListSerializer(SmrtCommunityPack.serializer()),
-            CacheConfig(ttlMs = 5 * min, staleTtlMs = 30 * day),
-        ),
-    )
-}
 
 /**
  * Modrinth metadata caches, with the two kinds told apart.

@@ -23,11 +23,425 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
-## [Unreleased]
+## [2.5.0] - 2026-12-19
+
+2.4.11 was tagged and never published, so its section is folded in below, after this release's own.
+
+### A game joins a SmartyCraft server over https
+
+- The session and services hosts a mirror pack's game is pointed at, and the three addresses the authlib agent writes into an older authlib, are the bridge's on https. They were SmartyCraft's on plain http, hardcoded by its patched authlib, so the account's access token crossed the player's network unencrypted at every join. The bridge answers the same calls, and a join sent over either answers the same body.
+
+### The credential store from before libvault is gone
+
+- The AES-GCM envelope with its machine-derived key, the keyring contract and its three native stores (Secret Service, Credential Manager, macOS keychain), the no-op store a phone was handed, the lazy registration and the branch for an accounts file older than v5 are removed, together with the live probes against a real Secret Service and Credential Manager. The store was kept for a one-release migration window into libvault, which landed in 2.4.0-preview. An accounts file older than v5 is stamped with the current format and the person signs in again. Packs, settings and worlds are untouched, and anyone who has started the launcher since July was migrated then. The migration off v5 reads the vault and stays.
+
+### The title bar is not dragged where something over it takes the press
+
+- `toolkit-api` 1.1: `ToolkitRoot.takesPress`, false by default. The Compose root answers it from the semantics of every tree of the window, its own and each layer's: a node that can be clicked, long clicked, typed into or set to a value takes the press where it is placed. The rectangles are cached and dropped when a tree reports a semantics or layout change, since Windows asks at every pointer move. `app-windows` 1.1: `AppWindow.takesPress`, and `FrameRegions` calls a point of the bar a drag only where the interface does not take it. A toolbar drawn over the bar by a layer of its own registered no exclusion, so on a floating window manager its buttons moved the window and could not be pressed. Edges and corners are unchanged.
+
+### A pack's latest version is read as current
+
+- The mirror's listing, summary, manifest, build list and community list, and the catalogue's search pages, fetch first past their TTL and keep the old answer only when the source does not answer (`FallbackOnFailure`). They were in the eager stale mode, which hands a one-shot read the old answer and refreshes behind it, so a pack page showed the build before last for up to a day and a catalogue card kept its old version for the session. The mirror's policy moved from the dependency wiring into `SmrtPackCaches.from`, where a test reads the policy the launcher runs and fails under the old mode.
+
+### Resource packs and shaders have a name and a version
+
+- Where the metadata gives neither, the file name is split into a name and a trailing version (`Dark Skyblock v2.0c.cats`, `ComplementaryUnbound r5.10.1`, `BSL_v8.2.09`). A trailing word counts as a version only when it starts with `v` or `r` before a digit or is a number with a dot, so `Faithful 32x` stays a name. Minecraft formatting codes are dropped from the name. A resource pack's metadata has no version field and a shader's is not read, so their rows showed the whole file name and an empty line under it.
+
+### The wardrobe
+
+- The cape an account wears at its service is shown and marked worn. `AccountAppearance.capeUrl`, read by the SmartyCraft provider off the bridge's player answer, is fetched on every sign-in and taken into the library without duplicates. The worn cape came only from the last one put on through the launcher, so a cape set elsewhere, a clan cape among them, never showed. A service that answers no cape outweighs the one last put on here, one that cannot be reached leaves it standing. An account that may not set a cape and still wears one sees the cape section without the upload tile and the button that puts one on.
+- The wardrobe's changes run on one thread of the IO pool, in the order they were launched. The lock kept two changes apart but not ordered, so taking the account in could run before the standard skins were read, a standard look was refused as unreadable and an account with no skin of its own was never dressed. This was the `WardrobeTest` failure on macOS and Ubuntu.
+
+### A failed job is said in the launcher's words
+
+- The activity pill printed `ActivityPhase.Failed.reason`, which is an exception message, as its sentence, so a Russian interface showed English machine text under a Russian title. The pill says the failure in its own words, and the reason stays in the notification body and the log.
+- A failed or cancelled job measures zero. A terminal phase answered a full fraction, so a failed install drew a complete ring in the error colour. Zero rather than null, since null is the unknown size and draws the travelling arc.
+- Each of `ActivityDriver`'s three collectors logs when it stops. One that threw left the surface holding its last state for the session.
+
+### Smaller
+
+- The Android launcher takes its app level on the main thread before `setContent`, waiting on the look's thread if that is still making it. A first composition whose snapshot was older than the level's state ended the launcher before its first frame.
+- Inside an `NxOverlay` given a way back, Escape, the system back and a press beside the panel take that step, as the arrow in its title does. On a phone back closed the licences from inside an entry.
+- The log marks each boot phase, the end of the boot and the boot screen going away in milliseconds since the JVM started (`Boot: <phase> at N ms`). The log said only when the main window was registered, which is under a boot screen that stays up after it.
+- The Vulkan module of LWJGL is not looked for on Linux on ARM, where it has no native half: the search found nothing, ran at every launch, and failed a launch with no network.
+- Dependencies: libnotify 0.3.0 (a Linux notification server gets its icon as a file through the `image-path` hint), libvault 0.4.1, skinema 0.10.1 and libsound 0.4.0, all with native-image metadata and no API change. Ktor 3.6.3, Coil 3.7.0, logback 1.6.10, KSP 2.3.16, AGP 9.5.3, Gradle 9.9.4.
+- The AppStream metainfo no longer calls the launcher lightweight. It holds about 380 MB at rest on an empty home screen.
+
+### A launcher run on a plain JVM does not restart into java's usage
+
+- `AppRelauncher` takes `/proc/self/exe` only in a native image. On a JVM with no wrapper, AppImage or jpackage path to start again, that path is `java` itself, and a restart, after an update among others, started it with no arguments, printed its usage and left nothing running. It now says it cannot restart and the caller quits.
+
+### The widget palette and a description scroll with a bar
+
+- `nexira.nx.ui` 1.5: `NxVerticalScrollbar` for a `LazyGridState`. The widget palette draws it over its tiles.
+- The release notes in the update's dialog have a bar as well. A long release's notes ran out of the box with nothing to show there was more.
+- `MarkdownPage` draws its own bar, since it scrolls itself, so the description of a project and of a pack has one. Both surfaces scrolled with the wheel alone, with no bar to drag and no telling how long they were.
+
+### Time played survives a launcher that goes, and a night of sleep is not played
+
+- A running game's time is written every 30 seconds as it goes, so a launcher killed, fallen over or a machine gone down while the game is up loses the last half minute and not the session. It was written once, when the game ended in front of a launcher still there to see it.
+- The seconds are read off a clock that does not jump, `PlayClock`, and a gap far longer than a tick is sleep and counted as nothing. They were the difference of two readings of the wall clock, which added a laptop's night and whatever a clock set anew was moved by.
+
+### macOS no longer asks whether the launcher may find devices on the local network
+
+- `artifacts/no-local-network` is an `InetAddressResolverProvider` both desktop assemblies carry. A name under `.local` and a single label are answered with the loopback address, every other name goes to the system's resolver. Xodus asks the runtime for `pid@hostname` as it locks a database, the JDK resolved the machine's own `.local` name for that through multicast DNS, and macOS asked at every start whether the launcher may find devices on local networks. The privacy page says the launcher asks the local network nothing.
+
+### Forge from 1.13 on and NeoForge install on a phone
+
+- A loader's official installer runs on Android the way the game does: in a process of its own, `:installer`, on a VM made there through `JvmHost` from the Java the phone has for it, with the jar on the class path and the main class its manifest names. `AndroidInstallerRunner` is the host's `InstallerRunner`, so `ModernInstallerResolver` installs where it threw `LoaderRefused` before. Not the game's process, which holds one VM that cannot be made again. A NeoForge 1.21.1 pack installs in about two minutes on a Moto G84, forty seconds of it the installer.
+- A game started with headless AWT stays headless whatever a mod sets later. The host asks `GraphicsEnvironment.isHeadless()` once before main, and the JDK keeps that answer. MidnightLib sets `java.awt.headless` to false on every system but macOS, libawt then went after an X11 toolkit the phone's runtime does not carry, and `java.awt.Toolkit` and `java.awt.Color` failed for every mod after it, which ended a NeoForge 1.21.1 pack in mod construction.
+- `JvmHost.run` takes `exitAfterMain`. The installer leaves a thread that is no daemon, and the VM, which waits for every such thread as the java launcher does, never ended. A program whose work ends with main now leaves through `System.exit` with main's code. The game is run as before.
+
+### A start stopped from outside keeps the update
+
+- A set ended by a signal before its first frame is no longer given up. `SetHandOff.noteStopsFromOutside` lets the launcher take its `.starting` mark back on SIGINT, SIGTERM and SIGHUP, so the wrapper reads the exit as a stop and ends as well. Ctrl+C, a closed terminal or the end of a session before the window drew rolled the update back at the next start.
+- A start nobody saw end, the wrapper gone with the set or a kill nothing catches, is counted in the mark, and the set is given up after the second in a row rather than the first. A failure the wrapper sees marks the set at once, as before, and a set stopped after the wait is waited for before it is marked.
+
+### The settings and a pack's builds open over the page
+
+- `pages-api` 1.2: `ScreenPresentation`, on `ScreenContribution` and `ScreenView`. A screen shown as `Overlay` stays a page of the history, and the pages host draws it over the last page shown in place of another, which stays drawn under it with its state. Closing it goes back through the history where there is one and shows the page under it otherwise.
+- `nexira.nx.ui` 1.4: `NxOverlay`, a page laid over what is open on the window's modal layer, with a title and a close button, sized by the window: the whole window below 600 dp, then 90 %, 75 % and 60 % of it over a scrim as the window widens.
+- The settings and the pack's builds are contributed as `Overlay`.
+- `NxOverlay` takes the whole window on a low one as well, a phone on its side, shows a way back in its title where it is given one, and tells what it holds through `LocalInOverlay` that it is framed, so the settings leave their own panel out there. The licences open in it. A long build's version parts after its hyphens, and a signature takes the room its name needs.
+- Taking the whole window, `NxOverlay` runs its plane under the system bars and the camera cutout and keeps what it holds clear of the bars and the keyboard, as the shell does. Padded by the safe drawing insets, it left a band of scrim the height of a phone on its side.
+- An overlay screen goes on top of the page shown whatever `Show.over` names. A rail entry opens its screen over home, and the cut made closing the settings land on home instead of on the page under them.
+
+### The about page is one sheet, and the page's own module
+
+- The sheet's update button says where the update stands: a version that is ready is offered to restart to, and one that has to be installed is drawn as a warning. It said a version was available whatever the update was doing, which the panel it replaced did not.
+- The copyright line names Hivens, the name of the domain and the packages, where it named the GitHub account. The signatures keep the logins.
+- `about.colophon` in `pages/about-page` draws the whole page as one sheet: the feather (`feather.xml`, the vector of `docs/src/assets/nexira-mark.svg`) and the name, the motto in Marck Script (Yuji Syuku in Japanese), the version and the build date with the newer version where the update knows of one, the links, the creator and the testers, the thanks to the player written by hand in two lines, the libraries, and the machine's facts with a button that copies them for a report. The standard document puts it in the new `sheet` slot of `screen.about`, and the columns `left` and `right` take room only when something is in them.
+- `about.logo` and `about.credits` moved out of `apps/legacy-app` into `pages/about-page` with their words, the feather, both faces and their OFL licences. The library versions the page lists are the page's own generated `BuiltWith`, and the host has no `BuildConfig` and no commit stamp left.
+- `app-information-api` 2.1: `AppInformation.committedAt`, when the commit the build was made from was made, stamped by `app-information` from git. A default member, so a provider written before it compiles and answers null.
+- The sheet signs its makers by hand over a rule (signatures in Marck Script in every language), and keeps the machine's facts in a small handle, `‹•›`, that stretches into one line on a press: what draws on the left of the mark, what runs the launcher on its right, each fact cut short, with a copy button for the whole text. Its last line is the copyright, GPLv3 and the licences, which open over the sheet as a dialog of the kit: a list beside the chosen text on an expanded width, the two in turn on a narrower one. The sheet, the handle and the dialog part by the kit's width classes.
+- The licences name everything an assembly ships under another license, and only that. `ThirdPartyTask` in `buildSrc` writes `META-INF/nexira/third-party.json` for the desktop launcher and for each variant of the phone's application, from their own runtime class paths: the libraries, one row a project, matched to `gradle/third-party.json` by the start of their `group:artifact`, a library with no entry failing the build, and the fonts, icons and native libraries each module names in a `third-party.json` beside its build file. Licenses that ask for their holders' notice carry the project's own file, kept verbatim in `gradle/third-party/`. `scripts/check-third-party.py`, run by its own workflow, fails on a font or a native library a module carries without naming it.
+- `modules/app-notices-api` 1.0 and its answer `modules/app-notices` hold what an assembly ships from others for every part that shows it: `AppNotices.found`, the shipped libraries and components, license names and families, their texts, and the application's own license, which the module's build copies from the repository. The about page draws what the contract answers and no longer reads the file or keeps license texts itself.
+- The font licenses stand beside their fonts: JetBrains Mono, Noto Sans CJK and Roboto Flex in `look/type-nx`, where `apps/legacy-app` held them and Roboto Flex's was another face's file. DejaVu Sans in `console-page` has its license now.
+- The licences give each entry a mark and its licence's tag, and show beside the list what the licence allows, requires and limits, in three columns, a specimen of each font, and the licence's text set as a document. They hold the launcher's GPLv3 with a link to the source of this very version, the release's tag or the commit a build between releases names (the source is offered where the launcher is published and is not carried inside it), the repository's `LICENSE` copied into the module by its build, and the fonts the module carries with their OFL texts. A font added to the module without its line fails `AboutPageModuleTest`.
+- `ScriptFaceTest` holds every character of the motto and the thanks in the face it is written in, in every language. `FeatherVectorTest` decodes the vector before the scene is built, since on a slow runner the frames passed before `painterResource` had read it.
+
+### A start after an update costs no second JVM
+
+- `apps/starter` is a native binary built with Oracle GraalVM from `update-sets`, `app-instance` and `app-files` alone. It makes the decision the installed launcher's JVM made at every start, `SetHandOff`, in about ten milliseconds, starts the set's java about 35 ms in where the JVM took about 400, and waits for its first frame. Measured through an AppImage against 2.4.9, a set draws about 0.6 s sooner, since the two JVMs also no longer share the processor.
+- `scripts/build-appimage.sh` puts it in front of the JVM when `STARTER` names it. `AppRun` exits on its 0, starts the JVM with `NEXIRA_START_DECIDED` on its 10, and on anything else starts the JVM as before, which then decides by itself.
+- `SingleInstance` is `modules/app-instance`, out of `client-launcher`.
+
+### The launcher's update is a module of its own, over sets of its own
+
+- `modules/update-sets` holds the launcher as a set on disk: the signed release index, the store under `<dataDir>/app`, how versions order, the trusted keys and `SetHandOff`, the decision to hand a start to the newest set. They came out of `client-core` and `client-update`, and `client-update` is gone. The AppImage menu entry is the desktop host's own system action now.
+- `UpdateModule` asks the host for nothing of its own. It claims the `app` entry of the data directory, fetches through the `TransferEngine` every module is offered, the release list included, reads the version from `AppInformation`, the languages of the notes from the language module, and restarts through `HostActions.restart()`. It decides by itself when it takes no update: a build from source, no trusted key, a phone. `UpdateHost`, `LauncherUpdateHost` and the gate `nexira.host.update` are removed.
+- The update keeps its own settings in `update.json`, `update-api` 3.0: `UpdateKeys.Settings` and `UpdateKeys.UpdateSettings` over `LauncherUpdateSettings`, with `ReleaseChannel` and `LauncherUpdateMode` in the API. The four fields of `settings.json` are taken over once and written back with every change, so an older build reads the same choice. The settings page and the wait for an update at start read them through the module.
+- `system-api` 2.2: `HostActions.restart()`.
+- The colour of a launcher's channel is drawn by the about panel on the scale of a pack build's channels, so the pack kit names no launcher type.
+
+### Windows and Linux on arm64 have builds of their own, in beta
+
+- `build_release.yml` builds an installer, a portable archive and an AppImage for arm64, each with its update set, on GitHub's arm64 runners. A failed leg leaves its files out and holds no release back, the way the APK does. The AppImage passes a portability gate of its own, on Fedora, Debian and Ubuntu 22.04.
+- The files are named so that no older launcher takes them. Up to 2.4.5 the first asset ending in `.AppImage` was the update on Linux, and up to 2.4.7 the first `.exe` with "Setup" in its name was the one on Windows, whatever the machine. So the image is `Nexira-aarch64.appimage`, in lower case, and the installer is `Nexira-*-Windows-arm64-Installer.exe`. `verify-release.sh` fails a release where two files answer either pattern.
+- The launcher is started on both systems at every push to `dev`, beside Windows and macOS.
+- `resvg-natives.yml` builds the vector library for both, and `refreshBundleChecksums` reads them.
+
+### Minecraft 1.12.2 and older gets natives on an ARM Mac and on ARM Linux, or says that there are none
+
+- `RuntimeProvisioner` gives a game on LWJGL 2 the arm64 natives HMCL builds (`org.glavo.hmcl:lwjgl2-natives`), pinned by digest, where no loader brought any. Mojang lists three builds of LWJGL 2 and none is for arm64, so a plain 1.12.2 and one with Forge had nothing to open a window with. Windows on arm64 has no Java 8 and is left out.
+- A game with no native LWJGL is refused as `LaunchError.NoNatives` before a Java is fetched for it. An empty natives folder was an error in the log and the launch went on, so the game died with nothing said. The notice and the console name the loaders that move such a version onto LWJGL 3.
+
+### A window is never put away into a tray that is not there
+
+- libtray 0.4.0 says whether a panel shows the icon (`Tray.hasHost`) and tells when that changes. `TrayController.shown` carries it as a state, and `isSupported` and `canBeReady` follow it. An icon that was up on a desktop with nowhere to show it counted as a tray, so both launchers hid their window with nothing left to bring it back by.
+- `TrayController.bringBack` shows a window that has been away with no icon for ten seconds: the panel went, or the tray it was put away into never came up. A panel that restarts is back sooner, and the window stays where it was put.
+- Mottie holds the single instance Andromeda holds, so a second start brings the first to the front. Two of them over one data folder shared a database that is not made for it. `SingleInstance.onSecondStart` is the one watcher of both. The setting for closing the window in Mottie follows the tray as it comes and goes.
+
+### Linux on arm64 gets the natives Mojang leaves out
+
+- `RuntimeProvisioner` fetches the LWJGL natives an arm64 machine needs and nobody named from LWJGL's own publishing on Maven Central, held to the digest beside them. Mojang lists none for Linux on arm64 in any version. The loader still says which LWJGL a game has and with which natives: `missingLwjglNatives` goes module by module over the finished runtime and names only those that came with none, so Cleanroom's own are not doubled.
+- It reaches from LWJGL 3.3 on, which is Minecraft 1.19. LWJGL publishes no arm64 for the releases before it, on any system.
+
+### What stands in the way of arm64 on Windows and Linux, the short half
+
+- `platform-sdl` brings the one native library of LWJGL the building machine is on. It brought four and no arm64 but the Mac's, under a comment that said the packaging drops the foreign ones, which nothing did. A release carries some 3.4 MB less, and an arm64 build finds its window.
+- `JdkCatalog` has Java 17, 21 and 25 for Windows on arm64. There is no Java 8 for it anywhere.
+- `build-appimage.sh` keeps the JNA dispatcher of `ARCH`, where it kept the x86-64 one whatever it was building for.
+
+### A pack that names nobody wants a licence, and nobody plays under a name alone
+
+- A pack with no `auth` block is launched as the player's own Microsoft account, and `LauncherController` refuses it with `MissingAuthProvider` where there is none. It went on with no token under whatever name was signed in. An `auth` block this build does not know, or one that does not decode, falls to the same answer, where it used to open the pack to anybody. A build that carries no Microsoft provider starts such a pack with no token, as before.
+- `client-auth-offline` is carried by neither launcher. The sign-in form, the launch control and the notice of a failed launch offer playing under a name only where a provider of it is there.
+- Offline mode takes the token off the session and does not stand in for a licence. Its description and the troubleshooting page say what it does.
+- `PackAuthRequirement.Both` is gone. No build ever made one.
+
+### Playing under a name is a provider of its own
+
+- `OfflineAuthProvider` lives in `engine/client-auth-offline`, and an assembly may leave it out. It stood in `engine/client-auth`, the contract every other provider is written against, so it came with each of them. Both launchers carry it as before.
+- `NameAuthProvider` is what a provider says when a name is enough for it. The accounts, the packs and the notice of a failed launch ask the registry or the host for that type, where they named the class, and do without where nobody answers: no offline sign-in is listed, and nothing is offered that could not start.
+- `NameUuid` was `OfflineIdentity`. The uuid the game derives from a name is what any session without a token plays under, a licensed one included, so it stays with the contract.
+
+### The balance and the clan are SmartyCraft's own
+
+- `SessionData` and `AccountView` carry no balance and no clan, and the accounts API is 5.0. Both exist at one provider alone and stood in the types every provider shares, where the list of accounts read 0 for everybody, since nothing kept them.
+- `nexira.smartycraft` (`modules/smartycraft-api` 1.0) has them, read through `SmartyCraftKeys.Standings` by the player's uuid. `client-auth-smartycraft` answers it as a module. `SmartyCraftStandings` keeps what a sign-in answered for as long as the launcher runs, since the bridge says it with a sign-in alone and another one would end the session in hand.
+- The profile page of Andromeda shows the balance once a sign-in told it, and the button to top up by itself until then.
+
+### A loader the device cannot install is refused by type
+
+- `LoaderRefused` (`engine/launch-api` 1.4) is what a loader throws where its official installer cannot be started, which is every device without processes of its own. It was an `IOException` told apart by its English message. `PackInstallService` finds it among the causes, and `InstallPhase.Failed`, `InstallStatus.Failed` (packs API 7.0) and `NewPackState.Failed` (catalogue API 6.0) carry the loader it names.
+- The notice, the library, the page of a catalogue pack and the dialog that makes a pack for a project say it in the language of the interface. A failure nobody foresaw reads as the page's own words on the pages. Its message, which is English, stays the detail of the notice and goes to the log.
+
+### The page cache of Xodus is bounded
+
+- `xodusConfig` is what both databases are opened with, and it gives the page cache 32 MB. With no bound of its own Xodus takes half of the maximum heap, and the Linux profile sets none, so the cache could grow to gigabytes, a page of 64 KB at a time. On a registry of 15 MB and caches of 150 MB, reading everything once leaves 58 MB of live heap where it left 146. Keys read again take 9 ms for 300, against 5 without a bound and 38 at 8 MB.
+
+### A workflow filter that matches nothing is refused
+
+- `pr-portability.yml` names the folders the AppImage is built from. It named `client-**`, which matched nothing once the projects moved into folders by subject, so a pull request that changed only code was tried on no distribution and the check was absent rather than red.
+- `check-workflow-paths.py` reads every `paths` and `paths-ignore` list of the workflows and fails on a pattern no tracked file matches, an exclusion included. It runs on every push and pull request with no filter of its own, since moving any file can be what empties a filter.
+
+### The Linux runner is no longer lost to a test
+
+- `DescriptionCostProbe` copied a frame of 1100 by 1600 into a `Bitmap` to ask whether a description had landed, and never closed one: 7 MB of native memory each, behind an object the collector sees as a few bytes. It asked until 2% of the page was ink, which sixty headings, sixty short lists and sixty pictures of one pixel never are, so four of its cases asked some 400 times, until their deadline of 30 seconds. In nearly every run of the Linux tests that was lost with a log to read, the machine went 10 to 40 seconds after this suite began. The bitmaps are closed and any ink counts, since a page still parsing has none. The suite takes 36 seconds where it took 219.
+
+### The tests run in three stages
+
+- `unit-tests.yml` builds everything (`moduleTestClasses`), stops the Gradle and Kotlin daemons, tests the logic, and then what draws through Skia or starts a windowing system. A failure says by its step which of the three it is. The daemons that compile held memory the tests then lacked. The run writes down how much was left.
+- `-Pnexira.tests=logic` and `-Pnexira.tests=integration` pick a half of every module's suite, and without the property a test task runs both. A test of the second half carries `@Tag("integration")`. The logic half is given no Skia, so one that draws without the tag fails there by name. `check-ci-suites.py` refuses a workflow that runs one half alone.
+- Every module runs on JUnit 5. `nx-ui` and `client-render3d` never said which platform they were on and ran on JUnit 4.
+
+### The tray shows what was set while it was coming up
+
+- `LibTrayController` applies the words and the state of the game once the icon is there. Making it takes up to a few seconds, and a change of the language or a game started in that time went to a tray that was still null and was lost.
+
+### An install that is over offers nothing to cancel
+
+- `ActivityDriver` takes an entry last seen running off the surface once its source lists it no longer. The install service and the content updater publish a state flow, which hands over the latest map and not every one, so an end that was dismissed at once never reached the driver, and the pill kept a progress line and a Cancel for work that was gone.
+- `PackInstallService` drops progress that arrives after a job has ended. It wrote `Running` over `Failed`, with the notification of the failure already shown.
+- The activity pill reads the feed and the selection inside its own layer. Its layer drew what the widget had captured when it opened, and on Android it kept the first of it: the registry and the feed held the failure, and the pill went on showing the install as running with a Cancel.
+- Cancel on an install that has already ended takes its entry off the surface. `PackInstallService.cancel` says whether a job was running to stop.
+
+### No face is read on the thread that draws
+
+- The pixel faces, the Braille one and Noto CJK are read on a thread of their own the first time a text needs them, and the text stands in the default face until then. Roboto Flex and JetBrains Mono are read as the type provider opens, before a window draws. `Font(Res.font...)` of compose-resources loads through a coroutine on `Dispatchers.Unconfined` and parks the caller until it is done. Where the composition itself runs inside a coroutine of that kind, the load is queued behind the one that waits for it, and the thread never comes back.
+- The palette was not the only way into it. A list lays out the rows a scroll brings in inside the scroll's own coroutine, so the first title in Japanese, Chinese or Korean scrolled into view stopped the window for good. `CjkFaceReadTest`, `PixelFaceReadTest` and `BrailleFaceReadTest` hold each face to it, and all three hang on the old read. Android reads a face from its assets and is as it was.
+
+### A resize keeps a half filled sign-in form
+
+- `ProfileSurface` holds its section in one movable composition. It drew the section in a `Column` under 560 points and in a `Row` over them, two places to Compose, so crossing that width composed `LoginPanel` from nothing and the name and the password were gone. The console opening as a second window on a tiling desktop was enough for it. Nothing of the form is written to the saved state, since a password is in it.
+
+### A game has defaults
+
+- `LaunchDefaults` (`engine/launch-api` 1.3) is the heap, the JVM arguments and the window a game is launched with where its pack sets none, read through `LaunchKeys.Defaults` and changed through `LaunchKeys.UpdateDefaults`. They are the settings domain of the launch module, in `settings/launch.json`, and nothing of them is in `SettingsData`. `LauncherController` asks for them as a game is started and puts them in with `InstanceRuntime.filledFrom`, so `LauncherService` reads one finished runtime as before. There is no Java among them: the major is declared by the loader.
+- `InstanceRuntime` has `ownMemory` and `ownWindow`, which tell a value the pack sets from one it leaves alone, and the packs API is 7.0 for it. A record from before them spells out `fullScreen: false` also where nobody touched it, so for such a record only a pinned heap, a full screen or a window size that is switched on counts as its own. With no defaults set every record launches exactly as it did. `jvmArgs` is the default when null and none at all when empty.
+- The pack page of Andromeda shows the value the next launch will use, and where there is a default it offers the way back to it.
+- Mottie brings in the launch module, and its settings have the section for the defaults, "Игра". A tile with no other beside it lies flat, so the last section is not the largest.
+
+### The files of the modules' settings are an artifact
+
+- `SettingsDomainFiles` came out of `legacy-app` into `artifacts/settings-files`. Every application answers `SettingsStores` the same way, and Mottie had no answer at all, so a module with settings of its own could not be brought into it. `LegacySettingsThroughService`, which knows the engine's settings, stays with the old launcher.
+
+### Mottie has settings of the launcher
+
+- `SettingsPanel` comes out of its button on the rail with a tile for each section, which says how things stand there and opens into it: the look, the behaviour, the storage and the Javas. Escape goes back to the tiles and then closes. A setting stands here only once Mottie has what it sets.
+- The look has a third scheme, black all through, and a scale from 80 to 150%. The scale is taken up once the slider is let go of, since the slider grows with everything else, and is held to what leaves a page the 760 points it is laid out for.
+- A start opens the page Mottie was left on, or the one chosen for it. The storage says what the catalogue's pictures take and clears them.
+- `Kept` holds all of it in `mottie.json` of the data folder. The scheme was forgotten with every start, and the one in `settings.json` is Andromeda's.
+- The panel starts to move two frames after it is composed. Composing it for the first time holds the thread that draws for longer than the movement lasts, and all that was seen of it was its end. It has no bounce: a plane of this size thrown past itself goes over the rail.
+- The row of "stay signed in" is what is pressed, and the `Switch` in it only shows. Pressed itself it draws the press at the pointer's place in the whole switch but in the room of its thumb, so the ring stood beside the thumb.
+
+### Mottie writes down what goes wrong
+
+- Mottie had no logging backend on its class path, so everything it logged went nowhere and a crash left nothing behind. It writes `mottie.log` in the folder of the logs now, a file of its own since both launchers may run over one data folder, and `Falls` writes a report to `crash-reports` for what nobody caught.
+- An interface that fell over is drawn anew in the window that stayed, up to three times in a minute. The window closed before, which looked like the person having closed it.
+- `RedactingMessageConverter` and `RedactingThrowableConverter`, which take tokens out of a line before it is on the disk, are in `artifacts/redaction` and both launchers use them.
+
+### An interface that falls over in a recomposition is noticed
+
+- `ComposeRoot` takes what ends the recomposer and throws it out of the next frame. A recomposition and every effect run in a coroutine, so what one threw went to the thread's handler and past `AppWindows`: the window kept a picture that answered nothing, and `onCrash`, with the recovery behind it, was never called. Only what a layout or a drawing threw reached it. For both launchers.
+
+### Mottie reads its icon font once
+
+- `material_symbols_rounded.ttf` is ten megabytes, and `Theme.kt` read it through Compose's `Font` once for the outlined icons and once for the filled, which kept each whole in the heap and again in Skia. Both fillings are copies of one face now, the way `SymbolFont` has it in the nx look. Measured at rest in the catalogue on a stock JDK 25: 223 MB where it was 260, with 22 MB alive in the heap where it was 41.
+
+### The heap a start took is given back sooner
+
+- `G1PeriodicGCInterval` is 5000 in the Linux profile and in the assemblies' where it was 15000. G1 takes 80 to 110 MB over what is alive while the launcher starts, having seen it spend 4.5% of its time in pauses, and uncommits only at the remark of a marking. At rest a marking is started by one periodic collection in three, so the memory went back after 30 seconds or after 60, as the start happened to end. The budget looks from the 45th second to the 75th, and a run that had not given it back yet stood at 325 MB where six before it stood at 247. It goes back within 15 seconds now in Mottie. A ceiling for the young generation and `GCTimeRatio` did not keep the heap from growing.
+- The price at rest is eight young pauses in 30 seconds where there were two or three, up to 6 ms each in most and one of 22 ms.
+
+### The Javas of the launcher can be seen and taken away
+
+- `JavaRuntimes`, answered by `JavaManagerService`, lists what is under `runtimes/` with the version out of each `release` file and the room it takes, brings a major ahead of a launch and takes one off the disk. A removal renames the folder aside first, so one that stops half way leaves no `java` that starts nothing, and Windows refuses it whole for a Java a game is running on.
+- `SettingsData.javaPath` is gone, and `overrideJava` of `RuntimeRequest` and `javaPathOverride` of `ILauncherService` with it. Nothing wrote the field any more, and a path left in an old `settings.json` was still taken for every pack before the major its loader declares was looked at. A loader for Java 8 reaches into the insides of that Java and does not run on a newer one. A pack's own path, `InstanceRuntime.javaPath`, is as it was.
 
 ### A widget preview saves its state in a registry of its own
 
-- `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.
+- `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got.
+
+### The packaged launcher asks about the GPU
+
+- `GlProbe` starts its child with the `java` under `java.home`. It took `ProcessHandle.current().info().command()`, which in the jpackage image on Windows and macOS is the launcher itself: a second launcher started, met the single instance lock, wrote the `.show` signal and left with 0, which was the answer yes. A machine whose OpenGL cannot be used was therefore given an OpenGL window and the start ended there, where the software drawing was written for exactly that machine. Present since 2.4.9. Seen as two sessions in one log on both packaged legs.
+- The child answers 71 or 72. An exit of 0 or 1 is no answer, and the question is then asked in process under the marker that already existed for it.
+- The child runs on the first thread on macOS, where a window can be made nowhere else.
+- The video driver is asked for by name before the child is started. The check sat inside the question itself, behind the child's answer.
+
+### Work from another thread wakes the window loop
+
+- `SdlPlatform.wakeEvent` is the number `SDL_RegisterEvents(1)` gives, taken where the field is declared. The line that asked for it was dropped when the platform moved to finding its own provider and only the import stayed, so the number was always 0, nothing was pushed, and a loop with nothing to draw waited out its 250 ms. Work finished on another thread ran 210 ms late, which an animated skin showed as one or two frames a second until the pointer moved, every move being an event of its own. `WakeTest` hands work to a sleeping loop. The module's tests run on SDL's dummy driver unless `NEXIRA_SDL_PROBE` is set.
+
+### What Compose puts off runs on the platform's thread
+
+- `PutOffWork` in `toolkit-compose` gives every `RectManager` a runner on `Platform.main`. Compose tidies its list of node rectangles after a frame and once more sixteen milliseconds after a node moved, through `postDelayed`, which on a desktop is the AWT event thread. A layout longer than that was writing into the list while `defragment` closed the gaps in it from the other thread, and a node whose entry was lost took the interface down the next time it was placed: `LayoutNode N not found in RectList`, most often on a screen opened for the first time.
+- The trees are reached through `PlatformContext.rootForTestListener`, which Compose calls for the scene's own tree and for each layer over it. The access is a Java file, since the types are internal to Compose's module, so a Compose that moves one breaks the build there.
+- `OneThreadTest` asks which thread the work came back on, and lays out a slow tree with nodes coming and going. Without the runner the second fails in every one of six runs, four of them with the rect list error and two on a node detached out of turn. With it, none of six.
+
+### A frame of a 3D figure is let go of
+
+- `ArgbImage` on the desktop makes one `Bitmap` a frame, filled by `installPixels`, and `release` closes it. It made a Skia image that `toComposeImageBitmap` copied into a second one, and nothing closed either. The pixels are outside the heap and what the collector sees is an object of a few bytes, so a moving skin took about 25 MB a second and a session stood at 2.3 GB with a heap of 181 MB. 1500 frames of 400 by 600 end at 304 MB resident where they ended at 1331.
+- `FrameHandOff` in `Scene3DView` decides who closes a frame. The draw phase alone closes one it has drawn, since the effect that makes frames may resume on another thread and closing there takes the process down in the middle of a draw. A frame replaced before it was drawn is closed by its maker. Android's `release` does nothing, its bitmaps are counted against the heap.
+
+### The figure is drawn by the GPU
+
+- `FigureShader` casts one ray for each sample of a pixel against the thirteen boxes a figure is made of, through `RuntimeEffect` on the desktop and `RuntimeShader` on Android 13 and later. The rasterizer stays for an older Android and as the judge in `FigureShaderTest`, which holds the unlit shader to it in five poses from eight sides on three kinds of skin.
+- A frame makes no picture any more, so there is nothing to hand to the GPU but where the boxes stand. Measured in a window on Iris Xe with one figure of 260 by 1200 and thirteen cards: 8% of a core where it was 63, and 6% of the render engine where it was 1. A figure of 800 by 1200 beside it: 8% of a core where it was 184, and 11% of the engine.
+- The figure is lit: a light from above and the left that its own parts throw a shadow in, the theme's lead colour along the edge that is turned away. The shadow a part throws on the next one fades out within three and a half texels of it, so it stands under the chin and no longer lies as a patch on the shoulder.
+- Where the outer layers of two parts run through each other, a sleeve and a jacket at the shoulder, the nearer of the two has to be nearer by 0.35 of a texel to be taken. The two surfaces are at one depth there, and while the figure breathed the seam changed sides from frame to frame. Counted over 40 steps of a breath: 1995 pixels changing without it, 585 with it. The rasterizer is as it was.
+- `SkinView3D` takes `zoomable`: the wheel brings the figure nearer, towards the pointer, and a double click puts it back. `SkinViewState.zoomBy` and `zoomOut` do the same from a button.
+- The figure has no shadow on the floor unless it is asked for one with `floorShade`.
+- The figure names no look. `SkinView3D` is told the colour along its edge and whether it may move, `SkinViewState.dragging` says when it is being turned, and the wardrobe page answers all three from the theme in `NxSkinView`. `client-render3d` depended on `nx-ui` for those three and brought 31 projects with it, and depends on nothing of ours now.
+
+### The wardrobe is a module of its own
+
+- `modules/wardrobe` keeps the skins and the capes, reads the standard skins out of a client, finds a player's skin by name and puts a look on an account, all of it behind the keys of `modules/wardrobe-api` 1.0. The library, the default skins and the cache sat inside the nx page, and the profile page reached into that page for them, so no other interface could show a skin without bringing the page. `wardrobe-page` draws and nothing more, `profile-page` asks for a player by name, and both files stay where they were on disk.
+- An account that wears one of the game's own skins has that one marked as worn. It was taken into the library as a copy under the player's name.
+- The same picture imported twice is one look. A picture that is no skin is refused as it is picked, where it was taken in and refused by the server later.
+- `artifacts/raster` reads a picture as its pixels with no toolkit. It is what tells skins apart, and the fingerprints are the ones an older library already holds.
+
+### A launcher is a list of modules
+
+- `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
+- Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
+
+### A provider has one active account, out of any number
+
+- `AccountKeys.PlayAs` in `accounts-api` 3.1 names an account by `AccountRef` and makes it its provider's active one. `SetFace` names a provider alone, so with two accounts of SmartyCraft there was no way to say which of them plays.
+- `CredentialsManager` keeps the active account first among its provider's, which is the one `accountFor`, `primarySession`, the wardrobe and the profile take. `setActive` takes the provider as well. A session refreshed in the background is written where the account stands: it went to the end of the list, which handed the launcher to another account of the same provider. A new sign-in is active, where the older account stayed in front.
+- Removing an account lets go of the provider's place in front only when it was the provider's last.
+
+### Mottie signs in
+
+- The card under the face signs in and out. SmartyCraft takes a name, a password and the second factor, Microsoft a device code, each through the keys of `accounts-api` and nothing new in it. Which of the two is there is `AccountKeys.Providers`' answer.
+- `MsaConfig.clientId` defaults to the launcher's own registration, where it was blank and Microsoft was offered by neither launcher. The registration is not approved for the Minecraft services, so `login_with_xbox` still refuses it. `msa-config.json` and `NEXIRA_MSA_CLIENT_ID` put another id in its place, a blank one in the file switches Microsoft off. Packs that name no server start as before, offline where nobody is signed in with Microsoft.
+- The card shows who is playing and nothing only one provider has: the balance, which read 0 for everybody, and its button are gone from it.
+- An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
+- Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
+
+### A Microsoft account has a skin and capes of its own
+
+- `MsaWardrobe` in `client-auth-microsoft` reads what an account wears off the profile of the Minecraft services, and off the session server where its token has run out. It puts a skin on, wears one of the capes the account owns and takes it off. The provider decodes no picture: `SkinUpload.slim` carries the arms the skin is drawn for, which the wardrobe and the profile page read off it, and a wrong size is the service's to refuse. The new field is why `accounts-api` is 4.0, and `AccountKeys.ChooseCape` with `CapeChoice` came with it.
+- `Wardrobe` names no provider. It was the constant `AccountKeys.SMARTYCRAFT`, so playing as a Microsoft account showed and dressed the SmartyCraft one. It dresses the player of `AccountKeys.Session`. `AppearancesByProvider` and `SkinUploaders` hand each question to the account's own provider.
+- A player is a `PlayerRef` in `wardrobe-api` 2.0, a name with its provider and uuid, since two services have players of one name. `CapeStanding.Given` is a service whose capes are chosen between and not brought, and `TakeOffCape` takes one off.
+- An account with no skin of its own is shown in a standard one, as the game does it. `AccountAppearance.bare` tells it from one nobody answered for. `StandardSkins` fetches Steve and Alex from Mojang's texture server where no client is installed to read them out of.
+- `AccountAppearances.of` takes `again`. `SmartyCraftAppearances` keeps an answer for half an hour, so an account that put its first skin on was without one again as soon as somebody else had played in between.
+- The wardrobe page offers no upload and no removal where the capes are given, and its button names no service.
+
+### Mottie can be put away and closed from inside
+
+- The bottom of the rail has the settings and the way out, which asks before it closes. `Desk` closes the application and keeps its place in the tray through `client-tray`, where `TrayStrings.console` may be null for an application without a console.
+- Closing the window from the desktop puts Mottie in the tray where there is one, and ends it where there is none.
+- Mottie ends its process once everything is closed. The threads of OkHttp kept it for three quarters of a minute after the window was gone.
+- Leaving an account says that it is the account that is left.
+- `LeaveCard` asks about closing beside the button, as the card of who is playing comes out of the face. In the middle of a 2560 by 1440 window the question stood over a thousand pixels from the button. `Ask` asks about leaving an account, in the place of the stock `AlertDialog`.
+
+### The filters of Mottie's catalogue are tiles with a mark each
+
+- `Filters.kt` lays every group out in columns of one width, two for what has a name and four for versions and sizes, where `FlowRow` left chips of any width with ragged edges. A block is round on its outside, and what is chosen is round all over.
+- Loaders and categories are drawn with the marks the catalogue sends with them (`LoaderTag.icon`, `CategoryTag.icon`), by `Mark` over Skia's `SVGDOM`, and sources with their `SourceIcon`. Two of Modrinth's marks end their first tag with a sign too many, which Skia answers with an empty document, and `document` takes it off.
+- Categories are named in Russian, in the panel, on the cards and on the chips of what is chosen. The features, the resolutions and the load of shaders and resource packs can be filtered by. Server platforms and data packs are no longer offered as loaders of mods.
+
+### What another thread wrote is drawn at once
+
+- `ComposeRoot` in `toolkit-compose` hears of state written outside a frame through `Snapshot.registerGlobalWriteObserver` and has it published on `Platform.main`. Compose's own `GlobalSnapshotManager` does that over the AWT event thread, and with AWT gone nobody did: an answer off the network stood unseen until the pointer moved, a key was pressed or something else was animated. A search in a still window showed the old list for as long as nobody touched the mouse. A tree nothing is written to still asks for no frame.
+
+### Mottie's catalogue is real
+
+- `BrowseScreen` draws `CatalogueKeys` over `modules/source-mirror` and `modules/source-modrinth`, where it drew twelve packs that were made up. Packs of either source, mods, resource packs and shaders, with the search, the orders and the filters the source itself has. Nothing can be installed from it yet, so a card has no button.
+- What was found stays in its place until the next search has answered, and where a list was left is kept by its question (`CatalogueKeys.ScrollResults`). The versions of the game stand by their line, and a line opens its own. `SearchService` waits 200 ms for the next letter, where it waited 350.
+- The clients of the network are made ahead on another thread, since the first one takes a third of a second and the page opened over it.
+- `BroughtUp` gives the modules a window's level and hands each the contributions of the kinds it takes, which is how the catalogue gets its sources. `backend()` stands on the engine's own declarations, made as something asks for them.
+
+### A first visit to a page answers the press
+
+- `Shell` in Mottie composes a page nobody has been to yet 80 ms after the press, once the rail has moved. Composing the catalogue for the first time holds the thread that draws for a third of a second, and until then nothing on the screen said the press was taken. The medians of four starts: 120 ms to the first change, where it was 370, and the page itself as late as the wait. A page that was drawn before comes at once.
+
+### The modules of an assembly are the JVM's own to load
+
+- `Boot` hands control over and loads nothing. `layout` names the jars in order in the manifest of `boot.jar`, where `Boot` made a `URLClassLoader` over the folder. The JVM keeps only the classes of its own loaders in an archive, with the lambdas linked, and more than half of what a first visit to a page takes is lambdas being linked. A jar put into `modules` by hand is not loaded any more, one that replaces another under its name is.
+- `run` starts on a class archive in `build/archive`, made as the launcher is first left. `budget` measures without one.
+
+### A commit no longer compiles the old shell again
+
+- The version and the time of the last commit were constants in generated classes, and both are others after every commit, so each one compiled `app-information` and the whole of `legacy-app` again. They are files in the resources now, which nothing compiles against.
+- `msa-config.json` may hold the client id alone. It was refused as no JSON and the launcher went on under its own id with a line in the log.
+
+### Mottie goes by its own name on the desktop
+
+- `modules/mottie-information` answers `AppInformation` for Mottie: the window's class, the icon and the entry are its own. It carried Nexira's, so a panel drew Nexira's icon for it. `name` stays Nexira's, since the data folder is called after it and both launchers share what is in there.
+- The window carries the logo. `installEntry` of `apps/mottie-desktop` writes a desktop entry for a run from source, when asked.
+
+### Mottie changes its scheme at once, and a field says it is typed in
+
+- The scheme is swapped in one frame. The page moved to its new ground by an animation of its own while the rest was there already, and on the way its titles were black, since no scheme names the ground of a half way. `animateInScheme` moves a colour when its meaning changes and not when the scheme does. `PageTest` holds the first frame to the last.
+- A field that comes up with the keyboard shows it. The focus was given before the field listened for it, so it could be typed in and was not marked, and a press on it changed nothing. A press beside a field lets go of it.
+- Brought near, the figure goes into the stage's dark under its name, where the name got a plate of its own.
+
+### A figure at rest is a picture
+
+- `SkinView3D` takes `kept`: once nothing about the figure has changed for a quarter of a second, `figurePicture` runs the same shader on the processor off the drawing thread, and the picture is shown until anything changes. A window is drawn whole, so a figure that breathes had every card beside it cast its rays again thirty times a second. The cards of both wardrobes ask for it, except the one a scale stretches. Android draws as before, since the system runs the program on the GPU alone.
+- Measured in Mottie's wardrobe at 2560x1440 on Iris Xe, thirteen cards beside a breathing figure: 35 to 40 million cycles of the render engine a second where it was 63 to 76, which is what the figure costs with no cards at all.
+
+### A launcher is held to what it costs at rest
+
+- `assembly { budgets { } }` names a screen and the frames, the processor time and the memory it may take while nobody touches it. `budget` starts the launcher as it is laid out, on an empty folder, with SDL's dummy driver and no session bus, leaves it alone for 45 seconds, measures for 30 and fails where one of them is over. A launcher that ends before it is judged fails as well. Nothing but a person looking at a monitor asked this before, and an idle screen that redraws itself went unseen.
+- `dev-tools/budget` measures. `boot.conf` names it as the application and it calls the real one, so the launcher holds no code for it. It writes `modules.tsv` beside the verdict: the classes loaded from every jar, out of the JVM's class log, and the bytes of their live objects, out of a histogram.
+- Measured at rest: Andromeda's home 319 to 341 MB on a machine of twelve threads and 269 on a CI runner, Mottie's catalogue 253 to 264 and 211, neither drawing a frame. The limits are 350 and 280 MB, one frame a second and 10% of a core.
+- `run` of an assembly starts with the launch profile the packages have, less the class archive. It had a heap capped at 512 MB, which on Linux nobody gets.
+- Tests has a leg for it, `At rest`, on Linux.
+
+### A module says how to use it
+
+- A part of the tree carries a `README.md` and a `README.ru.md` on how to use it, beside its code. The documentation site gathers them by itself (`docs/src/module-readmes.ts`) into the section "Using a module", with links between them leading to pages and links to code leading to GitHub. There is no list to keep. The first ones are the wardrobe, where the files are, `raster`, the 3D figure, the drawing target and the mini app.
+- `check-doc-versions.py` reads the READMEs as well.
+
+### Where the files are is answered by a module
+
+- `AppFiles.found` in `modules/app-files-api` 1.0 answers the folder the application keeps its files in, and `modules/app-files` answers it on a desktop. The folder, `<NAME>_DATA_DIR` and the file with the person's choice are named after `AppInformation.name`, where `PlatformPaths` carried the name in strings of its own. For this launcher every one of them is what it was.
+- Moving the folder went with it: `BootstrapConf` and `DataDirMover` left `client-launcher`. The folder is answered anew each time, since a move is made while the launcher starts.
+
+### The move from Aura is gone
+
+- The launcher no longer looks for the data of Aura, its earlier name, and no longer reads `.aura-launcher.conf`. `DataDirMigration`, its screen and its words are removed. Whoever still has that data can start 2.4.10 once, which carries it over, or copy the folder by hand.
+
+### A frame is drawn once for each step
+
+- `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.
+
+### The package starts on macOS
+
+- `macFirstThread` in `apps/legacy-app/build.gradle.kts` gives macOS `-XstartOnFirstThread`, in the jpackage launcher, in the arguments an installed set starts with and in the dev run. Without it SDL finds no video device and the launcher ends: the system lets only the process's first thread touch a window.
+- `-Djava.awt.headless=true` joins the shared profile on every platform. On macOS the window opened and never drew without it, AWT having brought itself up on the same thread. On Linux it kept an X11 connection and a thread of its own for nothing. What held it back, `Desktop.browse`, the crash dialog and the cursors, left with the AWT removal. The four flags that tuned AWT's X11 half go, and `GuiBootstrap` no longer sets `sun.awt.noerasebackground` and `skiko.vsync.enabled`, which only a window of AWT's read.
+- A build without a tag goes out of jpackage on macOS as 1.0.0. Its own number is 0.0.0, and macOS refuses a package whose first number is zero, so every such build ended there.
+- The macOS leg of `Starts and draws` starts the package on the real video driver and asks that it stays up after its first frame, and the release does the same. The dummy driver answered that all was well.
+
+### The click that brings a window forward is a click
+
+- `SdlPlatform` sets `SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH` everywhere but on macOS. SDL throws away a press that arrives together with the focus, so on a desktop where a window is brought forward by clicking it the first click on a button did nothing. Found with the console open beside the launcher: the press never reached `ComposeRoot`.
+
+### A drawing target is found like every other provider
+
+- `DrawTargets.found(attempt)` in `draw-target-api` 1.1 asks the providers in the class path which of them can draw on this machine, the GPU ones first. `drawsWith` says what a window has to be opened for. `draw-target-gl` and `draw-target-software` register themselves.
+- `dev-tools/mini-app` opens one window with an interface in it and names no provider in its code. `interface-bench` and `wardrobe-bench` stand on it.
+
+### The puppet is gone
+
+- `ui:ui-puppet`, `RealPuppetServer` with its Ktor server, the `PuppetClick`, `PuppetToggle` and `PuppetScreen` hooks across the pages, `-PnexiraPuppetPort`, `dev-tools/puppet` and `dev-tools/itest` are removed. Every hook was a second copy of what its control does, with nothing holding the two together, and since the window moved to SDL a click through it answered `ok` and changed nothing.
+- Five suites went with it, since they drove the interface through the hooks: `BrowseCommandsTest`, `BrowseThirdSourceTest`, `UnsupportedToggleTest`, `SignOutQuestionTest` and `ThemePickerApplyTest`. What they held is not held by anything else now.
 
 ### Build and CI
 
@@ -36,8 +450,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The three-OS test job leaves the Android application out of the build. It runs none of its tasks, by the plugin filter `moduleTests` already carries, but the project was still configured: a runner image ships an SDK, the settings include fired on that, and AGP resolved the exact NDK the application pins and downloaded it at configuration, three gigabytes on every leg of every run. A download that ended in a premature end of file took the test leg of a release run with it. Measured by `gradlew projects`, which lists the application by default and not with `-Pnexira.androidApp=off`.
 - That step runs at the lifecycle log level, where the project builds at warn. At warn a leg whose machine was taken away prints a few JVM warnings and stops, with no task named anywhere, which is indistinguishable by eye from a fault of ours.
 - The rerun's reclaimed-runner check reads a log it can actually read. It asked `gh api repos/<repo>/actions/jobs/<id>/logs`, which answers with a redirect that `gh api` does not follow, so the command came back empty with a zero exit code and the grep matched nothing for every job of every run: the branch could not fire at all, and an empty log and a log without the sentence look the same. Measured on a job whose tail carries "The runner has received a shutdown signal": that call returns zero lines and `gh run view --job <id> --log` returns 247 with the sentence in them.
-
-## [2.4.11] - 2026-12-14
 
 ### The host layer resolves its own providers
 

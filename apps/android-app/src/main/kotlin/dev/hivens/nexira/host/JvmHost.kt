@@ -24,12 +24,17 @@ object JvmHost {
      * Runs [mainClass] in a new JVM from [javaHome] and returns once it, and every
      * thread it started, has finished. Zero, or a negative code naming the step that
      * failed before the game ran.
+     *
+     * With [exitAfterMain] the VM exits with main's code as soon as main returns, through
+     * [JvmListener.onExit], for a program whose work ends there and whose leftover threads
+     * would otherwise keep it open.
      */
     external fun run(
         javaHome: String,
         options: Array<String>,
         mainClass: String,
         args: Array<String>,
+        exitAfterMain: Boolean,
         listener: JvmListener,
     ): Int
 

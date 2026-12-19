@@ -34,7 +34,13 @@ kotlin {
         val jvmSharedMain = create("jvmSharedMain") {
             dependsOn(getByName("commonMain"))
         }
-        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("jvmMain") {
+            dependsOn(jvmSharedMain)
+            dependencies {
+                // The words a logback.xml names. Whoever has such a file has logback, and nobody else is given it.
+                compileOnly(libs.logback.classic)
+            }
+        }
         getByName("androidMain").dependsOn(jvmSharedMain)
 
         getByName("jvmTest") {

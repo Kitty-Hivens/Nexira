@@ -36,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Escape in a window whose platform makes no back of an unused Escape, as Android's
@@ -44,6 +45,7 @@ import kotlin.test.assertTrue
  * the window lets go of the keyboard first, a persistent field never does, and with
  * nothing open it is back.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class EscapeAsBackTest {
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
@@ -17,7 +16,6 @@ import dev.hivens.widget.model.WidgetInstance
  */
 @Composable
 fun NewHomeScreen(instance: WidgetInstance) {
-    PuppetScreen("NewHome")
 
     // The context Home's widgets read is the shell's now (see AppLayout), so a Home
     // widget works on any surface it is dropped on.

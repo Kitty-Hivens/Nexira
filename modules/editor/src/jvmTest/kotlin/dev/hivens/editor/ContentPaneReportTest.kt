@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
 
 /**
  * The link between the pane that was drawn and the gaps the overlays take.
@@ -33,6 +34,7 @@ import kotlin.test.assertNull
  * So this composes the shape for real, in an off-screen scene, and asks the
  * holder what it got.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ContentPaneReportTest {
 

@@ -42,6 +42,7 @@ import dev.hivens.projectbuild.page.ProjectBuildPageModule
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.content.kit.ContentKitModule
 import dev.hivens.ui.feature.catalogue.browse.ModuleLanguageProvider
+import org.junit.jupiter.api.Tag
 
 /**
  * One build's page, from the fixtures the project page's sheet already uses.
@@ -52,6 +53,7 @@ import dev.hivens.ui.feature.catalogue.browse.ModuleLanguageProvider
  * together -- headings at the same rank as the rail's, the dot-separated header
  * line holding on one row, a section that is absent rather than empty.
  */
+@Tag("integration")
 class ModVersionPageRenderTest {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }

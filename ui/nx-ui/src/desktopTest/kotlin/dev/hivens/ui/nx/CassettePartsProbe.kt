@@ -51,6 +51,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /** How the paper on the face of the shell is laid out. */
 enum class LabelKind(val caption: String) {
@@ -91,6 +92,7 @@ data class Look(
  * version, measured off the body and not off the window, so widening the window
  * moves the glass and never the mechanism.
  */
+@Tag("integration")
 class CassettePartsProbe {
 
     private val title = "Sacrifice"

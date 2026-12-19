@@ -32,8 +32,6 @@ import dev.hivens.ui.nx.NxChoiceChip
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSectionHeader
 import dev.hivens.ui.nx.NxSwitch
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.LocalThemeReveal
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
@@ -56,8 +54,7 @@ import dev.hivens.pages.api.PagesKeys
 /** The screen the picker link shows: the theme picker's. */
 private val PICKER_SCREEN = ScreenId("theme.picker")
 
-// Day or night by the person's own hand, which hands what decides it back to the manual mode. The
-// puppet id is the one the settings screen had, kept so a driver finds the switch where it was.
+// Day or night by the person's own hand, which hands what decides it back to the manual mode.
 @Widget(id = "theme.daynight", displayName = "widget.theme.daynight", enter = "none", shownWhen = NX_DRAWING_ID)
 @Composable
 fun DayNightWidget() {
@@ -72,7 +69,6 @@ fun DayNightWidget() {
         setDark?.invoke(!dark)
     }
     DayNightRow(checked = shown, title = s.text("settingsDarkTheme"), description = s.text("settingsDarkThemeDesc"), onCheckedChange = flip)
-    PuppetToggle("settings.darkTheme", shown, onValueChange = flip)
 }
 
 // A theme without a light scheme stays dark in light mode rather than having one invented for it,
@@ -129,15 +125,13 @@ fun ThemeModeWidget() {
     }
 }
 
-// The way to the theme picker, which shows its screen in the composition this is drawn in. The puppet
-// id is the one the settings screen had.
+// The way to the theme picker, which shows its screen in the composition this is drawn in.
 @Widget(id = "theme.picker.link", displayName = "widget.theme.picker.link", enter = "none", shownWhen = NX_DRAWING_ID)
 @Composable
 fun ThemePickerLinkWidget() {
     val show = rememberScopedCommand(PagesKeys.Show)
     val s = strings(ColourNxControls.ID)
     val open: () -> Unit = { show?.invoke(Show(PICKER_SCREEN)) }
-    PuppetClick("settings.openThemePicker") { open() }
     NxRow(
         title    = s.text("settingsThemePicker"),
         subtitle = s.text("settingsThemePickerSub"),

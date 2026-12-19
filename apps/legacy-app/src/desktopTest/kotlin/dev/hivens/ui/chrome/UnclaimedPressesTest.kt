@@ -24,11 +24,13 @@ import dev.hivens.widget.api.WindowInputs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A press nothing under the pointer took is the window's input, named by its button and with where it landed, and one a
  * widget took is the widget's alone.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class UnclaimedPressesTest {
 

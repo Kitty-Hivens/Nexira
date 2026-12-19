@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Skia drawing into a real window through a real GL context, which is the whole point of this provider and the one
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :draw-target-gl:test --tests '*LiveDrawProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveDrawProbe {
 
     @Test

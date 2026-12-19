@@ -19,9 +19,9 @@ data class CachedManifestSnapshot(
     val javaMajor: Int,
     /**
      * Which auth provider the launcher must have a live session for
-     * before spawning this pack. Null = no precondition (vanilla,
-     * future offline-only packs); existing serialized instances
-     * predate this field and read back as null cleanly.
+     * before spawning this pack. Null is a pack that names none,
+     * which wants a licence. A record from before this field reads
+     * back as null.
      */
     val authRequirement: PackAuthRequirement? = null,
 )

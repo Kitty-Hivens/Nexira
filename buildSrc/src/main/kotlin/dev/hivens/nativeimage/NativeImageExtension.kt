@@ -15,7 +15,7 @@ import org.gradle.api.provider.Property
  *
  * The toolchain (`native-image` binary) is located vendor-agnostically at task
  * time: [graalvmHome] -> `GRAALVM_HOME` -> `NATIVE_IMAGE_HOME` -> a scan of
- * `/usr/lib/jvm` -> `PATH`. Liberica NIK is the documented choice, but any
+ * `/usr/lib/jvm` -> `PATH`. Oracle GraalVM is the project's toolchain, but any
  * GraalVM install works, since the defaults use no vendor-specific flag.
  */
 abstract class NativeImageExtension {

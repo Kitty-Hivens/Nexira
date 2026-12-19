@@ -32,6 +32,7 @@ kotlin {
             dependencies {
                 // SessionData / AuthStatus / AuthException / HttpClientProvider live in core.
                 implementation(project(":artifacts:http"))
+                implementation(project(":modules:accounts-api"))
                 implementation(project(":engine:client-core"))
                 // AuthProvider SPI + DeviceCodeAuthProvider capability interface.
                 implementation(project(":engine:client-auth"))

@@ -61,12 +61,14 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
+import org.junit.jupiter.api.Tag
 
 /**
  * The surface contexts as sources and commands: each composition keeps its own,
  * each page its own, a widget asks what it needs, and one standing where something
  * it needs has no answer draws the placeholder instead of taking the window down.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ScopedKeysTest {
 

@@ -6,13 +6,13 @@ import dev.hivens.cache.DefaultCache
 import dev.hivens.cache.NoOpDiskStore
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
+import dev.hivens.launcher.xodusConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import jetbrains.exodus.env.Environment
-import jetbrains.exodus.env.EnvironmentConfig
 import jetbrains.exodus.env.Environments
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
@@ -47,12 +47,7 @@ class CacheFactory(
         runCatching {
             val dir = rootDir.resolve("xodus")
             Files.createDirectories(dir)
-            // Management off: Xodus registers a reflection-only Standard MBean we never
-            // consume, and a classpath shrinker that strips its by-name MBean interface
-            // (as the old release ProGuard pass did) makes registration throw
-            // NotCompliantMBeanException before the shell starts. Disabling it sidesteps both.
-            val config = EnvironmentConfig().setManagementEnabled(false)
-            Environments.newInstance(dir.toFile(), config).also { e ->
+            Environments.newInstance(dir.toFile(), xodusConfig()).also { e ->
                 val hook = Thread { val _ = runCatching { e.close() } }
                 shutdownHook = hook
                 Runtime.getRuntime().addShutdownHook(hook)

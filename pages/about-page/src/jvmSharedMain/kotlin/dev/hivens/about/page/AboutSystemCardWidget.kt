@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
+import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.ui.surface.NxSurface
@@ -51,38 +52,62 @@ fun AboutSystemCardWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card
 @Composable
 private fun AboutSystemCardWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutSystemProps>()
-    val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return
-    val displayInfo = rememberDisplayInfo()
-    val renderer = rememberRendererInfo()
+    val rows = rememberSystemRows() ?: return
     val s = strings(AboutPageModule.ID)
 
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionSystem") })
         Spacer(Modifier.height(12.dp))
-
-        val c        = facts.cpu
-        val physical = c.physicalCores
-        val maxMhz   = c.maxMhz
-        val minMhz   = c.minMhz
-        val cpuValue = buildString {
-            if (physical != null) append("$physical cores / ")
-            append("${c.logicalThreads} threads")
-            if (maxMhz != null) {
-                val hi = "%.1f".format(maxMhz / 1000.0)
-                val lo = minMhz?.let { "%.1f".format(it / 1000.0) }
-                append(if (lo != null) " · $lo–$hi GHz" else " · $hi GHz")
-            }
-        }
-        val ramValue = buildString {
-            append(if (facts.ramMb > 0) "${facts.ramMb} MB" else "Unknown")
-            facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
-        }
-
-        InfoRow(NxIcon.Computer, s.text("aboutOs"), facts.os)
-        InfoRow(NxIcon.Memory,   "CPU",     cpuValue)
-        InfoRow(NxIcon.Storage,  "RAM",     ramValue)
-        InfoRow(NxIcon.Code,     "Java",    "${facts.javaVersion} (${facts.javaVendor})")
-        InfoRow(NxIcon.Tv,       "Display", displayInfo)
-        InfoRow(NxIcon.Layers,   s.text("aboutRenderer"), renderer)
+        rows.forEach { InfoRow(it.icon, it.label, it.value) }
     }
 }
+
+/**
+ * One fact about the machine as the page prints it: what it is, what it says, the same cut short to its point for the
+ * handle of the colophon, and which side of the handle it stands on.
+ */
+internal data class SystemRow(val icon: IconKey, val label: String, val value: String, val short: String, val side: SystemSide)
+
+/** What draws the launcher, and what runs it. */
+internal enum class SystemSide { Drawing, Running }
+
+/** The facts about the machine, as the card and the colophon print them, or null where nothing publishes them. */
+@Composable
+internal fun rememberSystemRows(): List<SystemRow>? {
+    val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return null
+    val displayInfo = rememberDisplayInfo()
+    val renderer = rememberRendererInfo()
+    val s = strings(AboutPageModule.ID)
+
+    val c        = facts.cpu
+    val physical = c.physicalCores
+    val maxMhz   = c.maxMhz
+    val minMhz   = c.minMhz
+    val cpuValue = buildString {
+        if (physical != null) append("$physical cores / ")
+        append("${c.logicalThreads} threads")
+        if (maxMhz != null) {
+            val hi = "%.1f".format(maxMhz / 1000.0)
+            val lo = minMhz?.let { "%.1f".format(it / 1000.0) }
+            append(if (lo != null) " · $lo–$hi GHz" else " · $hi GHz")
+        }
+    }
+    val ramValue = buildString {
+        append(if (facts.ramMb > 0) "${facts.ramMb} MB" else "Unknown")
+        facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
+    }
+    val ramShort = if (facts.ramMb > 0) "${(facts.ramMb + MB_PER_GB / 2) / MB_PER_GB} GB" else "?"
+    return listOf(
+        SystemRow(NxIcon.Computer, s.text("aboutOs"), facts.os, facts.os.substringBefore(" ("), SystemSide.Running),
+        SystemRow(NxIcon.Memory, "CPU", cpuValue, "${c.logicalThreads} threads", SystemSide.Running),
+        SystemRow(NxIcon.Storage, "RAM", ramValue, ramShort, SystemSide.Running),
+        SystemRow(JAVA_ICON, "Java", "${facts.javaVersion} (${facts.javaVendor})", "Java ${facts.javaVersion}", SystemSide.Running),
+        SystemRow(NxIcon.Tv, "Display", displayInfo, displayInfo, SystemSide.Drawing),
+        SystemRow(NxIcon.Layers, s.text("aboutRenderer"), renderer, renderer, SystemSide.Drawing),
+    )
+}
+
+private const val MB_PER_GB = 1024L
+
+/** Java's cup, asked of the icon look by its Material Symbols name, which the launcher's own set does not list. */
+private val JAVA_ICON: IconKey = IconKey.named("coffee")

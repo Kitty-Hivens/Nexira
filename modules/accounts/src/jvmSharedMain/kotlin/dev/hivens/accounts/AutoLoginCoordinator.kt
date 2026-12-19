@@ -4,8 +4,7 @@ import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
@@ -87,20 +86,22 @@ object AutoLoginCoordinator {
         saved: SessionData?,
         authService: AuthProvider,
         msaProvider: RefreshableAuthProvider? = null,
+        byName: NameAuthProvider? = null,
     ): Resolution {
         if (settings.isOfflineMode) {
-            // Offline identity: the chosen offline name, else the last signed-in
-            // name. Real vanilla offline UUID + blank token (so it never persists
-            // as a real session); matches OfflineAuthProvider's output.
+            // The launch takes the token off any session while the mode is on, so where
+            // nobody plays under a name alone the stored account stays who it is.
+            if (byName == null) return saved?.let { Resolution.Success(it) } ?: Resolution.NoCredentials
+            // The chosen offline name, else the last signed-in one.
             val name = settings.offlinePlayerName?.takeIf { it.isNotBlank() }
                 ?: saved?.playerName?.takeIf { it.isNotBlank() }
                 ?: return Resolution.NoCredentials
-            return Resolution.Success(offlineSession(name))
+            return Resolution.Success(byName.named(name))
         }
 
         if (saved == null) {
             val name = settings.offlinePlayerName?.takeIf { it.isNotBlank() } ?: return Resolution.NoCredentials
-            return Resolution.Success(offlineSession(name))
+            return byName?.let { Resolution.Success(it.named(name)) } ?: Resolution.NoCredentials
         }
 
         // Experimental single-session: trust the saved SmartyCraft token and make no
@@ -193,14 +194,6 @@ object AutoLoginCoordinator {
             }
         }
     }
-
-    private fun offlineSession(name: String) = SessionData(
-        status      = AuthStatus.OK,
-        playerName  = name,
-        uuid        = OfflineIdentity.dashlessUuidFor(name),
-        accessToken = "",
-        offline     = true,
-    )
 
     /**
      * Backoff ladder for [Resolution.NetworkDown] retries: quick first

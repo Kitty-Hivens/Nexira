@@ -36,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Draws the three surfaces the update feature added, so they can be LOOKED at
@@ -48,6 +49,7 @@ import dev.hivens.ui.theme.NxColor
  * as the wrong action. The PNGs under `build/render` are the output; the
  * assertions here only catch a sheet that failed to draw at all.
  */
+@Tag("integration")
 class ContentUpdateSurfacesRenderTest {
 
     // -- fixtures ---------------------------------------------------------------

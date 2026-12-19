@@ -40,6 +40,16 @@ public interface AppInformation {
     public val version: String
 
     /**
+     * When the commit this build was made from was made, in milliseconds since the epoch, as the build stamped it, or
+     * null where it stamped none.
+     *
+     * The commit's time and not the moment of building, so two builds of one commit say the same and the answer moves
+     * only when the source does. A default and not an abstract member, so a provider written before it keeps compiling
+     * and simply says it does not know.
+     */
+    public val committedAt: Long? get() = null
+
+    /**
      * The service this launcher is for and presents itself to the game as, in that service's own lower-case word
      * for itself.
      *

@@ -25,10 +25,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,10 +42,8 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.history.api.HistoryKeys
-import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.i18n.api.Strings
-import dev.hivens.accounts.api.outcomeOf
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
@@ -62,22 +58,22 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
-import dev.hivens.auth.Permitted
-import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
-import dev.hivens.wardrobe.page.skins.SkinLibrary
-import dev.hivens.wardrobe.page.skins.skinContentHash
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.skin3d.Cycles
 import dev.hivens.ui.skin3d.PoseSource
 import dev.hivens.ui.skin3d.Poses
 import dev.hivens.ui.skin3d.SkinFraming
-import dev.hivens.ui.skin3d.SkinView3D
 import dev.hivens.ui.skin3d.asSource
 import dev.hivens.ui.skin3d.layered
 import dev.hivens.ui.skin3d.rememberSkinViewState
+import dev.hivens.wardrobe.api.AddLook
+import dev.hivens.wardrobe.api.AddedView
+import dev.hivens.wardrobe.api.CapeStanding
+import dev.hivens.wardrobe.api.LookKind
+import dev.hivens.wardrobe.api.PlayerRef
+import dev.hivens.wardrobe.api.WardrobeKeys
+import dev.hivens.wardrobe.api.WardrobeView
+import dev.hivens.wardrobe.api.WearLook
 import dev.hivens.widget.api.FileRequest
-import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
@@ -88,15 +84,11 @@ import dev.hivens.widget.model.Widget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.hivens.ui.nx.decodeRaster
 import java.io.File
-import java.nio.file.Files
 import java.util.UUID
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
-
-private const val SC_KEY = AccountKeys.SMARTYCRAFT
 
 // Caption strip under every card. Fixed so a card with a delete button (an
 // IconButton is taller than a bare label) lines up with the "+" import tile and
@@ -119,14 +111,12 @@ fun WardrobeScreenWidget() {
 @Composable
 fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
     val s = strings(WardrobePageModule.ID)
-    PuppetScreen("Wardrobe")
     // The window frame carries the visible back arrow, so the screen draws none.
     // Automation has no frame to click, and without this the wardrobe was the one
     // screen a driver could enter and not leave.
-    PuppetClick("wardrobe.back") { onBack() }
 
-    // What the wardrobe is made from, this module's own, which a page drawn where the module is not brought in lacks.
-    val skins = wardrobeSkins() ?: return
+    // Null until the skins were first read off the disk, which is a moment.
+    val wardrobe = rememberScopedSource(WardrobeKeys.Wardrobe).valueOrNull() ?: return
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.
@@ -136,33 +126,29 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
                     NxText(s.text("wardrobeSignedOut"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             } else {
-                Wardrobe(session, skins)
+                Wardrobe(session, wardrobe)
             }
         }
     }
 }
 
-// One pass over the library index, read off the UI thread. The library
-// doubles as the history -- the last-applied entry (per kind) is active.
-private data class WardrobeData(
-    val skins: List<SkinLibrary.Entry> = emptyList(),
-    val capes: List<SkinLibrary.Entry> = emptyList(),
-    val activeSkinId: String? = null,
-    val activeCapeId: String? = null,
-)
-
 /**
  * Whether the cape block (import tile, cards, apply) renders at all. Only a POSITIVE finding hides
- * it: no account to apply it to, or an account whose own service says the cape is not permitted.
- * Unknown fails open with the hint, since a cape offered wrongly costs one refused upload while one
- * hidden wrongly leaves somebody entitled to it with nothing to read.
+ * it: no account to apply it to, or an account whose own service says the cape is not permitted and
+ * that wears none. Unknown fails open with the hint, since a cape offered wrongly costs one refused
+ * upload while one hidden wrongly leaves somebody entitled to it with nothing to read.
+ *
+ * An account that may not set a cape and still [wearing] one sees it, with nothing to bring or put
+ * on: a service can leave a cape on an account after taking the right to set one away.
  *
  * Why it is permitted is not asked here. The service that holds the account decides that, and in
  * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
  */
-internal fun capeSectionVisible(hasScAccount: Boolean, cape: Permitted): Boolean = when {
-    !hasScAccount -> false
-    cape == Permitted.No -> false
+internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0, wearing: Boolean = false): Boolean = when {
+    !hasAccount -> false
+    cape == CapeStanding.Refused -> wearing
+    // Given by the service: there is something to show where the account was given one, and nothing to bring.
+    cape == CapeStanding.Given -> given > 0
     else -> true
 }
 
@@ -187,77 +173,27 @@ private fun WardrobePose.label(s: Strings): String = when (this) {
 }
 
 @Composable
-private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
+private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
     val s = strings(WardrobePageModule.ID)
-    val library = skins.library
-    val skinManager = skins.skins
-    val defaultSkinProvider = skins.defaults
-    val appearances = skins.appearances
     val scope = rememberCoroutineScope()
-    // The apply does not stop because the reader left the screen, the same as the
-    // profile's own upload, and neither does the wait for how it ended.
-    val applyScope = skins.appScope
-    // The upload is the accounts module's, signed with the account's own session,
-    // which this never holds.
-    val uploadSkin = rememberScopedCommand(AccountKeys.UploadSkin)
-    val level = LocalScope.current
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val wear = rememberScopedCommand(WardrobeKeys.Wear)
+    val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
+    val add = rememberScopedCommand(WardrobeKeys.Add)
+    val remove = rememberScopedCommand(WardrobeKeys.Remove)
 
-    var refreshKey by remember { mutableIntStateOf(0) }
+    // A skin of the person's own or one of the game's, and a cape, each by its id.
     var selectedId by remember { mutableStateOf<String?>(null) }
     var selectedCapeId by remember { mutableStateOf<String?>(null) }
-    var selectedDefault by remember { mutableStateOf<DefaultSkinProvider.DefaultSkin?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
 
-    val data by produceState(WardrobeData(), refreshKey) {
-        value = withContext(Dispatchers.IO) {
-            WardrobeData(
-                skins = library.list(SkinLibrary.Kind.Skin),
-                capes = library.list(SkinLibrary.Kind.Cape),
-                activeSkinId = library.activeId(SkinLibrary.Kind.Skin),
-                activeCapeId = library.activeId(SkinLibrary.Kind.Cape),
-            )
-        }
-    }
-
-    // Decoded library PNGs keyed by entry id. Content per id is immutable
-    // (apply never rewrites a file, import mints a new id), so each entry
-    // decodes exactly once -- a refresh re-lists the index without re-decoding
-    // or re-rasterizing anything already on screen, which is what used to
-    // hitch the whole grid on every apply.
-    //
-    // Decoding is IO and the map is snapshot state: the read happens on the pool,
-    // the write on the composition's own thread. Assigning from inside the worker
-    // used whatever snapshot the coroutine had inherited and threw once that one
-    // had been left behind.
+    // What is at a look's path never changes while it has its id, so each is decoded once.
     val bitmaps = remember { mutableStateMapOf<String, ImageBitmap>() }
-    LaunchedEffect(data) {
-        for (entry in data.skins + data.capes) {
-            if (bitmaps.containsKey(entry.id)) continue
-            val decoded = withContext(Dispatchers.IO) { library.bytes(entry.id)?.let(::decodeSkin) } ?: continue
-            bitmaps[entry.id] = decoded
+    LaunchedEffect(wardrobe) {
+        for (look in wardrobe.skins + wardrobe.capes + wardrobe.standard) {
+            if (look.id !in bitmaps) bitmaps[look.id] = readPicture(look.texture) ?: continue
         }
     }
-
-    // Default skins are extracted from a provisioned client jar on the IO pool; the
-    // grid stays empty until that resolves (or no client jar carries them yet).
-    val defaults by produceState(emptyList()) {
-        value = withContext(Dispatchers.IO) { defaultSkinProvider.list() }
-    }
-    val defaultBitmaps = remember { mutableStateMapOf<String, ImageBitmap>() }
-    LaunchedEffect(defaults) {
-        for (def in defaults) {
-            if (defaultBitmaps.containsKey(def.name)) continue
-            val decoded = withContext(Dispatchers.IO) {
-                runCatching { Files.readAllBytes(def.file) }.getOrNull()?.let(::decodeSkin)
-            } ?: continue
-            defaultBitmaps[def.name] = decoded
-        }
-    }
-
     val selectedBitmap = selectedId?.let { bitmaps[it] }
-    val defaultBitmap = selectedDefault?.let { defaultBitmaps[it.name] }
 
     // A card's whole surface selects and the trash sits inside it, so a near-miss
     // used to be the last thing that happened to an imported file: delete went
@@ -270,108 +206,45 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
             confirmLabel = s.text("editorDelete"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = {
-                scope.launch {
-                    withContext(Dispatchers.IO) { library.delete(id) }
-                    bitmaps.remove(id)
-                    if (selectedId == id) selectedId = null
-                    if (selectedCapeId == id) selectedCapeId = null
-                    refreshKey++
-                }
+                remove?.invoke(id)
+                if (selectedId == id) selectedId = null
+                if (selectedCapeId == id) selectedCapeId = null
             },
             onDismiss    = { pendingDelete = null },
         )
     }
-    // The stored SmartyCraft account, as the accounts module lists it.
-    val scSession = rememberScopedSource(AccountKeys.Accounts).valueOrNull()?.firstOrNull { it.providerKey == SC_KEY }
+    val showCapes = capeSectionVisible(wardrobe.account != null, wardrobe.capeStanding, wardrobe.capes.size, wearing = wardrobe.wornCape != null)
+    // Shown and not changed: what is worn is there to look at, and the service would refuse anything else.
+    val changesCape = showCapes && wardrobe.capeStanding != CapeStanding.Refused
 
-    // Cape capability. Fast path: a fresh login already said "no clan", no
-    // network needed. Otherwise the public player page decides -- it works
-    // regardless of how stale the persisted session is (pre-field sessions
-    // never resolve their clan flag).
-    var capePermitted by remember { mutableStateOf(Permitted.Unknown) }
-    LaunchedEffect(scSession?.name, scSession?.clan, scSession?.clanResolved) {
-        capePermitted = when {
-            scSession == null -> Permitted.Unknown
-            // What the session already carries, which costs no call: an account known to be in no
-            // clan cannot wear the clan's cape, and the session says so once it has resolved that.
-            scSession.clanResolved && scSession.clan == null -> Permitted.No
-            else -> appearances.of(scSession.name).capePermitted
-        }
+    // The import this page asked for last, and the look it became, selected once it is there.
+    var ticket by remember { mutableStateOf<String?>(null) }
+    val added = rememberScopedSource(WardrobeKeys.Added).valueOrNull()?.takeIf { it.ticket == ticket }
+    LaunchedEffect(added) {
+        val id = added?.lookId ?: return@LaunchedEffect
+        if (wardrobe.look(id)?.kind == LookKind.Cape) selectedCapeId = id else selectedId = id
     }
-    val showCapes = capeSectionVisible(scSession != null, capePermitted)
-
-    // The current server skin is the player's real look but lives on the server, not the
-    // local library -- auto-import it (deduped by pixel content) so it shows among the
-    // saved skins and reads as the active one. Runs once per player: a genuine server-side
-    // skin change surfaces as a new entry on the next open, an identical one dedups.
-    //
-    // The SmartyCraft account's look, not the face's. The skin host is SmartyCraft's and
-    // is asked by nickname, so a Microsoft face whose name is also taken there imported a
-    // stranger's skin into the library and marked it applied.
-    LaunchedEffect(scSession?.name) {
-        val scName = scSession?.name ?: return@LaunchedEffect
-        val bytes = skinManager.getRawSkinBytes(scName) ?: return@LaunchedEffect
-        val primed = withContext(Dispatchers.IO) {
-            // No pixel hash -> no dedup, so skip rather than accumulate a copy per open.
-            val sha = skinContentHash(bytes) ?: return@withContext null
-            val entry = library.addUnique(bytes, scName, slim = false, now = System.currentTimeMillis(), sha = sha)
-            library.markApplied(entry.id, System.currentTimeMillis())
-            decodeSkin(bytes)?.let { entry.id to it }
-        }
-        primed?.let { (id, bitmap) -> bitmaps[id] = bitmap }
-        refreshKey++
-    }
-
-    fun importInto(kind: SkinLibrary.Kind, select: (String) -> Unit) {
+    fun importInto(kind: LookKind) {
         val pick = pick ?: return
         scope.launch {
             val picked = pickFiles(pick, FileRequest(extensions = listOf("png"))).getOrNull()?.firstOrNull() ?: return@launch
             val bytes = withContext(Dispatchers.IO) { runCatching { picked.openStream().use { it.readBytes() } }.getOrNull() } ?: return@launch
-            val entry = withContext(Dispatchers.IO) {
-                library.add(
-                    bytes, File(picked.name).nameWithoutExtension, slim = false,
-                    now = System.currentTimeMillis(), kind = kind, sha = skinContentHash(bytes),
-                )
-            }
-            // Prime the decode cache from the bytes in hand so the preview
-            // flips to the import without a placeholder frame.
-            withContext(Dispatchers.IO) { decodeSkin(bytes) }?.let { bitmaps[entry.id] = it }
-            select(entry.id)
-            refreshKey++
+            ticket = UUID.randomUUID().toString()
+            add?.invoke(AddLook(bytes, File(picked.name).nameWithoutExtension, kind, ticket.orEmpty()))
         }
     }
 
-    // Applies a skin or cape file to the signed-in SmartyCraft account -- a cape goes
-    // through uploadCloak (isCloak), which the server gates to clan leaders. [markId]
-    // stamps the library history when the file is a library entry (null for defaults).
-    fun applyToSc(file: File, isCloak: Boolean, markId: String?) {
-        val sc = scSession ?: return
-        val upload = uploadSkin ?: return
-        val uploads = level?.find(AccountKeys.SkinUploads)?.state ?: return
-        busy = true
-        error = null
-        val ticket = UUID.randomUUID().toString()
-        upload(SkinUpload(SC_KEY, file.path, cape = isCloak, ticket = ticket))
-        // Left mid-request on the composition, the wait was cancelled whether or not
-        // the server had taken it: an apply that landed was never marked or shown, and
-        // the next visit's import marked the old skin applied again.
-        applyScope.launch(Dispatchers.Main) {
-            val outcome = uploads.outcomeOf(SC_KEY, ticket)
-            busy = false
-            if (outcome == SkinUploadStatus.Done) {
-                withContext(Dispatchers.IO) { markId?.let { library.markApplied(it, System.currentTimeMillis()) } }
-                skinManager.invalidate(sc.name)
-                refreshKey++
-            } else {
-                error = s.text("profileUploadError", (outcome as? SkinUploadStatus.Failed)?.let { uploadFailureText(s, it) } ?: s.text("uploadFailedRefused"))
-            }
-        }
+    val wearing = rememberScopedSource(WardrobeKeys.Wearing).valueOrNull()
+    val busy = wearing?.status == SkinUploadStatus.Uploading
+    val error = when {
+        added?.refusal != null -> s.text("profileUploadError", refusalText(s, added.refusal.orEmpty()))
+        else -> (wearing?.status as? SkinUploadStatus.Failed)?.let { s.text("profileUploadError", uploadFailureText(s, it)) }
     }
 
     // The preview wears the picked cape (else the active one), so a cape can
     // be inspected on the model before applying. Follows the capability gate:
     // no cape UI, no cape on the model.
-    val previewCape = if (showCapes) (selectedCapeId ?: data.activeCapeId)?.let { bitmaps[it] } else null
+    val previewCape = if (showCapes) (selectedCapeId ?: wardrobe.wornCape)?.let { bitmaps[it] } else null
 
     // One hoisted view state so a picked pose survives switching skins, and
     // one selected chip driving it. The preview opens on the breathing idle
@@ -387,12 +260,12 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
         // look) with the pose chips under it.
         Column(paneModifier) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                val bmp = selectedBitmap ?: defaultBitmap
+                val bmp = selectedBitmap
                 if (bmp != null) {
-                    SkinView3D(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
+                    NxSkinView(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 } else {
-                    // The look an apply here would change, which is the SmartyCraft account's.
-                    SkinHero(skinManager, scSession?.name ?: session.name, refreshKey, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
+                    // The look an apply here would change, which is that of whoever is playing.
+                    SkinHero(wardrobe.account ?: PlayerRef(session.name, session.providerKey, session.uuid), Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 }
             }
             FlowRow(
@@ -402,10 +275,6 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
             ) {
                 WardrobePose.entries.forEach { p ->
                     NxChoiceChip(label = p.label(s), selected = pose == p) {
-                        pose = p
-                        previewState.play(p.source())
-                    }
-                    PuppetClick("wardrobe.pose.${p.name}") {
                         pose = p
                         previewState.play(p.source())
                     }
@@ -419,36 +288,31 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
             // Constant-height action strip: the apply buttons, the busy
             // spinner and the error line all live INSIDE it, so neither
             // picking a skin nor a failed upload shifts the grid below.
-            // A default skin carries no markId (it is not a library entry,
-            // so it never enters the applied-history).
-            val skinSel: Pair<File, String?>? = selectedId?.let { library.file(it).toFile() to it }
-                ?: selectedDefault?.let { it.file.toFile() to null }
             Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (scSession != null) {
-                        skinSel?.let { (file, markId) ->
+                    if (wardrobe.account != null) {
+                        selectedId?.let { id ->
                             NxButton(
-                                label = s.text("wardrobeApplySmartycraft"),
-                                onClick = { if (!busy) applyToSc(file, isCloak = false, markId = markId) },
+                                label = s.text("wardrobeApply"),
+                                onClick = { wear?.invoke(WearLook(id)) },
                                 style = NxButtonStyle.Primary,
                                 enabled = !busy,
                             )
-                            PuppetClick("wardrobe.applySmartycraft") { if (!busy) applyToSc(file, isCloak = false, markId = markId) }
                         }
-                        if (showCapes) {
+                        if (changesCape) {
                             selectedCapeId?.let { id ->
-                                val capeFile = library.file(id).toFile()
+                                val given = wardrobe.capeStanding == CapeStanding.Given
+                                val takesOff = given && id == wardrobe.wornCape
                                 NxButton(
-                                    label = s.text("wardrobeApplyCape"),
-                                    onClick = { if (!busy) applyToSc(capeFile, isCloak = true, markId = id) },
+                                    label = s.text(if (takesOff) "wardrobeTakeOffCape" else if (given) "wardrobeWearCape" else "wardrobeApplyCape"),
+                                    onClick = { if (takesOff) takeOff?.invoke(Unit) else wear?.invoke(WearLook(id)) },
                                     style = NxButtonStyle.Secondary,
                                     enabled = !busy,
                                 )
-                                PuppetClick("wardrobe.applyCapeSmartycraft") { if (!busy) applyToSc(capeFile, isCloak = true, markId = id) }
                             }
                         }
                     }
@@ -482,14 +346,14 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                 item(key = "skins-h", span = { GridItemSpan(maxLineSpan) }) {
                     NxSectionHeader(s.text("wardrobeSaved"), muted = true, modifier = Modifier.padding(top = 4.dp))
                 }
-                item(key = "add-skin") { AddTile(onClick = { importInto(SkinLibrary.Kind.Skin) { selectedId = it } }) }
-                items(data.skins, key = { it.id }) { entry ->
+                item(key = "add-skin") { AddTile(onClick = { importInto(LookKind.Skin) }) }
+                items(wardrobe.skins, key = { it.id }) { entry ->
                     SkinCard(
                         bitmap = bitmaps[entry.id],
                         name = entry.name,
                         selected = entry.id == selectedId,
-                        isActive = entry.id == data.activeSkinId,
-                        onClick = { selectedId = entry.id; selectedDefault = null },
+                        isActive = entry.id == wardrobe.wornSkin,
+                        onClick = { selectedId = entry.id },
                         onDelete = { pendingDelete = entry.id },
                     )
                 }
@@ -501,39 +365,40 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                     item(key = "capes-h", span = { GridItemSpan(maxLineSpan) }) {
                         NxSectionHeader(s.text("wardrobeCapes"), muted = true, modifier = Modifier.padding(top = 4.dp))
                     }
-                    item(key = "capes-hint", span = { GridItemSpan(maxLineSpan) }) {
+                    if (wardrobe.capeStanding != CapeStanding.Given) item(key = "capes-hint", span = { GridItemSpan(maxLineSpan) }) {
                         NxText(
                             s.text("wardrobeCapeClanHint"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                     }
-                    item(key = "add-cape") { AddTile(onClick = { importInto(SkinLibrary.Kind.Cape) { selectedCapeId = it } }) }
-                    items(data.capes, key = { it.id }) { entry ->
+                    if (changesCape && wardrobe.capeStanding != CapeStanding.Given) item(key = "add-cape") { AddTile(onClick = { importInto(LookKind.Cape) }) }
+                    items(wardrobe.capes, key = { it.id }) { entry ->
                         CapeCard(
                             bitmap = bitmaps[entry.id],
                             name = entry.name,
                             selected = entry.id == selectedCapeId,
-                            isActive = entry.id == data.activeCapeId,
+                            isActive = entry.id == wardrobe.wornCape,
                             onClick = { selectedCapeId = entry.id },
-                            onDelete = { pendingDelete = entry.id },
+                            // One the service gave is not the person's to delete.
+                            onDelete = if (entry.standard) null else ({ pendingDelete = entry.id }),
                         )
                     }
                 }
 
                 // Mojang's default skins, read from a provisioned client jar (never
                 // bundled). Read-only -- pick to preview / apply, no delete.
-                if (defaults.isNotEmpty()) {
+                if (wardrobe.standard.isNotEmpty()) {
                     item(key = "defaults-h", span = { GridItemSpan(maxLineSpan) }) {
                         NxSectionHeader(s.text("wardrobeDefaults"), muted = true, modifier = Modifier.padding(top = 4.dp))
                     }
-                    items(defaults, key = { it.name }) { def ->
+                    items(wardrobe.standard, key = { it.id }) { def ->
                         SkinCard(
-                            bitmap = defaultBitmaps[def.name],
+                            bitmap = bitmaps[def.id],
                             name = def.name,
-                            selected = def == selectedDefault,
-                            isActive = false,
-                            onClick = { selectedDefault = def; selectedId = null },
+                            selected = def.id == selectedId,
+                            isActive = def.id == wardrobe.wornSkin,
+                            onClick = { selectedId = def.id },
                             onDelete = null,
                         )
                     }
@@ -588,7 +453,7 @@ private fun SkinCard(
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 if (bitmap != null) {
-                    SkinView3D(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust)
+                    NxSkinView(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust, kept = true)
                 }
                 // Active marker -- the most-recently-applied skin (library = history).
                 if (isActive) {
@@ -651,7 +516,6 @@ private fun AddTile(onClick: () -> Unit) {
             }
         }
     }
-    PuppetClick("wardrobe.upload") { onClick() }
 }
 
 @Composable
@@ -661,7 +525,7 @@ private fun CapeCard(
     selected: Boolean,
     isActive: Boolean,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     val s = strings(WardrobePageModule.ID)
     NxSurface(
@@ -692,8 +556,10 @@ private fun CapeCard(
             }
             Row(Modifier.height(CardCaptionHeight), verticalAlignment = Alignment.CenterVertically) {
                 CardCaption(name, Modifier.weight(1f, fill = false))
-                IconButton(onClick = onDelete, modifier = Modifier.size(24.dp).layerTrigger()) {
-                    Symbol(NxIcon.Delete, s.text("accountRemove"), tint = NxInk.quiet, size = 16.dp)
+                onDelete?.let { del ->
+                    IconButton(onClick = del, modifier = Modifier.size(24.dp).layerTrigger()) {
+                        Symbol(NxIcon.Delete, s.text("accountRemove"), tint = NxInk.quiet, size = 16.dp)
+                    }
                 }
             }
         }
@@ -716,8 +582,12 @@ private fun CapeThumbnail(cape: ImageBitmap, modifier: Modifier) {
     }
 }
 
-private fun decodeSkin(bytes: ByteArray): ImageBitmap? =
-    runCatching { decodeRaster(bytes)?.use { it.toImageBitmap() } }.getOrNull()
+/** Why a picture was not taken into the wardrobe. */
+private fun refusalText(s: Strings, refusal: String): String = when (refusal) {
+    AddedView.NOT_A_PICTURE -> s.text("uploadFailedWrongFormat")
+    AddedView.WRONG_SIZE -> s.text("uploadFailedWrongSize")
+    else -> s.text("uploadFailedUnreadable")
+}
 
 /**
  * Why an upload was not taken, in this page's own words. A code this build does not know reads as a refusal,

@@ -10,9 +10,9 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.module.api.CompiledModule
@@ -86,6 +86,7 @@ object AccountKeysContribution : KeyContribution {
                 // Present only where the build carries a provider that refreshes its
                 // sessions, so the startup sign-in refreshes such an account exactly then.
                 refreshable       = services.get<AuthProviderRegistry>().all.filterIsInstance<RefreshableAuthProvider>().firstOrNull(),
+                byName            = services.get<AuthProviderRegistry>().byName,
                 certificateGrants = services.get<SslBypassStore>().bypasses,
                 host              = services.accountsHost(),
                 parent            = context.coroutineScope,
@@ -98,7 +99,6 @@ object AccountKeysContribution : KeyContribution {
             SignIns(
                 registry     = services.get<AuthProviderRegistry>(),
                 password     = services.get<AuthProvider>(),
-                offline      = services.get<OfflineAuthProvider>(),
                 accounts     = services.get<AccountStore>(),
                 settings     = services.get<ISettingsService>(),
                 host         = services.accountsHost(),
@@ -122,7 +122,7 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
-                send     = { path, cape, signedWith -> services.get<SkinUploader>().upload(path, cape, signedWith) },
+                uploader = services.get<SkinUploaders>()::of,
                 accounts = services.get<AccountStore>(),
                 signedIn = { services.get<SessionStore>().session },
                 scope    = context.coroutineScope,
@@ -174,6 +174,11 @@ object AccountKeysContribution : KeyContribution {
             val store = app.services.get<SessionStore>()
             command { choice -> directory.setFace(choice, store) }
         }
+        keys.command(AccountKeys.PlayAs) { app ->
+            val directory = app.services.get<AccountDirectory>()
+            val store = app.services.get<SessionStore>()
+            command { account -> directory.playAs(account, store) }
+        }
         keys.command(AccountKeys.SetRemember) { app -> command(app.services.get<AccountDirectory>()::setRemember) }
         keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.services.get<LaunchSecondFactor>()::answer) }
         keys.command(AccountKeys.DismissSecondFactor) { app ->
@@ -181,6 +186,7 @@ object AccountKeysContribution : KeyContribution {
             command { asking.dismiss() }
         }
         keys.command(AccountKeys.UploadSkin) { app -> command(app.services.get<SkinUploads>()::upload) }
+        keys.command(AccountKeys.ChooseCape) { app -> command(app.services.get<SkinUploads>()::choose) }
 
         keys.source(AccountKeys.SignOutAsked, sample = { false }) { window -> flowSource(window.services.get<SignOutQuestion>().asked) }
         keys.command(AccountKeys.AskSignOut) { window ->
@@ -195,24 +201,27 @@ object AccountKeysContribution : KeyContribution {
 private fun LevelServices.accountsHost(): AccountsHost = find<AccountsHost>() ?: LoggingAccountsHost
 
 /**
- * The providers this build signs in with: the one that takes a password, every one
- * the registry carries, by what each can do, and offline. Fixed for the run, since
- * the registry is.
+ * The providers this build signs in with: the one that takes a password, and every one
+ * the registry carries, by what each can do, the one a name is enough for last. Fixed
+ * for the run, since the registry is.
  */
 internal fun providersOf(services: LevelServices): List<ProviderView> {
     val password = services.find<AuthProvider>()
     val registered = services.find<AuthProviderRegistry>()?.all.orEmpty()
-    val online = (listOfNotNull(password) + registered)
+    return (listOfNotNull(password) + registered)
         .distinctBy { it.id }
-        .filter { it.id != OfflineAuthProvider.PROVIDER_KEY }
+        .sortedBy { it is NameAuthProvider }
         .map { provider ->
             ProviderView(
                 key          = provider.id,
                 name         = provider.displayName,
-                kind         = if (provider.capabilities.supportsDeviceCode) ProviderView.DEVICE_CODE else ProviderView.PASSWORD,
+                kind         = when {
+                    provider is NameAuthProvider -> ProviderView.OFFLINE
+                    provider.capabilities.supportsDeviceCode -> ProviderView.DEVICE_CODE
+                    else -> ProviderView.PASSWORD
+                },
                 secondFactor = provider.capabilities.supports2FA,
                 registerUrl  = provider.registerUrl,
             )
         }
-    return online + ProviderView(OfflineAuthProvider.PROVIDER_KEY, "Offline", ProviderView.OFFLINE)
 }

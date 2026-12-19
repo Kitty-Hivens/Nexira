@@ -31,6 +31,8 @@ object CatalogueApi {
      * stay here.
      *
      * 5.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 6.0: [NewPackState.Failed] names a loader the device cannot install. Its constructor changed.
      */
-    val VERSION: ApiVersion = ApiVersion(5, 1)
+    val VERSION: ApiVersion = ApiVersion(6, 0)
 }

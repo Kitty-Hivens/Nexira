@@ -15,7 +15,6 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -55,8 +54,6 @@ fun ThemePickerHeaderWidget() {
         }
     }
 
-    PuppetClick("themePicker.back") { back?.invoke() }
-    PuppetClick("themePicker.apply") { applyAndLeave() }
 
     NxSurface(SurfaceKind.Panel, Modifier.fillMaxWidth()) {
         // Wraps rather than squeezes: on a phone held upright Apply was left two letters.

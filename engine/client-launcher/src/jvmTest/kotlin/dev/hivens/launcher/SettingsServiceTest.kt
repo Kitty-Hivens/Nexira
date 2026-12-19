@@ -78,11 +78,11 @@ class SettingsServiceTest {
         val file = workDir / "settings.json"
         val svc = SettingsService(json, file)
 
-        svc.saveSettings(SettingsData(javaPath = "/opt/jdk/bin/java", locale = "de"))
+        svc.saveSettings(SettingsData(offlinePlayerName = "Steve", locale = "de"))
 
         // Fresh instance reads the persisted state.
         val reloaded = SettingsService(json, file)
-        assertEquals("/opt/jdk/bin/java", reloaded.getSettings().javaPath)
+        assertEquals("Steve", reloaded.getSettings().offlinePlayerName)
         assertEquals("de", reloaded.getSettings().locale)
     }
 
@@ -92,14 +92,14 @@ class SettingsServiceTest {
         // (AmberUpdatePolicy.Gamble, say), and launcher B (older binary, no Gamble
         // variant) reads the same file. Without coerceInputValues this
         // crashes reload(), which then silently resets EVERY OTHER
-        // field to defaults -- the user loses java path, memory, locale,
+        // field to defaults -- the user loses the name, the language,
         // etc. because of one unknown enum string.
         val file = workDir / "settings.json"
         Files.writeString(
             file,
             """
             {
-              "javaPath": "/opt/jdk/bin/java",
+              "offlinePlayerName": "Steve",
               "locale": "de",
               "amberUpdatePolicy": "Gamble"
             }
@@ -109,7 +109,7 @@ class SettingsServiceTest {
         val svc = SettingsService(json, file)
         val loaded = svc.getSettings()
 
-        assertEquals("/opt/jdk/bin/java", loaded.javaPath, "non-enum fields must survive the coercion")
+        assertEquals("Steve", loaded.offlinePlayerName, "non-enum fields must survive the coercion")
         assertEquals("de", loaded.locale, "non-enum fields must survive the coercion")
         assertEquals(
             SettingsData().amberUpdatePolicy,
@@ -139,13 +139,13 @@ class SettingsServiceTest {
             file,
             """
             {
-              "javaPath": "/opt/jdk/bin/java",
+              "offlinePlayerName": "Steve",
               "disabledModules": ["keyring", "future-module"]
             }
             """.trimIndent(),
         )
         val loaded = SettingsService(json, file).getSettings()
-        assertEquals("/opt/jdk/bin/java", loaded.javaPath, "sibling fields must survive an unknown module id")
+        assertEquals("Steve", loaded.offlinePlayerName, "sibling fields must survive an unknown module id")
         assertEquals(setOf("keyring", "future-module"), loaded.disabledModules)
         assertEquals(ModuleId.Keyring, ModuleId.fromId("keyring"))
         assertEquals(null, ModuleId.fromId("future-module"), "unknown id maps to no module")
@@ -190,12 +190,12 @@ class SettingsServiceTest {
         // Big enough that a single non-atomic write cannot land in one go, so a
         // direct write would be caught truncated rather than passing by luck.
         val bulk = (1..4000).map { "module-$it" }.toSet()
-        svc.saveSettings(SettingsData(javaPath = "/j/2048", disabledModules = bulk))
+        svc.saveSettings(SettingsData(offlinePlayerName = "/j/2048", disabledModules = bulk))
 
         var reads = 0
         coroutineScope {
             val writer = async(Dispatchers.IO) {
-                repeat(60) { i -> svc.saveSettings(SettingsData(javaPath = "/j/$i", disabledModules = bulk)) }
+                repeat(60) { i -> svc.saveSettings(SettingsData(offlinePlayerName = "/j/$i", disabledModules = bulk)) }
             }
             val reader = async(Dispatchers.IO) {
                 while (writer.isActive) {
@@ -226,14 +226,14 @@ class SettingsServiceTest {
         coroutineScope {
             (1..200).map { i ->
                 async(Dispatchers.IO) {
-                    svc.saveSettings(SettingsData(javaPath = "/j/${i * 16}"))
+                    svc.saveSettings(SettingsData(offlinePlayerName = "/j/${i * 16}"))
                     val read = svc.getSettings()
-                    // javaPath is the only thing varied -- verify it is a value we
+                    // offlinePlayerName is the only thing varied -- verify it is a value we
                     // actually wrote (not a ghost composite of two writes).
-                    val written = read.javaPath?.removePrefix("/j/")?.toIntOrNull()
+                    val written = read.offlinePlayerName?.removePrefix("/j/")?.toIntOrNull()
                     assertTrue(
                         written != null && written % 16 == 0,
-                        "torn write detected: ${read.javaPath}",
+                        "torn write detected: ${read.offlinePlayerName}",
                     )
                 }
             }.awaitAll()

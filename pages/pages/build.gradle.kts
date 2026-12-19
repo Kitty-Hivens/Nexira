@@ -40,6 +40,10 @@ kotlin {
                 api(project(":pages:pages-api"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":ui:nx-ui"))
+                // Closing a screen shown over the page goes back, where something keeps a history, and its title is in
+                // the words of the module that brought it.
+                implementation(project(":pages:history-api"))
+                implementation(project(":modules:i18n-api"))
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
             }

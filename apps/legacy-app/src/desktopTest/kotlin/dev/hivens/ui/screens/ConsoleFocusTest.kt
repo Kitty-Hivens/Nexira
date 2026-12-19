@@ -31,11 +31,13 @@ import java.nio.file.Files
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The console embedded the way a pack's Logs tab embeds it: inside the shell, which
  * lets go of the focus on a press outside whatever holds it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ConsoleFocusTest {
 
@@ -54,12 +56,7 @@ class ConsoleFocusTest {
     @Test
     fun `a press on the console's toolbar text keeps the focus inside it`() {
         val dir = Files.createTempDirectory("console-focus-")
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val console = GameConsoleService(paths)
         val services = testGraph { graph ->
         }

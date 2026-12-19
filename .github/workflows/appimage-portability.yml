@@ -43,6 +43,11 @@ on:
         type: string
         required: false
         default: ""
+      arm64:
+        description: "The AppImage is an aarch64 one, so it is started on an arm64 runner"
+        type: boolean
+        required: false
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -52,7 +57,7 @@ permissions:
 jobs:
   portability:
     name: ${{ matrix.distro_name }}
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.arm64 && 'ubuntu-24.04-arm' || 'ubuntu-26.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +73,9 @@ jobs:
         #           throws on SymbolLookup, runCatching swallows, NoOp wins).
         #           Catches a regression where the construction-time crash
         #           is no longer caught by the factory.
+        #
+        # Skia's library is linked against EGL on arm64 and not on x64, so EGL is
+        # installed there alone and the x64 image is still held to starting without it.
         include:
           # X11 client libs (libXi / libXrender / libXtst / libXext /
           # libXcursor / libXxf86vm) + xauth: see the same block in
@@ -83,10 +91,12 @@ jobs:
                 xorg-x11-server-Xvfb fuse-libs which findutils \
                 libsecret gh \
                 libXi libXrender libXtst libXext libXcursor libXxf86vm \
-                fontconfig freetype mesa-libGL \
+                fontconfig freetype mesa-libGL ${{ inputs.arm64 && 'mesa-libEGL' || '' }} \
                 xorg-x11-xauth
-          - distro_name: Arch-latest
-            container: archlinux:latest
+          # Arch publishes no arm64 image, so there its place is taken by the distribution
+          # the image is built on, which has the oldest glibc it has to start with.
+          - distro_name: ${{ inputs.arm64 && 'Ubuntu-22.04' || 'Arch-latest' }}
+            container: ${{ inputs.arm64 && 'ubuntu:22.04' || 'archlinux:latest' }}
             expect_keyring: any
             # pacman -Syu (not -Sy): partial-upgrade trap -- newly-installed
             # packages link against latest repo libs (xorg-server-xvfb vs.
@@ -97,11 +107,20 @@ jobs:
             # the keymap; xkeyboard-config provides only the keymap source.
             # On Arch the binary is a separate package.
             install_cmd: |
-              pacman -Syu --noconfirm \
-                xorg-server-xvfb fuse2 which libsecret github-cli \
-                libxi libxrender libxtst libxext libxcursor libxxf86vm \
-                fontconfig freetype2 libglvnd \
-                xorg-xauth xkeyboard-config xorg-xkbcomp
+              if command -v pacman > /dev/null; then
+                pacman -Syu --noconfirm \
+                  xorg-server-xvfb fuse2 which libsecret github-cli \
+                  libxi libxrender libxtst libxext libxcursor libxxf86vm \
+                  fontconfig freetype2 libglvnd \
+                  xorg-xauth xkeyboard-config xorg-xkbcomp
+              else
+                apt-get update -qq
+                apt-get install -y --no-install-recommends \
+                  ca-certificates xvfb libfuse2 libsecret-1-0 gh \
+                  libxi6 libxrender1 libxtst6 libxext6 libxcursor1 libxxf86vm1 \
+                  libfontconfig1 libfreetype6 libgl1 ${{ inputs.arm64 && 'libegl1' || '' }} \
+                  xauth
+              fi
           - distro_name: Debian-stable
             container: debian:stable
             expect_keyring: any
@@ -114,7 +133,7 @@ jobs:
               apt-get install -y --no-install-recommends \
                 ca-certificates xvfb libfuse2 libsecret-1-0 gh \
                 libxi6 libxrender1 libxtst6 libxext6 libxcursor1 libxxf86vm1 \
-                libfontconfig1 libfreetype6 libgl1 \
+                libfontconfig1 libfreetype6 libgl1 ${{ inputs.arm64 && 'libegl1' || '' }} \
                 xauth
           - distro_name: Fedora-no-libsecret
             container: registry.fedoraproject.org/fedora:latest
@@ -129,7 +148,7 @@ jobs:
               dnf install -y --setopt=install_weak_deps=False \
                 xorg-x11-server-Xvfb fuse-libs which findutils gh \
                 libXi libXrender libXtst libXext libXcursor libXxf86vm \
-                fontconfig freetype mesa-libGL \
+                fontconfig freetype mesa-libGL ${{ inputs.arm64 && 'mesa-libEGL' || '' }} \
                 xorg-x11-xauth
     container: ${{ matrix.container }}
     steps:
@@ -153,13 +172,13 @@ jobs:
               --pattern "*x86_64.AppImage" \
               --dir /tmp/nexira
           fi
-          chmod +x /tmp/nexira/*.AppImage
+          chmod +x /tmp/nexira/*.[Aa]pp[Ii]mage
           echo "Got:"
           ls -la /tmp/nexira/
 
       - name: Extract AppImage (skip FUSE — not always available in containers)
         working-directory: /tmp
-        run: ./nexira/*.AppImage --appimage-extract > /dev/null
+        run: ./nexira/*.[Aa]pp[Ii]mage --appimage-extract > /dev/null
 
       - name: Launch with virtual display, capture init log
         working-directory: /tmp
@@ -296,7 +315,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: portability-stdout-${{ matrix.distro_name }}
+          name: portability-stdout-${{ matrix.distro_name }}${{ inputs.arm64 && '-arm64' || '' }}
           path: |
             /tmp/nexira.stdout
             /tmp/nexira-data/logs/

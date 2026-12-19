@@ -45,6 +45,21 @@ class FrameRegionsTest {
         assertEquals(WindowRegion.Content, regions.at(400, 60), "below the bar is content")
     }
 
+    /**
+     * The fault a floating window manager showed: a toolbar drawn over the bar by a layer of its own registered nothing,
+     * so its buttons were part of the bar and a press on one moved the window. What the interface says takes a press
+     * keeps it, whoever drew it.
+     */
+    @Test
+    fun `whatever the interface takes a press at is not dragged by, wherever it was drawn`() {
+        val regions = regions { put("bar", bar(), exclusion = false) }
+        val toolbarButton = FrameRegions.Area(300f, 5f, 340f, 35f)
+        val takes = { x: Float, y: Float -> toolbarButton.contains(x, y) }
+        assertEquals(WindowRegion.Content, regions.at(320, 20, width, height, grip, true, false, takes), "a button over the bar was dragged by")
+        assertEquals(WindowRegion.Drag, regions.at(400, 20, width, height, grip, true, false, takes), "the bar beside it stopped dragging")
+        assertEquals(WindowRegion.Top, regions.at(320, 2, width, height, grip, true, false, takes), "an edge is still an edge")
+    }
+
     @Test
     fun `a region is forgotten with a null, and everything with a clear`() {
         val regions = regions { put("bar", bar(), exclusion = false) }

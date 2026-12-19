@@ -3,31 +3,31 @@ package dev.hivens.launcher.network
 import kotlinx.serialization.Serializable
 
 /**
- * Microsoft (MSA) OAuth configuration. The launcher ships with a BLANK
- * [clientId] by default, which disables Microsoft sign-in entirely: no provider
- * is registered, no UI affordance appears, and Microsoft-routed content stays
- * advisory (the Phase A behavior). Setting a client id activates the whole path.
+ * Microsoft (MSA) OAuth configuration: which application the sign-in goes out as.
  *
- * The client id is the Azure AD application id of a PUBLIC client with the
- * device-code grant ("Allow public client flows") enabled. A public-client id is
- * not a secret -- it is safe to ship -- but it is environment-specific, so it
- * lives in config rather than hard-coded.
+ * [clientId] is the Azure AD application id of a PUBLIC client with the device-code grant ("Allow public client flows")
+ * enabled. Such an id is not a secret. The launcher's own is the default, and a blank one switches Microsoft off: no
+ * provider is registered and nothing offers it.
  *
- * Override paths:
- * 1. Config file `<dataDir>/msa-config.json` (this data class serialized; partial
- *    files merge with defaults).
- * 2. System property [SYSTEM_PROP_CLIENT_ID] or env [ENV_CLIENT_ID] -- overrides
- *    just the client id.
+ * Microsoft lets only applications it has approved into the Minecraft services, and the launcher's own is not approved
+ * yet: everything up to the last step works, and that one answers `Invalid app registration`.
+ *
+ * Another id is set by:
+ * 1. Config file `<dataDir>/msa-config.json` (this data class serialized, partial files merge with the defaults).
+ * 2. System property [SYSTEM_PROP_CLIENT_ID] or env [ENV_CLIENT_ID], over the file.
  */
 @Serializable
 data class MsaConfig(
     /** Azure AD public-client application id. Blank disables Microsoft sign-in. */
-    val clientId: String = "",
+    val clientId: String = OWN_CLIENT_ID,
 ) {
     /** True once a client id is configured -- the single gate for all MSA wiring. */
     val enabled: Boolean get() = clientId.isNotBlank()
 
     companion object {
+        /** This launcher's own registration. */
+        const val OWN_CLIENT_ID = "178f018d-f118-49bd-ae31-eb22ef309f39"
+
         const val SYSTEM_PROP_CLIENT_ID = "nexira.msa.clientId"
         const val ENV_CLIENT_ID = "NEXIRA_MSA_CLIENT_ID"
 

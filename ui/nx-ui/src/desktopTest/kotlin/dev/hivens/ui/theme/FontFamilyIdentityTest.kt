@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * One face, one family object, however many strings ask for it.
@@ -26,6 +27,7 @@ import kotlin.test.assertSame
  * the second entry if the key is the same instance or a correctly equal one; the
  * cheap guarantee to hold is the first.
  */
+@Tag("integration")
 class FontFamilyIdentityTest {
 
     /**

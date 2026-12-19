@@ -6,6 +6,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.LaunchBlock
@@ -73,9 +75,9 @@ data class LaunchControl(
  * that module is not brought in offers a press that does nothing.
  *
  * A null [appState] is a launcher with no accounts module, where nobody is ever
- * signed in. Play then follows the packs module's rule for nobody: it runs as the
- * offline name where one is kept, and is refused without one, with no sign-in to
- * send the person to.
+ * signed in. Play is then refused, with no sign-in to send the person to. With the
+ * accounts there and nobody signed in it runs as the offline name, where one is kept
+ * and a provider of the build plays under a name.
  */
 @Composable
 fun rememberLaunchControl(
@@ -124,9 +126,10 @@ fun rememberLaunchControl(
             .distinctUntilChanged()
     }.collectAsState(initial = true)
 
-    // Only consulted while signed out: the name an offline launch would run as.
-    val offlineName by produceState<String?>(null, session == null) {
-        if (session == null) value = withContext(Dispatchers.IO) { settingsService.getSettings().offlinePlayerName }
+    // Only consulted while signed out: the name an offline launch would run as, where a provider plays under one.
+    val byName = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty().any { it.kind == ProviderView.OFFLINE }
+    val offlineName by produceState<String?>(null, session == null, byName) {
+        if (session == null && byName) value = withContext(Dispatchers.IO) { settingsService.getSettings().offlinePlayerName }
     }
     // Re-asked when the record changes and when work on it ends, which are the two
     // moments the folder can have appeared or gone.

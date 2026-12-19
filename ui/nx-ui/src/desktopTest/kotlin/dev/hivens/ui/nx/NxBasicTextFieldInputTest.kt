@@ -16,11 +16,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The string field typed into through its input session, the way a keyboard and an input
  * method reach it, with the caller keeping the string.
  */
+@Tag("integration")
 class NxBasicTextFieldInputTest {
 
     /** A one-line field that submits on Enter and clears itself after, as a command line does. */

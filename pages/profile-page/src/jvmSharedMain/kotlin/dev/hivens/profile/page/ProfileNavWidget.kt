@@ -19,7 +19,6 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxNavRowContent
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
@@ -62,9 +61,6 @@ fun ProfileNavWidget() {
         categories.forEach { category ->
             val isSelected = category == current
             val label = category.label(s)
-            PuppetClick("profile.category.${category.name}") {
-                selection.category = category
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

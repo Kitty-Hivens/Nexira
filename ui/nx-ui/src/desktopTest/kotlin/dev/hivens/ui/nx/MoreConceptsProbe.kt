@@ -50,8 +50,10 @@ import java.io.File
 import kotlin.math.sqrt
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /** Three more shapes on the same real track. */
+@Tag("integration")
 class MoreConceptsProbe {
 
     private val title = "Sacrifice"

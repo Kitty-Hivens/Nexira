@@ -5,10 +5,11 @@ import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.SkinUploaders
+import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
@@ -62,7 +63,7 @@ import dev.hivens.widget.api.WidgetStates
 import dev.hivens.module.api.HostGates
 import dev.hivens.ui.host.HandedOver
 import dev.hivens.ui.host.LauncherFiles
-import dev.hivens.update.module.UpdateHost
+import dev.hivens.wardrobe.WardrobeHost
 import java.nio.file.Path
 import kotlin.reflect.KClass
 
@@ -98,6 +99,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
 
     // The packs: the library, an instance's files, installs, updates, snapshots, sources and the launch.
     PacksHost::class,
+    // Where the clients of the game are, which the standard skins are read out of.
+    WardrobeHost::class,
     LauncherController::class,
     // Where the launch stands, which the launch module's one key reads.
     LaunchStates::class,
@@ -139,7 +142,9 @@ internal val HostOffers: List<KClass<*>> = listOf(
 
     // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
     // of the sign-in machinery is.
-    OfflineAuthProvider::class,
+    NameAuthProvider::class,
+    // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
+    SmartyCraftStandings::class,
 )
 
 /**
@@ -159,13 +164,11 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         // The SmartyCraft channel, which follows the certificate the person let through, for what a module reads
         // from the SmartyCraft site: the skins and the player pages.
         HttpClientProvider::class,
-        SkinUploader::class,
+        SkinUploaders::class,
         AccountAppearances::class,
         AccountsHost::class,
         TwoFactorLaunchGate::class,
     ),
-    // Where the launcher's own sets are kept, how files come, and starting it again.
-    HostGates.UPDATE to listOf(UpdateHost::class),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),
 )

@@ -9,7 +9,7 @@ import java.nio.file.Path
 
 /**
  * Loads [MsaConfig] from `<dataDir>/msa-config.json` if present, else defaults
- * (blank client id = Microsoft sign-in disabled). Applies the sysprop/env
+ * (the launcher's own client id). A file with the id alone is read as well. Applies the sysprop/env
  * client-id override via [MsaConfig.resolve].
  *
  * Malformed JSON -> log warn, use defaults: the launcher must not fail to start
@@ -25,12 +25,14 @@ class MsaConfigLoader(
         val file = dataDir.resolve(CONFIG_FILE_NAME)
         val loaded = if (Files.exists(file)) {
             try {
-                json.decodeFromString(MsaConfig.serializer(), readUtf8(file))
+                val text = readUtf8(file).trim()
+                // An id with nothing round it says what is meant as well as the JSON does.
+                if (BARE_ID.matches(text)) MsaConfig(text) else json.decodeFromString(MsaConfig.serializer(), text)
             } catch (e: SerializationException) {
-                logger.warn("Could not parse {}: {} -- Microsoft sign-in disabled", file, e.message)
+                logger.warn("Could not parse {}: {} -- the launcher's own client id is used", file, e.message)
                 MsaConfig()
             } catch (e: Exception) {
-                logger.warn("Could not read {}: {} -- Microsoft sign-in disabled", file, e.message)
+                logger.warn("Could not read {}: {} -- the launcher's own client id is used", file, e.message)
                 MsaConfig()
             }
         } else {
@@ -38,12 +40,14 @@ class MsaConfigLoader(
         }
         val resolved = MsaConfig.resolve(loaded)
         if (resolved.enabled) {
-            logger.info("Microsoft sign-in enabled (client id configured)")
+            logger.info("Microsoft sign-in goes out as {}", if (resolved.clientId == MsaConfig.OWN_CLIENT_ID) "the launcher itself" else "another client id")
         }
         return resolved
     }
 
     companion object {
         const val CONFIG_FILE_NAME = "msa-config.json"
+
+        private val BARE_ID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
     }
 }

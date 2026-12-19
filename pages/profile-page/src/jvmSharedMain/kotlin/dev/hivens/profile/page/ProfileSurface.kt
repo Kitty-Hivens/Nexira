@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,8 +26,6 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
@@ -82,18 +83,24 @@ fun ProfileSurface(
     authResolving: Boolean,
 ) {
     val s = strings(ProfilePageModule.ID)
-    val skins = profileSkins()
     // The page's own, shared with the nav that picks it. Drawn outside any page,
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-
-    // Puppet handlers stay at surface scope so automation drivers can invoke
-    // them regardless of the active tab. Skin refresh / top-up are signed-in
-    // only, so they no-op without a session.
-    PuppetScreen("Profile")
-    PuppetClick("profile.refreshSkin") { session?.let { skins?.skins?.invalidate(it.name) } }
-    PuppetClick("profile.topUp", enabled = openUrl != null) { openUrl?.invoke("https://smartycraft.ru/cabinet") }
+    val page by rememberUpdatedState(instance)
+    val chosen by rememberUpdatedState(selection.category)
+    // Movable, so a resize across STACK_BELOW keeps what is typed into the sign-in form.
+    val section = remember {
+        movableContentOf { modifier: Modifier ->
+            // The slot ids are historical: "account" hosts the SmartyCraft
+            // section, "signin" the Microsoft one. Reused as-is so the
+            // bundled layout + reconcile stay untouched.
+            when (chosen) {
+                ProfileCategory.SmartyCraft -> SlotRenderer(page, SlotId("account"), modifier)
+                ProfileCategory.Microsoft -> SlotRenderer(page, SlotId("signin"), modifier)
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.
@@ -114,23 +121,15 @@ fun ProfileSurface(
                 // a hundred and a bit on a phone, so below this the list goes on top of it.
                 BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
                     val stacked = maxWidth < STACK_BELOW
-                    // The slot ids are historical: "account" hosts the SmartyCraft
-                    // section, "signin" the Microsoft one. Reused as-is so the
-                    // bundled layout + reconcile stay untouched.
-                    @Composable
-                    fun Section(modifier: Modifier) = when (selection.category) {
-                        ProfileCategory.SmartyCraft -> SlotRenderer(instance, SlotId("account"), modifier)
-                        ProfileCategory.Microsoft -> SlotRenderer(instance, SlotId("signin"), modifier)
-                    }
                     if (stacked) {
                         Column(Modifier.fillMaxSize()) {
                             SlotRenderer(instance, SlotId("nav"), Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-                            Section(Modifier.weight(1f).fillMaxWidth())
+                            section(Modifier.weight(1f).fillMaxWidth())
                         }
                     } else {
                         Row(Modifier.fillMaxSize()) {
                             SlotRenderer(instance, SlotId("nav"), Modifier.width(200.dp).fillMaxHeight())
-                            Section(Modifier.weight(1f).fillMaxHeight())
+                            section(Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                 }

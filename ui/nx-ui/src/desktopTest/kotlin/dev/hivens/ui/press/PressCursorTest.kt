@@ -32,8 +32,10 @@ import androidx.compose.ui.graphics.asComposeCanvas
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /** The pointer the window is told to show over what nx-ui draws, under a look whose every role has its own. */
+@Tag("integration")
 @OptIn(InternalComposeUiApi::class)
 class PressCursorTest {
 

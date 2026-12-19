@@ -1,6 +1,7 @@
 package dev.hivens.auth.smartycraft
 
 import dev.hivens.accounts.api.SkinUploadStatus
+import dev.hivens.auth.SessionData
 import dev.hivens.auth.SkinUploader
 import dev.hivens.http.HttpClientProvider
 import org.slf4j.LoggerFactory
@@ -25,7 +26,8 @@ class SmartyCraftSkinUpload internal constructor(
 
     private val logger = LoggerFactory.getLogger("SmartyCraftSkinUpload")
 
-    override suspend fun upload(path: String, cape: Boolean, signedWith: String): SkinUploadStatus {
+    override suspend fun upload(path: String, cape: Boolean, slim: Boolean, session: SessionData): SkinUploadStatus {
+        val signedWith = session.uid
         if (signedWith.isBlank()) {
             logger.warn("An upload of a {} was asked for with nothing to sign it with", if (cape) "cape" else "skin")
             return SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)

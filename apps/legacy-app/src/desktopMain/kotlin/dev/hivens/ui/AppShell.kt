@@ -22,7 +22,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
-import dev.hivens.update.WholeFileUpdateLeftovers
+import dev.hivens.update.sets.WholeFileUpdateLeftovers
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.stores.ReadOnlyReason
@@ -36,7 +36,9 @@ import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.AppRelauncher
+import dev.hivens.app.instance.SingleInstance
 import dev.hivens.tray.TrayController
+import dev.hivens.tray.bringBack
 import dev.hivens.tray.TrayStrings
 import dev.hivens.ui.bootstrap.ShellStartup
 import dev.hivens.ui.bootstrap.StartupPolicy
@@ -82,7 +84,6 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.ui.screens.MigrationScreen
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.system.SystemNotifier
 import dev.hivens.ui.theme.NxColor
@@ -109,6 +110,7 @@ import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -175,7 +177,7 @@ private fun ShellContent(
     // Tray teardown is composition-scoped: the tray is re-init'd per
     // composition (see the tray LaunchedEffect below), so disposing it here
     // gives a clean shutdown -> init cycle across a shell restart. Process-
-    // lifetime teardown (puppet server, the services) is deliberately NOT here: it
+    // lifetime teardown (the services) is deliberately NOT here: it
     // also fires when the composition is disposed on a crash, which would stop
     // the services out from under the recovery restart loop. It lives in a JVM
     // shutdown hook in Main instead.
@@ -306,17 +308,16 @@ private fun ShellContent(
     }.collectAsState(initial = controller.state.value)
 
     LaunchedEffect(Unit) {
-        val showFile = boot.paths.dataDir.resolve(".show").toFile()
-        while (true) {
-            delay(500.milliseconds)
-            // The check and the delete off the UI thread: twice a second for the
-            // life of the process, and a stall per tick on a data directory that is
-            // network-mounted or asleep.
-            val signalled = withContext(Dispatchers.IO) { showFile.exists().also { if (it) showFile.delete() } }
-            if (signalled) {
-                revealWindow()
-                raiseTick++
-            }
+        SingleInstance.onSecondStart(boot.paths.dataDir) {
+            revealWindow()
+            raiseTick++
+        }
+    }
+
+    LaunchedEffect(window, tray) {
+        tray.bringBack(window.state.map { !it.visible }) {
+            ActionRing.record("The window came back: nothing on the desktop shows the tray icon")
+            revealWindow()
         }
     }
 
@@ -725,24 +726,7 @@ private fun ShellContent(
             // The bridge from the look the manager answers above to Compose and Material.
             ProvideInterfaceText(interfaceText) {
                 ThemeRevealHost(themeReveal) {
-                val migration = boot.pendingMigration
-                if (migration != null) {
-                    // Migration is mandatory: the screen does not return
-                    // to AppRoot on completion. The user clicks Quit and
-                    // relaunches; the next process sees the .migrated
-                    // marker and skips this branch. Local capture so
-                    // the smart cast survives the nested MigrationScreen
-                    // call -- boot.pendingMigration is a public property
-                    // declared in client-launcher, and Kotlin's smart-cast
-                    // doesn't extend across module boundaries.
-                    MigrationScreen(
-                        source = migration,
-                        target = boot.paths.dataDir,
-                        onQuit = quitApp,
-                    )
-                } else {
                     AppRoot()
-                }
                 } // end ThemeRevealHost
             }
             // Dev UI-debug overlay: top of the shell Box z-order (above AppRoot and

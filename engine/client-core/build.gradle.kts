@@ -36,7 +36,6 @@ kotlin {
                 // api, not implementation: what is left of the engine passes the pack record about, and the
                 // record is published by the packs API, since a source module's work is written against it.
                 api(project(":modules:packs-api"))
-                implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":artifacts:machine"))
@@ -74,8 +73,4 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    // ReleaseSetScriptTest runs the release build's script against the launcher's own reader of what it writes.
-    val releaseScript = rootProject.layout.projectDirectory.file("scripts/make-release-set.py")
-    inputs.file(releaseScript).withPropertyName("releaseSetScript").withPathSensitivity(PathSensitivity.NONE)
-    systemProperty("nexira.test.releaseSetScript", releaseScript.asFile.absolutePath)
 }

@@ -44,7 +44,6 @@ kotlin {
             dependencies {
                 api(project(":pages:theme-picker-page-api"))
                 api(project(":kernel:widget-api"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.foundation)
             }
         }

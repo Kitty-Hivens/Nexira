@@ -86,9 +86,26 @@ fun NxDialog(
     dismissOnOutsidePress: Boolean = true,
     defaultWidth: Boolean = true,
     scrim: Color = DIALOG_SCRIM,
-    enter: EnterTransition = fadeIn(Motion.tap.of()) + scaleIn(Motion.tap.of(), initialScale = 0.95f),
+    enter: EnterTransition = dialogEnter(),
     paneTitle: String? = null,
     returnFocus: FocusRequester? = null,
+    content: @Composable () -> Unit,
+) = ModalLayer(onDismissRequest, dismissOnOutsidePress, defaultWidth, scrim, enter, paneTitle, returnFocus, WindowInsets.safeDrawing, content)
+
+/**
+ * [NxDialog] with the room it keeps clear of the system named by the caller: [insets] pads what it lays over the
+ * scrim, so a caller that frames the system's edges itself passes none.
+ */
+@Composable
+internal fun ModalLayer(
+    onDismissRequest: (() -> Unit)?,
+    dismissOnOutsidePress: Boolean,
+    defaultWidth: Boolean,
+    scrim: Color,
+    enter: EnterTransition,
+    paneTitle: String?,
+    returnFocus: FocusRequester?,
+    insets: WindowInsets,
     content: @Composable () -> Unit,
 ) {
     val pane = paneTitle
@@ -105,7 +122,7 @@ fun NxDialog(
             Box(Modifier.fillMaxSize().background(scrim))
         }
         Box(
-            Modifier.matchParentSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            Modifier.matchParentSize().windowInsetsPadding(insets),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedVisibility(visibleState = arrival, enter = enter) {
@@ -229,7 +246,11 @@ private fun ContentStyle(colour: Color, style: TextStyle, content: @Composable (
 }
 
 /** What a Compose dialog dims the window with by default. */
-private val DIALOG_SCRIM = Color.Black.copy(alpha = 0.6f)
+internal val DIALOG_SCRIM = Color.Black.copy(alpha = 0.6f)
+
+/** How a dialog's content arrives where it names nothing of its own. */
+@Composable
+internal fun dialogEnter(): EnterTransition = fadeIn(Motion.tap.of()) + scaleIn(Motion.tap.of(), initialScale = 0.95f)
 
 private val ALERT_MIN_WIDTH = 280.dp
 private val ALERT_MAX_WIDTH = 560.dp

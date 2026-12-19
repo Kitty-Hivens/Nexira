@@ -29,12 +29,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Escape and back through one window: a focused field of the host's first, then
  * whatever registered for back last, a Compose popup or dialog before the stack,
  * then the stack's top entry, and one thing per press.
  */
+@Tag("integration")
 class DismissStackTest {
 
     @Test

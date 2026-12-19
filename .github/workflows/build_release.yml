@@ -301,12 +301,39 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────────
   # WINDOWS — Inno Setup EXE + Portable ZIP
   # ─────────────────────────────────────────────────────────────────────────
+  #
+  # arm64 is in beta the way Android is: a leg that fails is red and leaves its
+  # files out, and the release goes out without them.
+  #
+  # The names of its files hold no "Setup". Launchers up to 2.4.7 update to the
+  # first .exe whose name has it, whatever machine they are on, and GitHub lists
+  # assets by name, so an arm64 installer called that could be handed to an x64 one.
   build-windows:
-    name: Windows (EXE + ZIP)
-    runs-on: windows-2025
+    name: Windows (EXE + ZIP, ${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+            artifacts: windows-artifacts
+            installer: Setup
+            portable: Windows-Portable
+            beta: false
+          - platform: windows-arm64
+            runner: windows-11-arm
+            artifacts: windows-artifacts-arm64
+            installer: Windows-arm64-Installer
+            portable: Windows-arm64-Portable
+            iscc_args: /DArm64
+            beta: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.beta }}
     needs: changelog
     env:
       APP_VERSION: ${{ needs.changelog.outputs.version }}
+      INSTALLER: Nexira-${{ needs.changelog.outputs.version }}-${{ matrix.installer }}
+      PORTABLE: Nexira-${{ needs.changelog.outputs.version }}-${{ matrix.portable }}.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -370,10 +397,15 @@ jobs:
       - name: Compile Inno Setup EXE
         shell: pwsh
         run: |
-          iscc `
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $extra = @("${{ matrix.iscc_args }}" -split " " | Where-Object { $_ })
+          & $iscc `
             /DAppVersion="$env:APP_VERSION" `
-            /F"Nexira-$env:APP_VERSION-Setup" `
+            /F"$env:INSTALLER" `
+            @extra `
             setup.iss
+          exit $LASTEXITCODE
 
       - name: The installed application starts and draws
         shell: pwsh
@@ -386,7 +418,7 @@ jobs:
           # somewhere it still does, which is a different question and the one people meet:
           # a per-user install into %LOCALAPPDATA%, started from where it landed.
           # The name iscc was given with /F above, which carries the version.
-          $setup = "Nexira-$env:APP_VERSION-Setup.exe"
+          $setup = "$env:INSTALLER.exe"
           if (-not (Test-Path $setup)) {
             Write-Host "::error title=Release::No installer at $setup to install from"
             Get-ChildItem *.exe | Select-Object -First 10 Name
@@ -403,9 +435,20 @@ jobs:
           # The Start-menu shortcut carries the AppUserModelID. Windows silently drops a toast
           # whose id no installed shortcut carries, so an install without it is an install whose
           # notifications never appear, and nothing else would say so.
-          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Nexira\Nexira.lnk"
+          # setup.iss names it {autoprograms}\Nexira, which for a per-user install is the
+          # shortcut itself in the user's Programs folder, with no folder of its own around it.
+          $programs = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+          $lnk = "$programs\Nexira.lnk"
           if (-not (Test-Path $lnk)) {
-            Write-Host "::error title=Release::The installer left no Start-menu shortcut, so toasts would be dropped by the shell"
+            Write-Host "::error title=Release::The installer left no Start-menu shortcut at $lnk, so toasts would be dropped by the shell"
+            Get-ChildItem $programs -Recurse -Depth 1 -Filter *.lnk -ErrorAction SilentlyContinue | Select-Object -First 40 FullName
+            exit 1
+          }
+          # The id is read back off the shortcut, since a shortcut that carries another one, or
+          # none, loses the toasts just the same.
+          $aumid = (New-Object -ComObject Shell.Application).NameSpace($programs).ParseName("Nexira.lnk").ExtendedProperty("System.AppUserModel.ID")
+          if ($aumid -ne "dev.hivens.nexira") {
+            Write-Host "::error title=Release::The Start-menu shortcut carries the AppUserModelID '$aumid' rather than dev.hivens.nexira, so toasts would be dropped by the shell"
             exit 1
           }
           $frame = "${{ runner.temp }}\nexira-installed-frame"
@@ -443,14 +486,7 @@ jobs:
           Copy-Item -Path "packaging\portable-readme.txt" `
                     -Destination "$src\Nexira\README.txt"
           Compress-Archive -Path "$src\*" `
-            -DestinationPath "Nexira-$env:APP_VERSION-Windows-Portable.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows-artifacts
-          path: |
-            Nexira-${{ env.APP_VERSION }}-Setup.exe
-            Nexira-${{ env.APP_VERSION }}-Windows-Portable.zip
+            -DestinationPath "$env:PORTABLE"
 
       # The launcher as an update installs it: the same runtime, the jars apart,
       # cut into layers with an index the release job signs. See the release job.
@@ -459,22 +495,51 @@ jobs:
         run: |
           ./gradlew :apps:legacy-app:releaseSet -PappVersion="$APP_VERSION"
           python scripts/make-release-set.py layers --set apps/legacy-app/build/releaseSet \
-            --version "$APP_VERSION" --platform windows-x64 --out release-set
+            --version "$APP_VERSION" --platform ${{ matrix.platform }} --out release-set
+
+      # Uploaded last and together: an installer published without its update set
+      # would install a launcher that finds no update.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifacts }}
+          path: |
+            ${{ env.INSTALLER }}.exe
+            ${{ env.PORTABLE }}
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:
-          name: set-windows-x64
+          name: set-${{ matrix.platform }}
           path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
   # LINUX — AppImage only
   # ─────────────────────────────────────────────────────────────────────────
+  # Both on 22.04, for the glibc an older distribution has. arm64 is in beta, as
+  # on Windows above.
   build-linux:
-    name: Linux (AppImage)
-    runs-on: ubuntu-22.04
+    name: Linux (AppImage, ${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-22.04
+            arch: x86_64
+            artifacts: linux-artifacts
+            beta: false
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+            arch: aarch64
+            artifacts: linux-artifacts-arm64
+            beta: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.beta }}
     needs: changelog
     env:
       APP_VERSION: ${{ needs.changelog.outputs.version }}
+      # Read by build-appimage.sh.
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
 
@@ -505,12 +570,12 @@ jobs:
           # Falls back to a date-bucketed key if the GH API hiccups so the
           # build proceeds (worst case: cache miss + redownload for that run).
           updated=$(gh api repos/AppImage/appimagetool/releases/tags/continuous \
-            --jq '.assets[] | select(.name=="appimagetool-x86_64.AppImage") | .updated_at' 2>/dev/null \
+            --jq '.assets[] | select(.name=="appimagetool-${{ matrix.arch }}.AppImage") | .updated_at' 2>/dev/null \
             | tr -d ':-T' || true)
           if [ -z "$updated" ]; then
             updated="fallback-$(date +%Y%m%d)"
           fi
-          echo "key=appimagetool-continuous-x86_64-${updated}" >> "$GITHUB_OUTPUT"
+          echo "key=appimagetool-continuous-${{ matrix.arch }}-${updated}" >> "$GITHUB_OUTPUT"
 
       - name: Cache appimagetool
         id: cache-appimagetool
@@ -527,7 +592,7 @@ jobs:
             sudo install -m 0755 appimagetool /usr/local/bin/appimagetool
           else
             wget -qO appimagetool \
-              "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+              "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage"
             chmod +x appimagetool
             sudo install -m 0755 appimagetool /usr/local/bin/appimagetool
           fi
@@ -564,26 +629,28 @@ jobs:
           JAR=$(ls apps/legacy-app/build/compose/jars/*-release*.jar | head -1)
           ./scripts/build-appimage.sh "$APP_VERSION" "$JAR"
 
-      # Both names come from the script, which picks them by channel. zsync is
-      # empty for anything but a release, and an empty line is skipped.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux-artifacts
-          path: |
-            ${{ steps.appimage.outputs.path }}
-            ${{ steps.appimage.outputs.zsync }}
-
       # The set takes the jars apart, where the AppImage carries one merged jar,
       # so the libraries are a layer of their own. See the release job.
       - name: Lay out the update set
         run: |
           ./gradlew :apps:legacy-app:releaseSet -PappVersion="$APP_VERSION"
           python3 scripts/make-release-set.py layers --set apps/legacy-app/build/releaseSet \
-            --version "$APP_VERSION" --platform linux-x64 --out release-set
+            --version "$APP_VERSION" --platform ${{ matrix.platform }} --out release-set
+
+      # Both names come from the script, which picks them by channel. zsync is
+      # empty for anything but a release, and an empty line is skipped. Uploaded
+      # with the set and after it, for the reason the Windows job gives.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifacts }}
+          path: |
+            ${{ steps.appimage.outputs.path }}
+            ${{ steps.appimage.outputs.zsync }}
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:
-          name: set-linux-x64
+          name: set-${{ matrix.platform }}
           path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -639,10 +706,9 @@ jobs:
 
       - name: The application starts and draws
         # Nobody tests this platform by hand, so a build that cannot start is found by a person
-        # downloading a release unless it is found here. SDL's dummy video driver means no window
-        # server session is needed, which is the part a hosted macOS runner cannot be relied on for.
+        # downloading a release unless it is found here. On the real video driver: the runner has a window
+        # server, and under SDL's dummy one a package no Mac could start passed for a good one.
         env:
-          SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-smoke-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-first-frame
         run: |
@@ -673,7 +739,6 @@ jobs:
 
       - name: The application in the DMG starts and draws
         env:
-          SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-dmg-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-dmg-frame
         run: |
@@ -808,14 +873,30 @@ jobs:
       artifact_name: linux-artifacts
     secrets: inherit
 
+  # The arm64 image on its own, so that what it finds takes that image out of the
+  # release (see the release job) and holds nothing else back.
+  portability-arm64:
+    name: AppImage Portability (arm64)
+    needs: build-linux
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/appimage-portability.yml
+    with:
+      artifact_name: linux-artifacts-arm64
+      arm64: true
+    secrets: inherit
+
   # ─────────────────────────────────────────────────────────────────────────
   # RELEASE — collect artifacts, publish with proper changelog body
   # ─────────────────────────────────────────────────────────────────────────
   release:
     name: Publish GitHub Release
-    needs: [changelog, build-windows, build-linux, build-macos, build-android, portability]
-    # Every desktop leg must pass. Android is in beta and only has to finish, so
-    # a release whose APK failed goes out without one, and the table leaves the row out.
+    needs: [changelog, build-windows, build-linux, build-macos, build-android, portability, portability-arm64]
+    # Every desktop leg must pass. Android and the arm64 legs are in beta and only
+    # have to finish, so a release where one failed goes out without its files, and
+    # the table leaves the row out. A failed arm64 leg does not show in the results
+    # below, since its job continues on error.
     if: >-
       ${{ !cancelled()
           && needs.changelog.result == 'success'
@@ -861,6 +942,12 @@ jobs:
           merge-multiple: true
           path: sets/
 
+      - name: Leave out an arm64 AppImage that did not start everywhere
+        if: needs.portability-arm64.result != 'success'
+        run: |
+          echo "::warning title=Release::The arm64 AppImage was not built or did not pass the portability gate, so the release goes out without it."
+          rm -f dist/*-aarch64.appimage dist/*-aarch64.appimage.zsync sets/*-linux-arm64*
+
       # The launcher runs what an index names only where a key it trusts signed
       # the index (ReleaseKeys), so an unsigned index would be an update nobody
       # takes. The key never touches the disk past openssl's private temporary
@@ -902,14 +989,18 @@ jobs:
             esac
 
             case "$file" in
-              *Setup.exe)             plat=windows; kind=installer ;;
-              *Windows-Portable.zip)  plat=windows; kind=portable  ;;
-              *.AppImage)             plat=linux;   kind=appimage  ;;
-              *.AppImage.zsync)       plat=linux;   kind=zsync     ;;
-              *aarch64.dmg)           plat=macos;   kind=dmg-arm64 ;;
-              *.dmg)                  plat=macos;   kind=dmg       ;;
-              *.apk)                  plat=android; kind=apk       ;;
-              *)                      plat=unknown; kind=unknown   ;;
+              *Setup.exe)                   plat=windows; kind=installer       ;;
+              *Windows-Portable.zip)        plat=windows; kind=portable        ;;
+              *Windows-arm64-Installer.exe) plat=windows; kind=installer-arm64 ;;
+              *Windows-arm64-Portable.zip)  plat=windows; kind=portable-arm64  ;;
+              *.AppImage)                   plat=linux;   kind=appimage        ;;
+              *.AppImage.zsync)             plat=linux;   kind=zsync           ;;
+              *.appimage)                   plat=linux;   kind=appimage-arm64  ;;
+              *.appimage.zsync)             plat=linux;   kind=zsync-arm64     ;;
+              *aarch64.dmg)                 plat=macos;   kind=dmg-arm64       ;;
+              *.dmg)                        plat=macos;   kind=dmg             ;;
+              *.apk)                        plat=android; kind=apk             ;;
+              *)                            plat=unknown; kind=unknown         ;;
             esac
 
             size=$(stat -c%s "$file")

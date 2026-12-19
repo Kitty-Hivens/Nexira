@@ -1,5 +1,7 @@
 package dev.hivens.launcher.launch
 
+import dev.hivens.launch.api.LaunchDefaults
+import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.LaunchError
@@ -60,6 +62,10 @@ import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -114,13 +120,12 @@ class LauncherControllerTest {
 
         // A real in-memory vault so save() -> load() round-trips (the relaxed
         // mock returned null from retrieve, breaking the re-auth flow). Memory
-        // tier skips the keyring probe entirely. No legacy file is written, so
-        // the migration provider lambda is never invoked.
+        // tier skips the keyring probe entirely.
         credentialsManager = CredentialsManager(
             sandbox,
             json,
             Vault.open(VaultConfig(namespace = "nexira-launcher-test", preferredTiers = listOf(VaultTier.Memory))),
-        ) { mockk(relaxed = true) }
+        )
         packRepository     = mockk(relaxed = true)
         // The interface's own read-then-write, so a test that stubs get and captures
         // put sees an update the way the production default performs it.
@@ -149,6 +154,11 @@ class LauncherControllerTest {
     private fun newController(
         scope: TestScope,
         registry: AuthProviderRegistry = AuthProviderRegistry(listOf(authService)),
+        defaults: () -> LaunchDefaults = ::LaunchDefaults,
+        // No ticks unless a test asks for them: one every half minute of virtual time keeps a running game's launch
+        // from ever being idle.
+        playTick: Duration = Duration.INFINITE,
+        nanoTime: () -> Long = System::nanoTime,
     ) = LauncherController(
         authService          = authService,
         authProviderRegistry = registry,
@@ -161,6 +171,9 @@ class LauncherControllerTest {
         dataDirectory      = sandbox,
         appScope           = scope,
         work               = work,
+        launchDefaults     = defaults,
+        playTick           = playTick,
+        nanoTime           = nanoTime,
     )
 
     @Test
@@ -219,7 +232,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -302,7 +314,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -373,7 +384,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle, resolvedLoaderVersion = resolved)
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), pack)
         advanceUntilIdle()
@@ -469,7 +480,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), clicked)
@@ -511,7 +522,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), boundLaunch = any(), seal = any(), displayName = any(),
                 onLog = any(),
             )
@@ -554,7 +565,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -574,6 +585,52 @@ class LauncherControllerTest {
      * Quitting the launcher and leaving the game running never reaches the launch's
      * own tail, which was the only writer of playtime, so the session went unrecorded.
      */
+    /**
+     * A running game's time is written every tick, so a launcher killed while it runs loses one tick and not the
+     * session, and a night the machine slept through is not counted as played.
+     */
+    @Test
+    fun `a running game's time is written as it goes, and a night of sleep is not`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
+        val playing = packInstance("ticking")
+        Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
+        val puts = mutableListOf<PackInstance>()
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
+        val exit = CompletableDeferred<Int>()
+        val handle = mockk<LaunchHandle>(relaxed = true)
+        coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Started(handle)
+        // The monotonic clock, moved by hand: virtual time for the ticks, this for what they read.
+        var clock = 0L
+        val second = 1_000_000_000L
+
+        val controller = newController(this, playTick = 30.seconds, nanoTime = { clock })
+        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        runCurrent()
+
+        clock += 30 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds, "written while the game runs")
+
+        clock += 8 * 3600 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds, "the night the machine slept is not played")
+
+        clock += 30 * second
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(60, puts.last().playtimeSeconds, "and the play after it is")
+
+        exit.complete(0)
+        advanceUntilIdle()
+    }
+
     @Test
     fun `a session left running on quit is recorded before the launcher goes`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
@@ -587,7 +644,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -687,7 +744,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = capture(boundPassed), seal = any(), displayName = any(),
@@ -731,7 +787,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal = any(), displayName = any(),
@@ -756,9 +811,8 @@ class LauncherControllerTest {
         every { settingsService.getSettings() } returns SettingsData()
         coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
-        // Pre-populate the on-disk credentials so launchPackInstance
-        // resolves a cached password without round-tripping the
-        // keyring (relaxed mockk -> AES file fallback).
+        // Pre-populate the credentials so launchPackInstance resolves a cached
+        // password out of the memory-tier vault above.
         credentialsManager.saveAccount(
             SessionData(
                 playerName     = "tester",
@@ -785,7 +839,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -845,7 +898,7 @@ class LauncherControllerTest {
         // reason does not matter here: what is under test is that the controller surfaces what it was handed.
         coEvery {
             launcherService.launchPackClient(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
         } returns SpawnResult.Failed(LaunchError.TwoFactorExpired)
 
@@ -888,9 +941,38 @@ class LauncherControllerTest {
             state.reason,
         )
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a pack with no values of its own is launched with the defaults as they stand then`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        var defaults = LaunchDefaults()
+        val handle = mockk<LaunchHandle>()
+        coEvery { handle.awaitExit() } returns 0
+        val launched = slot<InstanceRuntime>()
+        coEvery {
+            launcherService.launchPackClient(
+                sessionData = any(), manifest = any(), runtime = capture(launched), clientRootPath = any(),
+                adaptiveEnabled = any(), redirectAuthHost = any(), useNetworkAgent = any(), boundLaunch = any(),
+                seal = any(), displayName = any(), onLog = any(),
+            )
+        } returns SpawnResult.Started(handle)
+        val bound = scBoundPackInstance()
+        val instance = bound.copy(cachedManifest = bound.cachedManifest!!.copy(authRequirement = null))
+        Files.createDirectories(sandbox.resolve("instances").resolve(instance.instanceDirName))
+        coEvery { packRepository.get(any()) } returns instance
+
+        val controller = newController(this, defaults = { defaults })
+        defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC")
+        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
+        advanceUntilIdle()
+
+        assertEquals(6144, launched.captured.memoryMb)
+        assertTrue(launched.captured.fixedMemory)
+        assertEquals("-XX:+UseZGC", launched.captured.jvmArgs)
     }
 
     /**
@@ -916,7 +998,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(sessionPassed), manifest = capture(manifestPassed), runtime = any(),
-                clientRootPath = any(), javaPathOverride = any(),
+                clientRootPath = any(),
                 adaptiveEnabled = any(), redirectAuthHost = capture(redirect), boundLaunch = capture(bound),
                 seal = any(), displayName = any(), onLog = any(),
             )
@@ -957,7 +1039,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(),
-                clientRootPath = any(), javaPathOverride = any(),
+                clientRootPath = any(),
                 adaptiveEnabled = any(), redirectAuthHost = any(), boundLaunch = any(),
                 seal = any(), displayName = capture(spawned), onLog = any(),
             )
@@ -994,7 +1076,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = capture(agentFlag),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1027,7 +1109,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1061,7 +1143,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1116,7 +1198,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1134,28 +1216,17 @@ class LauncherControllerTest {
         assertEquals("licensed", captured.captured.playerName)
     }
 
-    /**
-     * Signed in to Microsoft or not, an unbound pack launches. The derived Microsoft
-     * requirement used to fail such a launch with MissingAuthProvider once the
-     * provider was registered, for a pack that had never asked for an account.
-     */
+    /** A pack that names nobody wants a licence, and a SmartyCraft account is none. Offline mode does not stand in for one. */
     @Test
-    fun `an unbound pack is not refused when Microsoft is registered with no account`() = runTest {
+    fun `an unbound pack is refused by name where nobody is signed in with Microsoft`() = runTest {
+        for (offlineMode in listOf(false, true)) refusesUnlicensed(offlineMode)
+    }
+
+    private suspend fun TestScope.refusesUnlicensed(offlineMode: Boolean) {
         val msa = mockk<AuthProvider>()
         every { msa.id } returns PackAuthRequirement.Microsoft.PROVIDER_KEY
-        every { settingsService.getSettings() } returns SettingsData()
+        every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
         coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val captured = slot<SessionData>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
         val controller = newController(this, AuthProviderRegistry(listOf(authService, msa)))
@@ -1165,8 +1236,10 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        assertEquals(LaunchState.Idle, controller.state.value, "the launch goes ahead")
-        assertEquals("", captured.captured.accessToken, "offline, since there is no licence to carry")
+        assertEquals(
+            LaunchState.Error(LaunchError.MissingAuthProvider(PackAuthRequirement.Microsoft.PROVIDER_KEY)), controller.state.value,
+            "offline mode $offlineMode",
+        )
     }
 
     /**
@@ -1225,7 +1298,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1259,7 +1332,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1295,7 +1368,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1371,7 +1444,7 @@ class LauncherControllerTest {
         coVerify(exactly = 0) {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1470,7 +1543,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1519,7 +1592,7 @@ class LauncherControllerTest {
         coVerify(exactly = 0) {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1572,7 +1645,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
         val next = scBoundPackInstance(id = "i-next", authRequirement = null)
@@ -1596,7 +1669,7 @@ class LauncherControllerTest {
         assertTrue(states.none { it is LaunchState.Error }, "got $states")
         assertEquals(LaunchState.Idle, controller.state.value, "and the launch that followed ran to its end")
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1629,7 +1702,7 @@ class LauncherControllerTest {
         assertIs<LaunchState.Error>(state)
         assertEquals(LaunchError.TwoFactorExpired, state.reason)
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1644,7 +1717,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1687,7 +1760,7 @@ class LauncherControllerTest {
         assertEquals(LaunchError.InstanceBusy(InstanceWork.Update), state.reason)
         assertNull(controller.runningPackInstanceId.value, "a refused launch holds nothing")
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         release.complete(Unit)
     }
@@ -1707,7 +1780,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } coAnswers {
             namedBeforeSpawn = controller.runningPackInstanceId.value
             spawnMay.await()
@@ -1740,7 +1813,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
@@ -1773,7 +1846,7 @@ class LauncherControllerTest {
         assertEquals(LaunchState.Idle, controller.state.value)
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 

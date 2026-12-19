@@ -15,6 +15,7 @@ import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen behavioural check of the toast stack. The point is the DISMISSAL:
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
  * more than one, and a just-dismissed card is still painting while its exit
  * runs. No display is involved, so this is safe on any session.
  */
+@Tag("integration")
 class NotificationStackRenderTest {
 
     private fun push(center: NotificationCenter, key: String, title: String) {

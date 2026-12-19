@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.buildconfig)
 }
 
 // The page about the launcher: its frame of two slots, the screen widget screen.about the pages draw it with, and the
@@ -26,6 +27,11 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
         }
+        // Compose resources travel as assets of the Android library, which are only packaged when the
+        // library takes part in resource processing.
+        androidResources {
+            enable = true
+        }
     }
 
     sourceSets {
@@ -38,6 +44,8 @@ kotlin {
         getByName("commonMain") {
             dependencies {
                 implementation(libs.compose.runtime)
+                // The feather and the faces the page writes by hand in.
+                implementation(libs.compose.components.resources)
             }
         }
 
@@ -50,20 +58,44 @@ kotlin {
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:i18n-api"))
+                // What the assembly ships from others, and the licenses' texts.
+                implementation(project(":modules:app-notices-api"))
+                // The launcher's name and when its build's commit was made.
+                implementation(project(":modules:app-information-api"))
                 implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
+                // The pictures of the people the page thanks, drawn by the image loader the host sets up.
+                implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
             }
         }
 
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // The feather and the faces drawn off screen, which needs Skia for this machine.
+                implementation(compose.desktop.currentOs)
             }
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.hivens.about.page.generated.resources"
+    generateResClass = always
+}
+
+// What the page lists the launcher as built with. Taken from the catalogue and not from KotlinVersion.CURRENT, which
+// carries a major, a minor and a patch and nothing else, so a release candidate reported itself as the final release.
+buildConfig {
+    packageName("dev.hivens.about.page")
+    className("BuiltWith")
+    buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
+    buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
+    buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
+    buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
+    buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
 }
 
 tasks.withType<Test>().configureEach {

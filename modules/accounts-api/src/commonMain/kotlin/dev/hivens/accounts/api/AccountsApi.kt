@@ -33,6 +33,14 @@ object AccountsApi {
      * ([SkinUploadStatus.Failed.code], with the provider's own reason beside it in
      * [SkinUploadStatus.Failed.detail]). Whoever shows one says it in the reader's language, which the
      * sentence it replaced could not be: it arrived in English from the launcher's own innards.
+     *
+     * 3.1: [AccountKeys.PlayAs], which account of a provider is its active one, named by [AccountRef].
+     *
+     * 4.0: [SkinUpload.slim], the arms a skin is drawn for, and [AccountKeys.ChooseCape], a cape the service gave
+     * rather than one a person brings.
+     *
+     * 5.0: [AccountView] has no balance and no clan. They are SmartyCraft's alone and have an API of their own,
+     * `nexira.smartycraft`.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(5, 0)
 }

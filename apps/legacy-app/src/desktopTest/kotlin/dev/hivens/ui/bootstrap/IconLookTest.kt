@@ -17,12 +17,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The window the launcher boots in and the shell take their icons from the Google icon provider, through
  * the standard document, which names the look manager and not the provider: the manager brings the
  * provider's module in before the boot as after it.
  */
+@Tag("integration")
 class IconLookTest {
 
     private val dir: Path = Files.createTempDirectory("icon-look")

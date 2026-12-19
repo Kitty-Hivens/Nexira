@@ -11,7 +11,7 @@ import java.util.UUID
  * a property set after that is never seen: every log of the session then goes to the fallback
  * folder under java.io.tmpdir. So [claim] is the first statement of the entry point, and neither it
  * nor anything it reaches creates a logger. [PlatformPaths.system] only reads the environment, and
- * the one thing on that path that can log, a broken bootstrap conf, does so lazily and only when
+ * the one thing on that path that can log, a broken file of the person's choice of folder, does so lazily and only when
  * NEXIRA_DATA_DIR is not set.
  */
 object LogDirectory {

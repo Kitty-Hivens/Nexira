@@ -59,7 +59,19 @@ kotlin {
                 implementation(libs.compose.foundation)
             }
         }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                // The faces drawn off screen, which needs Skia for this machine.
+                implementation(compose.desktop.currentOs)
+            }
+        }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
 
 compose.resources {

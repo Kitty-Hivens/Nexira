@@ -67,6 +67,14 @@ Two-factor authentication works. Signing in on an account that has it asks for t
 
 What to know about it: SMARTYcraft ends the previous session every time an account signs in, and the launcher has to sign in again to hand the game a session it can vouch for. So a launch on a two-factor account asks for a fresh code, and starting a second game ends the first one's session. The launcher never signs such an account in on its own, for the same reason -- neither on startup nor from a background sync -- so opening it while you are in game leaves that game alone.
 
+**"This pack needs a Minecraft licence"**
+
+A pack that is not bound to a SMARTYcraft server wants a licence, the ones from Modrinth and your own included. Sign in to a Microsoft account on the profile page. The packs of the project's servers start with a SMARTYcraft account, as before.
+
+**Offline mode**
+
+The switch in the settings starts the game without the account's token, and the launcher signs in nowhere as it starts. Single player works with no network, and servers that check accounts refuse you. An account is needed to start a game all the same.
+
 ---
 
 ## Game won't launch

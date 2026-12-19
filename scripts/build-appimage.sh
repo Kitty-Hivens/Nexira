@@ -13,11 +13,16 @@
 #   OUTPUT=<derived>      final .AppImage path; defaults to
 #                         Nexira-<arch>.AppImage in CWD, or
 #                         Nexira-nightly-<arch>.AppImage for a nightly.
+#                         An aarch64 one ends in .appimage, see below.
 #                         Also written to $GITHUB_OUTPUT as `path` when
 #                         that is set, so a workflow reads the name
 #                         from here instead of deriving it again. A
 #                         release also gets $OUTPUT.zsync, written there
 #                         as `zsync` (empty for any other build).
+#   STARTER=<path>        the native starter (:apps:starter:nativeImage) to
+#                         put in front of the launcher. Without it AppRun
+#                         starts the JVM directly and the launcher decides
+#                         the hand-over to an updated set itself.
 #   PACKAGING_PROFILE     override path to the generated packaging
 #                         profile (defaults to the standard
 #                         apps/legacy-app/build/generated/packaging/
@@ -56,7 +61,14 @@ if [ "$VERSION_SUFFIX" != "$APP_VERSION" ]; then
         nightly*) CHANNEL_PART="-nightly" ;;
     esac
 fi
-OUTPUT="${OUTPUT:-Nexira${CHANNEL_PART}-${ARCH}.AppImage}"
+# Launchers up to 2.4.5 update to the first asset ending in ".AppImage", and GitHub
+# lists assets by name, so an aarch64 image spelled that way would replace the
+# launcher of an x86_64 machine. They compare the case, so the ending differs by it.
+case "$ARCH" in
+    aarch64) SUFFIX=".appimage" ;;
+    *)       SUFFIX=".AppImage" ;;
+esac
+OUTPUT="${OUTPUT:-Nexira${CHANNEL_PART}-${ARCH}${SUFFIX}}"
 
 # Update information for AppImageUpdate and the tools built on it. They decide
 # that an update exists by comparing the file's hash with the .zsync, not by
@@ -130,9 +142,13 @@ mkdir -p \
 
 # ── 3. Copy assets ──────────────────────────────────────────────────────────
 cp "$JAR" "$APPDIR/usr/lib/nexira.jar"
+if [ -n "${STARTER:-}" ]; then
+    [ -x "$STARTER" ] || { echo "error: STARTER is not an executable: $STARTER" >&2; exit 1; }
+    install -m 0755 "$STARTER" "$APPDIR/usr/bin/nexira-starter"
+fi
 
-# Strip foreign JNA dispatchers. This is a linux-x86-64 AppImage, and JNA (pulled
-# by FileKit for native file dialogs) only ever loads com/sun/jna/linux-x86-64/.
+# Strip foreign JNA dispatchers. JNA (pulled by FileKit for native file dialogs)
+# only ever loads the one of the system it runs on, under its own name for the CPU.
 # The jar bundles ~30 platforms of libjnidispatch (~5 MB of incompressible .so);
 # drop every one but the host. `zip -d` rewrites the central directory and copies
 # the remaining entries' bytes verbatim, so the STORED method the gradle uber-jar
@@ -140,10 +156,15 @@ cp "$JAR" "$APPDIR/usr/lib/nexira.jar"
 # Match only the native dispatcher blobs (libjnidispatch.so / .jnilib / .a,
 # jnidispatch.dll), NOT the com/sun/jna/{platform,internal,win32,...} Java
 # packages that also live one level under com/sun/jna/.
+case "$ARCH" in
+    x86_64)  _jna_host="linux-x86-64" ;;
+    aarch64) _jna_host="linux-aarch64" ;;
+    *) echo "error: no JNA dispatcher is known for ARCH=$ARCH" >&2; exit 1 ;;
+esac
 mapfile -t _jna_foreign < <(
     unzip -Z1 "$APPDIR/usr/lib/nexira.jar" 'com/sun/jna/*' 2>/dev/null \
         | grep -E '/(libjnidispatch\.(so|jnilib|a)|jnidispatch\.dll)$' \
-        | grep -v '^com/sun/jna/linux-x86-64/' || true
+        | grep -v "^com/sun/jna/${_jna_host}/" || true
 )
 if [ "${#_jna_foreign[@]}" -gt 0 ]; then
     zip -q -d "$APPDIR/usr/lib/nexira.jar" "${_jna_foreign[@]}"
@@ -208,6 +229,17 @@ done
 # are by construction. Word splitting is the point -- each flag is one argv
 # element and none of them contain whitespace.
 NX_JVM_OPTS="$NX_JVM_OPTS"
+# The native starter decides first, in milliseconds and with no JVM: it hands the start to a set an update made and
+# waits until that draws (0), or says this launcher is the one to start (10). Any other answer is its own failure, and
+# the launcher then starts as it would have without it. It runs as a child rather than through exec, since this script
+# has to be what ends last: the AppImage's mount goes away with it.
+if [ -x "\$HERE/usr/bin/nexira-starter" ]; then
+    "\$HERE/usr/bin/nexira-starter" "\$@"
+    case \$? in
+        0) exit 0 ;;
+        10) export NEXIRA_START_DECIDED=1 ;;
+    esac
+fi
 # shellcheck disable=SC2086
 exec "\$HERE/usr/bin/java" \\
      \$NX_JVM_OPTS \\

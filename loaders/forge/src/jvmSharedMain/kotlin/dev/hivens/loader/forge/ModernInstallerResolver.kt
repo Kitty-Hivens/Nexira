@@ -6,6 +6,7 @@ import dev.hivens.files.resolveWithinRoot
 import dev.hivens.files.writeUtf8
 import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
 import dev.hivens.launch.api.loader.LoaderVersionJson
@@ -155,7 +156,7 @@ class ModernInstallerResolver(
         // The official installers run as a process, so a host that cannot start one
         // cannot have these loaders at all. Said before anything is written.
         val runner = setup.installer
-            ?: throw IOException("$loaderId for Minecraft $mcVersion is installed by its official installer, which this device cannot run")
+            ?: throw LoaderRefused(loaderId, mcVersion)
         // A leftover dir with no marker is a failed prior run -- start clean so
         // the installer never appends to half-written state.
         deleteTree(dotMinecraft)

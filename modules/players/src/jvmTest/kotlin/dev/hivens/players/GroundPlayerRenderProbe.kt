@@ -25,6 +25,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept K on screen.
@@ -41,6 +42,7 @@ import dev.hivens.ui.theme.NxColor
  * other probes read, since the stand-in is deliberately flat and a flat picture
  * blurs to nothing and proves nothing.
  */
+@Tag("integration")
 class GroundPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

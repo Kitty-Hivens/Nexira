@@ -80,7 +80,7 @@ private class AndroidRuntime(
             javaHome = home.toString(),
             // What this platform needs of the VM comes first, so what the pack passes wins
             // where the two name the same flag.
-            options = HOST_OPTIONS + listOf(
+            options = EMBEDDED_VM_OPTIONS + listOf(
                 "-Djava.io.tmpdir=${context.cacheDir.absolutePath}",
                 "-Duser.home=${context.filesDir.absolutePath}",
                 "-Duser.dir=$workDir",
@@ -168,8 +168,6 @@ private class AndroidRuntime(
     private companion object {
         const val TAG = "NexiraHost"
 
-        /** No archive of shared classes in this build, no perf-data file in a directory that does not exist, and the VM leaves the signals to ART. */
-        val HOST_OPTIONS = listOf("-Xshare:off", "-XX:-UsePerfData", "-Xrs")
         val EMPTY: InputStream = object : InputStream() { override fun read(): Int = -1 }
 
         val WINDOW_GAME_ENVIRONMENT = mapOf(

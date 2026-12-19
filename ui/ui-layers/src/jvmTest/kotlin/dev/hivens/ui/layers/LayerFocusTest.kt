@@ -40,11 +40,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a layer does with the keyboard and where an anchored one lands: the parts a
  * Compose popup or dialog did by itself and a layer now has to.
  */
+@Tag("integration")
 class LayerFocusTest {
 
     @Test

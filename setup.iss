@@ -4,6 +4,7 @@
 ;
 ; Build:  iscc setup.iss /DAppVersion="1.3.0"
 ; Silent: Nexira-Setup.exe /SILENT /NORESTART
+; Arm64:  iscc setup.iss /DAppVersion="1.3.0" /DArm64
 ; ============================================================================
 
 #ifndef AppVersion
@@ -46,6 +47,11 @@ AppUpdatesURL={#MyAppURL}/releases
 ; The dialog option lets a power user elevate if they WANT a machine-wide install.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+
+; An arm64 build runs on nothing else, while the x64 one runs on an arm64 machine through emulation.
+#ifdef Arm64
+ArchitecturesAllowed=arm64
+#endif
 
 ; ── Paths ───────────────────────────────────────────────────────────────────
 ; %LOCALAPPDATA% is intentional: %AppData% (Roaming) is touched by OneDrive's
@@ -91,8 +97,7 @@ DisableReadyPage=no
 ; ── Uninstaller ─────────────────────────────────────────────────────────────
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
-; Do NOT auto-delete the user's game data in %LocalAppData%\Nexira
-; (or the legacy %UserProfile%\.aura directory). The user can remove it manually.
+; Do NOT auto-delete the user's game data in %LocalAppData%\Nexira. The user can remove it manually.
 CloseApplications=force
 CloseApplicationsFilter=*{#MyAppExeName}*
 

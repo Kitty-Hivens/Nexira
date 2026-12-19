@@ -5,6 +5,7 @@ import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.pages.api.Show
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
@@ -102,6 +103,17 @@ class PagesKeysTest {
         main.show(Show(library, over = home))
         val noted = HistoryEntry(home, mapOf("noted" to JsonPrimitive(1)), opened = emptyMap())
         assertEquals(listOf(Opening(Show(library, over = home), left = noted)), heard)
+    }
+
+    @Test
+    fun `a screen shown over the page goes on top of the page shown, whatever it was asked to go over`() {
+        val settings = ScreenId("settings")
+        taken.value = brought(listOf(home, library, pack)) +
+            TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
+        val main = composition(listening = true)
+        main.show(Show(library))
+        main.show(Show(settings, over = home))
+        assertEquals(Opening(Show(settings), left = HistoryEntry(library)), heard.last(), "closing it comes back to the page drawn under it")
     }
 
     @Test

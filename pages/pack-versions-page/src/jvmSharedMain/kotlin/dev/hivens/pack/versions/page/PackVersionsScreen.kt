@@ -89,8 +89,6 @@ import dev.hivens.ui.nx.NxSteadyText
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.OnFill
@@ -117,8 +115,6 @@ private enum class DiffBase { Previous, Installed }
  */
 @Composable
 fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
-    PuppetScreen("PackVersions.$instanceId")
-    PuppetClick("packVersions.back") { onBack() }
 
     val engine = packVersionsEngine()
     val repo = engine.repo
@@ -298,7 +294,6 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
         // Corner close mirrors the settings window: the screen is a route (back
         // works too), but a transient-feeling surface earns an explicit exit.
         // Declared after the panes so it stays on top of the detail header.
-        PuppetClick("packVersions.close") { onBack() }
         NxIconButton(
             icon               = NxIcon.Close,
             contentDescription = s.text("packSettingsClose"),
@@ -587,7 +582,6 @@ private fun BuildDetailPane(
                     tone  = if (p.compat.isSafe) CalloutTone.Info else CalloutTone.Warning,
                 ) {
                     Row {
-                        PuppetClick("packVersions.switch.${build.versionNumber}", enabled = !busy) { onSwitch(p) }
                         NxButton(
                             label   = s.text("packVersionsSwitchTo"),
                             onClick = { onSwitch(p) },

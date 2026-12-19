@@ -164,6 +164,17 @@ else
     fail "Windows → no Setup.exe found (an older launcher finds no update!)"
 fi
 
+# Launchers up to 2.4.7 take the first .exe with "Setup" in its name, and up to 2.4.5 the first
+# .AppImage, so a second one of either would reach machines it does not run on.
+for suffix in "Setup.*\\.exe$" "\\.AppImage$"; do
+    matching=$(echo "$RELEASE_JSON" | jq -r --arg re "$suffix" '[.assets[].name | select(test($re))] | length')
+    if [[ "$matching" -le 1 ]]; then
+        ok "At most one asset matches $suffix"
+    else
+        fail "$matching assets match $suffix, and an older launcher takes the first whatever its architecture"
+    fi
+done
+
 # Verify it does NOT contain "Portable" (the old .msi bug variant)
 MSI_ASSET=$(echo "$RELEASE_JSON" | jq -r '[.assets[] | select(.name | test("\\.msi$"))] | first | .name // "NONE"')
 if [[ "$MSI_ASSET" == "NONE" ]]; then
@@ -238,6 +249,21 @@ check_set() {
 check_set linux-x64
 check_set windows-x64
 check_set macos-arm64
+
+# In beta, so a release may go out without one. What may not happen is a file a person installs with
+# no set behind it, since the launcher in it would never find an update.
+check_beta_set() {
+    local platform="$1"
+    local file="$2"
+    if grep -q -- "$file" <<<"$ASSET_NAMES"; then
+        check_set "$platform"
+    else
+        warn "$platform → not in this release (beta)"
+    fi
+}
+
+check_beta_set linux-arm64   "-aarch64\.appimage$"
+check_beta_set windows-arm64 "-Windows-arm64-Installer\.exe$"
 
 echo ""
 
@@ -324,7 +350,7 @@ else
         else
             fail "Download failed: $NAME"
         fi
-    done < <(echo "$RELEASE_JSON" | jq -r '.assets[] | select(.name | test("\\.(exe|dmg|AppImage)$")) | "\(.name)\t\(.browser_download_url)\t\(.size)"')
+    done < <(echo "$RELEASE_JSON" | jq -r '.assets[] | select(.name | test("\\.(exe|dmg|AppImage|appimage)$")) | "\(.name)\t\(.browser_download_url)\t\(.size)"')
 fi
 
 echo ""

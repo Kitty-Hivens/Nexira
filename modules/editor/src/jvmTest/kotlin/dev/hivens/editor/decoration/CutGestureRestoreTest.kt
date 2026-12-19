@@ -50,12 +50,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A free placement drag writes the offset on every frame. Cut short, the editor
  * closing under it say, it used to keep wherever the pointer had got to. It puts
  * the widget back where it began now, and a drag let go keeps its move.
  */
+@Tag("integration")
 class CutGestureRestoreTest {
 
     private val dir = Files.createTempDirectory("cut-gesture")

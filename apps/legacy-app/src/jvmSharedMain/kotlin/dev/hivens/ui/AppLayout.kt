@@ -27,7 +27,6 @@ import dev.hivens.pack.ui.kit.LocalLinkFollower
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.hostService
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.screens.*
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.theme.LocalPlane
@@ -211,27 +210,8 @@ private class CompositionFacts(level: LevelScope, name: CompositionName, record:
 fun AppSidebar(
     /** The left region, whose slots the rail's entries stand in. */
     instance: WidgetInstance,
-    isAuthenticated: Boolean,
-    onSection: (ScreenId) -> Unit,
-    onLogout: () -> Unit,
     modifier: Modifier = Modifier.width(64.dp).fillMaxHeight(),
 ) {
-    val consoleVisible = rememberScopedSource(ConsoleKeys.Visible).valueOrNull() == true
-    val setConsoleVisible = rememberScopedCommand(ConsoleKeys.SetVisible)
-
-    // Puppet: sidebar navigation.
-    PuppetClick("nav.home")     { onSection(HomePage.Screen) }
-    PuppetClick("nav.library")  { onSection(LibraryPage.Screen) }
-    PuppetClick("nav.browse")   { onSection(BrowsePage.Screen) }
-    PuppetClick("nav.profile") { onSection(ProfilePage.Screen) }
-    PuppetClick("nav.wardrobe") { onSection(WardrobePage.Screen) }
-    PuppetClick("nav.settings") { onSection(SettingsPage.Screen) }
-    PuppetClick("nav.about")    { onSection(AboutPage.Screen) }
-    PuppetClick("nav.console")  { setConsoleVisible?.invoke(!consoleVisible) }
-    if (isAuthenticated) {
-        PuppetClick("nav.logout") { onLogout() }
-    }
-
     // No plane of its own: the rail's NxSurface wrapper (ShellLeftRegion) owns the background, so its own opacity and
     // blur drive the matte, and the region applies the system insets.
     Column(

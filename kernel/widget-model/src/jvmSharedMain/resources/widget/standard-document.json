@@ -348,34 +348,16 @@
                                                                                                                         "kind": "screen.about",
                                                                                                                         "instance_id": "screen.about",
                                                                                                                         "children": {
-                                                                                                                            "left": {
+                                                                                                                            "sheet": {
                                                                                                                                 "widgets": [
                                                                                                                                     {
-                                                                                                                                        "kind": "about.logo",
-                                                                                                                                        "instance_id": "about-logo-default"
-                                                                                                                                    },
-                                                                                                                                    {
-                                                                                                                                        "kind": "about.credits",
-                                                                                                                                        "instance_id": "about-credits-default"
+                                                                                                                                        "kind": "about.colophon",
+                                                                                                                                        "instance_id": "about-colophon-default"
                                                                                                                                     }
                                                                                                                                 ]
                                                                                                                             },
-                                                                                                                            "right": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "about.update.panel",
-                                                                                                                                        "instance_id": "about-update-panel-default"
-                                                                                                                                    },
-                                                                                                                                    {
-                                                                                                                                        "kind": "about.system.card",
-                                                                                                                                        "instance_id": "about-system-card-default"
-                                                                                                                                    },
-                                                                                                                                    {
-                                                                                                                                        "kind": "about.links.card",
-                                                                                                                                        "instance_id": "about-links-card-default"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            }
+                                                                                                                            "left": {},
+                                                                                                                            "right": {}
                                                                                                                         }
                                                                                                                     }
                                                                                                                 ]

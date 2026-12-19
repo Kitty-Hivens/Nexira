@@ -28,6 +28,7 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.skia.Image
 import org.jetbrains.skiko.SkiaLayer
+import org.junit.jupiter.api.Tag
 import org.slf4j.Logger
 import java.io.DataInputStream
 import java.nio.file.Files
@@ -51,6 +52,7 @@ import kotlin.test.assertTrue
  * module names is there for it, and the launcher itself and its services are not there at
  * all, though every one of them is on this test's class path.
  */
+@Tag("integration")
 class JarModuleIsolationTest {
 
     private lateinit var tmp: Path
