@@ -58,7 +58,8 @@ private fun ordered(value: JsonElement): JsonElement = when (value) {
  * With [over] null it is put on top, and back returns to what was shown. Otherwise the history is cut back to the
  * screen [over] names, opened with no values, and it goes on top of that: a link of a rail shows its section over
  * home, so back from any section comes home and sections do not pile up. Where the history has no [over], it becomes
- * [over] and what is asked for.
+ * [over] and what is asked for. A screen shown over the page ([ScreenPresentation.Overlay]) goes on top whatever [over]
+ * says, so closing it comes back to the page drawn under it.
  */
 @Serializable
 data class Show(

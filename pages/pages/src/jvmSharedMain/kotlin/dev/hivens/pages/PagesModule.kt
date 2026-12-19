@@ -11,6 +11,7 @@ import dev.hivens.pages.api.pagesHostProps
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.pages.api.ScreenView
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
@@ -144,7 +145,11 @@ internal class ShownPage(private val composition: LevelContext) {
         }
     }
 
-    /** Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. */
+    /**
+     * Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. A screen shown
+     * over the page goes on top of what is shown whatever [Show.over] says: the page under it is the one drawn, so
+     * closing it has to come back there and not to the screen a rail cuts back to.
+     */
     fun show(show: Show) {
         if (!has(show.screen)) return
         val target = HistoryEntry(show.screen, show.values)
@@ -153,7 +158,8 @@ internal class ShownPage(private val composition: LevelContext) {
             left = now
             if (now?.page == target.page) now else target
         }
-        composition.findCommand(PagesKeys.Opened)?.run(Opening(show, left))
+        val asked = if (overlay(show.screen)) show.copy(over = null) else show
+        composition.findCommand(PagesKeys.Opened)?.run(Opening(asked, left))
     }
 
     /** Shows [entry] as it is, where the composition has its screen. */
@@ -165,6 +171,9 @@ internal class ShownPage(private val composition: LevelContext) {
     fun rewrite(values: Map<String, JsonElement?>) = state.update { it?.rewritten(values) }
 
     private fun start(): HistoryEntry? = start.value?.let { HistoryEntry(it) }
+
+    private fun overlay(screen: ScreenId): Boolean =
+        screens.value.firstOrNull { it.id == screen }?.presentation == ScreenPresentation.Overlay
 
     // True where nothing says which screens the composition has.
     private fun has(screen: ScreenId): Boolean = screens.value.takeIf { it.isNotEmpty() }?.any { it.id == screen } ?: true
