@@ -23,6 +23,12 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
+## [Unreleased]
+
+### The about page thanks its testers under a heading again
+
+- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone, and the handwritten "And of course you" under them followed a thanks nobody had said.
+
 ## [2.5.0] - 2026-12-19
 
 2.4.11 was tagged and never published, so its section is folded in below, after this release's own.

@@ -228,16 +228,25 @@ private fun LinkChip(label: String, icon: IconKey, open: (() -> Unit)?) {
 
 /**
  * Who made the launcher and who helped, as the signatures under a letter: each name written by hand over a rule, with
- * what they did under it and their picture beside the name as a seal. They wrap onto further lines on a narrow screen.
+ * what they did under it and their picture beside the name as a seal. The maker signs alone, the testers stand under
+ * the thanks, which the thanks to the player then closes. They wrap onto further lines on a narrow screen.
  */
 @Composable
 private fun Signatures(s: Strings) {
+    Signature(CREATOR_SIGNATURE, CREATOR_LOGIN, s.text("aboutRoleCreator"), s, first = true)
+    Spacer(Modifier.height(36.dp))
+    NxText(
+        text          = s.text("aboutSectionThanks").uppercase(s.locale),
+        style         = NxType.labelMedium,
+        letterSpacing = 2.sp,
+        color         = NxInk.quiet,
+    )
+    Spacer(Modifier.height(18.dp))
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
         verticalArrangement   = Arrangement.spacedBy(28.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        Signature(CREATOR_SIGNATURE, CREATOR_LOGIN, s.text("aboutRoleCreator"), s, first = true)
         TESTERS.forEach { login -> Signature(login, login, s.text("aboutRoleTester"), s, first = false) }
     }
 }
