@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The widget palette and a description scroll with a bar
+
+- `nexira.nx.ui` 1.5: `NxVerticalScrollbar` for a `LazyGridState`. The widget palette draws it over its tiles.
+- `MarkdownPage` draws its own bar, since it scrolls itself, so the description of a project and of a pack has one. Both surfaces scrolled with the wheel alone, with no bar to drag and no telling how long they were.
+
 ### Time played survives a launcher that goes, and a night of sleep is not played
 
 - A running game's time is written every 30 seconds as it goes, so a launcher killed, fallen over or a machine gone down while the game is up loses the last half minute and not the session. It was written once, when the game ended in front of a launcher still there to see it.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -39,6 +40,10 @@ expect fun NxVerticalScrollbar(state: ScrollState, revealed: Boolean, modifier: 
 
 @Composable
 expect fun NxVerticalScrollbar(state: LazyListState, revealed: Boolean, modifier: Modifier = Modifier)
+
+/** [NxVerticalScrollbar] for a grid. Since 1.5. */
+@Composable
+expect fun NxVerticalScrollbar(state: LazyGridState, revealed: Boolean, modifier: Modifier = Modifier)
 
 /** [NxVerticalScrollbar] laid along the bottom edge, for content that scrolls sideways. */
 @Composable
