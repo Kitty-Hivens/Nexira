@@ -8,6 +8,7 @@ import dev.hivens.launch.IJavaManager
 import dev.hivens.auth.LazySecretVault
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.launch.GameHost
+import dev.hivens.launch.api.loader.InstallerRunner
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.AndroidJdkInstaller
 import dev.hivens.launch.runtime.AndroidNativesCatalog
@@ -21,9 +22,8 @@ import java.nio.file.Path
  * secret is kept, how a game process is started, and the application's context.
  *
  * The counterpart of the desktop's host module. The Java manager is the one that
- * fetches the pinned runtime for a major, and there is no installer runner (the
- * loaders that need an installer are left out of the registry), so the shared
- * services get what they ask for and nothing more.
+ * fetches the pinned runtime for a major, and a loader's official installer runs the
+ * way the game does, in a process of its own on that runtime.
  */
 fun Declarations.androidHost(context: Context) {
     val app = context.applicationContext
@@ -56,4 +56,5 @@ fun Declarations.androidHost(context: Context) {
     single { AndroidJavaManager(get()) }
     single<IJavaManager> { get<AndroidJavaManager>() }
     single<GameHost> { AndroidGameHost(app) { major, progress -> get<AndroidJavaManager>().homeFor(major, progress) } }
+    single<InstallerRunner> { AndroidInstallerRunner(app, get()) }
 }

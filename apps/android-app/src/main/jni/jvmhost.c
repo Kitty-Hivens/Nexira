@@ -138,7 +138,7 @@ static char *utf(JNIEnv *env, jstring s) {
 
 JNIEXPORT jint JNICALL
 Java_dev_hivens_nexira_host_JvmHost_run(JNIEnv *env, jclass cls, jstring javaHome, jobjectArray options,
-                                         jstring mainClass, jobjectArray args, jobject listener) {
+                                         jstring mainClass, jobjectArray args, jboolean exitAfterMain, jobject listener) {
     (void)cls;
     (*env)->GetJavaVM(env, &g_art);
     g_listener = (*env)->NewGlobalRef(env, listener);
@@ -229,6 +229,15 @@ Java_dev_hivens_nexira_host_JvmHost_run(JNIEnv *env, jclass cls, jstring javaHom
         result = 1;
     }
     LOG("main returned %d", result);
+    /*
+     * A program whose work ends with main, an installer, leaves through System.exit with the code main ended with, so
+     * the exit hook reports it: a thread it forgot to make a daemon would otherwise hold DestroyJavaVM below for good.
+     */
+    if (exitAfterMain) {
+        jclass system = (*jenv)->FindClass(jenv, "java/lang/System");
+        jmethodID exitMethod = system == NULL ? NULL : (*jenv)->GetStaticMethodID(jenv, system, "exit", "(I)V");
+        if (exitMethod != NULL) (*jenv)->CallStaticVoidMethod(jenv, system, exitMethod, result);
+    }
     /* What the java launcher does after main: wait for the non-daemon threads and run the shutdown hooks. */
     (*g_game)->DestroyJavaVM(g_game);
     return result;

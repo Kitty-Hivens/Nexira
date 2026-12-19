@@ -79,7 +79,7 @@ So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is wh
 2. Open it and allow installing apps from that source when Android asks
 3. Install and open Nexira
 
-It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are not offered there yet.
+It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop.
 
 ## First launch
 

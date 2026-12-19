@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Forge from 1.13 on and NeoForge install on a phone
+
+- A loader's official installer runs on Android the way the game does: in a process of its own, `:installer`, on a VM made there through `JvmHost` from the Java the phone has for it, with the jar on the class path and the main class its manifest names. `AndroidInstallerRunner` is the host's `InstallerRunner`, so `ModernInstallerResolver` installs where it threw `LoaderRefused` before. Not the game's process, which holds one VM that cannot be made again. A NeoForge 1.21.1 pack installs in about two minutes on a Moto G84, forty seconds of it the installer.
+- `JvmHost.run` takes `exitAfterMain`. The installer leaves a thread that is no daemon, and the VM, which waits for every such thread as the java launcher does, never ended. A program whose work ends with main now leaves through `System.exit` with main's code. The game is run as before.
+
 ### A start stopped from outside keeps the update
 
 - A set ended by a signal before its first frame is no longer given up. `SetHandOff.noteStopsFromOutside` lets the launcher take its `.starting` mark back on SIGINT, SIGTERM and SIGHUP, so the wrapper reads the exit as a stop and ends as well. Ctrl+C, a closed terminal or the end of a session before the window drew rolled the update back at the next start.
