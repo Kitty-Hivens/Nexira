@@ -138,6 +138,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `ActivityDriver` takes an entry last seen running off the surface once its source lists it no longer. The install service and the content updater publish a state flow, which hands over the latest map and not every one, so an end that was dismissed at once never reached the driver, and the pill kept a progress line and a Cancel for work that was gone.
 - `PackInstallService` drops progress that arrives after a job has ended. It wrote `Running` over `Failed`, with the notification of the failure already shown.
+- The activity pill reads the feed and the selection inside its own layer. Its layer drew what the widget had captured when it opened, and on Android it kept the first of it: the registry and the feed held the failure, and the pill went on showing the install as running with a Cancel.
+- Cancel on an install that has already ended takes its entry off the surface. `PackInstallService.cancel` says whether a job was running to stop.
 
 ### No face is read on the thread that draws
 

@@ -108,7 +108,9 @@ class LauncherPackActions(
 
     override fun dismissInstall(key: String) = installService.dismiss(key)
 
-    override fun cancelInstall(key: String) = installService.cancel(key)
+    override fun cancelInstall(key: String) {
+        installService.cancel(key)
+    }
 
     override fun update(pack: PackInstance) {
         val _ = operations.startLatestUpdate(pack, updater, hub)

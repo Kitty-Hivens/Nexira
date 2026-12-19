@@ -124,6 +124,17 @@ class PackInstallServiceTest {
     }
 
     @Test
+    fun `cancelling an install that is already over says there was nothing to stop`() = runTest {
+        val service = PackInstallService(runInstall = { _, _, _, _ -> throw IOException("boom") }, scope = this)
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+
+        assertFalse(service.cancel(key), "a job that failed is not running to be stopped")
+        assertEquals(InstallPhase.Failed("boom"), service.installs.value[key]?.phase)
+    }
+
+    @Test
     fun `starting the same pack-version twice while running does not launch twice`() = runTest {
         val gate = CompletableDeferred<Unit>()
         val launches = AtomicInteger(0)
@@ -166,7 +177,7 @@ class PackInstallServiceTest {
         advanceUntilIdle()
         assertTrue(Files.isDirectory(partial), "runner reserved and created the partial dir")
 
-        service.cancel(key)
+        assertTrue(service.cancel(key), "the install is still running")
         advanceUntilIdle()
 
         assertFalse(Files.exists(partial), "cancel deletes the reserved partial dir")
@@ -231,6 +242,7 @@ class PackInstallServiceTest {
         )
         val key = service.start(pack, version)
         advanceUntilIdle()
+        // Stops the one that waits, and finds nothing to stop in the ones that already ended.
         service.cancel(key)
         advanceUntilIdle()
         assertEquals(service.installs.value[key]?.phase is InstallPhase.Succeeded, Files.exists(dir), "only a finished install leaves its directory")

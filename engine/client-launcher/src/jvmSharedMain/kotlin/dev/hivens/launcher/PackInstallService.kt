@@ -173,9 +173,12 @@ class PackInstallService(
         return key
     }
 
-    /** Abort a running install. The job's cancel handler removes its partial dir. */
-    fun cancel(key: String) {
-        jobs[key]?.cancel()
+    /** Abort a running install. The job's cancel handler removes its partial dir. False where no job of [key] runs. */
+    @IgnorableReturnValue
+    fun cancel(key: String): Boolean {
+        val job = jobs[key]?.takeIf { it.isActive } ?: return false
+        job.cancel()
+        return true
     }
 
     /** Evict a terminal snapshot once its outcome has been consumed by the UI. */
