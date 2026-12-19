@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A start stopped from outside keeps the update
+
+- A set ended by a signal before its first frame is no longer given up. `SetHandOff.noteStopsFromOutside` lets the launcher take its `.starting` mark back on SIGINT, SIGTERM and SIGHUP, so the wrapper reads the exit as a stop and ends as well. Ctrl+C, a closed terminal or the end of a session before the window drew rolled the update back at the next start.
+- A start nobody saw end, the wrapper gone with the set or a kill nothing catches, is counted in the mark, and the set is given up after the second in a row rather than the first. A failure the wrapper sees marks the set at once, as before, and a set stopped after the wait is waited for before it is marked.
+
 ### The settings and a pack's builds open over the page
 
 - `pages-api` 1.2: `ScreenPresentation`, on `ScreenContribution` and `ScreenView`. A screen shown as `Overlay` stays a page of the history, and the pages host draws it over the last page shown in place of another, which stays drawn under it with its state. Closing it goes back through the history where there is one and shows the page under it otherwise.

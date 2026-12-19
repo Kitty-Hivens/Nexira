@@ -1,6 +1,7 @@
 package dev.hivens.ui
 
 import dev.hivens.launcher.bootstrap.LogDirectory
+import dev.hivens.update.sets.SetHandOff
 
 /**
  * The launcher's entry point, for every way it starts: the AppImage's jar manifest, the jpackage
@@ -16,5 +17,6 @@ fun main(args: Array<String>) {
     LogDirectory.claim()
     // The launcher as it was installed is the wrapper: a newer set an update made runs instead of it.
     if (handedToUpdate(args)) return
+    SetHandOff.noteStopsFromOutside()
     runLauncher(args)
 }

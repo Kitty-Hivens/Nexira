@@ -7,6 +7,7 @@ import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
@@ -166,6 +167,97 @@ class SetHandOffTest {
         assertEquals("2.5.0", store.current()?.index?.version)
     }
 
+    /**
+     * Ctrl+C, a closed terminal or the end of a session reach the set as a signal, and the set takes its mark back on
+     * the way out. That stop is no failure of the set, which stays, and the wrapper goes with it.
+     */
+    @Test
+    fun `a set stopped from outside before it is up is kept`() {
+        if (windows) return
+        installSet("2.5.0")
+        installSet("2.5.1", java = STOPPED)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+
+        assertTrue(handOff().start(set, emptyArray(), wrapper = null, wait = 10), "the wrapper goes as the set went")
+
+        assertEquals("2.5.1", store.current()?.index?.version, "the pointer stayed")
+        assertEquals("2.5.1", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
+    }
+
+    /**
+     * A start nobody saw end: the wrapper went down with the set, Ctrl+C on a group the set had no time to answer, or
+     * a kill nothing can catch. One such start is no reason to give the update up, two in a row are.
+     */
+    @Test
+    fun `a set that went with no answer is tried again once, and given up after a second time`() {
+        installSet("2.5.0")
+        installSet("2.5.1")
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        val starting = set.dir.resolve(SetHandOff.STARTING)
+
+        Files.writeString(starting, "1")
+        assertEquals("2.5.1", (handOff().decide() as SetHandOff.Decision.Run).set.index.version, "one start with no answer")
+
+        Files.writeString(starting, SetHandOff.MAX_TRIES.toString())
+        assertEquals("2.5.0", (handOff().decide() as SetHandOff.Decision.Run).set.index.version, "two in a row")
+    }
+
+    @Test
+    fun `a mark an older build left as a time counts as one start`() {
+        installSet("2.5.0")
+        installSet("2.5.1")
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        Files.writeString(set.dir.resolve(SetHandOff.STARTING), "2026-12-13T10:15:30Z")
+
+        assertEquals("2.5.1", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
+    }
+
+    /** What the set's signal handler does: the mark goes while the set is not up, and stays once it is. */
+    @Test
+    fun `a stop takes the mark back only before the set is up`() {
+        val healthy = dir.resolve(SetHandOff.HEALTHY)
+        val starting = dir.resolve(SetHandOff.STARTING)
+
+        Files.writeString(starting, "1")
+        SetHandOff.takeBackStart(healthy)
+        assertFalse(Files.exists(starting), "a stop before the set was up is no failure of it")
+
+        Files.writeString(starting, "1")
+        Files.writeString(healthy, "up")
+        SetHandOff.takeBackStart(healthy)
+        assertTrue(Files.exists(starting), "a set that is up has nothing to take back")
+    }
+
+    /**
+     * The handler in a real runtime: a launcher that notes stops from outside and is sent SIGTERM before it is up
+     * takes its mark back and still ends the way SIGTERM ends a process.
+     */
+    @Test
+    fun `a launcher sent SIGTERM before it is up takes its mark back and ends`() {
+        if (windows) return
+        val healthy = dir.resolve(SetHandOff.HEALTHY)
+        val starting = dir.resolve(SetHandOff.STARTING)
+        val ready = dir.resolve("ready")
+        Files.writeString(starting, "1")
+        val runtime = Path.of(System.getProperty("java.home"), "bin", "java").toString()
+        val child = ProcessBuilder(
+            runtime, "-D${SetHandOff.HEALTH_PROPERTY}=$healthy", "-cp", System.getProperty("java.class.path"),
+            StopsNotedMain::class.java.name, ready.toString(),
+        ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        try {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            while (!Files.exists(ready) && System.nanoTime() < deadline) Thread.sleep(50)
+            assertTrue(Files.exists(ready), "the launcher stand-in never came up")
+
+            child.destroy()
+            assertTrue(child.waitFor(20, TimeUnit.SECONDS), "the stop did not end it")
+            assertEquals(143, child.exitValue(), "SIGTERM's own handling went on after the mark")
+            assertFalse(Files.exists(starting), "the mark stayed, so the stop reads as a failure")
+        } finally {
+            child.destroyForcibly()
+        }
+    }
+
     @Test
     fun `a set that stays silent past the wait is given up`() {
         if (windows) return
@@ -216,9 +308,26 @@ sleep 1
 """
         const val CRASH = "#!/bin/sh\nexit 1\n"
 
+        /** Takes its start mark back and ends as SIGTERM ends a process, the way the launcher answers a stop. */
+        const val STOPPED = """#!/bin/sh
+for a in "${'$'}@"; do case "${'$'}a" in -Dnexira.set.health=*) f="${'$'}{a#-Dnexira.set.health=}";; esac; done
+rm -f "${'$'}(dirname "${'$'}f")/.starting"
+exit 143
+"""
+
         /** Says something on each stream and then dies, the way a runtime that will not come up does. */
         const val COMPLAIN = "#!/bin/sh\necho 'no shared archive here'\necho 'and on standard error too' >&2\nexit 141\n"
         const val QUIT = "#!/bin/sh\nexit 0\n"
         const val SILENT = "#!/bin/sh\nsleep 5\n"
+    }
+}
+
+/** A launcher that notes stops from outside, says it is ready in the file its argument names, and waits. */
+internal object StopsNotedMain {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        SetHandOff.noteStopsFromOutside()
+        Files.writeString(Path.of(args[0]), "ready")
+        Thread.sleep(60_000)
     }
 }

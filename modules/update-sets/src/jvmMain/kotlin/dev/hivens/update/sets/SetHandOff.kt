@@ -1,6 +1,8 @@
 package dev.hivens.update.sets
 import dev.hivens.files.resolveWithinRoot
 import org.slf4j.LoggerFactory
+import sun.misc.Signal
+import sun.misc.SignalHandler
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -17,10 +19,17 @@ private val log = LoggerFactory.getLogger("dev.hivens.update.sets.SetHandOff")
  * itself. The installed launcher is the wrapper, and a set in the data directory is the launcher it hands over to.
  *
  * A set is handed to only where it is newer than what is installed, its index still checks against a trusted key, and
- * it did not fail to start the last time it was tried. It is started with the wrapper's own path, so a restart from
- * inside goes through the wrapper again, and the wrapper waits until the set says it is up ([HEALTHY]) or exits. A set
- * that fails before it is up, or is not up within the wait, is given up: the pointer goes back to the set before it,
- * and the wrapper runs itself, so a broken update costs one slow start and nothing more.
+ * it did not fail to start. It is started with the wrapper's own path, so a restart from inside goes through the wrapper
+ * again, and the wrapper waits until the set says it is up ([HEALTHY]) or exits. A set that fails before it is up, or is
+ * not up within the wait, is given up: the pointer goes back to the set before it, and the wrapper runs itself, so a
+ * broken update costs one slow start and nothing more.
+ *
+ * Only a failure is held against a set, and a stop from outside is not one. A set that is ended by a signal before it
+ * is up, Ctrl+C, a closed terminal or a session that ends, takes back its own [STARTING] mark as it goes
+ * ([noteStopsFromOutside]), so the wrapper reads its exit as a stop and the set stays. Where the wrapper went down with
+ * it, nobody was there to judge, and the next start tries the set again. What nothing can tell apart, a set killed
+ * outright or one that faults before it can write anything, is counted in the mark: two such starts in a row and the
+ * set is given up the way a failure is.
  *
  * The caller holds the single-instance check before it hands over, so a second start of a launcher already running is
  * turned away there and never mistaken for a set that failed.
@@ -64,7 +73,7 @@ class SetHandOff(
             is SignedIndex.Opened.Valid -> Unit
         }
         val starting = set.dir.resolve(STARTING)
-        if (starting.exists() && !set.dir.resolve(HEALTHY).exists()) return "it did not start the last time it was tried"
+        if (starting.exists() && !set.dir.resolve(HEALTHY).exists() && tries(starting) >= MAX_TRIES) return "it did not start when it was tried"
         return null
     }
 
@@ -76,8 +85,12 @@ class SetHandOff(
      */
     fun start(set: InstalledSet, args: Array<String>, wrapper: Path?, wait: Long = WAIT_SECONDS): Boolean {
         val healthy = set.dir.resolve(HEALTHY)
+        val starting = set.dir.resolve(STARTING)
+        // A mark left with no answer behind it is a start nobody saw end, counted towards giving the set up. One that
+        // came up starts the count again.
+        val tried = if (healthy.exists() || !starting.exists()) 1 else tries(starting) + 1
         Files.deleteIfExists(healthy)
-        Files.writeString(set.dir.resolve(STARTING), clock().toString())
+        Files.writeString(starting, tried.toString())
         val output = set.dir.resolve(OUTPUT)
         val process = runCatching { command(set, args, wrapper, healthy, output).start() }.getOrElse { e ->
             log.error("The update {} could not be started", set.name, e)
@@ -94,6 +107,11 @@ class SetHandOff(
                 val code = process.exitValue()
                 // A clean exit before it was up is a quit at the threshold, not a broken set.
                 if (code == 0) return true
+                // The set took its mark back as a signal ended it: a stop from outside, and the wrapper goes too.
+                if (!starting.exists()) {
+                    log.info("The update {} was stopped from outside before it was up ({}), and is kept", set.name, code)
+                    return true
+                }
                 log.error("The update {} exited with {} before it was up{}", set.name, code, said(output))
                 giveUp(set)
                 return false
@@ -102,11 +120,16 @@ class SetHandOff(
         }
         log.error("The update {} was not up within {} s{}", set.name, wait, said(output))
         process.destroy()
+        // Waited for, since the set takes its mark back on the way out of a stop and the mark given up below must stay.
+        val _ = process.waitFor(GONE_SECONDS, TimeUnit.SECONDS)
         giveUp(set)
         return false
     }
 
     private fun giveUp(set: InstalledSet) {
+        // Marked as failed outright, so the set is refused from here on even where there is nothing to go back to.
+        runCatching { Files.writeString(set.dir.resolve(STARTING), MAX_TRIES.toString()) }
+            .onFailure { log.warn("Could not mark the update {} as failed", set.name, it) }
         if (store.current()?.name == set.name) {
             val _ = store.rollback()
         }
@@ -165,7 +188,22 @@ class SetHandOff(
     companion object {
         private const val INDEX = "index.json"
         private const val SIGNATURE = "index.sig"
-        private const val STARTING = ".starting"
+
+        /** The mark a start leaves in the set until it is up: how many starts in a row went without an answer. */
+        internal const val STARTING = ".starting"
+
+        /** Starts in a row that end with nothing said before a set is given up. */
+        internal const val MAX_TRIES = 2
+
+        /** How long a set stopped after the wait is given to go. */
+        private const val GONE_SECONDS = 5L
+
+        /** The signals a stop from outside sends: Ctrl+C, a closed terminal, the end of a session. */
+        private val OUTSIDE_STOPS = listOf("INT", "TERM", "HUP")
+
+        /** The count in [starting], 1 for a mark an older build wrote as a time. */
+        internal fun tries(starting: Path): Int =
+            runCatching { Files.readString(starting).trim().toInt() }.getOrDefault(1)
 
         /** Where a set's own output is kept while it starts, beside the set. Truncated by each start. */
         const val OUTPUT = "start.out"
@@ -211,6 +249,34 @@ class SetHandOff(
         private const val MAIN_CLASS = "dev.hivens.ui.MainKt"
         private const val WAIT_SECONDS = 90L
         private const val POLL_MS = 200L
+
+        /**
+         * In a set that was handed a start, takes its [STARTING] mark back when a signal ends it before it is up, so
+         * the wrapper reads a stop from outside rather than a set that cannot run. Called as the launcher starts.
+         *
+         * A signal and not a shutdown hook, since a launcher that fails also leaves through the hooks, by an exit of its
+         * own, and that one has to keep its mark. The signal's own handling goes on after it: the launcher still ends.
+         */
+        fun noteStopsFromOutside() {
+            val named = System.getProperty(HEALTH_PROPERTY) ?: System.getenv(HEALTH_ENV)
+            val healthy = named?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: return
+            for (name in OUTSIDE_STOPS) {
+                // A system without the signal, HUP on Windows, refuses its name.
+                val _ = runCatching {
+                    lateinit var before: SignalHandler
+                    before = Signal.handle(Signal(name)) { signal ->
+                        takeBackStart(healthy)
+                        before.handle(signal)
+                    }
+                }
+            }
+        }
+
+        /** Removes the mark beside [healthy] where the set was not up yet. */
+        internal fun takeBackStart(healthy: Path) {
+            if (healthy.exists()) return
+            val _ = runCatching { Files.deleteIfExists(healthy.resolveSibling(STARTING)) }
+        }
 
         /** Tells whoever started this launcher that it drew, where they asked to be told. Called on the first frame. */
         fun reportUp() {
