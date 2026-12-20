@@ -51,7 +51,7 @@ ROOT_BUILD = ROOT / "build.gradle.kts"
 SOURCE_EXTS = {".kt", ".java"}
 # JUnit 4 and 5 both, plus kotlin.test, which is what most of this tree uses.
 TEST_MARKER = re.compile(r"^\s*@Test\b", re.MULTILINE)
-# `:module:test` / `:experimental:client-boot:test`, a whole word of the command.
+# `:module:test` / `:kernel:module-loader:test`, a whole word of the command.
 TASK_WORD = re.compile(r":[A-Za-z0-9\-]+(?::[A-Za-z0-9\-]+)*:[A-Za-z]*[Tt]est[A-Za-z]*")
 
 # The task both workflows run, and what the root build has to do for it to mean anything.

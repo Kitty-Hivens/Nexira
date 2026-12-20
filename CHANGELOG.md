@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### experimental/ is gone
+
+- `experimental/` is deleted: `client-boot` (a boot config and its reader, superseded by `apps/boot` and `module-loader`), `sdl-spike` (the spike the SDL host grew from, built apart and no longer compiling against the launcher), and three design notes from before the split into modules (`ui-layer-map.md`, `widget-plugin-plan.md`, `player-cluster-audit.md`), whose findings that still hold live in the architecture page and the issues.
+
 ### The offline provider is gone
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.

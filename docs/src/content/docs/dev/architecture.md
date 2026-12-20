@@ -27,7 +27,7 @@ layout only and carries no meaning in the build.
 | `loaders/`                      | one module per mod loader family, plus `loaders/kit`                                                                |
 | `apps/`                         | the assemblies that are run, and the agents injected into a game JVM                                                |
 | `examples/`                     | widget modules built against the published APIs only                                                                |
-| `dev-tools/`, `experimental/`   | benches that are not shipped, and parked code kept in the build                                                     |
+| `dev-tools/`                    | benches that are not shipped                                                                                        |
 
 ### The four states
 
@@ -292,9 +292,9 @@ Two visual directions exist and they do not ride the same mechanism. **Andromeda
 
 `android-app` is the Android application, left out of a build on a machine without an Android SDK. It is the only part in the tree that names `legacy-app`.
 
-There is no Gradle project called `:app`, and that is not the same as the host being unwritten. The host of the scheme is the layer above: the platform, the window, the drawing target, the toolkit and the rest, each a module answering a contract, with `app-windows` over them as the application made of windows. `legacy-app` already runs on all of it. What is still to be written is the boot and loader application around that layer, which is what `experimental/client-boot` holds the beginning of: the boot config and its reader. The core is meant to be small, a few hundred lines that draw nothing and hand control to whatever claims the frontend, so what is missing is the loading and the handover rather than a layer. The new interface runs today in `dev-tools/interface-bench`, which drives the modules over `app-windows`.
+There is no Gradle project called `:app`, and that is not the same as the host being unwritten. The host of the scheme is the layer above: the platform, the window, the drawing target, the toolkit and the rest, each a module answering a contract, with `app-windows` over them as the application made of windows. `legacy-app` already runs on all of it. The entry point is `apps/boot`: it reads `boot.conf`, which names the main class of the application module, and hands control to it, with every module already on the class path through the manifest of `boot.jar` (see Assemblies above). It draws nothing and owns no setting. The new interface runs today in `dev-tools/interface-bench`, which drives the modules over `app-windows`.
 
-Beside them: `authlib-agent` redirects the game's authlib endpoints for a bound join, `profiler-agent` watches heap and GC inside the game JVM, `client-core-testing` and `nx-ui-testing` hold test doubles and a render of a component in one theme, `examples/` holds three widget modules built the way an outside author would build one, and `experimental/client-boot` is parked groundwork kept compiling.
+Beside them: `authlib-agent` redirects the game's authlib endpoints for a bound join, `profiler-agent` watches heap and GC inside the game JVM, `client-core-testing` and `nx-ui-testing` hold test doubles and a render of a component in one theme and `examples/` holds three widget modules built the way an outside author would build one.
 
 ### One boundary nothing enforces mechanically
 

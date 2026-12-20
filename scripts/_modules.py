@@ -3,7 +3,7 @@
 Derived from `settings.gradle.kts` rather than from a directory listing. The
 build file is the authority on what a module is, and each scanner's own listing
 walked one level down from the repository root -- which quietly skipped the two
-modules that live under `experimental/` and `examples/`, the same failure the
+modules that lived under `experimental/` and `examples/`, the same failure the
 hand-maintained lists had before they were derived at all.
 
 `buildSrc` is not an included project and is appended on its own; it carries
