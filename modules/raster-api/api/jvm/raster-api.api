@@ -1,0 +1,70 @@
+public final class dev/hivens/raster/api/Raster {
+	public fun <init> (II[B)V
+	public final fun getHeight ()I
+	public final fun getPixels ()[B
+	public final fun getSize ()Ldev/hivens/raster/api/RasterSize;
+	public final fun getWidth ()I
+}
+
+public final class dev/hivens/raster/api/RasterApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/raster/api/RasterApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/raster/api/RasterLimits {
+	public static final field Companion Ldev/hivens/raster/api/RasterLimits$Companion;
+	public fun <init> ()V
+	public fun <init> (J)V
+	public fun <init> (JJ)V
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun copy (JJ)Ldev/hivens/raster/api/RasterLimits;
+	public static synthetic fun copy$default (Ldev/hivens/raster/api/RasterLimits;JJILjava/lang/Object;)Ldev/hivens/raster/api/RasterLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxPixels ()J
+	public final fun getMaxSourceBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/raster/api/RasterLimits$Companion {
+	public final fun getDefault ()Ldev/hivens/raster/api/RasterLimits;
+}
+
+public final class dev/hivens/raster/api/RasterSize {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/raster/api/RasterSize;
+	public static synthetic fun copy$default (Ldev/hivens/raster/api/RasterSize;IIILjava/lang/Object;)Ldev/hivens/raster/api/RasterSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getPixels ()J
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/raster/api/RasterValuesKt {
+	public static final fun fitInto (Ldev/hivens/raster/api/RasterSize;I)Ldev/hivens/raster/api/RasterSize;
+	public static final fun toArgb (Ldev/hivens/raster/api/Raster;)[I
+}
+
+public abstract interface class dev/hivens/raster/api/Rasters {
+	public static final field Companion Ldev/hivens/raster/api/Rasters$Companion;
+	public abstract fun decode ([BILdev/hivens/raster/api/RasterLimits;)Ldev/hivens/raster/api/Raster;
+	public static synthetic fun decode$default (Ldev/hivens/raster/api/Rasters;[BILdev/hivens/raster/api/RasterLimits;ILjava/lang/Object;)Ldev/hivens/raster/api/Raster;
+	public abstract fun encodePng (Ldev/hivens/raster/api/Raster;)[B
+	public abstract fun measure ([B)Ldev/hivens/raster/api/RasterSize;
+}
+
+public final class dev/hivens/raster/api/Rasters$Companion {
+	public final fun getFound ()Ldev/hivens/raster/api/Rasters;
+}
+
+public final class dev/hivens/raster/api/Rasters$DefaultImpls {
+	public static synthetic fun decode$default (Ldev/hivens/raster/api/Rasters;[BILdev/hivens/raster/api/RasterLimits;ILjava/lang/Object;)Ldev/hivens/raster/api/Raster;
+}
+

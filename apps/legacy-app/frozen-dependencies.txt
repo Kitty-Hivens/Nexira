@@ -148,6 +148,12 @@
 # SVG through Java2D and so kept java.desktop in the image.
 :modules:vector-api
 :modules:vector-resvg
+
+# Reading and writing raster pictures, and Skia and BitmapFactory answering it. Added with the move off ImageIO and
+# Java2D, which loaded java.desktop's native image library at every start.
+:modules:raster-api
+:modules:raster-skia
+:modules:raster-android
 :modules:places
 :modules:players
 :pages:profile-page
@@ -200,5 +206,3 @@
 # its own, compiled in beside the rest.
 :engine:client-auth-smartycraft
 :modules:smartycraft-api
-
-# Playing under a name alone, which left the contract the other providers are written against. The tests stand it up.

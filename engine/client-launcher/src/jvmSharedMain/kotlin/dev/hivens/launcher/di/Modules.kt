@@ -78,7 +78,6 @@ import dev.hivens.launcher.cache.ModIconCaches
 import dev.hivens.launcher.cache.ModIconLookups
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.io.IconProcessor
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.PackUpdateStatusHub
@@ -463,7 +462,7 @@ fun Declarations.cache() {
     }
     // Icon processor is bound by the UI module (ImageIO lives outside the
     // headless engine); a GUI-less assembly scans without one.
-    single { InstanceContentScanner(get(), find<IconProcessor>()) }
+    single { InstanceContentScanner(get()) }
     single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }
 }

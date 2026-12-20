@@ -17,7 +17,6 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipInputStream
 import java.util.stream.Collectors
-import dev.hivens.core.io.IconProcessor
 import dev.hivens.files.SharedZip
 import dev.hivens.files.openSharedZip
 import kotlin.io.path.isDirectory
@@ -134,11 +133,10 @@ fun InstalledContent.pathIn(instanceDir: Path): Path =
 class InstanceContentScanner(
     private val cache: ContentScanCache? = null,
     /**
-     * Bounds extracted icons (a declared logo can be a multi-MB PNG rendered at
-     * list-row size). Null in headless assemblies; the cache then falls back on
-     * its own entry-size floor and oversized icons simply are not cached.
+     * Bounds an extracted icon (a declared logo can be a multi-MB PNG drawn at list-row size), or drops it with
+     * null. See [IconFit] for the bound, which is what runs unless a test hands in its own.
      */
-    private val icons: IconProcessor? = null,
+    private val icons: (ByteArray) -> ByteArray? = IconFit()::fit,
 ) {
 
     private val log = LoggerFactory.getLogger(InstanceContentScanner::class.java)
@@ -664,7 +662,7 @@ class InstanceContentScanner(
             val nested = zip.entryNames().firstOrNull { it.startsWith("assets/") && it.endsWith("/icon.png") }
             nested?.let { zip.readEntry(it) }
         }
-    }.getOrNull()?.let { bytes -> icons?.process(bytes) ?: bytes }
+    }.getOrNull()?.let(icons)
 
     /** Drop the extension and trailing version/loader tokens so a bare filename reads cleaner. */
     private fun prettyName(fileName: String): String =
@@ -729,11 +727,10 @@ class InstanceContentScanner(
     private fun Meta.withIdentity(provides: List<ProvidedMod>, requires: List<ModRequirement>): Meta =
         Meta(name, version, description, icon, homepageUrl, license, authors, dependencies, loaders, gameVersions, provides.distinct(), requires)
 
-    /** Runs the icon through the bound [icons] processor; identity when none is bound or there is no icon. */
+    /** The icon through [icons]; unchanged where there is no icon. */
     private fun Meta.normalizeIcon(): Meta {
-        val processor = icons ?: return this
         val original = icon ?: return this
-        val processed = processor.process(original)
+        val processed = icons(original)
         return if (processed === original) this
         else Meta(name, version, description, processed, homepageUrl, license, authors, dependencies, loaders, gameVersions, provides, requires)
     }

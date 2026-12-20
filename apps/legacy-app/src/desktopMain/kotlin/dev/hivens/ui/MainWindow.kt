@@ -1,6 +1,8 @@
 package dev.hivens.ui
 
 import dev.hivens.i18n.api.Strings
+import dev.hivens.raster.api.Rasters
+import dev.hivens.raster.api.toArgb
 import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowVisibility
@@ -20,9 +22,6 @@ import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.openingFrame
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
-import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
-import javax.imageio.ImageIO
 
 /**
  * What the launcher's main window is asked for, worked out before it is opened.
@@ -81,18 +80,13 @@ internal fun openingOf(pre: GuiBootstrap.PreBoot, frame: Frame, screens: List<Di
  * The picture the desktop shows for the launcher, as pixels.
  *
  * Decoded here rather than drawn, because a window takes pixels and nothing else: a contract that took an image type
- * would name whatever decodes it. ImageIO does the decoding, which is imaging and not windowing, so it stays.
+ * would name whatever decodes it. The raster codec the assembly carries decodes it. With none, the desktop shows its
+ * own icon.
  */
 private fun launcherIcon(): WindowIcon? = runCatching {
-    val bytes = runBlocking { Res.readBytes(ICON) }
-    val image = ByteArrayInputStream(bytes).use(ImageIO::read) ?: return@runCatching null
-    val argb = IntArray(image.width * image.height)
-    // Through a copy in a known layout, because a PNG decodes into whatever type suits it and reading the raster of
-    // one in another layout gives the colours in the wrong order rather than failing.
-    val known = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
-    known.createGraphics().also { it.drawImage(image, 0, 0, null) }.dispose()
-    known.getRGB(0, 0, image.width, image.height, argb, 0, image.width)
-    WindowIcon(image.width, image.height, argb)
+    val codec = Rasters.found ?: return@runCatching null
+    val raster = codec.decode(runBlocking { Res.readBytes(ICON) }) ?: return@runCatching null
+    WindowIcon(raster.width, raster.height, raster.toArgb())
 }.onFailure { log.warn("The launcher's own icon could not be read, the desktop shows its own", it) }.getOrNull()
 
 private const val ICON = "drawable/icon.png"

@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Raster pictures are read through a codec contract instead of ImageIO and Java2D
+
+- `modules/raster-api` names the task: `Rasters.measure` reads a picture's size from its header, `decode` reads it into straight RGBA8888 scaled down to a bound, `encodePng` writes it back, and `Rasters.found` finds the codec on the class path. `RasterLimits` holds an untrusted picture to 16 million pixels and 32 MiB, checked before any pixel is decoded.
+- `modules/raster-skia` answers it on the desktop with the Skia Compose already brings (`compileOnly`, as everywhere it is named), `modules/raster-android` with `BitmapFactory` on a phone. Both register as services of the contract.
+- The content scan bounds a mod's icon itself (`IconFit` in `client-launcher`): fitted into 128 pixels and written as PNG, kept as it is when already small, kept undecoded only when small enough to be harmless. The rule was written twice before, once per platform, in `ImageIoIconProcessor` and `AndroidIconProcessor` in the host, and reached the scanner through `IconProcessor` in `client-core` and a container registration. All three are deleted, and so are both registrations.
+- `MainWindow.launcherIcon` decodes the window icon through the contract instead of ImageIO and `BufferedImage.createGraphics`. `libawt.so` still loads, by two other paths measured with `-XX:LogClassLoadingCauseFor`: Compose's `postDelayed` (`RectManager`) dispatches to skiko's `MainUIDispatcher`, which is `SwingUtilities.invokeLater` and `javax.swing.Timer`, and libtray scales the tray icon through ImageIO.
+
 ### experimental/ is gone
 
 - `experimental/` is deleted: `client-boot` (a boot config and its reader, superseded by `apps/boot` and `module-loader`), `sdl-spike` (the spike the SDL host grew from, built apart and no longer compiling against the launcher), and three design notes from before the split into modules (`ui-layer-map.md`, `widget-plugin-plan.md`, `player-cluster-audit.md`), whose findings that still hold live in the architecture page and the issues.

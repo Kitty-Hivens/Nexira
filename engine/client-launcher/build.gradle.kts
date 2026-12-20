@@ -44,6 +44,8 @@ kotlin {
                 implementation(project(":modules:app-information-api"))
                 // Where the launcher keeps its files.
                 implementation(project(":modules:app-files-api"))
+                // Reading a mod's icon to bound its size before the scan keeps it.
+                implementation(project(":modules:raster-api"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:file-manifest"))
                 implementation(project(":artifacts:http"))
@@ -112,6 +114,11 @@ kotlin {
                 // Who this application is: what the code under test reads, answered the way an assembly answers it.
                 runtimeOnly(project(":modules:app-information"))
                 runtimeOnly(project(":modules:app-files"))
+                // The desktop raster codec, so the icon bound is tested against a real one, with the Skia natives it
+                // needs where Compose is not there to bring them.
+                runtimeOnly(project(":modules:raster-skia"))
+                runtimeOnly(libs.skiko.awt)
+                runtimeOnly(libs.skiko.awt.runtime)
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)

@@ -30,7 +30,6 @@ import dev.hivens.window.useFrameRegions
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.io.IconProcessor
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.PackInstallService
@@ -76,7 +75,6 @@ import dev.hivens.ui.notifications.drivers.LaunchDriver
 import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
-import dev.hivens.ui.platform.ImageIoIconProcessor
 import dev.hivens.ui.threshold.BootOutcome
 import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.toStage
@@ -172,9 +170,6 @@ fun Declarations.ui(
         RetiredParts { type -> host.get(type) }
     }
 
-    // AWT-backed icon downscaler for the content scanner (the engine module
-    // stays free of java.desktop; the seam interface lives in core).
-    single<IconProcessor> { ImageIoIconProcessor() }
     // System tray (client-tray seam): one libtray-backed impl. A plain single, so
     // libtray's natives load only when something injects the tray.
     single<TrayController> { LibTrayController() }
