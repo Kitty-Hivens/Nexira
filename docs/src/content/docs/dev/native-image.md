@@ -152,7 +152,7 @@ the app gains one.
 
 **Corrected 2026-12-13, and the correction matters: Skia's load path is not the blocker and never was.** This page used to say that Skiko derives `libjawt` and its own library from `java.home`, which a native binary has not. Measured against the shipped version: `skiko.library.path` is read BEFORE any `java.home` lookup, so an assembly that sets it is answered. What is left of that claim is AWT, and AWT was mostly ours.
 
-The launcher draws through its own window on SDL now, so the windowing half of AWT is gone from the process: no `libawt_xawt`, no toolkit thread, no X11 connection. What went with it, in order, is on #873. What is left is four ties of Compose's own and one of libtray's:
+The launcher draws through its own window on SDL now, so the windowing half of AWT is gone from the process: no `libawt_xawt`, no toolkit thread, no X11 connection. What went with it, in order, is on #873. What is left is five ties of Compose's own and one of libtray's:
 
 | what                                           | whose   | state                                                                                                                                                                  |
 |------------------------------------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -160,9 +160,10 @@ The launcher draws through its own window on SDL now, so the windowing half of A
 | the clipboard as a `Transferable`              | Compose | foundation's own desktop code builds and reads them, whatever the launcher hands it                                                                                    |
 | accessibility through `javax.accessibility`    | Compose | the bridge is internal to Compose and needs an AWT component, #876                                                                                                     |
 | the main dispatcher                            | Compose | the one piece of work a root puts off as it attaches goes to skiko's `MainUIDispatcher`, a Swing timer, before the toolkit takes the rest to the platform thread, #966 |
+| the pointer's shape                            | Compose | `PointerIcon.Default` and the other three are `java.awt.Cursor`s, asked for on every pointer event that sets no icon                                                   |
 | the tray icon through ImageIO                  | libtray | decoded into a `BufferedImage` to scale it and to hand Linux its pixels, libtray#77                                                                                    |
 
-The first three load no AWT native library and start no thread: measured, the clipboard's data classes bring eleven classes of `java.awt` and nothing else. The last two do load `libawt` at every start, measured with `-XX:LogClassLoadingCauseFor`: the dispatcher at about 2 seconds, the tray icon at about 4. All five keep `java.desktop` in the jlink module list.
+The clipboard's tie loads no AWT native library and starts no thread: measured, its data classes bring eleven classes of `java.awt` and nothing else. The accessibility bridge is not used. The other four do load `libawt`, because the static initializer of `java.awt.Component` and of `java.awt.Cursor` calls `Toolkit.loadLibraries()`: the dispatcher at about 2 seconds of every start, the pointer at the first pointer event, the tray icon at about 4 seconds, and the typed character as soon as the `Canvas` it needs is made. All six keep `java.desktop` in the jlink module list.
 
 The window icon, the mod icons of the content scan and the skins of the wardrobe used to be read through ImageIO too. They go through the `nexira.raster` contract now, with Skia behind it on the desktop.
 
