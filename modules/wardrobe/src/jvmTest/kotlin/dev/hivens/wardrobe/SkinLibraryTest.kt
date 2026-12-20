@@ -184,4 +184,17 @@ class SkinLibraryTest {
         assertNull(lib.bytes(e.id))
         assertEquals(listOf(e.id), lib.list().map { it.id }, "metadata survives a missing file")
     }
+
+    @Test
+    fun `fingerprints are written anew from the files, and one that cannot be read stays`() {
+        val read = lib.add(png, "Read", slim = false, now = 100, sha = "old")
+        val unread = lib.add(png, "Unread", slim = false, now = 200, sha = "kept")
+        lib.refingerprint { null }
+        assertEquals(listOf("kept", "old"), lib.list().map { it.sha })
+
+        Files.write(lib.file(unread.id), byteArrayOf(9))
+        lib.refingerprint { bytes -> if (bytes.size == png.size) "new" else null }
+        assertEquals(listOf("kept", "new"), lib.list().map { it.sha })
+        assertEquals(read.id, lib.addUnique(png, "Again", slim = false, now = 300, sha = "new").id)
+    }
 }

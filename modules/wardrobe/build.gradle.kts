@@ -42,7 +42,7 @@ kotlin {
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:clock"))
-                implementation(project(":artifacts:raster"))
+                implementation(project(":modules:raster-api"))
                 // Where an account's texture is and whether it may wear a cape, answered by whoever holds the account.
                 implementation(project(":engine:client-auth"))
                 implementation(libs.ktor.client.core)
@@ -58,6 +58,7 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 implementation(libs.skiko.awt.runtime)
                 implementation(libs.skiko.awt)
+                runtimeOnly(project(":modules:raster-skia"))
             }
         }
     }

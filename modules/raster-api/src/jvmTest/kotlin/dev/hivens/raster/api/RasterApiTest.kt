@@ -49,6 +49,17 @@ class RasterApiTest {
     }
 
     @Test
+    fun `a side that lands on a half pixel rounds up`() {
+        assertEquals(RasterSize(128, 3), RasterSize(256, 5).fitInto(128))
+    }
+
+    @Test
+    fun `the alpha of a pixel is read from its fourth byte`() {
+        val raster = Raster(2, 2, ByteArray(16).also { it[15] = 0x80.toByte(); it[3] = 0xFF.toByte() })
+        assertEquals(listOf(255, 0, 0, 128), listOf(raster.alphaAt(0, 0), raster.alphaAt(1, 0), raster.alphaAt(0, 1), raster.alphaAt(1, 1)))
+    }
+
+    @Test
     fun `a hostile header's pixel count does not overflow`() {
         assertEquals(100_000L * 100_000L, RasterSize(100_000, 100_000).pixels)
     }

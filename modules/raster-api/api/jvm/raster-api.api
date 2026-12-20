@@ -48,6 +48,7 @@ public final class dev/hivens/raster/api/RasterSize {
 }
 
 public final class dev/hivens/raster/api/RasterValuesKt {
+	public static final fun alphaAt (Ldev/hivens/raster/api/Raster;II)I
 	public static final fun fitInto (Ldev/hivens/raster/api/RasterSize;I)Ldev/hivens/raster/api/RasterSize;
 	public static final fun toArgb (Ldev/hivens/raster/api/Raster;)[I
 }

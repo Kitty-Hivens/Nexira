@@ -98,6 +98,19 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
             add(png, name, slim, now, kind, sha)
         }
 
+    /**
+     * Writes every entry's fingerprint anew from its file with [print], where [print] can read it.
+     *
+     * A fingerprint is derived from the pixels, and how a codec hands over a half transparent pixel differs between
+     * codecs, so one written by an older build would never match the same picture read now. Recomputing it from the
+     * file keeps the comparison between fingerprints of one reader. The index is written only where one changed.
+     */
+    fun refingerprint(print: (ByteArray) -> String?) = synchronized(lock) {
+        val skins = readIndex().skins
+        val fresh = skins.map { entry -> bytes(entry.id)?.let(print)?.let { entry.copy(sha = it) } ?: entry }
+        if (fresh != skins) writeIndex(Index(fresh))
+    }
+
     /** Rewrites the index under [lock]; [transform] sees the entries as they are on disk. */
     private fun mutate(transform: (List<Entry>) -> List<Entry>) = synchronized(lock) {
         writeIndex(Index(transform(readIndex().skins)))

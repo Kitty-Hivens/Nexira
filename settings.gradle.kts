@@ -102,7 +102,6 @@ include(":artifacts:cache")
 // in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
 // the packs, the catalogue, the news and the skins all draw pictures.
 include(":artifacts:pictures")
-include(":artifacts:raster")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.

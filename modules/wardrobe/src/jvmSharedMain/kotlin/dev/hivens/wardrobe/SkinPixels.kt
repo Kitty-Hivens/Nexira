@@ -1,14 +1,19 @@
 package dev.hivens.wardrobe
 
-import dev.hivens.raster.Raster
+import dev.hivens.raster.api.Raster
+import dev.hivens.raster.api.alphaAt
+import dev.hivens.raster.api.toArgb
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 
 /**
  * Tells a picture by its pixels rather than by its file. A server encodes a skin anew on its way in and out, so the same
- * texture has different bytes at each hop and the same pixels at all of them.
+ * texture has different bytes at each hop and the same pixels at all of them. A fully transparent pixel counts as 0
+ * whatever colour the file keeps under it, so the same picture saved by two programs has one fingerprint.
  */
 internal fun Raster.fingerprint(): String {
+    val argb = toArgb()
+    for (i in argb.indices) if (argb[i] ushr 24 == 0) argb[i] = 0
     val bytes = ByteArray(argb.size * 4)
     ByteBuffer.wrap(bytes).asIntBuffer().put(argb)
     return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

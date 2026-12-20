@@ -27,10 +27,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Raster pictures are read through a codec contract instead of ImageIO and Java2D
 
-- `modules/raster-api` names the task: `Rasters.measure` reads a picture's size from its header, `decode` reads it into straight RGBA8888 scaled down to a bound, `encodePng` writes it back, and `Rasters.found` finds the codec on the class path. `RasterLimits` holds an untrusted picture to 16 million pixels and 32 MiB, checked before any pixel is decoded.
-- `modules/raster-skia` answers it on the desktop with the Skia Compose already brings (`compileOnly`, as everywhere it is named), `modules/raster-android` with `BitmapFactory` on a phone. Both register as services of the contract.
+- `modules/raster-api` names the task: `Rasters.measure` reads a picture's size from its header, `decode` reads it into straight RGBA8888 scaled down to a bound, `encodePng` writes it back, and `Rasters.found` finds the codec on the class path. `RasterLimits` holds an untrusted picture to 16 million pixels and 32 MiB, checked before any pixel is decoded. `toArgb` and `alphaAt` read the pixels back.
+- `modules/raster-skia` answers it on the desktop with the Skia Compose already brings (`compileOnly`, so that one copy of Skia runs), `modules/raster-android` with `BitmapFactory` on a phone. Both register as services of the contract.
 - The content scan bounds a mod's icon itself (`IconFit` in `client-launcher`): fitted into 128 pixels and written as PNG, kept as it is when already small, kept undecoded only when small enough to be harmless. The rule was written twice before, once per platform, in `ImageIoIconProcessor` and `AndroidIconProcessor` in the host, and reached the scanner through `IconProcessor` in `client-core` and a container registration. All three are deleted, and so are both registrations.
-- `MainWindow.launcherIcon` decodes the window icon through the contract instead of ImageIO and `BufferedImage.createGraphics`. `libawt.so` still loads, by two other paths measured with `-XX:LogClassLoadingCauseFor`: Compose's `postDelayed` (`RectManager`) dispatches to skiko's `MainUIDispatcher`, which is `SwingUtilities.invokeLater` and `javax.swing.Timer`, and libtray scales the tray icon through ImageIO.
+- `MainWindow.launcherIcon` decodes the window icon through the contract instead of ImageIO and `BufferedImage.createGraphics`. `libawt.so` still loads, by two other paths measured with `-XX:LogClassLoadingCauseFor`: the one piece of work `RectManager` puts off as a root attaches goes to skiko's `MainUIDispatcher`, a `javax.swing.Timer`, before `PutOffWork` takes the rest to the platform thread, and libtray decodes the tray icon through ImageIO.
+- `artifacts/raster` is folded into the contract and deleted. Its `decodeRaster` was a second reader of the same subject, naming Skia on the desktop and `BitmapFactory` on a phone, and it held the skins of other players fetched from the network to no limit. The wardrobe and the profile read through `Rasters.found` now, under the same limits. A skin's fingerprint zeroes a fully transparent pixel itself, as the old reader did by its round trip through premultiplied pixels, and `SkinLibrary.refingerprint` writes every stored fingerprint anew from its file when the wardrobe starts, because a half transparent pixel comes out of two codecs rounded differently and a fingerprint from an older build would never match the same skin again.
+- `apps/mottie-desktop` carries `raster-skia`, since Mottie's wardrobe reads skins through the contract too.
 
 ### experimental/ is gone
 
@@ -39,6 +41,19 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### The offline provider is gone
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
+
+### The machine facts on the about page unfold around a mark that stays in the middle
+
+- `AboutColophonWidget` lays the facts out with two layouts of its own. `AroundTheMark` gives both halves the same room on each side of the mark, so the mark stays in the middle as they unfold. `BesideTheHandle` keeps room for the copy button on both sides of the handle, so the handle does not move as the button comes and goes, and keeps none in the narrow layout, where the button sits under the facts.
+
+### A right press on a text field no longer takes the launcher down
+
+- A field's context menu asks `Clipboard.nativeClipboard` whether there is anything to paste, and Compose's default for it throws `NotImplementedError`. `ComposeClipboard` in `ComposeToolkit.kt` now answers it with `HeldClipboard`, a `java.awt.datatransfer.Clipboard` over the held `clipboard-api` one, which starts no toolkit and loads no native library. `ClipboardTest` reproduces the crash.
+- The clipboard is given through `PlatformContext.clipboard` instead of a composition local at the root. Compose provides the owner's clipboard again in every tree it makes, a popup's or a dialog's included, so a field there was given Compose's default, which reaches for AWT's system clipboard. An assembly without a clipboard gets `NoClipboard`, which holds nothing.
+
+### The pack versions screen leaves its frame to the overlay it stands in
+
+- `PackVersionsScreen` drew its own panel and corner close from when it was a page of its own, so inside the overlay there was a panel in a panel and two close buttons. Under `LocalInOverlay` it draws its content only, as the settings screen does.
 
 ### A SmartyCraft pack signs in as the SmartyCraft account whichever account is shown
 

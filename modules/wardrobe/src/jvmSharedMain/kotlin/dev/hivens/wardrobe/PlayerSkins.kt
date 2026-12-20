@@ -4,7 +4,7 @@ import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.files.AtomicFiles
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.raster.decodeRaster
+import dev.hivens.raster.api.Rasters
 import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.PlayerSkinView
 import io.ktor.client.request.get
@@ -39,6 +39,7 @@ internal class PlayerSkins(
     private val folder: Path,
     private val textureOf: suspend (player: PlayerRef, again: Boolean) -> String?,
     private val clock: Clock = SystemClock,
+    private val rasters: Rasters? = Rasters.found,
 ) {
     private val log = LoggerFactory.getLogger(PlayerSkins::class.java)
     private val _views = MutableStateFlow<Map<String, PlayerSkinView>>(emptyMap())
@@ -99,7 +100,10 @@ internal class PlayerSkins(
 
     private fun kept(file: Path): ByteArray? = if (!file.exists() || stale(file)) null else read(file)
 
-    private fun read(file: Path): ByteArray? = if (!file.exists()) null else runCatching { file.readBytes() }.getOrNull()?.takeIf { decodeRaster(it) != null }
+    private fun read(file: Path): ByteArray? = if (!file.exists()) null else runCatching { file.readBytes() }.getOrNull()?.takeIf(::isPicture)
+
+    /** Whether [bytes] decode as a picture. With no codec in the assembly nothing does, and no skin is taken in. */
+    private fun isPicture(bytes: ByteArray): Boolean = rasters?.decode(bytes) != null
 
     /** What came of fetching: a picture, a server that has none, or nobody who answered. */
     sealed interface Fetched {
@@ -111,7 +115,7 @@ internal class PlayerSkins(
     private suspend fun fetch(url: String): Fetched = try {
         val response = http.current.get(url) { header(HttpHeaders.UserAgent, "Mozilla/5.0") }
         when {
-            response.status.isSuccess() -> response.bodyAsBytes().takeIf { decodeRaster(it) != null }?.let(Fetched::Picture) ?: Fetched.None
+            response.status.isSuccess() -> response.bodyAsBytes().takeIf(::isPicture)?.let(Fetched::Picture) ?: Fetched.None
             response.status.value in 400..499 -> Fetched.None
             else -> Fetched.Unreachable
         }

@@ -37,7 +37,8 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.wardrobe.api.AskPlayer
 import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
-import dev.hivens.raster.decodeRaster
+import dev.hivens.raster.api.Rasters
+import dev.hivens.raster.api.alphaAt
 import dev.hivens.ui.skin3d.SkinModel
 import dev.hivens.ui.skin3d.guessModel
 import kotlinx.coroutines.Dispatchers
@@ -137,7 +138,8 @@ fun rememberSkinUploader(
 
 /** Whether the skin at [path] is drawn for the narrow arms. One that cannot be read is the upload's to refuse. */
 private fun isSlim(path: Path): Boolean =
-    runCatching { decodeRaster(path.readBytes()) }.getOrNull()?.let { guessModel(it.width, it.height, it::alphaAt) } == SkinModel.Slim
+    runCatching { Rasters.found?.decode(path.readBytes()) }.getOrNull()
+        ?.let { raster -> guessModel(raster.width, raster.height) { x, y -> raster.alphaAt(x, y) } } == SkinModel.Slim
 
 /**
  * A change-skin + refresh control block with the upload status above it, for the

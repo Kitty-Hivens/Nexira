@@ -1,5 +1,7 @@
 package dev.hivens.raster.api
 
+import kotlin.math.roundToInt
+
 /** The width and height of a picture in pixels, as its header declares them. */
 data class RasterSize(val width: Int, val height: Int) {
     /** The pixel count, as a Long because a hostile header can declare more than an Int holds. */
@@ -68,6 +70,9 @@ fun Raster.toArgb(): IntArray = IntArray(width * height) { i ->
     (a shl 24) or (r shl 16) or (g shl 8) or b
 }
 
+/** The alpha of the pixel at [x] and [y], 0 to 255. */
+fun Raster.alphaAt(x: Int, y: Int): Int = pixels[(y * width + x) * 4 + 3].toInt() and 0xFF
+
 /**
  * The size that fits [this] into a square of [maxEdge] pixels with the ratio kept, never larger than [this].
  * Each side is at least one pixel. A [maxEdge] of zero or less means no bound and answers [this].
@@ -76,7 +81,7 @@ fun RasterSize.fitInto(maxEdge: Int): RasterSize {
     if (maxEdge <= 0 || (width <= maxEdge && height <= maxEdge)) return this
     val scale = minOf(maxEdge.toDouble() / width, maxEdge.toDouble() / height)
     return RasterSize(
-        maxOf(1, kotlin.math.round(width * scale).toInt()),
-        maxOf(1, kotlin.math.round(height * scale).toInt()),
+        maxOf(1, (width * scale).roundToInt()),
+        maxOf(1, (height * scale).roundToInt()),
     )
 }

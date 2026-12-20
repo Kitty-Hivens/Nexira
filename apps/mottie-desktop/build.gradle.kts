@@ -36,6 +36,8 @@ dependencies {
     runtimeOnly(project(":host:text-input-sdl"))
     runtimeOnly(project(":host:file-dialog-sdl"))
     runtimeOnly(project(":host:opener-sdl"))
+    // Reading pictures: the skins the wardrobe tells apart, and the mod icons the content scan bounds.
+    runtimeOnly(project(":modules:raster-skia"))
 }
 
 // For a run from source: an installed launcher brings its entry with it, and without one a panel that draws by entries
