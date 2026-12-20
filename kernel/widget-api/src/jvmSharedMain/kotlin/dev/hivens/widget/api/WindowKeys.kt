@@ -11,88 +11,87 @@ import java.io.InputStream
 import kotlin.coroutines.resume
 
 /**
- * What the window a widget is drawn in says of itself and what a widget may ask of it, at the window's level, provided
- * by whoever opened the window. A command the window does not take is missing, so a widget that needs it is kept off,
- * and one the window manager does not allow at the moment does nothing, the way a caption button stands down.
+ * Window-level keys: the state and input of the window a widget is drawn in, and the commands it accepts. Provided by
+ * whoever opened the window. A command the window does not support is absent, and a widget that needs it is disabled.
+ * A command the window manager does not permit at the moment does nothing.
  */
 object WindowKeys {
-    /** The window as the host reads it. Changed through the commands here, never directly. */
+    /** The current window state. Changes only through the commands below. */
     val State = SourceKey<WindowState>("window.state", ScopeLevel.Window)
 
     /**
-     * What the person does in the window that nothing focused took, for a widget to make something of: keys, the
-     * pointer's thumb buttons, a press nothing under the pointer took, the system's back. Missing in a window whose host
-     * feeds it nothing.
+     * Input that no focused element consumed: keys, the side buttons of the pointer, presses on empty space, the system
+     * back action. Absent where the host delivers no input.
      */
     val Input = SourceKey<WindowInput>("window.input", ScopeLevel.Window)
 
     /**
-     * Where the pointer is over the window's content, in dp from its top left, wherever it is over: what is drawn under
-     * everything hears it too, a backdrop moving with it say. Null while it is outside the window, and once a finger is
-     * lifted, since a finger has no resting place on the glass.
+     * Pointer position over the window content, in dp from the top left. Reported over all content, including a
+     * background drawn under everything else. Null while the pointer is outside the window and after a touch ends.
      */
     val Pointer = SourceKey<Offset?>("window.pointer", ScopeLevel.Window)
 
+    /** Maximizes the window. Does nothing where [WindowCapabilities.maximize] is false. */
     val Maximize = CommandKey<Unit>("window.maximize", ScopeLevel.Window)
+
+    /** Minimizes the window. Does nothing where [WindowCapabilities.minimize] is false. */
     val Minimize = CommandKey<Unit>("window.minimize", ScopeLevel.Window)
 
-    /** Brings a minimised window back and a maximised one to its normal size. */
+    /** Restores a minimized window, and returns a maximized one to its normal size. */
     val Restore = CommandKey<Unit>("window.restore", ScopeLevel.Window)
 
-    /** Closes the window the way its own close button does: a host may hide its main window instead. */
+    /** Closes the window as its close button does. A host may hide its main window instead. */
     val Close = CommandKey<Unit>("window.close", ScopeLevel.Window)
 
     /**
-     * Says where the frame a module draws can be grabbed, so the WINDOW MANAGER carries the move and the resize.
+     * Declares a region of a module-drawn frame. The windowing system checks these regions before a press reaches the
+     * content and performs the move or resize itself, so the window snaps to edges and follows the layout of the window
+     * manager.
      *
-     * A declaration and not an action, which is the whole of the difference. It used to be two commands fired from a
-     * press, "move the window with this press" and "resize it from this edge", and the window then followed the
-     * pointer by hand. No windowing system offers that: each one asks where the frame is BEFORE the press reaches
-     * anything drawn, and carries the drag out itself. Done that way the window snaps to the screen's edges, obeys a
-     * tiling layout and keeps up with the cursor, none of which a client moving its own window ever managed.
-     *
-     * Fired as the layout moves, with [FramePart.bounds] null to take a part back. Nothing happens where the window
-     * does not allow a move ([WindowCapabilities.move]), and the edges answer only while it allows a resize and is
-     * not filling the screen, which the window decides rather than the module.
+     * Send it again when the layout changes. A null [FramePart.bounds] removes the region. Dragging moves the window
+     * only where [WindowCapabilities.move] is true. Resize edges work only where resizing is permitted and the window
+     * is not fullscreen. The window applies these rules, not the module.
      */
     val Frame = CommandKey<FramePart>("window.frame", ScopeLevel.Window)
 
     /**
-     * Asks the person for files or a folder through the system's dialog, owned by this window, so it stands over it and
-     * goes when what opened it goes. Fired through [pickFiles].
+     * Opens the system dialog for files or a folder. The dialog belongs to this window: it stays above it and closes
+     * with what opened it. Use [pickFiles].
      */
     val PickFiles = CommandKey<FilePick>("window.pick.files", ScopeLevel.Window)
 }
 
 /**
- * What every host answers about the windows a composition of the document is shown in apart from the one it starts
- * in. The kernel's own keys, at the app level, since a window outlives what opened it.
+ * App-level keys for compositions shown in windows of their own, apart from the start window. Every host answers them.
+ * App level, because a window outlives what opened it.
  */
 object AppWindowKeys {
-    /** The compositions shown in a window of their own now, opened by [Show]. */
+    /** Compositions currently shown in a window of their own, opened by [Show]. */
     val Open = SourceKey<Set<CompositionName>>("windows.open")
 
     /**
-     * Shows a composition of the document in a window of its own, or brings the one it is shown in to the front. One the
-     * document does not have opens nothing. A host that has one window, a phone, shows it over that window instead.
+     * Shows a composition in a window of its own, or raises the window it is already in. Does nothing for a composition
+     * the document does not have. A host with one window, such as a phone, shows it over that window.
      */
     val Show = CommandKey<CompositionName>("windows.show")
 
-    /** Closes the window a composition is shown in, with what it holds. */
+    /** Closes the window of a composition, with its content. */
     val Close = CommandKey<CompositionName>("windows.close")
 }
 
 /**
- * A window as it is: its size in dp, whether it is maximised, minimised and focused, what the person may do with it, and
- * whether it wears a frame its widgets draw ([ownFrame]) rather than the system's. [allowed] is what the window's config
- * allows cut down to what the window manager lets through. It changes when the system says the window changed, never
- * because a widget asked.
+ * The state of a window. Updated when the platform reports a change, never on a widget's request.
  *
- * [ownFrameAllowed] is whether the window manager leaves the frame to the window, so a config asking for no system
- * frame would be honoured, whatever this window's config asks. [ownFrame] is whether the window wears its own: its
- * config asks for no system frame, and that is allowed. Both are fixed when the window is created, so a config changed
- * since takes hold when the window is made again. [framesItself] is whether the host makes windows that can wear a frame
- * of their own at all, which a phone's whole-screen window cannot, so a choice of the frame means nothing there.
+ * - [width], [height]: size in dp.
+ * - [allowed]: what the window config allows, reduced to what the window manager permits.
+ * - [ownFrameAllowed]: the window manager lets the client draw the frame, so a config without a system frame is
+ *   honoured.
+ * - [ownFrame]: the window uses a frame drawn by its widgets. True when the config asks for it and it is allowed.
+ * - [framesItself]: the host can make windows with a frame of their own. False on a phone, where the window fills the
+ *   screen.
+ *
+ * [ownFrame] and [ownFrameAllowed] are fixed when the window is created. A config change applies when the window is
+ * created again.
  */
 data class WindowState(
     val width: Int,
@@ -106,20 +105,21 @@ data class WindowState(
     val framesItself: Boolean = false,
 ) {
     companion object {
-        /** What the palette and the editor draw a widget reading the window on. */
+        /** The state the palette and the editor use to draw a widget that reads the window. */
         val Sample = WindowState(width = 1280, height = 800, maximized = false, minimized = false, focused = true, allowed = WindowCapabilities.Everything, ownFrame = true, ownFrameAllowed = true, framesItself = true)
 
-        /** A window the platform has not described yet. */
+        /** The state before the platform has reported the window. */
         val Unknown = WindowState(width = 0, height = 0, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Nothing)
     }
 }
 
 /**
- * What the window manager lets the person do with a window, as the window manager itself declares it. A frame a
- * module draws offers a caption button, the drag lane or a resize grip only where it is allowed. On X11 that is EWMH
- * `_NET_WM_ALLOWED_ACTIONS`, kept per window and changed at will, on Windows and macOS all of it. A window manager that
- * declares nothing promises nothing and gets [Nothing]: a compositor that moves and sizes every window from its own
- * bindings, the way Hyprland does, tells the client none of it.
+ * The actions the window manager permits on a window, as it declares them. A module-drawn frame shows a caption button,
+ * a drag region or a resize edge only for a permitted action.
+ *
+ * Sources: on Wayland, `xdg_toplevel.wm_capabilities` for maximize and minimize, while move and resize are always
+ * available. On X11, EWMH `_NET_WM_ALLOWED_ACTIONS`, per window and subject to change. On Windows and macOS, every
+ * action. A window manager that declares nothing gets [Nothing].
  */
 data class WindowCapabilities(
     val move: Boolean,
@@ -127,7 +127,7 @@ data class WindowCapabilities(
     val maximize: Boolean,
     val minimize: Boolean,
 ) {
-    /** Whether the window manager leaves anything at all to the client's own frame. */
+    /** True when the window manager permits at least one action through a client-drawn frame. */
     val any: Boolean get() = move || resize || maximize || minimize
 
     companion object {
@@ -137,33 +137,33 @@ data class WindowCapabilities(
 }
 
 /**
- * A part of the frame a module draws, in the window's own pixels from its top left.
+ * A region of a module-drawn frame, in window pixels from the top left.
  *
- * [id] is whoever said it, so the same part can be moved as the layout moves or taken back with a null [bounds]. The
- * window keeps the latest word per id and nothing else: a module that forgets to take a part back when it goes leaves
- * a lane the person can drag the window by, which is wrong but harmless, and the window drops everything when the
- * frame itself goes.
+ * [id] identifies the sender, so the region can be moved or removed with a null [bounds]. The window keeps only the
+ * latest region per id. A region the module does not remove stays draggable until the frame itself is removed.
  */
 data class FramePart(val id: String, val bounds: Rect?, val role: FrameRole = FrameRole.Drag)
 
 /** What a [FramePart] is. */
 enum class FrameRole {
-    /** Dragging here moves the window, the way a title bar does. */
+    /** Dragging here moves the window, as on a title bar. */
     Drag,
 
     /**
-     * Something sitting INSIDE a drag lane that keeps its own presses: a button, a menu, a field.
-     *
-     * Without it the window manager takes every press in the bar and the bar's own contents are never clicked, which
-     * reads as a caption button that does nothing.
+     * A control inside a drag region that receives its own presses: a button, a menu, a field. Without it the window
+     * manager takes every press in the region, and the control cannot be clicked.
      */
     Keeps,
 }
 
 /**
- * What a widget asks the person to pick: a [directory], or files, [multiple] of them or one, with one of [extensions]
- * where those are named, pictures and videos where [media] says so, and any file where neither does. [title] heads the
- * dialog where the system draws one, and [startIn] is the folder it opens in.
+ * A file dialog request.
+ *
+ * - [directory]: pick a folder instead of files.
+ * - [multiple]: allow more than one file.
+ * - [extensions]: allowed file extensions. [media] limits the choice to images and videos. With neither, any file.
+ * - [title]: the dialog title, where the system shows one.
+ * - [startIn]: the folder the dialog opens in.
  */
 data class FileRequest(
     val title: String? = null,
@@ -175,21 +175,21 @@ data class FileRequest(
 )
 
 /**
- * A file or a folder the person picked. [path] is where it is on disk, null where the platform hands over no path, a
- * phone's document provider say, and [openStream] reads a file either way, a video as well as a picture.
+ * A picked file or folder. [path] is null where the platform gives no path, as with a document provider on Android.
+ * [openStream] reads the file in both cases.
  */
 interface PickedFile {
     val name: String
     val extension: String
     val path: String?
 
-    /** The file's bytes as a stream the caller closes. Blocking, so off the main thread. */
+    /** Opens the file content. The caller closes the stream. Blocking: do not call it on the main thread. */
     fun openStream(): InputStream
 }
 
 /**
- * A [FileRequest] on its way to the window, and where the answer goes: what was picked, empty for a cancel, or why the
- * dialog did not open. The window learns through [onCancel] that the caller stopped waiting.
+ * A [FileRequest] sent to the window, with the callback for the result: the picked files, an empty list on cancel, or
+ * the failure that kept the dialog from opening. Through [onCancel] the window learns that the caller stopped waiting.
  */
 class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) -> Unit) {
     private val lock = Any()
@@ -197,9 +197,8 @@ class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) 
     private val onCancelled = ArrayList<() -> Unit>(1)
 
     /**
-     * Runs [action] once the caller stops waiting for the answer, the page that asked having gone, or at once where it
-     * already has. A window takes its dialog back then, as it does when the window itself goes. A caller that got its
-     * answer is done waiting, and [action] never runs for it.
+     * Runs [action] when the caller stops waiting, for example because the page that asked was closed, or at once if it
+     * already has. The window then closes its dialog. [action] does not run once the caller has its result.
      */
     fun onCancel(action: () -> Unit) {
         val now = synchronized(lock) {
@@ -209,7 +208,7 @@ class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) 
         if (now) action()
     }
 
-    /** What [pickFiles] calls when its caller is cancelled. */
+    /** Called by [pickFiles] when its caller is cancelled. */
     internal fun cancel() {
         val actions = synchronized(lock) {
             if (cancelled) return
@@ -221,9 +220,9 @@ class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) 
 }
 
 /**
- * Asks the person through [pick], the window's [WindowKeys.PickFiles], and answers what they picked: empty where they
- * cancelled or the window that opened the dialog went, a failure where the dialog could not open. Cancelling the caller
- * cancels the dialog's wait through [FilePick.onCancel].
+ * Opens the dialog through [pick], the window's [WindowKeys.PickFiles], and returns the picked files. The list is empty
+ * when the person cancels or the window closes. The result is a failure when the dialog cannot open. Cancelling the
+ * caller closes the dialog through [FilePick.onCancel].
  */
 suspend fun pickFiles(pick: (FilePick) -> Unit, request: FileRequest): Result<List<PickedFile>> =
     suspendCancellableCoroutine { continuation ->
