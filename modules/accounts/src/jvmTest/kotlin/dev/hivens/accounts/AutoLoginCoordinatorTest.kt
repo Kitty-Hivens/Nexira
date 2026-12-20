@@ -6,7 +6,6 @@ import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.NameUuid
-import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
@@ -35,7 +34,7 @@ class AutoLoginCoordinatorTest {
             saved = saved,
             authService = authService,
             msaProvider = msa,
-            byName = OfflineAuthProvider(),
+            byName = NameOnly(),
         )
 
     private fun session(resolution: Resolution): SessionData {

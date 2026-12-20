@@ -3,6 +3,9 @@ package dev.hivens.accounts
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.NameAuthProvider
+import dev.hivens.auth.NameUuid
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.SessionData
@@ -78,6 +81,15 @@ internal class RecordingHost : AccountsHost {
 
     /** The person trusts the certificate. */
     fun trust() = certificateRetry?.also { certificateRetry = null }?.invoke()
+}
+
+/** A provider a name is enough for, giving the session the game derives from the name and no token. */
+internal class NameOnly : NameAuthProvider {
+    override val id: String = "offline"
+    override val displayName: String = "Offline"
+    override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = false)
+    override fun named(name: String): SessionData =
+        SessionData(status = AuthStatus.OK, playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
 }
 
 /**

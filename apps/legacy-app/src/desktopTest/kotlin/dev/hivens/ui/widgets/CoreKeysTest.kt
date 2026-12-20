@@ -26,7 +26,7 @@ import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.offline.OfflineAuthProvider
+import dev.hivens.ui.accounts.NameOnly
 import dev.hivens.auth.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
@@ -458,7 +458,7 @@ class CoreKeysTest {
         withThemes: Boolean = true,
         notified: Boolean = false,
         /** What signs a stored account in at startup. */
-        auth: AuthProvider = OfflineAuthProvider(),
+        auth: AuthProvider = NameOnly(),
         configure: Accounts.() -> Unit = {},
     ) {
         val settings = Settings(settings)
@@ -532,7 +532,7 @@ class CoreKeysTest {
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
             single<AuthProvider> { auth }
-            single<NameAuthProvider> { OfflineAuthProvider() }
+            single<NameAuthProvider> { NameOnly() }
             single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
             single<SslBypassStore> { Grants() }
             single { SkinUploaders(emptyMap()) }

@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The offline provider is gone
+
+- `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
+
 ### A SmartyCraft pack signs in as the SmartyCraft account whichever account is shown
 
 - `LauncherController.prepareScAuth` takes the SmartyCraft account's own session, the stored one, where the session the launch is handed belongs to another account. Under "Show as: Auto" that handed session is the Microsoft one, and the sign-in went out with its player name and the SmartyCraft password, which SmartyCraft answers as a wrong password: every SmartyCraft pack then started offline. The second-factor and reuse checks read the same session, so they too looked at the Microsoft account. The handed session is still the one used where it is the SmartyCraft account, which is what the relaunch after a second factor hands over.

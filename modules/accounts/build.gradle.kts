@@ -57,7 +57,6 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
-                implementation(project(":engine:client-auth-offline"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.mockk)

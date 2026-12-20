@@ -1,6 +1,6 @@
 # client-auth
 
-What a sign-in provider is, and where accounts are kept. The providers stand beside it: [`client-auth-smartycraft`](../client-auth-smartycraft/README.md), [`client-auth-microsoft`](../client-auth-microsoft/README.md) and [`client-auth-offline`](../client-auth-offline/README.md). Everything above reads [`accounts-api`](../../modules/accounts-api/README.md) and never this.
+What a sign-in provider is, and where accounts are kept. The providers stand beside it: [`client-auth-smartycraft`](../client-auth-smartycraft/README.md) and [`client-auth-microsoft`](../client-auth-microsoft/README.md). Everything above reads [`accounts-api`](../../modules/accounts-api/README.md) and never this.
 
 ## Writing a provider
 

@@ -134,7 +134,6 @@ include(":ui:nx-ui-testing")
 // :client-auth-microsoft the Microsoft (MSA device-code) impl.
 include(":engine:client-auth")
 include(":engine:client-auth-smartycraft")
-include(":engine:client-auth-offline")
 include(":engine:client-auth-microsoft")
 include(":engine:client-launcher")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an

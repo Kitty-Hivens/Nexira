@@ -11,7 +11,6 @@ import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthStatus
@@ -54,9 +53,9 @@ class SignInsTest {
         val host = RecordingHost()
         val provider = ScriptedProvider()
         val directory = AccountDirectory(store, this.settings, host, scope)
-        val session = SessionStore(store, this.settings, provider, null, OfflineAuthProvider(), MutableStateFlow(Unit), host, scope, directory::refresh)
+        val session = SessionStore(store, this.settings, provider, null, NameOnly(), MutableStateFlow(Unit), host, scope, directory::refresh)
         val signIns = SignIns(
-            registry  = AuthProviderRegistry(listOf(provider, OfflineAuthProvider())),
+            registry  = AuthProviderRegistry(listOf(provider, NameOnly())),
             password  = provider,
             accounts  = store,
             settings  = this.settings,
