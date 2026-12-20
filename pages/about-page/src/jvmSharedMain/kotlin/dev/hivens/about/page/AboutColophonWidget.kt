@@ -360,6 +360,7 @@ private fun MachineDrawer(s: Strings) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val oneLine = widthClassFor(maxWidth) != WidthClass.Compact
         BesideTheHandle(
+            keepRoom = copy != null && oneLine,
             handle = {
                 Row(
                     modifier = Modifier
@@ -403,17 +404,19 @@ private fun MachineDrawer(s: Strings) {
 }
 
 /**
- * [handle] in the middle of the width it is given and [beside] after its end. Room for [beside] is kept on both sides
- * whether it is shown or not, so the handle stays where it is as the button comes and goes.
+ * [handle] in the middle of the width it is given and [beside] after its end. With [keepRoom], room for [beside] is kept
+ * on both sides whether it is shown or not, so the handle stays where it is as the button comes and goes. Without it
+ * the handle has the whole width.
  */
 @Composable
-private fun BesideTheHandle(handle: @Composable () -> Unit, beside: @Composable () -> Unit) {
+private fun BesideTheHandle(keepRoom: Boolean, handle: @Composable () -> Unit, beside: @Composable () -> Unit) {
     Layout(contents = listOf(handle, beside)) { (handles, besides), constraints ->
-        val room = BESIDE_ROOM.roundToPx()
-        val width = constraints.maxWidth
-        val drawn = handles.map { it.measure(Constraints(maxWidth = (width - 2 * room).coerceAtLeast(0), maxHeight = constraints.maxHeight)) }
+        val room = if (keepRoom) BESIDE_ROOM.roundToPx() else 0
+        val bound = if (constraints.hasBoundedWidth) (constraints.maxWidth - 2 * room).coerceAtLeast(0) else Constraints.Infinity
+        val drawn = handles.map { it.measure(Constraints(maxWidth = bound, maxHeight = constraints.maxHeight)) }
         val extra = besides.map { it.measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight)) }
         val handleWidth = drawn.maxOfOrNull { it.width } ?: 0
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else handleWidth + 2 * room
         val height = maxOf(drawn.maxOfOrNull { it.height } ?: 0, extra.maxOfOrNull { it.height } ?: 0)
         layout(width, height) {
             val start = (width - handleWidth) / 2
@@ -437,7 +440,8 @@ private fun AroundTheMark(
     Layout(contents = listOf(left, mark, right), modifier = modifier) { (lefts, marks, rights), constraints ->
         val marked = marks.map { it.measure(Constraints(maxHeight = constraints.maxHeight)) }
         val markWidth = marked.maxOfOrNull { it.width } ?: 0
-        val half = Constraints(maxWidth = ((constraints.maxWidth - markWidth) / 2).coerceAtLeast(0), maxHeight = constraints.maxHeight)
+        val halfWidth = if (constraints.hasBoundedWidth) ((constraints.maxWidth - markWidth) / 2).coerceAtLeast(0) else Constraints.Infinity
+        val half = Constraints(maxWidth = halfWidth, maxHeight = constraints.maxHeight)
         val leftDrawn = lefts.map { it.measure(half) }
         val rightDrawn = rights.map { it.measure(half) }
         val side = maxOf(leftDrawn.maxOfOrNull { it.width } ?: 0, rightDrawn.maxOfOrNull { it.width } ?: 0)
