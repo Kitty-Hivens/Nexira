@@ -42,10 +42,11 @@ import kotlinx.coroutines.withContext
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.DataFlavor
-import androidx.compose.ui.platform.LocalClipboard
+import java.awt.datatransfer.ClipboardOwner
+import java.awt.datatransfer.UnsupportedFlavorException
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.NativeClipboard
 import dev.hivens.clipboard.api.Clipboard as SystemClipboard
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PointerButton
@@ -182,6 +183,9 @@ private class ComposeRoot(
     /** What takes a press where, which [takesPress] answers from. Filled by [RootContext] before the scene exists. */
     private val pressables = Pressables()
 
+    /** The one clipboard of the interface, see [RootContext.clipboard]. Declared before the context that answers it. */
+    private val composeClipboard: Clipboard = clipboard?.let { ComposeClipboard(it, platform) } ?: NoClipboard
+
     private val context = RootContext()
 
     /**
@@ -237,15 +241,8 @@ private class ComposeRoot(
     /** See [tellOfWrites]. Let go of with the interface. */
     private val writes: ObserverHandle = Snapshot.registerGlobalWriteObserver { tellOfWrites() }
 
-    private val composeClipboard = clipboard?.let { ComposeClipboard(it, platform) }
-
     init {
-        // Provided around the whole tree rather than per field: a layer drawn over the window reads what its call
-        // site had, so one at the root is one clipboard for the interface. Left alone where the assembly named no
-        // provider, so Compose keeps whatever default it has.
-        scene.setContent {
-            if (composeClipboard == null) body() else CompositionLocalProvider(LocalClipboard provides composeClipboard) { body() }
-        }
+        scene.setContent(content = body)
     }
 
     /**
@@ -448,6 +445,15 @@ private class ComposeRoot(
         }
 
         /**
+         * The clipboard every tree of the scene is given, its own and each popup's or dialog's over it.
+         *
+         * Answered here rather than provided at the root of the content, because each of those trees provides its
+         * owner's clipboard again, and the owner asks this. Provided at the root, a field in a Compose popup or dialog
+         * got the default instead, which reaches for AWT's system clipboard and finds none.
+         */
+        override val clipboard: Clipboard get() = composeClipboard
+
+        /**
          * Told of every tree of nodes the scene makes, its own and one for each layer over it, before anything is in it.
          *
          * Named for tests and used here because it is the one place Compose hands each of them over. See [PutOffWork].
@@ -563,11 +569,19 @@ private class ComposeClipboard(
         onPlatform { held.text() }?.let { ClipEntry(StringSelection(it)) }
 
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-        val carried = clipEntry?.nativeClipEntry as? Transferable ?: return
-        if (!carried.isDataFlavorSupported(DataFlavor.stringFlavor)) return
-        val text = carried.getTransferData(DataFlavor.stringFlavor) as? String ?: return
+        val text = (clipEntry?.nativeClipEntry as? Transferable)?.text() ?: return
         onPlatform { held.put(text) }
     }
+
+    /**
+     * What a text field's context menu asks, synchronously, to decide whether Paste is offered.
+     *
+     * Compose's own default for this throws, so without an answer a right press on any field took the interface down.
+     * The menu takes only `java.awt.datatransfer.Clipboard` for an answer, so [held] is handed over in that shape. The
+     * class is from the `java.datatransfer` module, which starts no toolkit and loads no native library.
+     */
+    @Suppress("OVERRIDE_DEPRECATION")
+    override val nativeClipboard: NativeClipboard = HeldClipboard(held, platform)
 
     /**
      * On the thread the windowing system insists on, which the clipboard contract says every one of its calls belongs
@@ -578,3 +592,49 @@ private class ComposeClipboard(
     private suspend fun <T> onPlatform(body: () -> T): T =
         if (platform.onMain()) body() else withContext(platform.main) { body() }
 }
+
+/**
+ * [held] in the shape Compose's text menu asks synchronously.
+ *
+ * Read only on the platform's thread, as the contract asks. Asked from anywhere else it says there is nothing on it
+ * rather than break that rule, and a write from elsewhere is sent there.
+ */
+internal class HeldClipboard(
+    private val held: SystemClipboard,
+    private val platform: Platform,
+) : java.awt.datatransfer.Clipboard("nexira") {
+
+    override fun getContents(requestor: Any?): Transferable? = text()?.let(::StringSelection)
+
+    override fun getAvailableDataFlavors(): Array<DataFlavor> =
+        if (isDataFlavorAvailable(DataFlavor.stringFlavor)) arrayOf(DataFlavor.stringFlavor) else emptyArray()
+
+    override fun isDataFlavorAvailable(flavor: DataFlavor): Boolean =
+        flavor == DataFlavor.stringFlavor && platform.onMain() && held.hasText()
+
+    override fun getData(flavor: DataFlavor): Any =
+        text()?.takeIf { flavor == DataFlavor.stringFlavor } ?: throw UnsupportedFlavorException(flavor)
+
+    override fun setContents(contents: Transferable?, owner: ClipboardOwner?) {
+        val text = contents?.text() ?: return
+        if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
+    }
+
+    private fun text(): String? = if (platform.onMain()) held.text() else null
+}
+
+/**
+ * The clipboard of an assembly that brought none: a copy goes nowhere, a paste finds nothing, and nothing fails.
+ * Compose's own default in its place reaches for AWT's system clipboard.
+ */
+private object NoClipboard : Clipboard {
+    override suspend fun getClipEntry(): ClipEntry? = null
+
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override val nativeClipboard: NativeClipboard = Unit
+}
+
+private fun Transferable.text(): String? =
+    if (isDataFlavorSupported(DataFlavor.stringFlavor)) getTransferData(DataFlavor.stringFlavor) as? String else null
