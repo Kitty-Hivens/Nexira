@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
@@ -231,12 +232,10 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     // version number, and every marker on this screen has to mean the same one.
     val installedBuild = builds?.let { installedBuildOf(it, pack) }
 
-    NxSurface(
-        kind     = SurfaceKind.Panel,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-    ) {
+    // Standing in an overlay, the overlay is the frame: its plane, its title and its close. The screen's own panel and
+    // corner close are for where it stands in the window by itself, or there are two of each.
+    val framed = !LocalInOverlay.current
+    Framed(framed, onBack) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.weight(1f)) {
                 BuildListPane(
@@ -263,6 +262,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             installedKey     = installedBuild?.key,
                             installedVersion = installedVersion,
                             describesContents = updater.describesBuildContents(pack),
+                            clearOfClose     = framed,
                             updater          = updater,
                             mirror           = mirror,
                             icons            = icons,
@@ -291,15 +291,6 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
             }
             StatusRow(operation)
         }
-        // Corner close mirrors the settings window: the screen is a route (back
-        // works too), but a transient-feeling surface earns an explicit exit.
-        // Declared after the panes so it stays on top of the detail header.
-        NxIconButton(
-            icon               = NxIcon.Close,
-            contentDescription = s.text("packSettingsClose"),
-            onClick            = onBack,
-            modifier           = Modifier.align(Alignment.TopEnd).padding(10.dp),
-        )
     }
 
     confirmTarget?.let { preview ->
@@ -329,6 +320,28 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     }
 
     runningGuard.Dialog()
+}
+
+/**
+ * [content] on the screen's own panel with a corner close where [framed], and as it is inside an overlay. The close is
+ * declared after the content so it stays on top of the detail header.
+ */
+@Composable
+private fun Framed(framed: Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
+    if (!framed) {
+        Box(Modifier.fillMaxSize()) { content() }
+        return
+    }
+    val s = strings(PackVersionsPageModule.ID)
+    NxSurface(kind = SurfaceKind.Panel, modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        content()
+        NxIconButton(
+            icon               = NxIcon.Close,
+            contentDescription = s.text("packSettingsClose"),
+            onClick            = onBack,
+            modifier           = Modifier.align(Alignment.TopEnd).padding(10.dp),
+        )
+    }
 }
 
 // ─── Left pane: build list ───────────────────────────────────────────────────
@@ -516,6 +529,7 @@ private fun BuildDetailPane(
     installedKey: String?,
     installedVersion: String?,
     describesContents: Boolean,
+    clearOfClose: Boolean,
     updater: PackUpdater,
     mirror: IMirrorPackClient,
     icons: ModIconResolver,
@@ -535,9 +549,9 @@ private fun BuildDetailPane(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // End inset keeps the title row clear of the card's corner close button.
+        // End inset keeps the title row clear of the panel's corner close, where the screen draws one.
         Row(
-            modifier              = Modifier.fillMaxWidth().padding(end = 40.dp),
+            modifier              = Modifier.fillMaxWidth().padding(end = if (clearOfClose) 40.dp else 0.dp),
             verticalAlignment     = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
