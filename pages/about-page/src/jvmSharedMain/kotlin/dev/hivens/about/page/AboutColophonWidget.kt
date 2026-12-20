@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -357,41 +359,99 @@ private fun MachineDrawer(s: Strings) {
     val band by animateColorAsState(if (open) NxInk.line.copy(alpha = 0.07f) else NxInk.line.copy(alpha = 0f), Motion.reveal.of())
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val oneLine = widthClassFor(maxWidth) != WidthClass.Compact
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .clip(NxShapes.card)
-                    .background(band)
-                    .clickable(onClickLabel = s.text("aboutSystemHandle")) { open = !open }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Symbol(NxIcon.ChevronLeft, null, tint = NxInk.quiet, modifier = Modifier.size(16.dp))
-                if (oneLine) {
-                    Unfolding(open, from = Alignment.End, Modifier.weight(1f, fill = false)) { Facts(drawing, Alignment.End) }
-                    Mark()
-                    Unfolding(open, from = Alignment.Start, Modifier.weight(1f, fill = false)) { Facts(running, Alignment.Start) }
-                } else {
-                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.CenterHorizontally) }
-                        Mark()
-                        Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.CenterHorizontally) }
-                        if (copy != null) Unfolding(open, from = Alignment.CenterHorizontally) { CopyIcon(s) { copy(machineText(rows)) } }
+        BesideTheHandle(
+            handle = {
+                Row(
+                    modifier = Modifier
+                        .clip(NxShapes.card)
+                        .background(band)
+                        .clickable(onClickLabel = s.text("aboutSystemHandle")) { open = !open }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Symbol(NxIcon.ChevronLeft, null, tint = NxInk.quiet, modifier = Modifier.size(16.dp))
+                    if (oneLine) {
+                        AroundTheMark(
+                            left   = { Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.End) } },
+                            mark   = { Mark() },
+                            right  = { Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.Start) } },
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    } else {
+                        Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.CenterHorizontally) }
+                            Mark()
+                            Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.CenterHorizontally) }
+                            if (copy != null) Unfolding(open, from = Alignment.CenterHorizontally) { CopyIcon(s) { copy(machineText(rows)) } }
+                        }
+                    }
+                    Symbol(NxIcon.ChevronRight, s.text("aboutSystemHandle"), tint = NxInk.quiet, modifier = Modifier.size(16.dp))
+                }
+            },
+            beside = {
+                if (copy != null && oneLine) {
+                    AnimatedVisibility(open, enter = fadeIn(Motion.reveal.of()), exit = fadeOut(Motion.reveal.of())) {
+                        Row {
+                            Spacer(Modifier.width(4.dp))
+                            CopyIcon(s) { copy(machineText(rows)) }
+                        }
                     }
                 }
-                Symbol(NxIcon.ChevronRight, s.text("aboutSystemHandle"), tint = NxInk.quiet, modifier = Modifier.size(16.dp))
-            }
-            if (copy != null && oneLine) {
-                AnimatedVisibility(open, enter = fadeIn(Motion.reveal.of()), exit = fadeOut(Motion.reveal.of())) {
-                    Row {
-                        Spacer(Modifier.width(4.dp))
-                        CopyIcon(s) { copy(machineText(rows)) }
-                    }
-                }
-            }
+            },
+        )
+    }
+}
+
+/**
+ * [handle] in the middle of the width it is given and [beside] after its end. Room for [beside] is kept on both sides
+ * whether it is shown or not, so the handle stays where it is as the button comes and goes.
+ */
+@Composable
+private fun BesideTheHandle(handle: @Composable () -> Unit, beside: @Composable () -> Unit) {
+    Layout(contents = listOf(handle, beside)) { (handles, besides), constraints ->
+        val room = BESIDE_ROOM.roundToPx()
+        val width = constraints.maxWidth
+        val drawn = handles.map { it.measure(Constraints(maxWidth = (width - 2 * room).coerceAtLeast(0), maxHeight = constraints.maxHeight)) }
+        val extra = besides.map { it.measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight)) }
+        val handleWidth = drawn.maxOfOrNull { it.width } ?: 0
+        val height = maxOf(drawn.maxOfOrNull { it.height } ?: 0, extra.maxOfOrNull { it.height } ?: 0)
+        layout(width, height) {
+            val start = (width - handleWidth) / 2
+            drawn.forEach { it.place(start, (height - it.height) / 2) }
+            extra.forEach { it.place(start + handleWidth, (height - it.height) / 2) }
         }
     }
 }
+
+/**
+ * [mark] with [left] ending at it and [right] starting from it, both given the same room, so the mark is in the middle
+ * of the whole however wide either half is, unfolded, folded or on the way.
+ */
+@Composable
+private fun AroundTheMark(
+    left: @Composable () -> Unit,
+    mark: @Composable () -> Unit,
+    right: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(left, mark, right), modifier = modifier) { (lefts, marks, rights), constraints ->
+        val marked = marks.map { it.measure(Constraints(maxHeight = constraints.maxHeight)) }
+        val markWidth = marked.maxOfOrNull { it.width } ?: 0
+        val half = Constraints(maxWidth = ((constraints.maxWidth - markWidth) / 2).coerceAtLeast(0), maxHeight = constraints.maxHeight)
+        val leftDrawn = lefts.map { it.measure(half) }
+        val rightDrawn = rights.map { it.measure(half) }
+        val side = maxOf(leftDrawn.maxOfOrNull { it.width } ?: 0, rightDrawn.maxOfOrNull { it.width } ?: 0)
+        val height = (leftDrawn + marked + rightDrawn).maxOfOrNull { it.height } ?: 0
+        layout(2 * side + markWidth, height) {
+            leftDrawn.forEach { it.place(side - it.width, (height - it.height) / 2) }
+            marked.forEach { it.place(side, (height - it.height) / 2) }
+            rightDrawn.forEach { it.place(side + markWidth, (height - it.height) / 2) }
+        }
+    }
+}
+
+/** What [BesideTheHandle] keeps on each side of the handle for the copy button. */
+private val BESIDE_ROOM = 36.dp
 
 /** The button that puts the machine's facts on the clipboard, a picture alone with its words for a screen reader. */
 @Composable
@@ -401,10 +461,9 @@ private fun CopyIcon(s: Strings, copy: () -> Unit) {
 
 /** Half of the line, coming out from the mark as the handle stretches and going back into it as it folds. */
 @Composable
-private fun Unfolding(open: Boolean, from: Alignment.Horizontal, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Unfolding(open: Boolean, from: Alignment.Horizontal, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = open,
-        modifier = modifier,
         enter   = expandHorizontally(Motion.reveal.of(), expandFrom = from) + fadeIn(Motion.reveal.of()),
         exit    = shrinkHorizontally(Motion.reveal.of(), shrinkTowards = from) + fadeOut(Motion.reveal.of()),
     ) {
