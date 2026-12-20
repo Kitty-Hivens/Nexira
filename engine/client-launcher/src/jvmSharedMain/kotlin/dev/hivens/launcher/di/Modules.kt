@@ -460,8 +460,7 @@ fun Declarations.cache() {
         val caches: CacheFactory = get()
         ContentScanCache({ caches.environment() }, "content-scan", get())
     }
-    // Icon processor is bound by the UI module (ImageIO lives outside the
-    // headless engine); a GUI-less assembly scans without one.
+    // The scanner bounds icons through the raster codec it finds itself, and an assembly without one keeps them as they are.
     single { InstanceContentScanner(get()) }
     single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }

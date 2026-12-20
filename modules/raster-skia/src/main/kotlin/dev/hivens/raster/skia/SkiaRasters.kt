@@ -35,7 +35,9 @@ class SkiaRasters : Rasters {
     private val log = LoggerFactory.getLogger(SkiaRasters::class.java)
 
     override fun measure(encoded: ByteArray): RasterSize? = runCatching {
-        Codec.makeFromData(Data.makeFromBytes(encoded)).use { codec -> RasterSize(codec.width, codec.height) }
+        Data.makeFromBytes(encoded).use { data ->
+            Codec.makeFromData(data).use { codec -> RasterSize(codec.width, codec.height) }
+        }
     }.getOrNull()?.takeIf { it.width > 0 && it.height > 0 }
 
     override fun decode(encoded: ByteArray, maxEdge: Int, limits: RasterLimits): Raster? {

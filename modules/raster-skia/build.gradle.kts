@@ -5,7 +5,7 @@ plugins {
 
 // Skia answering the raster codec contract on the desktop: encoded bytes in, straight RGBA or PNG out.
 //
-// Skia is compileOnly, as everywhere it is named: the copy that runs is the one Compose brings, because two copies
+// Skia is compileOnly: the copy that runs is the one Compose brings, because two copies
 // of Skia in one process crash with no useful stack. Only the tests bring Skia's own natives.
 dependencies {
     api(project(":modules:raster-api"))

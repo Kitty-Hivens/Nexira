@@ -10,8 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /** The icon bound against the desktop codec the assembly carries. */
+@Tag("integration")
 class IconFitTest {
 
     private val codec = assertNotNull(Rasters.found, "the test runtime carries the desktop raster codec")
