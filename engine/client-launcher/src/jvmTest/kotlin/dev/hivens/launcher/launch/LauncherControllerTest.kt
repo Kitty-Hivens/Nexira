@@ -883,6 +883,27 @@ class LauncherControllerTest {
         assertEquals("fresh", stored?.accessToken)
     }
 
+    /** "Auto" shows the Microsoft account. A bound pack still signs in as the SmartyCraft one, name and password both. */
+    @Test
+    fun `a bound launch signs in as the SmartyCraft account when another one is shown`() = runTest {
+        credentialsManager.saveAccount(
+            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
+            "smartycraft",
+        )
+        coEvery { authService.login("tester", "pw", "Industrial") } returns
+            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh", cachedPassword = "pw")
+
+        val session = capturePackSession(
+            SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r"),
+            packInstance = scBoundPackInstance(),
+        )
+
+        coVerify(exactly = 1) { authService.login("tester", "pw", "Industrial") }
+        coVerify(exactly = 0) { authService.login("licensed", any(), any()) }
+        assertEquals("fresh", session?.accessToken)
+        assertEquals("tester", session?.playerName)
+    }
+
     @Test
     fun `pack spawn failure surfaces the carried LaunchError, not Internal`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()

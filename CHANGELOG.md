@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A SmartyCraft pack signs in as the SmartyCraft account whichever account is shown
+
+- `LauncherController.prepareScAuth` takes the SmartyCraft account's own session, the stored one, where the session the launch is handed belongs to another account. Under "Show as: Auto" that handed session is the Microsoft one, and the sign-in went out with its player name and the SmartyCraft password, which SmartyCraft answers as a wrong password: every SmartyCraft pack then started offline. The second-factor and reuse checks read the same session, so they too looked at the Microsoft account. The handed session is still the one used where it is the SmartyCraft account, which is what the relaunch after a second factor hands over.
+
 ### The about page thanks its testers under a heading again
 
 - `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone, and the handwritten "And of course you" under them followed a thanks nobody had said.
