@@ -16,7 +16,7 @@ import kotlin.coroutines.resume
  * A command the window manager does not permit at the moment does nothing.
  */
 object WindowKeys {
-    /** The current window state. Changes only through the commands below. */
+    /** Changes only through the commands below. */
     val State = SourceKey<WindowState>("window.state", ScopeLevel.Window)
 
     /**
@@ -31,16 +31,16 @@ object WindowKeys {
      */
     val Pointer = SourceKey<Offset?>("window.pointer", ScopeLevel.Window)
 
-    /** Maximizes the window. Does nothing where [WindowCapabilities.maximize] is false. */
+    /** Does nothing where [WindowCapabilities.maximize] is false. */
     val Maximize = CommandKey<Unit>("window.maximize", ScopeLevel.Window)
 
-    /** Minimizes the window. Does nothing where [WindowCapabilities.minimize] is false. */
+    /** Does nothing where [WindowCapabilities.minimize] is false. */
     val Minimize = CommandKey<Unit>("window.minimize", ScopeLevel.Window)
 
     /** Restores a minimized window, and returns a maximized one to its normal size. */
     val Restore = CommandKey<Unit>("window.restore", ScopeLevel.Window)
 
-    /** Closes the window as its close button does. A host may hide its main window instead. */
+    /** A host may hide its main window instead. */
     val Close = CommandKey<Unit>("window.close", ScopeLevel.Window)
 
     /**
@@ -75,7 +75,6 @@ object AppWindowKeys {
      */
     val Show = CommandKey<CompositionName>("windows.show")
 
-    /** Closes the window of a composition, with its content. */
     val Close = CommandKey<CompositionName>("windows.close")
 }
 
@@ -127,7 +126,6 @@ data class WindowCapabilities(
     val maximize: Boolean,
     val minimize: Boolean,
 ) {
-    /** True when the window manager permits at least one action through a client-drawn frame. */
     val any: Boolean get() = move || resize || maximize || minimize
 
     companion object {
@@ -208,7 +206,6 @@ class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) 
         if (now) action()
     }
 
-    /** Called by [pickFiles] when its caller is cancelled. */
     internal fun cancel() {
         val actions = synchronized(lock) {
             if (cancelled) return
