@@ -23,7 +23,11 @@ import java.util.concurrent.ConcurrentHashMap
  * the cape they are entitled to was simply absent.
  *
  * Kept per name for [CACHE_TTL_MS], in memory. Who leads a clan changes when somebody is promoted,
- * which is not a thing that happens while a wardrobe is open.
+ * which is not a thing that happens while a wardrobe is open. A call that failed is not kept, so the next
+ * look asks the bridge again.
+ *
+ * The bridge is the only route to SmartyCraft. Where it cannot be reached nothing is known, and no
+ * address on SmartyCraft's own site stands in for its answer.
  */
 class SmartyCraftAppearances internal constructor(
     private val bridge: BridgeClient,
@@ -65,30 +69,12 @@ class SmartyCraftAppearances internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Unknown rather than a refusal, so whatever offers the cape fails open on it.
-            //
-            // The texture still gets an address, and it is the site's own. This service being
-            // unreachable while SmartyCraft is up is the one failure the two paths do not share, and
-            // without this the skin would vanish from the wardrobe of somebody who could have fetched
-            // it directly all along. For a player who cannot reach the site either, it fails exactly
-            // as it did before any of this existed.
+            // Nothing known, which leaves the cape Unknown, so whatever offers it fails open.
             log.debug("How {} looks could not be read: {}", nick, e.message)
-            AccountAppearance(
-                skinUrl = "${SmartyCraftSite.BASE}/skins/${nick.encodedForPath()}.png",
-                capeUrl = "${SmartyCraftSite.BASE}/cloaks/${nick.encodedForPath()}.png",
-            )
+            return AccountAppearance()
         }
         kept[nick] = Kept(appearance, clock.nowMillis())
         return appearance
-    }
-
-    /** A name in a path, escaped rather than pasted in raw. */
-    private fun String.encodedForPath(): String = buildString {
-        for (byte in this@encodedForPath.toByteArray(Charsets.UTF_8)) {
-            val char = byte.toInt().toChar()
-            if (char.isLetterOrDigit() && char.code < 128 || char in "-_.~") append(char)
-            else append('%').append("%02X".format(byte))
-        }
     }
 
     private companion object {

@@ -40,7 +40,6 @@ What the launcher contacts by itself, without you asking:
 What the launcher contacts because you did something:
 
 - **The project's SMARTYcraft service**, when you sign in to SMARTYcraft, enter a second-factor code or put on a skin or a cape there, and for the skin and cape of a SMARTYcraft account the launcher shows. A game of a SMARTYcraft pack joins its servers through it as well. What passes through it is below.
-- **SMARTYcraft's site**, only for a skin or a cape the launcher shows while the project's service cannot be reached.
 - **Mojang and Microsoft**: the game's files and libraries, Microsoft sign-in, and skins.
 - **Modrinth**, when you browse or install from it, and when you open a pack's content: the launcher asks which project each installed file is, by its SHA-1, to offer updates.
 - **The repositories of mod loaders and of libraries** a version needs: Fabric, Quilt, Legacy Fabric, Forge, NeoForge, LiteLoader, Maven Central, and GitHub for Cleanroom and lwjgl3ify.
