@@ -31,10 +31,6 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(testFixtures(project(":host:toolkit-compose")))
-    // Skiko natives for the current OS so an off-screen ImageComposeScene can
-    // make a Skia surface. Test-only: the published module carries no
-    // compose.desktop dependency.
-    testImplementation(compose.desktop.currentOs)
 }
 
 // Its own registry object. Two modules emitting dev.hivens.widget.generated.

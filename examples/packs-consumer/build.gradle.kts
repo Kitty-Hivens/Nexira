@@ -18,9 +18,6 @@ dependencies {
     testImplementation(testFixtures(project(":host:toolkit-compose")))
     // The packaging test opens this module's own jar the way the launcher does.
     testImplementation(project(":kernel:widget-loader"))
-    // Skiko natives for the current OS so an off-screen ImageComposeScene can draw the
-    // widget. Test-only: the module carries no compose.desktop dependency.
-    testImplementation(compose.desktop.currentOs)
 }
 
 tasks.test {
