@@ -3,14 +3,14 @@ package dev.hivens.notices.api
 import java.time.Instant
 import java.util.UUID
 
-// `id` is stable across i18n rebrands, so a test keys on it.
+/** A button on a notice. [id] stays the same in every language, [label] is what is shown. */
 data class NotifAction(
     val id: String,
     val label: String,
     val onClick: () -> Unit,
 )
 
-// progress: null -> no bar, 0..1 -> fraction, NaN -> indeterminate.
+/** One notice. [progress] is null for no bar, 0 to 1 for a share done, NaN for a bar with no end known. */
 data class NotificationEvent(
     val id: UUID,
     val severity: Severity,
@@ -22,17 +22,11 @@ data class NotificationEvent(
     val createdAt: Instant,
 )
 
+/** The notices of one source, newest first. With neither [iconUrl] nor [glyph] a neutral placeholder is drawn. */
 data class NotificationGroup(
     val sourceKey: String,
     val sender: String,
-    // Direct URL string; null = renderer falls back to a neutral
-    // placeholder. The previous sealed Url/Glyph/Generic carried
-    // future-extension shape without a real consumer; recover the
-    // indirection only when a second source type is needed.
     val iconUrl: String?,
-    // Vector glyph fallback when there is no [iconUrl] (launcher-generated
-    // events like an available update). Null falls through to the neutral
-    // placeholder, same as a source with neither.
     val glyph: NotifGlyph? = null,
     val events: List<NotificationEvent>,
 ) {
@@ -44,14 +38,10 @@ data class NotificationGroup(
 
     val latest: NotificationEvent get() = events.first()
 
-    // max across events, not events.first.severity -- a past Critical
-    // must keep the group visually marked even after a later Info.
+    /** The most urgent of its notices, so a past [Severity.Critical] stays marked after a later [Severity.Info]. */
     val severity: Severity get() = events.maxOf { it.severity }
 
-    // Kind tracks the current lifecycle, so it follows the latest event.
-    // The auto-dismiss decision still consults `severity` (max across) so
-    // a group that ever held Critical keeps the longer window once it
-    // transitions to OneShot.
+    /** The latest notice's. How long a [Kind.OneShot] group stays still follows [severity]. */
     val kind: Kind get() = latest.kind
 
     val count: Int get() = events.size
