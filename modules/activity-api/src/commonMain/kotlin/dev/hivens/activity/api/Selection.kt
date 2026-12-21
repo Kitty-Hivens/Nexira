@@ -1,20 +1,12 @@
 package dev.hivens.activity.api
 
-/** What a bulk action does, so the surface can label and tone it without knowing the view. */
+/** The kind of a bulk action, for the surface's label and color. */
 enum class SelectionActionKind { Enable, Disable, Delete }
 
-/**
- * One selected thing, as much of it as a surface needs to show. [icon] is
- * anything the image loader accepts -- an address, or the bytes an archive
- * carries inside itself, which is what most content actually has.
- */
+/** One selected item. [icon] is anything the image loader accepts: an address or image bytes. */
 data class SelectionItem(val key: String, val title: String, val icon: Any? = null)
 
-/**
- * [blockedReason] null means the action can run. Set, it is the sentence the
- * surface shows on hover -- a control that is merely dead teaches nothing, and
- * the user is left guessing which of the things they picked is the problem.
- */
+/** A bulk action. [blockedReason] null means it can run, otherwise it is the text shown on hover. */
 data class SelectionAction(
     val kind: SelectionActionKind,
     val blockedReason: String? = null,
@@ -22,12 +14,8 @@ data class SelectionAction(
 )
 
 /**
- * What the user has selected in the view they are looking at.
- *
- * Handlers ride along here, unlike on an [Activity], because
- * a selection is replaced wholesale on every change rather than re-reported as a
- * running job advances -- there is no throttle for a lambda's reference equality
- * to defeat.
+ * The selection in the current view. Unlike [Activity] it carries handlers: a selection is replaced whole on each
+ * change, so lambda identity does not matter.
  */
 data class Selection(
     val items: List<SelectionItem>,
