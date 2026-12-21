@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The dark theme switch is in the theme's colour
+
+- `DayNightRow` in `colour-nx-controls` drew the switch track and the icon in a fixed `MoonBlue` or `SunOrange`, so in settings the one blue switch stood among switches in the lead colour. Both now take `NxColor.lead()` like every other switch.
+
 ### The window offers only what the compositor declares
 
 - `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland and reports maximize and minimize in `WindowState.allows` from it, where it reported both as allowed on every desktop. SDL reads the same event and keeps it, so `XdgCapabilities` asks again on SDL's `wl_display` with an event queue of its own: at the first window it makes a `wl_surface` with an `xdg_toplevel` role and no buffer, commits it once, reads the event the protocol sends before the first configure and destroys everything in protocol order. Nothing is mapped. On Hyprland, which declares maximize and fullscreen only and drops `set_minimized`, the minimize button was drawn and did nothing, and now it is not drawn. X11, Windows, macOS and a compositor below `xdg_wm_base` version 5 report both as before.

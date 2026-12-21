@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -142,16 +141,9 @@ fun ThemePickerLinkWidget() {
     )
 }
 
-// Static day and night colours: the sun stays warm orange and the moon cool blue whatever the theme,
-// so the switch reads as day and night at a glance.
-private val SunOrange = Color(0xFFFF8C00)
-private val MoonBlue  = Color(0xFF8AB4F8)
-
 /**
- * The dark theme switch as an in-plane row with a day and night identity: the sun, warm, when light,
- * the moon, cool, when dark. Icon and switch track take that fixed colour, not the theme's lead
- * colour. The flip runs through the reveal, a circle growing out of the switch, where a host provides
- * one, and is a plain flip where none does or motion is reduced.
+ * The dark theme switch as a row with a sun or moon icon, in the theme's lead colour like every other switch. The flip
+ * runs through the host's reveal where one is provided, otherwise it is a plain flip.
  */
 @Composable
 internal fun DayNightRow(
@@ -160,7 +152,7 @@ internal fun DayNightRow(
     description: String,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val tint = if (checked) MoonBlue else SunOrange
+    val tint = NxColor.lead()
     val reveal = LocalThemeReveal.current
     // The look changing is the look's own role. Where the look holds it still there is no wipe at all,
     // and the reveal reads that as a plain flip.
@@ -187,7 +179,6 @@ internal fun DayNightRow(
         NxSwitch(
             checked         = checked,
             onCheckedChange = onToggle,
-            accent          = tint,
             modifier        = Modifier.onGloballyPositioned { switchOrigin = it.boundsInWindow().center },
         )
     }
