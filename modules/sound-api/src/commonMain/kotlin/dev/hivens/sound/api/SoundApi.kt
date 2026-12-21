@@ -2,10 +2,7 @@ package dev.hivens.sound.api
 
 import dev.hivens.module.ApiVersion
 
-/**
- * The sound API: what another module compiles against to make a sound, a [SoundClip] played through the
- * [SoundOut] the composition holds. The host answers it.
- */
+/** The sound API: a [SoundClip] played through the [SoundOut] the composition holds. The sound module answers it. */
 object SoundApi {
     /** What a manifest names this API by. */
     const val ID: String = "nexira.sound"

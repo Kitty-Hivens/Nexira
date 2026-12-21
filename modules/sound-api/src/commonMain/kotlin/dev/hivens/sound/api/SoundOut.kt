@@ -1,8 +1,8 @@
 package dev.hivens.sound.api
 
 /**
- * Where a module's sounds are played: mixed with every other module's into the one stream the host keeps, at the
- * volume the person set, and quiet where the host hushes it, while the window is away or a game runs.
+ * Where a module's sounds are played: mixed with every other module's into one stream, at the volume the person
+ * set, and quiet while the window is away or a game runs.
  *
  * Every member returns at once and may be called from any thread, a press handler or a frame callback included. A
  * sound that cannot be played now is dropped, never queued for later.
@@ -21,7 +21,7 @@ interface SoundOut {
     fun loop(clip: SoundClip, gain: Float = 1f, pan: Float = 0f): SoundLoop
 
     companion object {
-        /** An output that plays nothing, where no host answers. */
+        /** An output that plays nothing. */
         val Silent: SoundOut = object : SoundOut {
             override fun play(clip: SoundClip, gain: Float, pan: Float, pitch: Float) = Unit
             override fun loop(clip: SoundClip, gain: Float, pan: Float): SoundLoop = SoundLoop.Silent

@@ -22,7 +22,6 @@ class SoundClip(
 
     private val samples: FloatArray = samples.copyOf()
 
-    /** How many frames the clip holds. */
     val frames: Int get() = samples.size / channels
 
     /** How long it plays, in seconds, at its own rate. */
@@ -34,7 +33,6 @@ class SoundClip(
     override fun toString(): String = "SoundClip($frames frames at $rate Hz, $channels channel${if (channels == 1) "" else "s"})"
 
     companion object {
-        /** A mono clip of [samples] at [rate]. */
         fun mono(rate: Int, samples: FloatArray): SoundClip = SoundClip(rate, 1, samples)
 
         /**
