@@ -1,0 +1,219 @@
+package dev.hivens.toolkit.compose
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsOwner
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import dev.hivens.clipboard.api.Clipboard
+import dev.hivens.platform.api.Modifiers
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.PlatformKey
+import dev.hivens.platform.api.PointerButton
+import dev.hivens.toolkit.api.ToolkitRoot
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.jetbrains.skia.Image
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
+import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
+
+/**
+ * An interface run as a launcher runs it, without a window: [ComposeToolkit] on a thread standing in for
+ * `Platform.main`, drawing into memory.
+ *
+ * Every call hops to that thread and waits. `Dispatchers.Main` is that thread too while the scene is open, so work a
+ * library sends to the main dispatcher runs where the launcher runs it. Input arrives as platform events, the way the
+ * pump delivers it.
+ *
+ * In place of `ImageComposeScene`, whose deferred work and main dispatcher are the AWT event thread's.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TestScene(
+    width: Int,
+    height: Int,
+    density: Density = Density(1f),
+    private val clipboard: Clipboard? = null,
+    content: @Composable () -> Unit,
+) : AutoCloseable {
+
+    private val loop = SceneLoop()
+    val platform: LoopPlatform = LoopPlatform(loop)
+    private val target = RasterTarget(width, height)
+    private val window = FakeWindow(width, height, scale = density.density)
+    private var root: ToolkitRoot
+
+    init {
+        Dispatchers.setMain(platform.main)
+        root = loop.run { open(content) }
+    }
+
+    val size: IntSize get() = IntSize(target.width, target.height)
+
+    /** The semantics of every tree on screen, the scene's own and each layer's. */
+    val semanticsOwners: Collection<SemanticsOwner> get() = onSceneThread { (root as ComposeRoot).semanticsOwners.toList() }
+
+    /** Replaces the content, as a new interface in the same window. */
+    fun setContent(content: @Composable () -> Unit) = loop.run {
+        root.close()
+        root = open(content)
+    }
+
+    /** Draws a frame at [nanos] and returns it. The caller closes the image. */
+    fun render(nanos: Long = 0L): Image = loop.run {
+        platform.taken()
+        root.draw(nanos)
+        target.snapshot()
+    }
+
+    /** True when the interface asked for a frame since the last [render]. */
+    fun hasInvalidations(): Boolean = platform.asked()
+
+    /** Delivers [event] as the pump would. */
+    fun deliver(event: PlatformEvent) = loop.run { root.deliver(event) }
+
+    /**
+     * A pointer event in the shape `ImageComposeScene` took it, delivered as the platform's. [button] defaults to the
+     * primary one for a press or a release.
+     */
+    fun sendPointerEvent(
+        eventType: PointerEventType,
+        position: Offset,
+        scrollDelta: Offset = Offset.Zero,
+        timeMillis: Long? = null,
+        buttons: PointerButtons? = null,
+        button: ComposeButton? = null,
+    ) {
+        val handle = FakeWindow.HANDLE
+        val which = button?.let(::platformButton)
+            ?: if (buttons?.isSecondaryPressed == true) PointerButton.Secondary else PointerButton.Primary
+        deliver(
+            when (eventType) {
+                PointerEventType.Press -> PlatformEvent.PointerButtonChanged(handle, which, true, position.x, position.y)
+                PointerEventType.Release -> PlatformEvent.PointerButtonChanged(handle, which, false, position.x, position.y)
+                PointerEventType.Scroll -> PlatformEvent.Scrolled(handle, scrollDelta.x, scrollDelta.y, position.x, position.y)
+                PointerEventType.Exit -> PlatformEvent.PointerCrossed(handle, inside = false)
+                else -> PlatformEvent.PointerMoved(handle, position.x, position.y)
+            },
+        )
+    }
+
+    /** A press and a release at [position], with a move there first. */
+    fun click(position: Offset, button: ComposeButton? = null) {
+        sendPointerEvent(PointerEventType.Move, position)
+        sendPointerEvent(PointerEventType.Press, position, button = button)
+        sendPointerEvent(PointerEventType.Release, position, button = button)
+    }
+
+    /**
+     * A Compose key event straight into the scene, and whether anything took it. For a test that models what a host
+     * does with a key nothing took. Everything else should go through [press], as the platform delivers keys.
+     */
+    fun sendKeyEvent(event: KeyEvent): Boolean = loop.run { (root as ComposeRoot).sendKeyEvent(event) }
+
+    /** [key] down or up, as the platform names it. */
+    fun key(key: PlatformKey, down: Boolean, modifiers: Modifiers = Modifiers.none) =
+        deliver(PlatformEvent.KeyChanged(FakeWindow.HANDLE, key, down, modifiers = modifiers))
+
+    /** A whole press of [key], down and up. */
+    fun press(key: PlatformKey, modifiers: Modifiers = Modifiers.none) {
+        key(key, down = true, modifiers)
+        key(key, down = false, modifiers)
+    }
+
+    /** [key] as Compose names it, for a test written against Compose's keys. */
+    fun press(key: Key, modifiers: Modifiers = Modifiers.none) = press(platformKey(key), modifiers)
+
+    /** Text typed or committed by an input method. */
+    fun type(text: String) = deliver(PlatformEvent.TextCommitted(FakeWindow.HANDLE, text))
+
+    /** Runs [block] on the scene's thread and returns what it returned. */
+    fun <T> onSceneThread(block: () -> T): T = loop.run(block)
+
+    override fun close() {
+        try {
+            loop.run {
+                root.close()
+                target.close()
+            }
+        } finally {
+            loop.close()
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun open(content: @Composable () -> Unit): ToolkitRoot =
+        ComposeToolkit(platform, clipboard = clipboard).open(window, target, ComposeUi(content))
+}
+
+/** One thread with a queue, standing in for the platform's thread. */
+class SceneLoop : AutoCloseable {
+    lateinit var thread: Thread
+        private set
+
+    private val queue = Executors.newSingleThreadExecutor { work -> Thread(work, "platform-main").also { thread = it } }
+
+    init {
+        // Started now, so the thread is known before anything asks whether it is on it.
+        queue.submit {}.get()
+    }
+
+    fun post(block: Runnable) = queue.execute(block)
+
+    /** Runs [block] on the loop and waits, or runs it at once when called from the loop. */
+    fun <T> run(block: () -> T): T {
+        if (Thread.currentThread() === thread) return block()
+        return try {
+            queue.submit(block).get(60, TimeUnit.SECONDS)
+        } catch (failed: ExecutionException) {
+            throw failed.cause ?: failed
+        }
+    }
+
+    override fun close() {
+        queue.shutdownNow()
+    }
+}
+
+/** A platform whose thread is [loop], and which records whether a frame was asked for. */
+class LoopPlatform(private val loop: SceneLoop, private val stand: FakePlatform = FakePlatform()) : Platform by stand {
+
+    private val wanted = AtomicBoolean(false)
+
+    override val main: CoroutineDispatcher = object : CoroutineDispatcher() {
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean = !onMain()
+        override fun dispatch(context: CoroutineContext, block: Runnable) = loop.post(block)
+    }
+
+    override fun onMain(): Boolean = Thread.currentThread() === loop.thread
+
+    override fun invalidate() {
+        wanted.set(true)
+        stand.invalidate()
+    }
+
+    /** How many frames were asked for since the scene opened. */
+    val invalidations: Int get() = stand.invalidations
+
+    internal fun asked(): Boolean = wanted.get()
+
+    internal fun taken() = wanted.set(false)
+}
+
+private fun platformButton(button: ComposeButton): PointerButton =
+    PointerButton.entries.firstOrNull { composeButton(it) == button } ?: PointerButton.Primary
+
+private fun platformKey(key: Key): PlatformKey =
+    PlatformKey.entries.firstOrNull { composeKey(it) == key } ?: error("the platform names no key for $key")

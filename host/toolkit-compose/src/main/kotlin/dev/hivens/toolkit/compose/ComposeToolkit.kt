@@ -135,7 +135,7 @@ class ComposeToolkit @JvmOverloads constructor(
 class ComposeUi(val body: @Composable () -> Unit)
 
 /** One Compose tree in one window: the scene, the recomposer, the input bridge and the frame. */
-private class ComposeRoot(
+internal class ComposeRoot(
     private val platform: Platform,
     window: Window,
     private val target: DrawTarget,
@@ -334,6 +334,12 @@ private class ComposeRoot(
     }
 
     override fun takesPress(x: Float, y: Float): Boolean = !closed && pressables.at(x, y)
+
+    /** A key event straight into the scene, and whether anything took it, for a test that models a host's fallback. */
+    fun sendKeyEvent(event: KeyEvent): Boolean = scene.sendKeyEvent(event)
+
+    /** The semantics of every tree the scene shows, for a test that reads what is on screen. */
+    val semanticsOwners: Collection<SemanticsOwner> get() = pressables.trees
 
     override fun draw(nanos: Long) {
         if (closed) return

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.Surface
 
 /**
@@ -31,7 +32,7 @@ import org.jetbrains.skia.Surface
  */
 
 /** A drawing target that is a Skia raster surface, so a frame can be read back pixel by pixel with no GPU. */
-internal class RasterTarget(width: Int, height: Int) : DrawTarget {
+class RasterTarget(width: Int, height: Int) : DrawTarget {
 
     private var surface: Surface = Surface.makeRasterN32Premul(width, height)
 
@@ -60,6 +61,9 @@ internal class RasterTarget(width: Int, height: Int) : DrawTarget {
 
     override fun close() = surface.close()
 
+    /** The last frame as an image, which the caller closes. */
+    fun snapshot(): Image = surface.makeImageSnapshot()
+
     /** The pixel at [x], [y] as ARGB, read out of the surface the last frame was drawn into. */
     fun colourAt(x: Int, y: Int): Int {
         val bitmap = Bitmap()
@@ -70,7 +74,7 @@ internal class RasterTarget(width: Int, height: Int) : DrawTarget {
 }
 
 /** A window that is only its state, which is all a toolkit reads of one. */
-internal class FakeWindow(width: Int, height: Int, focused: Boolean = true, scale: Float = 1f) : Window {
+class FakeWindow(width: Int, height: Int, focused: Boolean = true, scale: Float = 1f) : Window {
 
     private val _state = MutableStateFlow(WindowState(width = width, height = height, focused = focused, scale = scale))
 
@@ -111,7 +115,7 @@ internal class FakeWindow(width: Int, height: Int, focused: Boolean = true, scal
  * The count is what the frame-asking test reads: a toolkit that never asks would need a loop spinning at the display's
  * rate to be seen at all, which is the cost the whole host move exists to avoid.
  */
-internal class FakePlatform : Platform {
+class FakePlatform : Platform {
 
     var invalidations: Int = 0
         private set

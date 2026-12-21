@@ -17,14 +17,10 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.unit.dp
 import dev.hivens.platform.api.Platform
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.jupiter.api.Tag
 
@@ -97,7 +93,7 @@ class OneThreadTest {
         val stand = FakePlatform()
         val answer = MutableStateFlow("asking")
         var drawn = ""
-        Loop().use { loop ->
+        SceneLoop().use { loop ->
             val root = loop.run {
                 ComposeToolkit(LoopPlatform(loop, stand)).open(FakeWindow(width = 40, height = 20), RasterTarget(40, 20), ComposeUi { drawn = answer.collectAsState().value })
             }
@@ -153,8 +149,8 @@ class OneThreadTest {
         }
     }
 
-    private fun onLoop(body: (Platform, Loop) -> Unit) {
-        Loop().use { body(LoopPlatform(it), it) }
+    private fun onLoop(body: (Platform, SceneLoop) -> Unit) {
+        SceneLoop().use { body(LoopPlatform(it), it) }
     }
 
     private companion object {
@@ -163,33 +159,4 @@ class OneThreadTest {
         const val ROUNDS = 60
         const val SLOW_NANOS = 1_000_000L
     }
-}
-
-/** One thread with a queue, which is what a platform's pump is to everything that hands it work. */
-private class Loop : AutoCloseable {
-    lateinit var thread: Thread
-        private set
-
-    private val queue = Executors.newSingleThreadExecutor { work -> Thread(work, "platform-loop").also { thread = it } }
-
-    fun post(block: Runnable) = queue.execute(block)
-
-    fun <T> run(block: () -> T): T = try {
-        queue.submit(block).get(60, TimeUnit.SECONDS)
-    } catch (failed: ExecutionException) {
-        throw failed.cause ?: failed
-    }
-
-    override fun close() {
-        queue.shutdownNow()
-    }
-}
-
-private class LoopPlatform(private val loop: Loop, private val stand: FakePlatform = FakePlatform()) : Platform by stand {
-    override val main: CoroutineDispatcher = object : CoroutineDispatcher() {
-        override fun isDispatchNeeded(context: CoroutineContext): Boolean = !onMain()
-        override fun dispatch(context: CoroutineContext, block: Runnable) = loop.post(block)
-    }
-
-    override fun onMain(): Boolean = Thread.currentThread() === loop.thread
 }

@@ -14,4 +14,6 @@ dependencies {
     api(project(":look:preview"))
     implementation(project(":look:preview-api"))
     implementation(libs.compose.runtime)
+    // The scene a test draws in: the launcher's own toolkit on a thread standing in for the platform's.
+    api(testFixtures(project(":host:toolkit-compose")))
 }
