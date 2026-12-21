@@ -25,10 +25,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
-### The dark theme switch is in the theme's colour
-
-- `DayNightRow` in `colour-nx-controls` drew the switch track and the icon in a fixed `MoonBlue` or `SunOrange`, so in settings the one blue switch stood among switches in the lead colour. Both now take `NxColor.lead()` like every other switch.
-
 ### Dispatchers.Main runs on the platform's thread
 
 - `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.
@@ -50,13 +46,26 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
 
-### The machine facts on the about page unfold around a mark that stays in the middle
+## [2.5.2] - 2026-12-21
 
-- `AboutColophonWidget` lays the facts out with two layouts of its own. `AroundTheMark` gives both halves the same room on each side of the mark, so the mark stays in the middle as they unfold. `BesideTheHandle` keeps room for the copy button on both sides of the handle, so the handle does not move as the button comes and goes, and keeps none in the narrow layout, where the button sits under the facts.
+Fixes on top of 2.5.1 and nothing else. The work on `dev` since 2.5.0 waits for the next release.
 
-### The about page thanks its testers under a heading again
+### The Braille face reaches the console that asked for it
 
-- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone, and the handwritten "And of course you" under them followed a thanks nobody had said.
+- `BrailleFace` in `console-page` made its state inside the snapshot of the first composition that asked for the face, and started the reading thread in that same composition. A write that landed before that snapshot applied never reached the recomposer, so the console kept the monospace face for good, about one start in fourteen on one core. The read now starts from a `SideEffect`, once the composition has applied.
+
+### A SmartyCraft skin is not fetched from SmartyCraft's site when the bridge is down
+
+- `SmartyCraftAppearances` answered a failed bridge call with addresses on smartycraft.ru for the skin and the cape, and the wardrobe fetched them from the player's machine. The bridge is the only route to SmartyCraft. A failed call now answers that nothing is known, the cape `Unknown` and no address, and that answer is not kept for the half hour a real one is. The privacy page no longer lists the site among what the launcher contacts.
+
+### The dark theme switch is in the theme's colour
+
+- `DayNightRow` in `colour-nx-controls` drew the switch track and the icon in a fixed `MoonBlue` or `SunOrange`, so in settings the one blue switch stood among switches in the lead colour. Both now take `NxColor.lead()` like every other switch.
+
+### The about page
+
+- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone.
+- `AboutColophonWidget` lays the machine facts out with two layouts of its own. `AroundTheMark` gives both halves the same room on each side of the mark, so the mark stays in the middle as they unfold. `BesideTheHandle` keeps room for the copy button on both sides of the handle only where the button can show beside it, so a narrow page no longer loses 72 dp of the handle's width to a button that sits under the facts there.
 
 ## [2.5.1] - 2026-12-21
 

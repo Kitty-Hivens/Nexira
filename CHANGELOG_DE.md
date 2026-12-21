@@ -8,6 +8,15 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
+## [2.5.2] - 2026-12-21
+
+Ein kleines Update mit Korrekturen.
+
+- Die Konsole bekommt immer ihre Schrift für Braille-Zeichnungen. Ab und zu blieb sie bei einer einfachen Schrift.
+- Wenn der SmartyCraft-Dienst des Projekts nicht erreichbar ist, holt der Launcher Skins und Umhänge nicht mehr von der SmartyCraft-Website. Bis der Dienst wieder antwortet, werden keine angezeigt.
+- Der Schalter „Dunkles Design“ in den Einstellungen hat die Farbe des Designs, wie alle anderen Schalter.
+- „Über den Launcher“: Die Angaben zu deinem Computer klappen gleichmäßig um das Zeichen in der Mitte auf, ein schmales Fenster verliert keinen Platz mehr an eine Kopieren-Schaltfläche, die dort nicht erscheint, und die Danksagungen an die Tester haben wieder ihre Überschrift.
+
 ## [2.5.1] - 2026-12-21
 
 Ein kleines Update mit vier Korrekturen.
