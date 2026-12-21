@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.lwjgl.sdl.SDLError.SDL_GetError
+import org.lwjgl.sdl.SDLProperties.SDL_GetGlobalProperties
+import org.lwjgl.sdl.SDLProperties.SDL_GetPointerProperty
+import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentVideoDriver
+import org.lwjgl.sdl.SDLVideo.SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER
 import org.lwjgl.sdl.SDLVideo.SDL_CreateWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowID
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowMinimumSize
@@ -33,6 +37,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_GL_SetAttribute
 import org.lwjgl.sdl.SDLVideo.SDL_GL_ALPHA_SIZE
 import org.lwjgl.sdl.SDLVideo.SDL_GL_STENCIL_SIZE
 import org.slf4j.LoggerFactory
+import java.lang.foreign.MemorySegment
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -62,6 +67,18 @@ class SdlWindows @JvmOverloads constructor(
 
     init {
         platform.listen { event -> event.window?.let { byHandle[it]?.took(event) } }
+    }
+
+    /** The window actions the compositor declares, read at the first window, on the platform's thread. */
+    private val declared: XdgCapabilities by lazy {
+        val display = if (SDL_GetCurrentVideoDriver() == "wayland") {
+            SDL_GetPointerProperty(SDL_GetGlobalProperties(), SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER, 0L)
+        } else {
+            0L
+        }
+        val read = if (display == 0L) XdgCapabilities.Undeclared else XdgCapabilities.read(MemorySegment.ofAddress(display)) ?: XdgCapabilities.Undeclared
+        log.info("window actions the compositor declares: {}", read)
+        read
     }
 
     /**
@@ -108,7 +125,7 @@ class SdlWindows @JvmOverloads constructor(
         if (spec.minWidth > 0 || spec.minHeight > 0) {
             SDL_SetWindowMinimumSize(pointer, spec.minWidth, spec.minHeight)
         }
-        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows) { closing ->
+        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows, declared) { closing ->
             byHandle.remove(closing.handle)
             _all.update { open -> open.filterNot { it === closing } }
         }

@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The window offers only what the compositor declares
+
+- `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland and reports maximize and minimize in `WindowState.allows` from it, where it reported both as allowed on every desktop. SDL reads the same event and keeps it, so `XdgCapabilities` asks again on SDL's `wl_display` with an event queue of its own: at the first window it makes a `wl_surface` with an `xdg_toplevel` role and no buffer, commits it once, reads the event the protocol sends before the first configure and destroys everything in protocol order. Nothing is mapped. On Hyprland, which declares maximize and fullscreen only and drops `set_minimized`, the minimize button was drawn and did nothing, and now it is not drawn. X11, Windows, macOS and a compositor below `xdg_wm_base` version 5 report both as before.
+
 ### Dispatchers.Main runs on the platform's thread
 
 - `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.

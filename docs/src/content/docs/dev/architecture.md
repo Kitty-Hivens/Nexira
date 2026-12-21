@@ -153,6 +153,8 @@ Every call to one of these belongs on the thread the windowing system insists on
 
 `main-dispatcher` makes the `Dispatchers.Main` of kotlinx that same thread. An assembly brings it beside its platform provider, so coroutine code that switches to the main dispatcher lands on `Platform.main`, not on the AWT event thread that `kotlinx-coroutines-swing` would give.
 
+A window offers only the actions the compositor declares. `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland itself, since SDL does not expose it, and reports maximize and minimize from it in `WindowState.allows`, so a frame drawn by a module shows no button the compositor would ignore. Nothing guesses by the name or the kind of the window manager.
+
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
 interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`,
 `FileDialogs.found`, `Opener.found`, `DrawTargets.found()`, and the same mechanism in `AppInformation.found`, `AudioOutput.found`, `Vectors.found` and `Rasters.found`. A provider ships
