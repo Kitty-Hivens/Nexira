@@ -4,7 +4,7 @@ import dev.hivens.test.testTransferEngine
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
-import dev.hivens.core.update.UpdatePlan
+import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.launcher.modrinth.ModrinthClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

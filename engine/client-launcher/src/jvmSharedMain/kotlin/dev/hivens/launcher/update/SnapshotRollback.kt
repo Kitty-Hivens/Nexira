@@ -4,7 +4,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.manifest.FileManifest
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.files.DirectoryLock
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
 import java.nio.file.Path

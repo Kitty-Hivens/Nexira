@@ -3,10 +3,10 @@ package dev.hivens.ui.notifications.drivers
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.navigation.MainWindowRequests

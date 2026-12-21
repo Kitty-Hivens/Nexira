@@ -11,7 +11,8 @@ import dev.hivens.module.ApiVersion
  * The record, [PackInstance], which is a pack as the launcher keeps it on disk. A module that brings a source
  * does the work on the packs installed from it, and every one of those operations takes the record, so it is
  * already the contract between this subject and its sources. Publishing it is what lets a source arrive as a
- * jar. A widget has no business with it and reads [PackView] instead.
+ * jar. A widget has no business with it and reads [PackView] instead. Beside the record are the values a move
+ * between builds is told in: [PackBuild], [UpdateCheck], [UpdateOutcome] and the rest.
  *
  * A module built against it names [ID] and the version it was built against in its
  * manifest, and the loader refuses it where this launcher carries a version that
@@ -53,6 +54,9 @@ object PacksApi {
      * 7.0: `InstanceRuntime` says whether its heap and its window are the pack's own answer (`ownMemory`,
      * `ownWindow`), which the launch fills in from its defaults where they are not. Its constructor changed. [InstallStatus.Failed]
      * names a loader the device cannot install. `PackAuthRequirement.Both` is gone: nothing ever made one.
+     *
+     * 7.1: what moving a pack between builds speaks in: [PackBuild], [UpdateCheck], [UpdateDirection], [UpdateOutcome],
+     * [UpdatePlan], [PackSnapshot], [CompatChange] and [classifyCompat].
      */
-    val VERSION: ApiVersion = ApiVersion(7, 0)
+    val VERSION: ApiVersion = ApiVersion(7, 1)
 }

@@ -55,10 +55,10 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nApi

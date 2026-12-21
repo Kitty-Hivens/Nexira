@@ -1,32 +1,8 @@
 package dev.hivens.core.update
 
+import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.manifest.FileManifest
 import dev.hivens.manifest.flatten
-
-/**
- * The pure plan for moving an instance from its installed BASELINE to a TARGET pack
- * version, given the CURRENT on-disk state. No IO -- the launcher executes the lists.
- * A file present on disk but absent from BOTH baseline and target is user-added and
- * appears in no list (never touched).
- */
-data class UpdatePlan(
-    /** In target, absent on disk -> download + write. */
-    val toAdd: List<String> = emptyList(),
-    /** On disk + in target with a different hash, and NOT a user edit -> overwrite. */
-    val toUpdate: List<String> = emptyList(),
-    /** In the baseline, dropped by target, unchanged by the user -> safe to delete. */
-    val toDelete: List<String> = emptyList(),
-    /** User edited it AND the pack changed it -> keep the user's, drop the pack's as `<path>.new`. */
-    val conflicts: List<String> = emptyList(),
-    /** Pack wants to touch a protected (user-config) path -> left alone. */
-    val skippedProtected: List<String> = emptyList(),
-) {
-    val isEmpty: Boolean
-        get() = toAdd.isEmpty() && toUpdate.isEmpty() && toDelete.isEmpty() && conflicts.isEmpty()
-
-    /** Total files the apply step would write or remove. */
-    val changeCount: Int get() = toAdd.size + toUpdate.size + toDelete.size + conflicts.size
-}
 
 /**
  * Set-diffs a pack update. The hash-triple (BASE = [baseline], THEIRS = [target],

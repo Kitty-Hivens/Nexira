@@ -21,8 +21,8 @@ import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.launcher.PackInstallCoordinator
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService

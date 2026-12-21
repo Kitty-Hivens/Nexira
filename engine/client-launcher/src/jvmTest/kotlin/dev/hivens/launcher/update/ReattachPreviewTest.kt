@@ -1,6 +1,6 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.CompatChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

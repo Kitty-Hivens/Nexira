@@ -44,8 +44,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackInstance
@@ -54,11 +55,11 @@ import dev.hivens.core.smrt.DiffKind
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.smrt.PackVersionDiff
 import dev.hivens.core.smrt.groupRebuildRuns
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationKind
@@ -480,7 +481,7 @@ private fun BuildRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                ChannelChip(build.channel)
+                ChannelChip(build.channel())
                 if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
                 else if (isLatest) NxMetaChip(s.text("packVersionsLatestTag"), tone = NxMetaChipTone.Surface)
             }
@@ -564,7 +565,7 @@ private fun BuildDetailPane(
                 overflow   = TextOverflow.Ellipsis,
                 modifier   = Modifier.weight(1f, fill = false),
             )
-            ChannelChip(build.channel)
+            ChannelChip(build.channel())
             if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
         }
         formatBuildTimestamp(build.datePublished)?.let {
@@ -960,6 +961,9 @@ private fun StatusRow(operation: PackOperation?) {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** The release channel the build's source labels it with. */
+private fun PackBuild.channel(): VersionChannel = VersionChannel.of(versionType, versionNumber)
 
 private fun DiffKind.toRowKind(): NxDiffRowKind = when (this) {
     DiffKind.Added   -> NxDiffRowKind.Added

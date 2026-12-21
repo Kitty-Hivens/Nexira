@@ -3,7 +3,7 @@ package dev.hivens.pack.versions.page
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.launcher.sources.EngineSources
 import kotlin.test.Test
 import kotlin.test.assertEquals

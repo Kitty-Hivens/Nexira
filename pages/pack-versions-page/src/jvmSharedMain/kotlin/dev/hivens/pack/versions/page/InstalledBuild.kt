@@ -1,7 +1,7 @@
 package dev.hivens.pack.versions.page
 
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 
 /**
  * Which of [builds] the instance is actually on.

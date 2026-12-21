@@ -1,11 +1,11 @@
 package dev.hivens.launcher.sources
 
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.update.PackBuild
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.PackBuild
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.launcher.update.SnapshotRollback
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf

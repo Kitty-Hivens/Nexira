@@ -1,6 +1,6 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.packs.api.PackInstance
@@ -9,14 +9,14 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.UpdatePlan
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow

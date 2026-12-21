@@ -61,7 +61,7 @@ import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.ui.kit.LaunchControl

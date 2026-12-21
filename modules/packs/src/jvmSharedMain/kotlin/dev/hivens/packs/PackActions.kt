@@ -12,7 +12,7 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackOperationKind

@@ -8,8 +8,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource

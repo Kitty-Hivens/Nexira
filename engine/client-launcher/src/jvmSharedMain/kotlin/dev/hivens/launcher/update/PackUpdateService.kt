@@ -1,6 +1,6 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
@@ -15,15 +15,15 @@ import dev.hivens.manifest.fileManifestOf
 import dev.hivens.manifest.flatten
 import dev.hivens.files.DirectoryLock
 import dev.hivens.transfer.RepairReport
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.UpdatePlan
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.UpdatePlan
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.UpdateReconciler
-import dev.hivens.core.update.classifyCompat
+import dev.hivens.packs.api.classifyCompat
 import dev.hivens.core.update.mergedWith
 import dev.hivens.core.update.reconcileMods
 import dev.hivens.launcher.record.withBuildOf
@@ -51,7 +51,7 @@ import kotlin.time.TimeSource
  *
  * Only mirror-origin instances are meaningful; the reconcile treats a null
  * baseline (a pre-baseline or non-mirror install) as an add/update-only plan
- * graded amber via [dev.hivens.core.update.CompatChange.Unknown]. Failures (network,
+ * graded amber via [dev.hivens.packs.api.CompatChange.Unknown]. Failures (network,
  * sha1 mismatch, IO) throw, consistent with the fail-loud sync path.
  *
  * `pinnedPackVersion` is read here as the CURRENT installed version (what launch
@@ -563,7 +563,7 @@ class PackUpdateService(
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
         val tags = languages()
-        client.listBuilds(instance.packRef.id).builds.map { it.forLanguage(tags) }
+        client.listBuilds(instance.packRef.id).builds.map { it.toPackBuild(tags) }
     }
 
     /** The same listing, stale-then-fresh, for a screen that must not miss a build the cache predates. */
@@ -571,7 +571,7 @@ class PackUpdateService(
         client.buildsStream(instance.packRef.id)
             .map { listing ->
                 val tags = languages()
-                listing.builds.map { it.forLanguage(tags) }
+                listing.builds.map { it.toPackBuild(tags) }
             }
             .flowOn(Dispatchers.IO)
 

@@ -9,8 +9,8 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -4,7 +4,7 @@ import dev.hivens.files.readUtf8
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.files.deleteTree
 import dev.hivens.files.AtomicFiles
-import dev.hivens.core.update.PackSnapshot
+import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.launcher.smrt.SmrtSyncService
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

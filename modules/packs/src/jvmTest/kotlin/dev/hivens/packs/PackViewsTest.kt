@@ -8,9 +8,9 @@ import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchState
 import dev.hivens.launch.PrepareStage
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationKind
 import dev.hivens.launcher.PackOperationPhase

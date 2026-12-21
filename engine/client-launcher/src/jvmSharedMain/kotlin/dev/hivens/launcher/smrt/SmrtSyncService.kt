@@ -19,7 +19,7 @@ import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.UpdatePlan
+import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.launcher.util.ModArchives
 import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.Dispatchers

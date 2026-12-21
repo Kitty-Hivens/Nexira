@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationPhase

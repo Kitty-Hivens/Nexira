@@ -11,10 +11,10 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
@@ -398,7 +398,7 @@ class PackUpdateServiceTest {
         val instance = h.installV1()
         val builds = h.service.availableBuilds(instance)
         assertEquals(listOf(V2, V1), builds.map { it.versionNumber })
-        assertEquals(VersionChannel.Release, builds.first().channel)
+        assertEquals(VersionChannel.Release, VersionChannel.of(builds.first().versionType, builds.first().versionNumber))
         assertEquals(2, builds.first().modsCount)
         assertEquals("bb", builds.first().fingerprint)
     }

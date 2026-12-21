@@ -9,7 +9,7 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources

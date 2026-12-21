@@ -1,5 +1,7 @@
 package dev.hivens.core.update
 
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateDirection
 /**
  * Per-instance state the background auto-updater publishes for the UI to badge.
  */

@@ -4,7 +4,7 @@ import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtDisplay
 import dev.hivens.core.api.dto.smrt.SmrtJava
 import dev.hivens.core.api.dto.smrt.SmrtLoader
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtMinecraft
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest

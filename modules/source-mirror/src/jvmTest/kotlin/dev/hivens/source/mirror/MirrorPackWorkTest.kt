@@ -8,7 +8,7 @@ import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.UpdateCheck
+import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.launcher.PackInstallCoordinator
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.instance.InstanceSizeService

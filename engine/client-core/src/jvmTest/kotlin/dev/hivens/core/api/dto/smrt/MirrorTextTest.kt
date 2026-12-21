@@ -1,6 +1,5 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.core.update.PackBuild
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,7 @@ class MirrorTextTest {
     fun `a reader's languages are tried in order, then the untagged copy`() {
         assertEquals("Тяжёлая промышленность.", inLanguage("untagged", byLanguage, listOf("uk", "ru")))
         assertEquals("untagged", inLanguage("untagged", byLanguage, listOf("uk", "be")))
-        assertEquals("Heavy industry.", PackBuild(versionNumber = "1", changelog = "untagged", changelogI18n = mapOf("en" to "Heavy industry.")).forLanguage(listOf("uk", "en")).changelog)
+        assertEquals("Heavy industry.", SmrtBuild(versionNumber = "1", changelog = "untagged", changelogI18n = mapOf("en" to "Heavy industry.")).forLanguage(listOf("uk", "en")).changelog)
     }
 
     @Test
@@ -53,10 +52,10 @@ class MirrorTextTest {
 
     @Test
     fun `a build's notes follow the reader, and a build without a map is left alone`() {
-        val build = PackBuild(versionNumber = "1", changelog = "ru notes", changelogI18n = mapOf("en" to "en notes"))
+        val build = SmrtBuild(versionNumber = "1", changelog = "ru notes", changelogI18n = mapOf("en" to "en notes"))
         assertEquals("en notes", build.forLanguage("en").changelog)
         assertEquals("ru notes", build.forLanguage("ja").changelog)
-        val plain = PackBuild(versionNumber = "1", changelog = "notes")
+        val plain = SmrtBuild(versionNumber = "1", changelog = "notes")
         assertSame(plain, plain.forLanguage("en"))
     }
 }

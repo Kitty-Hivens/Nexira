@@ -1,6 +1,9 @@
 package dev.hivens.core.update
 
-import dev.hivens.core.update.PackBuild
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.PackSnapshot
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
 import kotlinx.coroutines.flow.Flow
 

@@ -1,5 +1,7 @@
 package dev.hivens.core.update
 
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.classifyCompat
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileData
 import dev.hivens.manifest.FileManifest
