@@ -62,6 +62,7 @@ internal class SdlWindow(
     private val pointer: Long,
     override val handle: WindowHandle,
     asked: WindowAllows,
+    private val declared: XdgCapabilities,
     private val onClosed: (SdlWindow) -> Unit,
 ) : Window {
 
@@ -70,7 +71,7 @@ internal class SdlWindow(
 
     private val log = LoggerFactory.getLogger(SdlWindow::class.java)
 
-    private val _state = MutableStateFlow(readState().copy(allows = asked.copy(maximizable = true, minimizable = true, movable = true)))
+    private val _state = MutableStateFlow(readState().copy(allows = allowed(asked)))
 
     /** Freed when the window closes or the test changes, or the native callback outlives what it calls. */
     private var hitTestCallback: SDL_HitTest? = null
@@ -116,14 +117,8 @@ internal class SdlWindow(
     override fun move(x: Int, y: Int) = onPlatform { SDL_SetWindowPosition(pointer, x, y) }
 
     /**
-     * What SDL can forbid, and what it cannot.
-     *
-     * Resizing it can, so that is asked of it. Maximising, minimising and moving it cannot: on every system under SDL
-     * those are hints a window manager reads, and SDL offers no way to set or to read them. So they are reported as
-     * allowed whatever was asked, because the person really can do them, and a frame drawn from this state will not
-     * offer a button that does nothing. Said out loud rather than quietly dropped: the old AWT window DID forbid
-     * them, and DID read back what an X11 window manager declared it would honour, so this is something the move
-     * costs until a provider does that work again against the window the system gave.
+     * Resizing is set through SDL. Maximizing and minimizing follow what the compositor declares ([declared]), since
+     * SDL can neither forbid them nor tell what the window manager allows. Moving is always allowed.
      */
     override fun allow(allows: WindowAllows) = onPlatform {
         SDL_SetWindowResizable(pointer, allows.resizable)
@@ -135,10 +130,11 @@ internal class SdlWindow(
         SDL_SetWindowMinimumSize(pointer, width.coerceAtLeast(0), height.coerceAtLeast(0))
     }
 
-    /** What the person may really do: what was asked, with the two SDL cannot refuse put back. */
     private fun publishAllows() {
-        _state.value = _state.value.copy(allows = asked.copy(maximizable = true, minimizable = true, movable = true))
+        _state.value = _state.value.copy(allows = allowed(asked))
     }
+
+    private fun allowed(asked: WindowAllows) = asked.copy(maximizable = declared.maximize, minimizable = declared.minimize, movable = true)
 
     /**
      * The window's picture, made into a surface SDL can read and let go of again at once.
