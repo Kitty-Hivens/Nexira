@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +66,7 @@ class MetaChipContrastProbe {
             "stone" to Color(0xFF7A7A7A),
             "night" to Color(0xFF14161C),
         )
-        val scene = ImageComposeScene(980, 60 + banners.size * 2 * 96, density = Density(1f)) {
+        val scene = TestScene(980, 60 + banners.size * 2 * 96, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 // The badge names its source among the ones brought in, as a host lists them.
                 CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator("ru"), LocalSourceRegistry provides loadedSources()) {

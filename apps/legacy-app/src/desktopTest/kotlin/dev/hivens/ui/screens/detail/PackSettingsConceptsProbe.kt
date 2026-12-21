@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -441,7 +441,7 @@ class PackSettingsConceptsProbe {
     private fun sheet(name: String, width: Int, height: Int, content: @Composable () -> Unit) {
         val out = Path.of("build/render/pack-settings", "$name-${width}x$height.png")
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) { content() }
         }
         val png = try {

@@ -10,7 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render smoke of the pack-settings sheet at FHD and 2K.
- * ImageComposeScene rasterises the composition with no display -- fully isolated
+ * TestScene rasterises the composition with no display -- fully isolated
  * from any live session -- so it both guards the sheet from a compose-time crash
  * and dumps a PNG under build/ for a manual look. Only the default (General)
  * section composes here; the header's mirror reads run against an always-failing
@@ -123,7 +123,7 @@ class PackSettingsSheetRenderTest {
         services = app
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             HostGraph(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
                 CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources())) {

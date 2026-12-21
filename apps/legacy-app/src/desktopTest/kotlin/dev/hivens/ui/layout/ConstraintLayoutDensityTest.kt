@@ -10,7 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -76,7 +76,7 @@ class ConstraintLayoutDensityTest {
     fun `placement follows a density overridden for the subtree`() {
         for (scale in listOf(1f, 1.5f, 2f)) {
             val placed = Placed()
-            val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f)) {
+            val scene = TestScene(width = 400, height = 400, density = Density(1f)) {
                 CompositionLocalProvider(LocalDensity provides Density(scale)) { TwoLinkedBoxes(placed) }
             }
             try {
@@ -92,7 +92,7 @@ class ConstraintLayoutDensityTest {
     fun `a plain layout follows a density that changes while it is on screen`() {
         var density by mutableStateOf(Density(1f))
         var bounds = Rect.Zero
-        val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 400, density = Density(1f)) {
             CompositionLocalProvider(LocalDensity provides density) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
@@ -117,7 +117,7 @@ class ConstraintLayoutDensityTest {
     fun `placement follows a changing density once the layout is rebuilt for it`() {
         var density by mutableStateOf(Density(1f))
         val placed = Placed()
-        val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 400, density = Density(1f)) {
             CompositionLocalProvider(LocalDensity provides density) {
                 // The library converts dp once, when the layout is created, so a density
                 // that changes under it leaves every position where it was. Rebuilding

@@ -2,7 +2,7 @@ package dev.hivens.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
@@ -98,8 +98,8 @@ class LookValuesTest {
     /** The main ink and the page a window of the shell is drawn in over [shell]'s app level, read the way the shell reads them. */
     private fun drawn(shell: ModuleAppLevel): Pair<Color, Color>? {
         var drawn: Pair<Color, Color>? = null
-        onEventThread {
-            val scene = ImageComposeScene(64, 64, Density(1f)) {
+        run {
+            val scene = TestScene(64, 64, Density(1f)) {
                 shell.app.read(ShellLookValues.Look).Provide {
                     run { drawn = NxInk.main to NxColor.page }
                 }
@@ -194,8 +194,8 @@ class LookValuesTest {
     fun `a document without the language module has the shell show every key as itself`() {
         ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope, named = setOf(ThemesApi.ID)).use { shell ->
             var words: Translator? = null
-            onEventThread {
-                val scene = ImageComposeScene(8, 8, Density(1f)) { words = shell.app.read(ShellLookValues.Words) }
+            run {
+                val scene = TestScene(8, 8, Density(1f)) { words = shell.app.read(ShellLookValues.Words) }
                 try {
                     scene.settle(1)
                 } finally {
@@ -242,8 +242,8 @@ class LookValuesTest {
     fun `the shell reads the look through the manager's one key, and draws with none where no manager is brought in`() {
         ModuleAppLevel(dir, listOf(LookManagerModule), scope, named = emptySet()).use { shell ->
             var look: LookProvision? = null
-            onEventThread {
-                val scene = ImageComposeScene(8, 8, Density(1f)) { look = shell.app.read(ShellLookValues.Look) }
+            run {
+                val scene = TestScene(8, 8, Density(1f)) { look = shell.app.read(ShellLookValues.Look) }
                 try {
                     scene.settle(1)
                 } finally {
@@ -364,8 +364,8 @@ class LookValuesTest {
             assertEquals("warm", eventually("warm") { shell.value(LookKeys.State).axis(TintAxis.id)?.family })
             var scopeInside: Any? = "unread"
             var tintInside = ""
-            onEventThread {
-                val scene = ImageComposeScene(8, 8, Density(1f)) {
+            run {
+                val scene = TestScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(LocalScope provides shell.app) {
                         shell.app.read(ShellLookValues.Look).Provide {
                             scopeInside = LocalScope.current
@@ -441,8 +441,8 @@ class LookValuesTest {
     /** The tint a window drawn in [look] reads. */
     private fun drawnTint(look: LookProvision): String {
         var tint = ""
-        onEventThread {
-            val scene = ImageComposeScene(8, 8, Density(1f)) { look.Provide { tint = TintAxis.local.current.name } }
+        run {
+            val scene = TestScene(8, 8, Density(1f)) { look.Provide { tint = TintAxis.local.current.name } }
             try {
                 scene.settle(1)
             } finally {

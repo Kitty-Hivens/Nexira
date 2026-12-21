@@ -10,13 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.STANDING_ROOT
 import dev.hivens.ui.documentOf
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.api.Arrangement
@@ -86,7 +85,7 @@ class ArrangementTest {
     }
 
     /** Draws a document of one block, arranged while [arranging] holds, and runs [between] on the settled scene. */
-    private fun draw(arranging: MutableState<Boolean>, seen: Seen, between: (ImageComposeScene) -> Unit) = onEventThread {
+    private fun draw(arranging: MutableState<Boolean>, seen: Seen, between: (TestScene) -> Unit) = run {
         val block = Block(seen)
         val registry = object : WidgetRegistry {
             override fun all() = mapOf(block.kind to block)
@@ -95,7 +94,7 @@ class ArrangementTest {
         val document = documentOf(WidgetInstance(kind = block.kind, instanceId = "b"))
         val host = wrapping("host", seen)
         val arrangement = Arrangement(widget = wrapping("editor", seen))
-        val scene = ImageComposeScene(100, 100, density = Density(1f)) {
+        val scene = TestScene(100, 100, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides data,
                 LocalCommandRegistry provides commands,
@@ -118,7 +117,7 @@ class ArrangementTest {
         }
     }
 
-    private fun ImageComposeScene.flip(state: MutableState<Boolean>, to: Boolean) {
+    private fun TestScene.flip(state: MutableState<Boolean>, to: Boolean) {
         state.value = to
         Snapshot.sendApplyNotifications()
         settle(6)

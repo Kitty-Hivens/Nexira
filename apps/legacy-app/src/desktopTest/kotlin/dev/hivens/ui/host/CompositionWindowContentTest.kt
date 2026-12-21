@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hivens.scope.flowSource
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.themes.Themes
@@ -20,7 +20,6 @@ import dev.hivens.ui.CompositionContent
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.navigation.LauncherConfigs
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
@@ -43,7 +42,6 @@ import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.StandardDocument
 import kotlin.test.AfterTest
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,8 +108,8 @@ class CompositionWindowContentTest {
     @Test
     fun `the kernel's locals are the graph's own`() {
         val seen = ArrayList<Any?>()
-        onEventThread {
-            val scene = ImageComposeScene(10, 10, density = Density(1f)) {
+        run {
+            val scene = TestScene(10, 10, density = Density(1f)) {
                 HostGraph(graph) {
                     KernelLocals {
                         seen += LocalWidgetRegistry.current
@@ -143,8 +141,8 @@ class CompositionWindowContentTest {
         val errors = ArrayList<Throwable>()
         var inked = 0
         val start = StandardDocument.load().compositions.getValue(LauncherConfigs.ConsoleComposition).start
-        onEventThread {
-            val scene = ImageComposeScene(600, 400, density = Density(1f), coroutineContext = Dispatchers.Unconfined + CoroutineExceptionHandler { _, e -> errors += e }) {
+        run {
+            val scene = TestScene(600, 400, density = Density(1f)) {
                 HostGraph(graph) {
                     KernelLocals {
                         ShippedLanguageProvider("en") {
@@ -156,7 +154,8 @@ class CompositionWindowContentTest {
                 }
             }
             try {
-                val image = scene.render(scene.settle(6))
+                // What a recomposition or an effect throws comes out of a frame on the toolkit.
+                val image = runCatching { scene.render(scene.settle(6)) }.onFailure { errors += it }.getOrNull() ?: return@run
                 val bitmap = Bitmap.makeFromImage(image)
                 try {
                     val info = bitmap.imageInfo

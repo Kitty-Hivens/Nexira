@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -399,7 +399,7 @@ class HomeConceptsProbe {
     private fun sheet(name: String, content: @Composable () -> Unit) {
         val out = Path.of("build/render/home", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(1545, 935, density = Density(1f)) {
+        val scene = TestScene(1545, 935, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) { content() }
             }

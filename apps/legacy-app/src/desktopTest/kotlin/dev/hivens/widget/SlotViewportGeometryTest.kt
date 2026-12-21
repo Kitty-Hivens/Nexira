@@ -15,7 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -40,6 +40,7 @@ import dev.hivens.widget.model.ViewportSpec
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import org.jetbrains.skia.Bitmap
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag
@@ -59,6 +60,11 @@ import org.junit.jupiter.api.Tag
 class SlotViewportGeometryTest {
 
     private val slot = SlotId("main")
+
+    private val opened = mutableListOf<TestScene>()
+
+    @AfterTest
+    fun closeScenes() = opened.forEach { it.close() }
 
     // ── Down ──────────────────────────────────────────────────────────
 
@@ -443,7 +449,7 @@ class SlotViewportGeometryTest {
         unknown: UnknownWidgetDecorator = { _, _, _ -> },
     ) {
         private var content by mutableStateOf(initial)
-        private val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f)) {
+        private val scene: TestScene = TestScene(width = SIDE, height = SIDE, density = Density(1f)) {
             val graph = documentOf(content)
             CompositionLocalProvider(
                 LocalDocument provides graph,
@@ -456,6 +462,10 @@ class SlotViewportGeometryTest {
                 }
             }
         }
+        init {
+            opened += scene
+        }
+
         private var nanos = 0L
         private var frame: Bitmap = pump(4)
 

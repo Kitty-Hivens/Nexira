@@ -2,7 +2,7 @@ package dev.hivens.ui.components
 
 import dev.hivens.pack.ui.kit.channelColor
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.update.api.ReleaseChannel
@@ -38,7 +38,7 @@ class ChannelColorTest {
     private fun colours(): Pair<Map<VersionChannel, Color>, Map<ReleaseChannel, Color>> {
         val pack = LinkedHashMap<VersionChannel, Color>()
         val app = LinkedHashMap<ReleaseChannel, Color>()
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 VersionChannel.entries.forEach { pack[it] = channelColor(it) }
                 ReleaseChannel.entries.forEach { app[it] = launcherChannelColor(it) }

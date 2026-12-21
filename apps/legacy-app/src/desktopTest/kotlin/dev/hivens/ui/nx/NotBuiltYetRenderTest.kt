@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -42,7 +42,7 @@ class NotBuiltYetRenderTest {
     fun `the placeholder and an error read as different states`() {
         val out = Path.of("build/render", "not-built-yet.png")
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(760, 620, density = Density(1f)) {
+        val scene = TestScene(760, 620, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator("ru")) {
                     val s = nexiraStrings()

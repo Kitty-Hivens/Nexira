@@ -11,14 +11,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.widget.api.LocalArranging
@@ -93,8 +92,8 @@ class SampledWidgetTest {
             override fun all() = mapOf(block.kind to block)
             override fun get(kind: WidgetKind) = block.takeIf { it.kind == kind }
         }
-        val bitmap = onEventThread {
-            val scene = ImageComposeScene(300, 200, density = Density(1f)) {
+        val bitmap = run {
+            val scene = TestScene(300, 200, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

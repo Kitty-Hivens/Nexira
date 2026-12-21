@@ -44,7 +44,6 @@ class CompactNewsFeedChannelTest {
         val upstream = CountingFeed("upstream")
         val curated = CountingFeed("curated")
         val feed = mutableStateOf<NewsFeed>(upstream)
-        // Built and drawn on the event thread: the rail subscribes a snapshotFlow.
         val scene = run {
             TestScene(320, 300, density = Density(1f)) {
                 CompositionLocalProvider(LocalCommandRegistry provides commands) {

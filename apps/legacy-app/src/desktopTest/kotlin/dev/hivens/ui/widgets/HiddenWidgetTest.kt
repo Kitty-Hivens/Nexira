@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
@@ -26,7 +26,6 @@ import dev.hivens.themes.Themes
 import dev.hivens.editor.EditorModule
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.widget.api.HiddenWidgetDecorator
@@ -99,8 +98,8 @@ class HiddenWidgetTest {
         }
         val data = SourceRegistry().apply { register(condition, flowSource(MutableStateFlow(shown))) }
         val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, CommandRegistry())
-        return onEventThread {
-            val scene = ImageComposeScene(300, 200, density = Density(1f)) {
+        return run {
+            val scene = TestScene(300, 200, density = Density(1f)) {
                 CompositionLocalProvider(LocalTranslator provides withEditorWords) {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

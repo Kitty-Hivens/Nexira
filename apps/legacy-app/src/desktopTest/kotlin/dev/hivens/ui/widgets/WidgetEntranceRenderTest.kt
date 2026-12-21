@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -52,7 +52,7 @@ class WidgetEntranceRenderTest {
         early: Long = 0,
         paced: Boolean = false,
     ): Triple<Int, Int, Int> {
-        val scene = ImageComposeScene(100, 100, density = Density(1f)) {
+        val scene = TestScene(100, 100, density = Density(1f)) {
             NxThemed(Themes.default, dark = true, reduceMotion = reduceMotion) {
                 Box(Modifier.fillMaxSize().background(ground)) {
                     PlayedWidgetEntrance(entrance, onNode, order, delayMs) {

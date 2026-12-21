@@ -13,7 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -56,7 +56,6 @@ import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
 import org.junit.jupiter.api.Tag
@@ -256,10 +255,10 @@ class PagesHostTest {
         kept: ((History) -> Set<String>)? = null,
     ): List<String> {
         var history by mutableStateOf(start)
-        // An image scene hands what a window would throw to its coroutine context instead.
+        // What a recomposition or an effect throws comes out of the next frame on the toolkit.
         val errors = ArrayList<Throwable>()
-        onEventThread {
-            val scene = ImageComposeScene(200, 200, Density(1f), Dispatchers.Unconfined + CoroutineExceptionHandler { _, e -> errors += e }) {
+        run {
+            val scene = TestScene(200, 200, Density(1f)) {
                 CompositionLocalProvider(LocalWidgetRegistry provides registry, LocalScope provides app) {
                     ChildLevel(ScopeLevel.Composition) {
                         ProvideScoped(PagesKeys.Screens, screens) {
@@ -278,18 +277,24 @@ class PagesHostTest {
             }
             try {
                 var t = 0L
-                fun frames() {
+                fun frames(): Boolean {
                     repeat(40) {
                         t += FRAME_NANOS
-                        scene.render(t).close()
+                        val thrown = runCatching { scene.render(t).close() }.exceptionOrNull()
+                        if (thrown != null) {
+                            errors += thrown
+                            return false
+                        }
                     }
                     settled += history.current.screen to alive.toSet()
+                    return true
                 }
-                frames()
-                moves.forEach { move ->
-                    history = history.move()
-                    Snapshot.sendApplyNotifications()
-                    frames()
+                if (frames()) {
+                    for (move in moves) {
+                        history = history.move()
+                        Snapshot.sendApplyNotifications()
+                        if (!frames()) break
+                    }
                 }
             } finally {
                 scene.close()

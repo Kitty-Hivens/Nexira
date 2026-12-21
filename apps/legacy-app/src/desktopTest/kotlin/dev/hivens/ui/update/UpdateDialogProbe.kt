@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.api.LocalTranslator
@@ -31,7 +31,6 @@ import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
@@ -107,8 +106,8 @@ class UpdateDialogProbe {
         val app = LevelScope.app(sources, NoServices, Dispatchers.Unconfined, commands)
         val words = NexiraStrings.engine(null, language)
             .apply { contribute(AboutPageModule.ID, mapOf(AboutPageModule.ID to AboutPageModule.strings.tables)) }.current.value
-        onEventThread {
-            val scene = ImageComposeScene(1400, 900, density = Density(DENSITY)) {
+        run {
+            val scene = TestScene(1400, 900, density = Density(DENSITY)) {
                 CompositionLocalProvider(LocalTranslator provides words) {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(LocalScope provides app, LocalCommandRegistry provides commands, LocalSourceRegistry provides sources) {
@@ -142,8 +141,8 @@ class UpdateDialogProbe {
         val sources = SourceRegistry()
         val app = LevelScope.app(sources, NoServices, Dispatchers.Unconfined, commands)
         val words = NexiraStrings.translator(language)
-        onEventThread {
-            val scene = ImageComposeScene(WIDTH, HEIGHT, density = Density(DENSITY)) {
+        run {
+            val scene = TestScene(WIDTH, HEIGHT, density = Density(DENSITY)) {
                 CompositionLocalProvider(LocalTranslator provides words) {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(LocalScope provides app, LocalCommandRegistry provides commands, LocalSourceRegistry provides sources) {

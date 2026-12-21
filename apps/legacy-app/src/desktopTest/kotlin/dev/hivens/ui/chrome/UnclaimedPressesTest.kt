@@ -9,14 +9,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.press.clickable
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.InputEvent
@@ -35,11 +34,11 @@ import org.junit.jupiter.api.Tag
 class UnclaimedPressesTest {
 
     /** Presses at [at] with [buttons] over a window holding a 40dp button at its top left, at density 2, and answers what the input heard. */
-    private fun press(at: Offset, buttons: PointerButtons, modal: Boolean = false, take: Boolean = true): List<InputEvent> = onEventThread {
+    private fun press(at: Offset, buttons: PointerButtons, modal: Boolean = false, take: Boolean = true): List<InputEvent> = run {
         val input = WindowInputs()
         val heard = ArrayList<InputEvent>()
         val _ = input.take { event -> heard += event; take }
-        val scene = ImageComposeScene(400, 400, density = Density(2f)) { Window(input, modal) }
+        val scene = TestScene(400, 400, density = Density(2f)) { Window(input, modal) }
         try {
             scene.render(0).close()
             scene.sendPointerEvent(PointerEventType.Press, at, buttons = buttons)

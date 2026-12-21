@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -173,7 +173,7 @@ class LoaderVectorRenderTest {
         Files.createDirectories(out.parent)
         val ink = Color(0xFFE8E8EC)
         val accent = Color(0xFFB794F6)
-        val scene = ImageComposeScene(1160, 860, density = Density(2f)) {
+        val scene = TestScene(1160, 860, density = Density(2f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

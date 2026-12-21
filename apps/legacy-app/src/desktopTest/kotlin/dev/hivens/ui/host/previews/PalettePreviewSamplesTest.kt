@@ -9,7 +9,7 @@ import dev.hivens.widget.api.LocalDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.api.FixedTranslations
@@ -24,7 +24,6 @@ import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
@@ -126,9 +125,9 @@ class PalettePreviewSamplesTest {
             single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
         }.get()
         val widget = WidgetKind(kind)
-        return onEventThread {
+        return run {
             var host: OffscreenPreviewHost? = null
-            val scene = ImageComposeScene(400, 400, density = Density(1f)) {
+            val scene = TestScene(400, 400, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -158,7 +158,7 @@ class PackCardRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, graph: LauncherGraph, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((520 * d).toInt(), (480 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((520 * d).toInt(), (480 * d).toInt(), density = Density(d)) {
             HostGraph(graph) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {

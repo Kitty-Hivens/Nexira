@@ -31,6 +31,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import dev.hivens.toolkit.compose.MainOnLoop
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +49,9 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class PictureLoaderTest {
 
+    /** The picture loader enqueues on Dispatchers.Main, which a launcher runs on the platform's thread. */
+    private val main = MainOnLoop()
+
     private val dir: Path = Files.createTempDirectory("pictures")
     private val server = PictureServer()
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -58,6 +62,7 @@ class PictureLoaderTest {
 
     @AfterTest
     fun tearDown() {
+        main.close()
         scope.cancel()
         opened.forEach { it.shutdown() }
         client.dispatcher.executorService.shutdownNow()

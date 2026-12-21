@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -158,7 +158,7 @@ private class PhoneWindow(content: @Composable () -> Unit) : AutoCloseable {
     private val escape = EscapeAsBack(layers.dismiss) {
         if (layers.dismiss.handlesBack) layers.dismiss.dismissTop() else backs++
     }
-    private val scene = ImageComposeScene(300, 300, density = Density(1f)) {
+    private val scene = TestScene(300, 300, density = Density(1f)) {
         Box(
             Modifier
                 .fillMaxSize()

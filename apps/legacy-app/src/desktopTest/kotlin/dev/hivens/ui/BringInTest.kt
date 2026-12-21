@@ -3,7 +3,7 @@ package dev.hivens.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.host.LauncherHostAccess
@@ -281,8 +281,8 @@ class BringInTest {
             val windowLevel = shell.app.child(ScopeLevel.Window)
             val read = HashMap<String, Any?>()
             var before: Map<String, Any?> = emptyMap()
-            onEventThread {
-                val scene = ImageComposeScene(8, 8, Density(1f)) {
+            run {
+                val scene = TestScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(
                         LocalScope provides windowLevel,
                         LocalSourceRegistry provides shell.registry,

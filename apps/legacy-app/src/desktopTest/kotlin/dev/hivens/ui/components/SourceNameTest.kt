@@ -4,7 +4,7 @@ import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.pack.ui.kit.sourceName
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.packs.api.PackOrigin
@@ -44,7 +44,7 @@ class SourceNameTest {
             take("test.shelf", ModuleStrings(mapOf("en" to mapOf("shelf.name" to "The Shelf"))))
         }.current.value
         var out = ""
-        val scene = ImageComposeScene(10, 10) {
+        val scene = TestScene(10, 10) {
             CompositionLocalProvider(LocalSourceRegistry provides keys, LocalTranslator provides words) { out = sourceName(origin) }
         }
         scene.render()

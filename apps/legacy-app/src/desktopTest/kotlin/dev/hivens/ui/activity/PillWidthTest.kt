@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -76,7 +76,7 @@ class PillWidthTest {
     private fun frameOf(selection: Selection, maxWidth: Dp, russian: Boolean = false): Bitmap {
         val strings = if (russian) NexiraStrings.shipped("ru") else NexiraStrings.shipped("en")
         val ambient = if (russian) probeAmbient else null
-        val scene = ImageComposeScene(width = frame, height = 140, density = Density(1f)) {
+        val scene = TestScene(width = frame, height = 140, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 CompositionLocalProvider(
                     LocalTranslator provides NexiraStrings.translator(strings.language),

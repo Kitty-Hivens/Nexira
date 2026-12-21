@@ -68,7 +68,7 @@ class LoginPasswordTypingTest {
         contribute(ProfilePageModule.ID, mapOf(ProfilePageModule.ID to ProfilePageModule.strings.tables))
     }
 
-    private fun form(body: TypingScene.() -> Unit) = onEventThread {
+    private fun form(body: TypingScene.() -> Unit) = run {
         TypingScene(500, 700) {
             CompositionLocalProvider(LocalTranslator provides words.current.value) {
                 NxThemed(Themes.default, dark = true) {

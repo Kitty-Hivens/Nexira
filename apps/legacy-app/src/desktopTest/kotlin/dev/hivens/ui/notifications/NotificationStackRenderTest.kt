@@ -5,7 +5,7 @@ import dev.hivens.notices.api.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -44,7 +44,7 @@ class NotificationStackRenderTest {
         )
     }
 
-    private fun ink(scene: ImageComposeScene, atNanos: Long): Int {
+    private fun ink(scene: TestScene, atNanos: Long): Int {
         val bmp = Bitmap.makeFromImage(scene.render(atNanos))
         var n = 0
         var y = 0
@@ -65,7 +65,7 @@ class NotificationStackRenderTest {
         push(center, "a", "first")
         push(center, "b", "second")
 
-        val scene = ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+        val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     NotificationStack(center = center)
@@ -101,7 +101,7 @@ class NotificationStackRenderTest {
     @Test
     fun `an empty backlog paints nothing and still composes`() {
         val center = NotificationCenter()
-        val scene = ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+        val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     NotificationStack(center = center)

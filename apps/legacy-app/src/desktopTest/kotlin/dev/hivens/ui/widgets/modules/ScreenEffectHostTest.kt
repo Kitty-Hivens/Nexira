@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.nx.nxMotionAnswers
@@ -15,7 +15,6 @@ import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
 import dev.hivens.module.api.ModuleSetting
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.ScreenEffectState
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -50,10 +49,10 @@ class ScreenEffectHostTest {
         var settings by mutableStateOf(settings)
         var reduced by mutableStateOf(reduced)
         val tokens = mutableListOf<Any>()
-        private lateinit var scene: ImageComposeScene
+        private lateinit var scene: TestScene
 
         fun open() {
-            scene = ImageComposeScene(50, 50, density = Density(1f)) {
+            scene = TestScene(50, 50, density = Density(1f)) {
                 // The look holds ambient movement still with reduce motion on, which the host hands on.
                 CompositionLocalProvider(Motion.local provides nxMotionAnswers(this@Harness.reduced)) {
                     ScreenEffectHost(effects, this@Harness.settings) {
@@ -70,7 +69,7 @@ class ScreenEffectHostTest {
         fun close() = scene.close()
     }
 
-    private fun run(h: Harness, body: Harness.() -> Unit) = SwingUtilities.invokeAndWait {
+    private fun run(h: Harness, body: Harness.() -> Unit) = run {
         h.open()
         try {
             h.body()

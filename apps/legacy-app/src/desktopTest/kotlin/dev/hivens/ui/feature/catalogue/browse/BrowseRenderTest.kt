@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -364,7 +364,7 @@ class BrowseRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, width: Int, height: Int, padded: Boolean = true, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
+        val scene = TestScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
             HostGraph(services) {
                 // A pack card's badge names its source among the ones brought in.
                 CompositionLocalProvider(LocalSourceRegistry provides sources) {

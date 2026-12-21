@@ -530,9 +530,6 @@ kotlin {
                 implementation(libs.constraintlayout.compose.multiplatform)
                 // The teardown that stops a test's coroutines before its folder is deleted.
                 implementation(project(":engine:client-core-testing"))
-                // The tests build their scenes on the AWT event thread and run with no platform, so Dispatchers.Main is
-                // that thread here, as the tests were written against. The launcher's own is host:main-dispatcher.
-                runtimeOnly(libs.kotlinx.coroutines.swing)
             }
         }
     }
@@ -879,7 +876,8 @@ val verifyRuntimeModules = tasks.register("verifyRuntimeModules") {
     }
 }
 
-// Dispatchers.Main on the platform's thread needs a platform, which no test starts. See the Swing line in desktopTest.
+// Dispatchers.Main on the platform's thread needs a platform, which no test starts. A test sets its own: TestScene
+// puts it on the thread standing in for the platform's while the scene is open.
 configurations.named("desktopTestRuntimeClasspath") { exclude(module = "main-dispatcher") }
 
 tasks.named("check") { dependsOn(verifyRuntimeModules) }

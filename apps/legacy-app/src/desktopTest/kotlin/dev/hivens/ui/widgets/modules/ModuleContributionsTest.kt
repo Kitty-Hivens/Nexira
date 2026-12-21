@@ -1,7 +1,7 @@
 package dev.hivens.ui.widgets.modules
 
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
@@ -29,7 +29,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.swing.SwingUtilities
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -181,8 +180,8 @@ class ModuleContributionsTest {
     @Test
     fun `a particle field widget draws`() {
         val descriptor = fields().all().values.single()
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(120, 120, density = Density(1f)) {
+        run {
+            val scene = TestScene(120, 120, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     descriptor.Render(WidgetInstance(instanceId = "i", kind = descriptor.kind))
                 }

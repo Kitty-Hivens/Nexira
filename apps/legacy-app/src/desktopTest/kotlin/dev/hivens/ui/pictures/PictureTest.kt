@@ -5,7 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.MainOnLoop
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -18,7 +19,6 @@ import dev.hivens.pictures.PictureRechecks
 import dev.hivens.pictures.pictureLoader
 import dev.hivens.pictures.warm
 import dev.hivens.ui.FRAME_NANOS
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.pictures.PictureServer.Companion.RED
 import dev.hivens.ui.pictures.PictureServer.Companion.send
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +42,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class, DelicateCoilApi::class)
 class PictureTest {
 
+    /** The picture loader enqueues on Dispatchers.Main, which a launcher runs on the platform's thread. */
+    private val main = MainOnLoop()
+
     private val dir: Path = Files.createTempDirectory("picture")
     private val server = PictureServer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -56,6 +59,7 @@ class PictureTest {
 
     @AfterTest
     fun tearDown() {
+        main.close()
         SingletonImageLoader.reset()
         scope.cancel()
         loader.shutdown()
@@ -66,8 +70,8 @@ class PictureTest {
     }
 
     /** The middle of a 40 dp picture after each of [frames] frames. */
-    private fun frames(url: String?, frames: Int, sleepMs: Long = 0): List<Int> = onEventThread {
-        val scene = ImageComposeScene(40, 40, Density(1f)) {
+    private fun frames(url: String?, frames: Int, sleepMs: Long = 0): List<Int> = run {
+        val scene = TestScene(40, 40, Density(1f)) {
             Picture(url, Modifier.size(40.dp)) { Box(Modifier.matchParentSize().background(Color.Green)) }
         }
         try {

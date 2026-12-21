@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -31,7 +31,6 @@ import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
-import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,16 +60,6 @@ class ThresholdOverlayRenderTest {
     /** A frame and the page colour of the look it was drawn in. */
     private class Shot(val image: BufferedImage, val page: Color)
 
-    /**
-     * Built and driven on the AWT event thread, and it must stay there: Compose's snapshot apply-notifications are
-     * pumped on that thread on desktop, the exit gate is a `snapshotFlow` whose collector resumes from that pump, and
-     * driving `render` from another thread puts two threads in one scene, which deadlocks under contention.
-     */
-    private fun <T> onEventThread(block: () -> T): T {
-        val out = arrayOfNulls<Result<T>>(1)
-        SwingUtilities.invokeAndWait { out[0] = runCatching(block) }
-        return checkNotNull(out[0]).getOrThrow()
-    }
 
     /** Renders the screen walking the clock in frames, and captures it at each of [at], named [name]. */
     private fun walk(
@@ -79,11 +68,11 @@ class ThresholdOverlayRenderTest {
         outcome: (Path) -> BootOutcome?,
         update: UpdateView? = null,
         at: List<Long>,
-    ): List<Shot> = onEventThread {
+    ): List<Shot> = run {
         val tmp = Files.createTempDirectory("threshold-render")
         val decided = outcome(tmp)
         var page = Color.Unspecified
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             CompositionLocalProvider(Motion.local provides nxMotionAnswers(reduceMotion = false)) {
                 NxThemed(Themes.default, dark = dark) {
                     page = NxColor.page

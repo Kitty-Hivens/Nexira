@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.catalogue.CatalogueModule
@@ -26,7 +26,6 @@ import dev.hivens.ui.levelServices
 import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.navigation.MainWindowRequests
 import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.uiCommandRegistry
@@ -120,8 +119,8 @@ class HostedWindowTest {
         single { MainWindowRequests() }
     }
 
-    private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): ImageComposeScene {
-        val scene = ImageComposeScene(400, 300, density = Density(1f)) {
+    private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): TestScene {
+        val scene = TestScene(400, 300, density = Density(1f)) {
             HostGraph(launcherGraph) { CompositionLocalProvider(LocalScope provides launcherGraph.get<LevelScope>(), content = content) }
         }
         scene.settle(frames)
@@ -156,7 +155,7 @@ class HostedWindowTest {
         val console = FakeWindow(width = 640)
         val inMain = Seen()
         val inConsole = Seen()
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, main, registry) { Reader(inMain) }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, console, registry) { Reader(inConsole) }
@@ -189,7 +188,7 @@ class HostedWindowTest {
         val registry = WindowRegistry()
         val inMain = Seen()
         val inConsole = Seen()
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { Reader(inMain) }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { Reader(inConsole) }
@@ -224,7 +223,7 @@ class HostedWindowTest {
         val collected = CoroutineScope(Dispatchers.Unconfined)
         val toMain = ArrayList<Show>()
         val toConsole = ArrayList<Show>()
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, main, registry) {
                     MainWindowNavigation(raise = { raised++ })
@@ -266,7 +265,7 @@ class HostedWindowTest {
         var raised = 0
         val collected = CoroutineScope(Dispatchers.Unconfined)
         val toMain = ArrayList<Show>()
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
                     MainWindowNavigation(raise = { raised++ })
@@ -293,7 +292,7 @@ class HostedWindowTest {
         val registry = WindowRegistry(WindowPolicy.Single("one window"))
         var inMain: HostWindow? = null
         var inSecond: HostWindow? = HostWindow(WindowId("unset"), WindowOwner.Launcher, CompositionId("unset"), registry)
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { inMain = LocalHostWindow.current }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { inSecond = LocalHostWindow.current }
@@ -317,7 +316,7 @@ class HostedWindowTest {
         val inPicker = Seen()
         val inConsole = Seen()
         var opener: LevelScope? = null
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
                     Reader(inMain)
@@ -364,7 +363,7 @@ class HostedWindowTest {
         val picker = FakeWindow(500)
         var mainShown by mutableStateOf(true)
         var mainHost: HostWindow? = null
-        onEventThread {
+        run {
             val scene = draw(launcherGraph) {
                 if (mainShown) {
                     HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { mainHost = LocalHostWindow.current }

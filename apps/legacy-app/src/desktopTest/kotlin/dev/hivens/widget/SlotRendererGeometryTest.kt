@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -375,7 +375,7 @@ class SlotRendererGeometryTest {
                 WidgetKind("empty") to EmptyWidget(),
             ),
         )
-        val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f)) {
+        val scene = TestScene(width = SIDE, height = SIDE, density = Density(1f)) {
             CompositionLocalProvider(LocalDocument provides graph, LocalWidgetRegistry provides registry) {
                 Column(Modifier.fillMaxSize().background(PAGE_COLOUR)) {
                     SlotRenderer(STANDING_ROOT, Modifier.fillMaxWidth(), spacing = gap.dp)
@@ -413,7 +413,7 @@ class SlotRendererGeometryTest {
                 WidgetKind("c") to ColourWidget(WidgetKind("c"), BLUE, fixedHeight),
             ),
         )
-        val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f)) {
+        val scene = TestScene(width = SIDE, height = SIDE, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalDocument provides graph,
                 LocalWidgetRegistry provides registry,

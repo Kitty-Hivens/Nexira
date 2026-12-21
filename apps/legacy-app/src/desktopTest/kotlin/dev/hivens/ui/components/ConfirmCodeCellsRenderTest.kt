@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -67,7 +67,7 @@ class ConfirmCodeCellsRenderTest {
     }
 
     private fun render(dark: Boolean, name: String): Bitmap {
-        val scene = ImageComposeScene(width = width, height = height, density = Density(1f)) {
+        val scene = TestScene(width = width, height = height, density = Density(1f)) {
             // The real theme entry point rather than a hand-provided palette, so the
             // sheet shows what the app resolves, tonal ladder included.
             NxThemed(Themes.default, dark = dark) {

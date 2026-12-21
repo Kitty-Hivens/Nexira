@@ -6,12 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
-import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,11 +26,8 @@ import org.junit.jupiter.api.Tag
  * was never the cost: graphicsLayer applies it at composite time over pixels that
  * are already drawn.
  *
- * The scene is built and driven on the AWT event thread. Compose's snapshot
- * apply-notifications are pumped there on desktop, and this composition collects a
- * snapshotFlow, so driving render from the test's own thread puts two threads in
- * one scene and they take the frame-clock and dispatcher locks in opposite orders.
- * See ThresholdOverlayRenderTest for the full account of that hang.
+ * The scene is a TestScene, which runs everything on the thread standing in for the
+ * platform's, as the launcher does.
  */
 @Tag("integration")
 class ParallaxRecompositionTest {
@@ -43,7 +39,7 @@ class ParallaxRecompositionTest {
         var offset: ParallaxOffset? = null
 
         @OptIn(ExperimentalComposeUiApi::class)
-        val scene = ImageComposeScene(64, 64, density = Density(1f)) {
+        val scene = TestScene(64, 64, density = Density(1f)) {
             compositions++
             val p = rememberParallaxOffset({ mouse }, intensity = 1f)
             offset = p
@@ -86,7 +82,7 @@ class ParallaxRecompositionTest {
         var offset: ParallaxOffset? = null
 
         @OptIn(ExperimentalComposeUiApi::class)
-        val scene = ImageComposeScene(64, 64, density = Density(1f)) {
+        val scene = TestScene(64, 64, density = Density(1f)) {
             compositions++
             val p = rememberParallaxOffset({ mouse }, intensity = 1f)
             offset = p
@@ -122,7 +118,7 @@ class ParallaxRecompositionTest {
     fun `parallax off builds no spring at all`() = onAwtThread {
         var built = true
         @OptIn(ExperimentalComposeUiApi::class)
-        val scene = ImageComposeScene(16, 16, density = Density(1f)) {
+        val scene = TestScene(16, 16, density = Density(1f)) {
             built = rememberParallaxOffset({ Offset(0.5f, 0.5f) }, intensity = 0f) != null
             Box(Modifier.fillMaxSize())
         }
@@ -136,7 +132,7 @@ class ParallaxRecompositionTest {
 
     private fun onAwtThread(body: () -> Unit) {
         val outcome = arrayOfNulls<Result<Unit>>(1)
-        SwingUtilities.invokeAndWait { outcome[0] = runCatching(body) }
+        run { outcome[0] = runCatching(body) }
         outcome[0]!!.getOrThrow()
     }
 

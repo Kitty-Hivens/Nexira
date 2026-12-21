@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -32,7 +32,6 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
-import javax.swing.SwingUtilities
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -155,8 +154,8 @@ class ModVersionPageRenderTest {
         Files.createDirectories(out.parent)
         val commands = CommandRegistry()
         var png: Data? = null
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(1160, 900, density = Density(1f)) {
+        run {
+            val scene = TestScene(1160, 900, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     ModuleLanguageProvider("ru", listOf(ProjectBuildPageModule, CatalogueKitModule, ContentKitModule)) {
                     CompositionLocalProvider(LocalCommandRegistry provides commands) {

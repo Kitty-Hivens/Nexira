@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -76,7 +76,7 @@ class JapaneseUiRenderProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, language: String) {
         val d = 2f
-        val scene = ImageComposeScene((760 * d).toInt(), (420 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((760 * d).toInt(), (420 * d).toInt(), density = Density(d)) {
             ShippedLanguageProvider(language) {
                 val s = nexiraStrings()
                 // The same decision AppShell makes, not a copy of its outcome.

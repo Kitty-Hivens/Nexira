@@ -1,7 +1,5 @@
 package dev.hivens.ui
 
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
 import dev.hivens.toolkit.compose.TestScene
 
 /**
@@ -24,22 +22,6 @@ import dev.hivens.toolkit.compose.TestScene
  * Returns the frame time to take the final picture at, so a caller's own
  * `render(t)` lands on the same clock the loop left off at.
  */
-@OptIn(ExperimentalComposeUiApi::class)
-fun ImageComposeScene.settle(frames: Int, sleepMs: Long = 0L, quiet: Int = 4): Long {
-    var t = 0L
-    var still = 0
-    repeat(frames) {
-        if (still < quiet || hasInvalidations()) {
-            render(t).close()
-            still = if (hasInvalidations()) 0 else still + 1
-        }
-        t += FRAME_NANOS
-        if (sleepMs > 0) Thread.sleep(sleepMs)
-    }
-    return t
-}
-
-/** [ImageComposeScene.settle] for a [TestScene], the scene that runs on the launcher's own toolkit. */
 fun TestScene.settle(frames: Int, sleepMs: Long = 0L, quiet: Int = 4): Long {
     var t = 0L
     var still = 0

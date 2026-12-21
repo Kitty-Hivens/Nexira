@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -32,7 +32,7 @@ class NxFitTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun branchAt(allowed: Int, wants: Int): String {
-        val scene = ImageComposeScene(width = 400, height = 40, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 40, density = Density(1f)) {
             Box(Modifier.background(Color.Black)) {
                 Row(Modifier.width(allowed.dp)) {
                     NxFit(compact = { Box(Modifier.size(20.dp).background(Color.Green)) }) {

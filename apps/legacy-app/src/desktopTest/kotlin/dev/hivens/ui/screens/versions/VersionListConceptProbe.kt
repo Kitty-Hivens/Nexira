@@ -23,7 +23,7 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -295,7 +295,7 @@ class VersionListConceptProbe {
     private fun sheet(name: String, selected: Int, installed: Int) {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(900, 760, density = Density(1f)) {
+        val scene = TestScene(900, 760, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) { Window(selected, installed) }
         }
         val png = try {

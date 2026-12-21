@@ -11,7 +11,7 @@ import dev.hivens.widget.api.AppWindowKeys
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
@@ -126,7 +126,6 @@ import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.notifications.NotifiedCoreProblems
 import dev.hivens.notices.api.PersistedNotification
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.reportedTo
@@ -1411,8 +1410,8 @@ class CoreKeysTest {
         var launch: ((String) -> Unit)? = null
         var stop: ((String) -> Unit)? = null
         var show: (() -> Unit)? = null
-        onEventThread {
-            val scene = ImageComposeScene(100, 100, density = Density(1f)) {
+        run {
+            val scene = TestScene(100, 100, density = Density(1f)) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides launcher.data,
                     LocalCommandRegistry provides launcher.commands,

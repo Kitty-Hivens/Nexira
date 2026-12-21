@@ -12,7 +12,6 @@ import dev.hivens.ui.TypingScene
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class ConfirmCodeTypingTest {
 
-    private fun dialog(body: TypingScene.(submitted: List<String>) -> Unit) = onEventThread {
+    private fun dialog(body: TypingScene.(submitted: List<String>) -> Unit) = run {
         val submitted = mutableListOf<String>()
         TypingScene(600, 500) {
             ShippedLanguageProvider("en") {

@@ -3,7 +3,7 @@ package dev.hivens.ui
 import dev.hivens.ui.theme.NxColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
@@ -56,8 +56,8 @@ class ShellLookTest {
     private fun drawn(shell: ModuleAppLevel, settled: (ink: Any?, dark: Boolean?) -> Boolean): Pair<Any?, Boolean?> {
         var ink: Any? = null
         var dark: Boolean? = null
-        onEventThread {
-            val scene = ImageComposeScene(100, 100, Density(1f)) {
+        run {
+            val scene = TestScene(100, 100, Density(1f)) {
                 shell.app.read(ShellLookValues.Look).Provide {
                     Frame { Frame { ink = NxInk.main; dark = NxColor.dark } }
                 }
@@ -97,8 +97,8 @@ class ShellLookTest {
         val look = ShellLook(words = Translator.KEYS)
         val answered = shell.value(I18nKeys.Words)
         try {
-            onEventThread {
-                val scene = ImageComposeScene(100, 100, Density(1f)) {
+            run {
+                val scene = TestScene(100, 100, Density(1f)) {
                     ShippedLanguageProvider("en") {
                         PublishShellLook(look, shell.app, "", CustomizationSettings())
                     }

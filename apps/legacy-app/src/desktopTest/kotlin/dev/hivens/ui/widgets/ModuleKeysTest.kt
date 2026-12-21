@@ -7,7 +7,7 @@ import dev.hivens.ui.documentOf
 import dev.hivens.widget.api.LocalDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.api.AccountKeys
@@ -19,7 +19,6 @@ import dev.hivens.ui.HostKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.moduleKeys
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
@@ -88,8 +87,8 @@ class ModuleKeysTest {
     private fun placed(host: Host): List<String>? {
         var placed: List<String>? = null
         var stop: ((String) -> Unit)? = null
-        onEventThread {
-            val scene = ImageComposeScene(200, 200, density = Density(1f)) {
+        run {
+            val scene = TestScene(200, 200, density = Density(1f)) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides host.data,
                     LocalCommandRegistry provides host.commands,

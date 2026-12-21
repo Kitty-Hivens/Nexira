@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.catalogue.api.ProjectTarget
@@ -23,7 +23,6 @@ import dev.hivens.catalogue.pack.page.CataloguePackPageModule
 import dev.hivens.project.page.ModDetailScreen
 import dev.hivens.project.page.ProjectPageModule
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
@@ -133,8 +132,8 @@ class ScreenProvidesTest {
                 SlotContent(widgets = listOf(WidgetInstance(kind = descriptor.kind, instanceId = "probe-${it.value}")), flow = FlowSpec.Column)
             },
         )
-        onEventThread {
-            val scene = ImageComposeScene(1200, 800, density = Density(1f)) {
+        run {
+            val scene = TestScene(1200, 800, density = Density(1f)) {
                 HostGraph(graph) {
                     ShippedLanguageProvider("en") {
                         NxThemed(Themes.default, dark = true) {

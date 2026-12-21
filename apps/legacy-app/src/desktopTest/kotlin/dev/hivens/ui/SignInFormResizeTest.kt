@@ -80,7 +80,7 @@ class SignInFormResizeTest {
     )
 
     @Test
-    fun `a half filled form keeps its name and password through both layouts`() = onEventThread {
+    fun `a half filled form keeps its name and password through both layouts`() = run {
         val room = mutableStateOf(WIDE)
         TypingScene(WIDE, 800) {
             CompositionLocalProvider(LocalTranslator provides words.current.value) {

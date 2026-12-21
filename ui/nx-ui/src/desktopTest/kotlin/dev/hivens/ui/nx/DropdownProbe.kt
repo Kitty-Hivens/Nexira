@@ -55,10 +55,6 @@ class DropdownProbe {
         frames: Int = 45,
         body: @Composable BoxScope.() -> Unit,
     ) {
-        // On the event thread, the one the global snapshot pump already runs on. Driven
-        // from the test thread, a select's own effects (its focus request, its scroll to
-        // the answer) were resumed by that pump while the test drew the next frame, and
-        // the scene saw two threads in one draw.
         var outcome: Result<Unit>? = null
         run { outcome = runCatching { render(name, wDp, hDp, dark, hover, click, frames, body) } }
         outcome!!.getOrThrow()

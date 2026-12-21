@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsNode
@@ -34,7 +34,6 @@ import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.Standing
 import dev.hivens.ui.containerOf
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.background.page.AppearanceThemeIsland
@@ -137,8 +136,8 @@ class ControllerSlotsAbsenceTest {
     private fun empty(kind: String) = containerOf(kind)
 
     /** Draws [content] for [screen] and hands back the scene to read, closed by [read]. */
-    private fun <T> drawn(screen: WidgetInstance, content: @Composable (WidgetInstance) -> Unit, read: (ImageComposeScene) -> T): T = onEventThread {
-        val scene = ImageComposeScene(900, 2000, density = Density(1f)) {
+    private fun <T> drawn(screen: WidgetInstance, content: @Composable (WidgetInstance) -> Unit, read: (TestScene) -> T): T = run {
+        val scene = TestScene(900, 2000, density = Density(1f)) {
             HostGraph(launcherGraph) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {

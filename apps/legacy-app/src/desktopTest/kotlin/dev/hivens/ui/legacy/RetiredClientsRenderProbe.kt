@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -70,7 +70,7 @@ class RetiredClientsRenderProbe {
     private fun draw(name: String, width: Int, height: Int, dark: Boolean, content: @Composable () -> Unit) {
         val out = Path.of("build/render", "retired-$name.png")
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             NxThemed(Themes.default, dark = dark) {
                 ShippedLanguageProvider("ru") { content() }
             }

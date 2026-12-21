@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -84,13 +84,12 @@ class NewsChannelRenderTest {
     // The feed's own words in Russian, as the language module serves them.
     private val russian = I18nEngine(null, "ru").apply { take(NewsFeedModule.ID, NewsFeedModule.strings) }.current.value
 
-    // On the event thread: the rail subscribes a snapshotFlow (see onEventThread).
-    private fun sheet(name: String, dark: Boolean, body: @Composable () -> Unit) = onEventThread { drawSheet(name, dark, body) }
+    private fun sheet(name: String, dark: Boolean, body: @Composable () -> Unit) = drawSheet(name, dark, body)
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun drawSheet(name: String, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
             HostGraph(services) {
               CompositionLocalProvider(LocalCommandRegistry provides commands) {
                 CompositionLocalProvider(LocalTranslator provides russian) {
