@@ -98,11 +98,9 @@ The **Visual JVM args builder** (Settings → Advanced → Launch, then the buil
 
 ## Network issues
 
-**News feed empty / can't fetch server list**
+**News feed empty**
 
-Neither the news nor the server list needs an account, so an empty rail on a launcher you have not signed into means the host was not reached. Nexira reaches SMARTYcraft over a direct HTTPS connection, and if that host is unreachable from your network both stay empty -- there is no alternate route. A VPN or a system-level proxy is the workaround.
-
-If the host answers but its certificate has expired, the launcher asks about it wherever the refusal happened rather than only inside the login form. Accepting once puts the news and the server list back.
+The news come from the project's SMARTYcraft service, `smartycraft-api-bridge.hivens.dev`, and need no account. An empty feed means the service was not reached from your network. Open `https://smartycraft-api-bridge.hivens.dev/.well-known/bridge` in a browser: it answers with the version the service runs. If it does not open, a VPN or a system-level proxy is the workaround.
 
 **Stale data dir warnings**
 
