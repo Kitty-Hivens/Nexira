@@ -1,87 +1,73 @@
 package dev.hivens.system.api
 
 /**
- * What the host the launcher runs on can do for it, asked before it is offered.
- *
- * A desktop can put a menu entry in the desktop, move the data directory on the next start and restart into recovery.
- * A phone does none of those, and a screen that offers one of them there would be offering something that fails. Each
- * capability has a flag, and a screen draws the control only where it is set. Every default says "not supported", so a
- * host that supplies nothing gets nothing offered. Paths are the platform's file paths as text.
+ * What the host can do. Each action has a `...Supported` flag, and a screen shows its control only where the flag is
+ * true. All defaults are unsupported. Call an action only while its flag is true. Paths are platform file paths.
  */
 interface HostActions {
     val menuEntrySupported: Boolean get() = false
 
-    /** Installs the menu entry and answers where it was written. Blocking. Only asked while [menuEntrySupported]. */
+    /** Installs the desktop menu entry and returns its path. Blocking. */
     fun installMenuEntry(): Result<String> = Result.failure(UnsupportedOperationException("no menu entry on this host"))
 
     val dataDirMoveSupported: Boolean get() = false
 
-    /** True when the move is scheduled for the next start. Only asked while [dataDirMoveSupported]. */
+    /** Schedules a data folder move for the next start. False when it could not be scheduled. */
     fun scheduleDataDirMove(source: String, target: String): Boolean = false
 
     val restartSupported: Boolean get() = false
 
-    /** Hiding the launcher into the tray once the game is up. */
+    /** True when the launcher can hide to the tray once the game runs. */
     val hideAfterLaunchSupported: Boolean get() = false
 
-    /** Arms the recovery marker under the data directory [dataDir] and restarts. Only asked while [restartSupported]. */
+    /** Sets the recovery marker in [dataDir] and restarts. Needs [restartSupported]. */
     fun restartIntoRecovery(dataDir: String) = Unit
 
-    /** Starts the launcher again as it is, through the launcher as it was installed. Only asked while [restartSupported]. */
+    /** Restarts the launcher through its installed entry point. Needs [restartSupported]. */
     fun restart() = Unit
 }
 
-/** A host that supplies nothing. */
+/** A host that offers no action. */
 object NoHostActions : HostActions
 
 /**
- * The machine as the launcher reads it once a run: the system and the runtime it sits on, the processor, and the
- * memory. Zero memory means the system could not say, which a reader shows as unknown rather than as a figure made up.
+ * Machine facts, read once per run. [os] is name, version and architecture in one line. [ramMb] 0 and [swapMb] null
+ * mean unknown.
  */
 data class MachineFacts(
-    /** The system's name, version and architecture in one line, as reports carry it. */
     val os: String,
     val javaVersion: String,
     val javaVendor: String,
     val ramMb: Int,
-    /** The swap, null where the system does not say. */
     val swapMb: Int?,
     val cpu: ProcessorFacts,
 ) {
     companion object {
-        /** What is shown until the facts are read: everything unknown but the thread count. */
+        /** All unknown except the thread count. Shown until the facts are read. */
         fun unknown(threads: Int): MachineFacts = MachineFacts("", "", "", 0, null, ProcessorFacts(null, threads, null, null))
     }
 }
 
 /**
- * The main screen as the host reports it, which is the screen a window with nowhere else to go opens on.
+ * The main screen, as the host reports it.
  *
- * The host and nobody else, for the same reason the render backend comes from there: only the thing that talks to the
- * windowing system knows, and a reader that worked it out for itself would be reading whatever the runtime happens to
- * answer rather than what the launcher is actually drawn on. The main screen rather than every screen, because this is
- * a readout of the machine and not a placement question. Where a window sits is the window's own business.
- *
- * [widthPx] and [heightPx] are PIXELS, the screen's own, so a dense screen says what it really holds. [scale] is what
- * the desktop says it scales contents by, which is a different question and not a conversion between the two: on a
- * system where a scale belongs to a surface rather than to a screen, it is 1 whatever the screen is.
- *
- * Zero width means the host said nothing, which a reader shows as unknown rather than as a figure made up.
+ * - [widthPx], [heightPx]: physical pixels. Width 0 means unknown.
+ * - [scale]: the desktop's content scale. Not a conversion: on Wayland it is 1 whatever the screen.
+ * - [refreshHz]: refresh rate, 0 where unknown.
  */
 data class ScreenFacts(
     val widthPx: Int,
     val heightPx: Int,
     val scale: Float,
-    /** How many times a second the screen shows a new picture, 0 where the system does not say. */
     val refreshHz: Float,
 ) {
     companion object {
-        /** What is shown until the host says, and on a host that never does. */
+        /** Shown until the host reports, and on a host that never does. */
         val unknown: ScreenFacts = ScreenFacts(0, 0, 1f, 0f)
     }
 }
 
-/** The processor: its cores where the system says, its threads, and its clock range in MHz where it says. */
+/** The processor. Null fields are unknown. Clock values in MHz. */
 data class ProcessorFacts(
     val physicalCores: Int?,
     val logicalThreads: Int,
