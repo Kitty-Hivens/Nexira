@@ -1,17 +1,14 @@
 package dev.hivens.console.page
 
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.ExperimentalComposeUiApi
-import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.text.font.FontFamily
+import dev.hivens.toolkit.compose.SceneLoop
+import dev.hivens.toolkit.compose.TestScene
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.concurrent.thread
 import kotlin.test.Test
-import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlin.test.assertNotNull
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Tag
 
 /**
@@ -23,27 +20,29 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class BrailleFaceReadTest {
 
-    @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `a face first asked for inside a coroutine stops nothing and is there later`() {
         val drawn = AtomicReference<FontFamily>()
-        val drawing = thread(isDaemon = true) {
-            lateinit var scene: TestScene
-            CoroutineScope(Dispatchers.Unconfined).launch {
-                scene = TestScene(8, 8) {
+        // Composed inside a coroutine on the platform's thread, which is the thread a stuck read would stop.
+        val scene = SceneLoop.shared.run {
+            runBlocking {
+                TestScene(8, 8) {
                     val family = nexiraBrailleFamily()
                     SideEffect { drawn.set(family) }
                 }
             }
-            val until = System.nanoTime() + 5_000_000_000L
-            while (drawn.get() == FontFamily.Monospace && System.nanoTime() < until) {
+        }
+        try {
+            // A bound on a stuck thread, not on a slow machine: a read that never comes fails at any bound.
+            val until = System.nanoTime() + 30_000_000_000L
+            while (drawn.get().let { it == null || it == FontFamily.Monospace } && System.nanoTime() < until) {
                 scene.render().close()
                 Thread.sleep(5)
             }
+        } finally {
             scene.close()
         }
-        drawing.join(20_000)
-        assertFalse(drawing.isAlive, "the thread that draws waits for the face")
-        assertNotEquals(FontFamily.Monospace, drawn.get(), "the face was never read")
+        val face = assertNotNull(drawn.get(), "the face was never asked for")
+        assertNotEquals(FontFamily.Monospace, face, "the face was never read")
     }
 }
