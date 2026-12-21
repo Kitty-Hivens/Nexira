@@ -49,6 +49,8 @@ kotlin {
                 implementation(project(":pages:history-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":modules:i18n-api"))
+                // The release channel a build is labelled with.
+                implementation(project(":modules:catalogue-api"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))

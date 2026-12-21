@@ -1,7 +1,7 @@
 package dev.hivens.pack.page.picker
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.ui.kit.humanSize
 

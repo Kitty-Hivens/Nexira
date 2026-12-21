@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.update.api.ReleaseChannel
 import dev.hivens.ui.widgets.about.launcherChannelColor
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test

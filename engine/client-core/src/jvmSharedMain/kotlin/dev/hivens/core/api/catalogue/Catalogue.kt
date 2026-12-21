@@ -1,7 +1,7 @@
 package dev.hivens.core.api.catalogue
 
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 
 /**
  * A catalogue pack and one of its builds as the engine's installer takes them. What a

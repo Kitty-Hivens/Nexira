@@ -54,7 +54,8 @@ Implement `PackSourceContribution` for packs, `ProjectSearchContribution` for mo
 - **Every label of a source is a key** into the words of the module that brought it, `SourceView.module`.
 - **Draw the old results until the new ones are there.** Clearing the page at every letter makes it flash.
 - **Filters a source does not have are not in `Browse`.** Draw what the view offers and nothing by name.
+- **A build's channel is `VersionChannel.of(build.versionType, build.versionNumber)`.** A build with no channel, or one this build does not know, reads as the channel its number implies.
 
 ## What answers it
 
-[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=6.0`.
+[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=6.1`.

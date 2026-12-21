@@ -1814,6 +1814,21 @@ public final class dev/hivens/catalogue/api/TagSearch {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/catalogue/api/VersionChannel : java/lang/Enum {
+	public static final field Alpha Ldev/hivens/catalogue/api/VersionChannel;
+	public static final field Beta Ldev/hivens/catalogue/api/VersionChannel;
+	public static final field Companion Ldev/hivens/catalogue/api/VersionChannel$Companion;
+	public static final field Release Ldev/hivens/catalogue/api/VersionChannel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/VersionChannel;
+	public static fun values ()[Ldev/hivens/catalogue/api/VersionChannel;
+}
+
+public final class dev/hivens/catalogue/api/VersionChannel$Companion {
+	public final fun of (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/VersionChannel;
+}
+
 public final class dev/hivens/catalogue/api/VersionDependency {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/DependencyKind;)V
 	public final fun component1 ()Ljava/lang/String;

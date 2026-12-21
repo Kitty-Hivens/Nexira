@@ -70,7 +70,6 @@ description: Модули, конвейер загрузки, граф зави�
 |------------------------------------------------------------------------------------------|-------|----------------------------------|
 | `PlatformPaths`                                                                          | 12    | где лежат файлы лончера          |
 | `ISettingsService` и `SettingsData`                                                      | 7+2   | настройки, поле за полем         |
-| `VersionChannel` и `ReleaseChannel`                                                      | 7+3   | один предмет в двух написаниях   |
 | `IPackRepository`, `PackUpdater`, `PackOperation*`, `PackInstallService`, `InstallPhase` | 3-6   | механика паков                   |
 | `EngineSources`, `SourcePackWork`, `SourceInstaller`, `PackReattacher`, `PackRepairer`   | 2-6   | что отвечает источник каталога   |
 | `SetStore`, `SignedIndex`, `TrustedKey`, `LauncherVersions`                              | 2     | собственное обновление лончера   |

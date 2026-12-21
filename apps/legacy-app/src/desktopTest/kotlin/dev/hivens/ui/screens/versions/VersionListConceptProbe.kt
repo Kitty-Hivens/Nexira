@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.themes.Themes
 import dev.hivens.pack.ui.kit.channelColor
 import dev.hivens.pack.ui.kit.formatBuildTimestamp

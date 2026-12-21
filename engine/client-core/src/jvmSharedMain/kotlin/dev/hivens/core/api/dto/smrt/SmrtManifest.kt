@@ -1,7 +1,7 @@
 package dev.hivens.core.api.dto.smrt
 
 import dev.hivens.packs.api.PackAuthRequirement
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName

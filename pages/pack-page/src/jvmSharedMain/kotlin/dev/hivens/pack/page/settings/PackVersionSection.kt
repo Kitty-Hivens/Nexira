@@ -24,7 +24,7 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.sources.EngineSources

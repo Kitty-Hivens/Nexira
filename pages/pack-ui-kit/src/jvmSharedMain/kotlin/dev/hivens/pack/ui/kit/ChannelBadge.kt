@@ -2,7 +2,7 @@ package dev.hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 

@@ -55,8 +55,7 @@ kotlin {
                 implementation(project(":pages:catalogue-pack-page-api"))
                 implementation(project(":pages:project-page-api"))
                 implementation(project(":modules:i18n-api"))
-                // A version's channel, and the source a catalogue link is read as.
-                implementation(project(":engine:client-core"))
+                // The source a catalogue link is read as.
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))

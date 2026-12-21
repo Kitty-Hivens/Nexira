@@ -71,7 +71,6 @@ Measured from the imports, by how many modules reach into the engine for it:
 |------------------------------------------------------------------------------------------|-------|--------------------------------------|
 | `PlatformPaths`                                                                          | 12    | where the launcher's files live      |
 | `ISettingsService` and `SettingsData`                                                    | 7+2   | the settings, field by field         |
-| `VersionChannel` and `ReleaseChannel`                                                    | 7+3   | one subject under two spellings      |
 | `IPackRepository`, `PackUpdater`, `PackOperation*`, `PackInstallService`, `InstallPhase` | 3-6   | the pack machinery                   |
 | `EngineSources`, `SourcePackWork`, `SourceInstaller`, `PackReattacher`, `PackRepairer`   | 2-6   | what a catalogue source answers      |
 | `SetStore`, `SignedIndex`, `TrustedKey`, `LauncherVersions`                              | 2     | the launcher's own update            |

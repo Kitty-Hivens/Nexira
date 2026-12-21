@@ -1,5 +1,6 @@
 package dev.hivens.core.update
 
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.core.api.dto.smrt.inLanguage
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer

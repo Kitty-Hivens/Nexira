@@ -11,7 +11,7 @@ import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthTeamMember
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async

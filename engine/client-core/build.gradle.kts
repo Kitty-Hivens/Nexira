@@ -36,6 +36,8 @@ kotlin {
                 // api, not implementation: what is left of the engine passes the pack record about, and the
                 // record is published by the packs API, since a source module's work is written against it.
                 api(project(":modules:packs-api"))
+                // api: a catalogue build and the mirror's manifest carry their release channel, which is the catalogue's.
+                api(project(":modules:catalogue-api"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":artifacts:machine"))

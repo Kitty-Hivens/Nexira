@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectPageView
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.strings
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.pack.ui.kit.ChannelChip

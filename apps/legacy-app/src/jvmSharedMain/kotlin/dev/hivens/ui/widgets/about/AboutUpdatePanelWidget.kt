@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.update.api.ReleaseChannel
 import dev.hivens.pack.ui.kit.ChannelHeat
 import dev.hivens.pack.ui.kit.channelColor
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import androidx.compose.ui.graphics.Color
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.icons.NxIcon

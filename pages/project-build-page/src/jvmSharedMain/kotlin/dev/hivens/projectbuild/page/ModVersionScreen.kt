@@ -44,7 +44,7 @@ import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.catalogue.api.gameVersionChips
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTimestamp

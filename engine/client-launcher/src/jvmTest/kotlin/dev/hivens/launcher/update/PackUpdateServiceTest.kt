@@ -15,7 +15,7 @@ import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateDirection
 import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource

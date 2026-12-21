@@ -51,7 +51,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectInstall
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.gameVersionChips
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable

@@ -15,7 +15,7 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.PackInstanceService

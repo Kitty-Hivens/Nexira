@@ -1,4 +1,4 @@
-package dev.hivens.core.update
+package dev.hivens.catalogue.api
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -46,7 +46,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationKind

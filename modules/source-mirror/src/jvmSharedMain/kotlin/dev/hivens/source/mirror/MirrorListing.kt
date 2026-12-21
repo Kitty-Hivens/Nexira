@@ -13,7 +13,7 @@ import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.inLanguage
 import dev.hivens.core.api.dto.smrt.toDomain
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.smrt.SmrtPackClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async

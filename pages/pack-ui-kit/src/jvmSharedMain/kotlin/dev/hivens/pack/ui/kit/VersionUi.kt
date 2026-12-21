@@ -1,7 +1,7 @@
 package dev.hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
