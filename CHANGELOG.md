@@ -29,10 +29,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `DayNightRow` in `colour-nx-controls` drew the switch track and the icon in a fixed `MoonBlue` or `SunOrange`, so in settings the one blue switch stood among switches in the lead colour. Both now take `NxColor.lead()` like every other switch.
 
-### The window offers only what the compositor declares
-
-- `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland and reports maximize and minimize in `WindowState.allows` from it, where it reported both as allowed on every desktop. SDL reads the same event and keeps it, so `XdgCapabilities` asks again on SDL's `wl_display` with an event queue of its own: at the first window it makes a `wl_surface` with an `xdg_toplevel` role and no buffer, commits it once, reads the event the protocol sends before the first configure and destroys everything in protocol order. Nothing is mapped. On Hyprland, which declares maximize and fullscreen only and drops `set_minimized`, the minimize button was drawn and did nothing, and now it is not drawn. X11, Windows, macOS and a compositor below `xdg_wm_base` version 5 report both as before.
-
 ### Dispatchers.Main runs on the platform's thread
 
 - `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.
@@ -58,6 +54,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `AboutColophonWidget` lays the facts out with two layouts of its own. `AroundTheMark` gives both halves the same room on each side of the mark, so the mark stays in the middle as they unfold. `BesideTheHandle` keeps room for the copy button on both sides of the handle, so the handle does not move as the button comes and goes, and keeps none in the narrow layout, where the button sits under the facts.
 
+### The about page thanks its testers under a heading again
+
+- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone, and the handwritten "And of course you" under them followed a thanks nobody had said.
+
+## [2.5.1] - 2026-12-21
+
+Fixes on top of 2.5.0 and nothing else. The work on `dev` since 2.5.0 waits for the next release.
+
 ### A right press on a text field no longer takes the launcher down
 
 - A field's context menu asks `Clipboard.nativeClipboard` whether there is anything to paste, and Compose's default for it throws `NotImplementedError`. `ComposeClipboard` in `ComposeToolkit.kt` now answers it with `HeldClipboard`, a `java.awt.datatransfer.Clipboard` over the held `clipboard-api` one, which starts no toolkit and loads no native library. `ClipboardTest` reproduces the crash.
@@ -67,13 +71,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `PackVersionsScreen` drew its own panel and corner close from when it was a page of its own, so inside the overlay there was a panel in a panel and two close buttons. Under `LocalInOverlay` it draws its content only, as the settings screen does.
 
+### The window offers only what the compositor declares
+
+- `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland and reports maximize and minimize in `WindowState.allows` from it, where it reported both as allowed on every desktop. SDL reads the same event and keeps it, so `XdgCapabilities` asks again on SDL's `wl_display` with an event queue of its own: at the first window it makes a `wl_surface` with an `xdg_toplevel` role and no buffer, commits it once, reads the event the protocol sends before the first configure and destroys everything in protocol order. Nothing is mapped. On Hyprland, which declares maximize and fullscreen only and drops `set_minimized`, the minimize button was drawn and did nothing, and now it is not drawn. Sway 1.12 declares fullscreen only, so there both buttons go. X11, Windows, macOS and a compositor below `xdg_wm_base` version 5 report both as before.
+
 ### A SmartyCraft pack signs in as the SmartyCraft account whichever account is shown
 
 - `LauncherController.prepareScAuth` takes the SmartyCraft account's own session, the stored one, where the session the launch is handed belongs to another account. Under "Show as: Auto" that handed session is the Microsoft one, and the sign-in went out with its player name and the SmartyCraft password, which SmartyCraft answers as a wrong password: every SmartyCraft pack then started offline. The second-factor and reuse checks read the same session, so they too looked at the Microsoft account. The handed session is still the one used where it is the SmartyCraft account, which is what the relaunch after a second factor hands over.
-
-### The about page thanks its testers under a heading again
-
-- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone, and the handwritten "And of course you" under them followed a thanks nobody had said.
 
 ## [2.5.0] - 2026-12-19
 
