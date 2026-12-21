@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +34,7 @@ class NxSteadyTextWidthTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun widthOf(body: @Composable (Modifier) -> Unit): Int {
         var width = -1
-        val scene = ImageComposeScene(400, 120, density = Density(2f)) {
+        val scene = TestScene(400, 120, density = Density(2f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     body(Modifier.onGloballyPositioned { width = it.size.width })

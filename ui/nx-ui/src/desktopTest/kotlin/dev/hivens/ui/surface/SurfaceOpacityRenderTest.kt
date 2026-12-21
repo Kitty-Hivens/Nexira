@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -64,7 +64,7 @@ class SurfaceOpacityRenderTest {
     // its centre.
     @OptIn(ExperimentalComposeUiApi::class)
     private fun greenAt(dark: Boolean, opacity: Float?): Int {
-        val scene = ImageComposeScene(width = W, height = H, density = Density(1f)) {
+        val scene = TestScene(width = W, height = H, density = Density(1f)) {
             NxThemed(TestTheme, dark = dark) {
                 Box(Modifier.fillMaxSize().background(GROUND)) { Plate(opacity) }
             }

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -60,7 +60,7 @@ class NxSettingGroupRuleTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun render(rows: @Composable () -> Unit): ByteArray {
-        val scene = ImageComposeScene(width = 300, height = 260, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 260, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF121212)).padding(16.dp)) {
                     NxSettingGroup(title = null, content = rows)

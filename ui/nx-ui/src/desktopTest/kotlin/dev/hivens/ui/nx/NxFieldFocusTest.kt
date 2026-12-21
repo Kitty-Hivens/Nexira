@@ -3,7 +3,7 @@ package dev.hivens.ui.nx
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -29,9 +28,9 @@ class NxFieldFocusTest {
     }
 
     @Test
-    fun `a press on the field's inset gives it the caret`() = SwingUtilities.invokeAndWait {
+    fun `a press on the field's inset gives it the caret`() = run {
         val probe = Probe()
-        val scene = ImageComposeScene(300, 60, density = Density(1f)) {
+        val scene = TestScene(300, 60, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.onFocusChanged { probe.hasFocus = it.hasFocus }) {
                     NxField(value = "", onValueChange = {}, placeholder = "", modifier = Modifier.width(300.dp))

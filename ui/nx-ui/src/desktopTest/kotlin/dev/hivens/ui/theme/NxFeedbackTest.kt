@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -54,7 +54,7 @@ class NxFeedbackTest {
     fun `a component reads the look's feedback, and outside any look the base`() {
         var inside: Float? = null
         var outside: Float? = null
-        val scene = ImageComposeScene(4, 4, Density(1f)) {
+        val scene = TestScene(4, 4, Density(1f)) {
             NxThemed(NeutralTheme) { inside = Feedback.disabledAlpha }
             outside = Feedback.disabledAlpha
         }
@@ -80,7 +80,7 @@ class NxFeedbackTest {
 
     /** The first three channels of the middle pixel of [content] after each of [steps]. */
     private fun render(source: MutableInteractionSource, steps: List<() -> Unit>, content: @Composable () -> Unit): List<List<Int>> {
-        val scene = ImageComposeScene(40, 40, Density(1f), content = content)
+        val scene = TestScene(40, 40, Density(1f), content = content)
         try {
             scene.render(0L).close()
             return steps.mapIndexed { index, step ->

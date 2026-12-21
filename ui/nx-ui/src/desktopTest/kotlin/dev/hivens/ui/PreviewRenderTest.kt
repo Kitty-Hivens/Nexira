@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.currentComposer
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -50,7 +50,7 @@ class PreviewRenderTest {
         assertTrue(previews.isNotEmpty(), "no @Preview function was found under ${classesRoot()}")
         val out = System.getProperty(OUT_PROPERTY)?.let { Paths.get(it) }?.also { Files.createDirectories(it) }
         val failures = previews.mapNotNull { preview ->
-            runCatching { onEventThread { render(preview, out) } }.exceptionOrNull()?.let { "${preview.label}: ${it.describe()}" }
+            runCatching { run { render(preview, out) } }.exceptionOrNull()?.let { "${preview.label}: ${it.describe()}" }
         }
         println("PreviewRenderTest: ${previews.size} previews, ${failures.size} failed" + (out?.let { ", frames in $it" } ?: ""))
         if (failures.isNotEmpty()) fail("${failures.size} of ${previews.size} previews did not render:\n" + failures.joinToString("\n"))
@@ -98,7 +98,7 @@ class PreviewRenderTest {
         val method = Class.forName(preview.owner).getDeclaredMethod(preview.name, Composer::class.java, Int::class.javaPrimitiveType)
         method.isAccessible = true
         val measured = SizeHolder()
-        val scene = ImageComposeScene(width = CANVAS_PX, height = CANVAS_PX, density = Density(DENSITY)) {
+        val scene = TestScene(width = CANVAS_PX, height = CANVAS_PX, density = Density(DENSITY)) {
             Measured(measured) {
                 val composer = currentComposer
                 try {

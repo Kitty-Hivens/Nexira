@@ -2,7 +2,7 @@ package dev.hivens.ui.theme
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import kotlin.test.Test
@@ -41,7 +41,7 @@ class FontFamilyIdentityTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun <T> underTheme(read: @androidx.compose.runtime.Composable () -> T): T {
         val captured = mutableListOf<T>()
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 if (captured.isEmpty()) captured += read()
                 Box(androidx.compose.ui.Modifier)

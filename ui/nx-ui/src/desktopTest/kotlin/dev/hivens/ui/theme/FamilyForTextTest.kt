@@ -1,7 +1,7 @@
 package dev.hivens.ui.theme
 
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.look.preview.NeutralTheme
 import kotlin.test.Test
@@ -22,7 +22,7 @@ class FamilyForTextTest {
     fun `the selector sends only what the UI face cannot draw to the CJK family`() {
         val answers = mutableMapOf<String, Boolean>()
         @OptIn(ExperimentalComposeUiApi::class)
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             // Inside nx's look, where the type axis answers which face a script needs.
             NxThemed(NeutralTheme) {
                 listOf(

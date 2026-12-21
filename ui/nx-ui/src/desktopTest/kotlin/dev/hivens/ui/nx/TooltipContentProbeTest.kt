@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -64,7 +64,7 @@ class TooltipContentProbeTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, wDp: Int, hDp: Int, shape: Shape? = null, body: @Composable () -> Unit) {
         val d = 4f
-        val scene = ImageComposeScene((wDp * d).toInt(), (hDp * d).toInt(), density = Density(d)) {
+        val scene = TestScene((wDp * d).toInt(), (hDp * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page), contentAlignment = Alignment.Center) {
                     NxSurface(

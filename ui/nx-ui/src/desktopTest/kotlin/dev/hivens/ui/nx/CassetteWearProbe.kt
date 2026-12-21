@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -262,7 +262,7 @@ class CassetteWearProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun one(name: String, wear: Float, chewed: Boolean) {
         val d = 2f
-        val scene = ImageComposeScene((330 * d).toInt(), (214 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((330 * d).toInt(), (214 * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = true) {
                 Box(
                     Modifier.fillMaxSize().background(NxColor.page),
@@ -354,7 +354,7 @@ class CassetteWearProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sprawledSheet() {
         val d = 2f
-        val scene = ImageComposeScene((372 * d).toInt(), (282 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((372 * d).toInt(), (282 * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = true) {
                 Box(
                     Modifier.fillMaxSize().background(NxColor.page),

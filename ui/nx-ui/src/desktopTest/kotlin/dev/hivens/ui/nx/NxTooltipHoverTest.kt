@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Tag
  *
  * The rewrite swapped `TooltipArea` for a hand-rolled hover plus a popup, now a
  * layer of the window, and a call site that used to work stopped. That is not a
- * thing to settle by pointing at the running app: `ImageComposeScene.sendPointerEvent`
+ * thing to settle by pointing at the running app: `TestScene.sendPointerEvent`
  * drives the pointer off-screen, so the question becomes a pixel count. The scenes
  * that draw the library's own popups mount the window's layers at the root, as the
  * shell does.
@@ -68,7 +68,7 @@ class NxTooltipHoverTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun hoverInk(behaviour: NxTooltipBehaviour): Pair<Int, Int> {
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 LayerHost(rememberWindowLayers(), Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -108,7 +108,7 @@ class NxTooltipHoverTest {
     @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
     @Test
     fun `control, the stock TooltipArea under the same pointer sequence`() {
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     TooltipArea(
@@ -141,7 +141,7 @@ class NxTooltipHoverTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `does Modifier hoverable react to a synthesised pointer at all`() {
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val hovered by src.collectIsHovered()
             Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -175,7 +175,7 @@ class NxTooltipHoverTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `the component's own modifier chain still reports hover`() {
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val hovered by src.collectIsHovered()
             Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -217,7 +217,7 @@ class NxTooltipHoverTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `control, the context menu popup pattern under the same harness`() {
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 LayerHost(rememberWindowLayers(), Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {

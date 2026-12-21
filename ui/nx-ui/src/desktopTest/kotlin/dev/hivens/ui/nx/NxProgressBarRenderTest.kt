@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -54,7 +54,7 @@ class NxProgressBarRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun render(progress: Float?): Bitmap {
-        val scene = ImageComposeScene(width = width, height = barHeight, density = Density(density)) {
+        val scene = TestScene(width = width, height = barHeight, density = Density(density)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {
                     NxProgressBar(progress = progress, height = barHeight.dp)
@@ -113,7 +113,7 @@ class NxProgressBarRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun said(progress: Float?): ProgressBarRangeInfo? {
-        val scene = ImageComposeScene(width = width, height = barHeight, density = Density(density)) {
+        val scene = TestScene(width = width, height = barHeight, density = Density(density)) {
             NxThemed(TestTheme, dark = true) { NxProgressBar(progress) }
         }
         try {

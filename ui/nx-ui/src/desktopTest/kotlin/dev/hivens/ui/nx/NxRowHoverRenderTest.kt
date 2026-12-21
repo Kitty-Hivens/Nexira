@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -29,7 +29,7 @@ class NxRowHoverRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `hovering a clickable row lightens it`() {
-        val scene = ImageComposeScene(width = 400, height = 120, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 120, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Column(Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 24.dp)) {
                     NxRow(title = "Row", onClick = {})

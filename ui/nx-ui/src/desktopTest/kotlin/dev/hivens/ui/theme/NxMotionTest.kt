@@ -16,7 +16,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -182,7 +182,7 @@ class NxMotionTest {
     @Test
     fun `a component drawn in an nx theme reads nx's motion through the old names`() {
         val seen = LinkedHashMap<String, Any?>()
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(NeutralTheme) {
                 seen["tap"] = Motion.tap
                 seen["colorShift"] = Motion.colorShift

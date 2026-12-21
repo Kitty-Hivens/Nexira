@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -75,7 +75,7 @@ class ParticleFieldTest {
     @Test
     fun `a field draws over the ground it is given`() {
         val ground = Color.Black.toArgb()
-        val scene = ImageComposeScene(400, 300, density = Density(1f)) {
+        val scene = TestScene(400, 300, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     NxParticleField(ParticleField.Snow, Modifier.fillMaxSize(), ParticleDensity.Rich)
@@ -97,7 +97,7 @@ class ParticleFieldTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `with reduced motion the field holds still`() {
-        val scene = ImageComposeScene(300, 200, density = Density(1f)) {
+        val scene = TestScene(300, 200, density = Density(1f)) {
             NxThemed(TestTheme, dark = true, reduceMotion = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     NxParticleField(ParticleField.Snow, Modifier.fillMaxSize(), ParticleDensity.Rich)

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -64,7 +64,7 @@ class NxTabRowFitTest {
     @Test
     fun `tabs that fit take only their own width`() {
         var neighbourAt = -1f
-        val scene = ImageComposeScene(1200, 120, density = Density(1f)) {
+        val scene = TestScene(1200, 120, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Row {
                     NxTabRow(tabs = labels.take(2), selected = 0, onSelect = {})
@@ -83,8 +83,8 @@ class NxTabRowFitTest {
     }
 
     /** Draws the five tabs in a row narrower than they are together and runs [check] on it. */
-    private fun rowOf(selected: Int, check: (ImageComposeScene) -> Unit) {
-        val scene = ImageComposeScene(400, 120, density = Density(1f)) {
+    private fun rowOf(selected: Int, check: (TestScene) -> Unit) {
+        val scene = TestScene(400, 120, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize()) {
                     NxTabRow(tabs = labels, selected = selected, onSelect = {}, modifier = Modifier.width(ROW_WIDTH.dp))
@@ -107,7 +107,7 @@ class NxTabRowFitTest {
     /** How wide [label] draws as a tab with nothing holding it in. */
     private fun naturalWidth(label: String): Int {
         var width = -1
-        val scene = ImageComposeScene(1000, 120, density = Density(1f)) {
+        val scene = TestScene(1000, 120, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 NxSteadyText(
                     text = label,
@@ -123,7 +123,7 @@ class NxTabRowFitTest {
         return width
     }
 
-    private fun ImageComposeScene.tab(label: String): SemanticsNode? =
+    private fun TestScene.tab(label: String): SemanticsNode? =
         semanticsOwners.asSequence()
             .flatMap { it.rootSemanticsNode.withDescendants() }
             .firstOrNull { node ->

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -47,7 +47,7 @@ class MenuOpacityRenderTest {
     fun `a popup admits no bleed and glass does`() {
         val wPx = 600
         val hPx = 600
-        val scene = ImageComposeScene(width = wPx, height = hPx, density = Density(2f)) {
+        val scene = TestScene(width = wPx, height = hPx, density = Density(2f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color(0xFFFF00FF))) { // bright magenta ground
                     Column(Modifier.padding(20.dp)) {

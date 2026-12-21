@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -26,7 +26,6 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
@@ -61,7 +60,7 @@ class DropdownProbe {
         // the answer) were resumed by that pump while the test drew the next frame, and
         // the scene saw two threads in one draw.
         var outcome: Result<Unit>? = null
-        SwingUtilities.invokeAndWait { outcome = runCatching { render(name, wDp, hDp, dark, hover, click, frames, body) } }
+        run { outcome = runCatching { render(name, wDp, hDp, dark, hover, click, frames, body) } }
         outcome!!.getOrThrow()
     }
 
@@ -76,7 +75,7 @@ class DropdownProbe {
         frames: Int,
         body: @Composable BoxScope.() -> Unit,
     ) {
-        val scene = ImageComposeScene(
+        val scene = TestScene(
             width = (wDp * density).toInt(),
             height = (hDp * density).toInt(),
             density = Density(density),

@@ -13,7 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -65,7 +65,7 @@ class NxStrokeTest {
     fun `a component drawn in an nx theme reads nx's strokes, and outside it the look around it`() {
         val seen = LinkedHashMap<String, Any?>()
         val own = StrokeAnswers.build { divider = StrokeRole.solid(3.dp) }
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(NeutralTheme) { seen["themed"] = Stroke.divider }
             CompositionLocalProvider(Stroke.local provides own) { seen["own"] = Stroke.divider }
             seen["outside"] = Stroke.divider
@@ -142,7 +142,7 @@ class NxStrokeTest {
     /** The sizes a rule, a settings group and a tab row lay out at with [answers] for the stroke axis. */
     private fun layoutOf(answers: StrokeAnswers): List<IntSize> {
         val sizes = MutableList(3) { IntSize.Zero }
-        val scene = ImageComposeScene(width = 400, height = 600, density = Density(1.25f)) {
+        val scene = TestScene(width = 400, height = 600, density = Density(1.25f)) {
             NxThemed(NeutralTheme) {
                 CompositionLocalProvider(Stroke.local provides answers) {
                     Column(Modifier.width(300.dp)) {
@@ -167,7 +167,7 @@ class NxStrokeTest {
 
     /** [content] in an nx theme, off screen at [density], as its RGBA bytes. */
     private fun render(density: Float, content: @Composable () -> Unit): ByteArray {
-        val scene = ImageComposeScene(width = 200, height = 100, density = Density(density)) {
+        val scene = TestScene(width = 200, height = 100, density = Density(density)) {
             NxThemed(NeutralTheme) { Column(Modifier.width(160.dp)) { content() } }
         }
         try {

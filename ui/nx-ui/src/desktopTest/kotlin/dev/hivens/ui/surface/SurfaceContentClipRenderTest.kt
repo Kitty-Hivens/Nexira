@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -59,7 +59,7 @@ class SurfaceContentClipRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun pixel(px: Int, py: Int): Px {
-        val scene = ImageComposeScene(width = W + 2 * M, height = H + 2 * M, density = Density(1f)) {
+        val scene = TestScene(width = W + 2 * M, height = H + 2 * M, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(PAGE)) {
                     NxSurface(

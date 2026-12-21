@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -35,7 +35,7 @@ class MenuHintProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun probe() {
-        val scene = ImageComposeScene(width = 760, height = 260, density = Density(2f)) {
+        val scene = TestScene(width = 760, height = 260, density = Density(2f)) {
             NxThemed(TestTheme) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF2B2F3A)), contentAlignment = Alignment.Center) {
                     Box(Modifier.padding(16.dp).width(IntrinsicSize.Max)) {

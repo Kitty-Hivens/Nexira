@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.WindowLayers
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
 import kotlin.test.Test
@@ -57,7 +56,7 @@ import org.junit.jupiter.api.Tag
 class PointerMenuTest {
 
     @Test
-    fun `copying from a field's menu copies what was selected, and the field keeps the keyboard`() = onEventThread {
+    fun `copying from a field's menu copies what was selected, and the field keeps the keyboard`() = run {
         var focused = false
         val field = FocusRequester()
         Scene {
@@ -78,7 +77,7 @@ class PointerMenuTest {
     }
 
     @Test
-    fun `Escape closes the menu and leaves the field its keyboard`() = onEventThread {
+    fun `Escape closes the menu and leaves the field its keyboard`() = run {
         var focused = false
         val field = FocusRequester()
         Scene {
@@ -97,7 +96,7 @@ class PointerMenuTest {
     }
 
     @Test
-    fun `the menu opens at the pointer, takes the keyboard from what is no field and gives it back`() = onEventThread {
+    fun `the menu opens at the pointer, takes the keyboard from what is no field and gives it back`() = run {
         var focused = false
         var ran = 0
         val area = FocusRequester()
@@ -123,7 +122,7 @@ class PointerMenuTest {
     }
 
     @Test
-    fun `a press outside closes it, and a menu with nothing in it stands in nobody's way`() = onEventThread {
+    fun `a press outside closes it, and a menu with nothing in it stands in nobody's way`() = run {
         var ran = 0
         var items by mutableStateOf(emptyList<ContextMenuItem>())
         Scene {
@@ -153,7 +152,7 @@ class PointerMenuTest {
         val clipboard = TestClipboard()
         private val layers = WindowLayers()
         private var time = 0L
-        private val scene = ImageComposeScene(400, 400, Density(1f)) {
+        private val scene = TestScene(400, 400, Density(1f)) {
             CompositionLocalProvider(LocalClipboard provides clipboard, LocalLocalization provides Words) {
                 NxThemed(TestTheme, dark = true, reduceMotion = true) {
                     LayerHost(layers, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } }

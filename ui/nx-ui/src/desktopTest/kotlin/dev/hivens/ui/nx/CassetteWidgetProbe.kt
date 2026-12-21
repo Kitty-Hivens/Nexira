@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -285,7 +285,7 @@ class CassetteWidgetProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, body: @Composable () -> Unit) {
         val d = 2.4f
-        val scene = ImageComposeScene((380 * d).toInt(), (320 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((380 * d).toInt(), (320 * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = true) {
                 Box(
                     Modifier.fillMaxSize().background(NxColor.page),

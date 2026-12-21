@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -30,7 +30,7 @@ class NxShapeTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun roles(answers: ShapeAnswers): List<Any> {
         val seen = ArrayList<Any>()
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             CompositionLocalProvider(Shape.local provides answers) {
                 seen.addAll(listOf(NxShapes.tooltip, NxShapes.control, NxShapes.card, NxShapes.sheet, NxShapes.dialog))
             }
@@ -91,7 +91,7 @@ class NxShapeTest {
     fun `a component drawn in an nx theme reads nx's corners, and the kit follows the look around it`() {
         val seen = LinkedHashMap<String, Any?>()
         val own = ShapeAnswers.build { card = RoundedCornerShape(3.dp) }
-        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+        val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             NxThemed(NeutralTheme) {
                 seen["card"] = Shape.card
                 seen["plate"] = plateOutline

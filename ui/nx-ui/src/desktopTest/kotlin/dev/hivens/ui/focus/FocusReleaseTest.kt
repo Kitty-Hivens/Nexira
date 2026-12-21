@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -24,7 +24,6 @@ import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -40,7 +39,7 @@ class FocusReleaseTest {
     }
 
     /** A 400x200 shell with a 100x100 focusable element in its corner, focused. */
-    private fun scene(probe: Probe): ImageComposeScene = ImageComposeScene(400, 200, density = Density(1f)) {
+    private fun scene(probe: Probe): TestScene = TestScene(400, 200, density = Density(1f)) {
         val requester = remember { FocusRequester() }
         Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
             Box(Modifier.size(100.dp).focusRequester(requester).onFocusChanged { probe.focused = it.isFocused }.focusable())
@@ -48,7 +47,7 @@ class FocusReleaseTest {
         LaunchedEffect(Unit) { requester.requestFocus() }
     }
 
-    private fun ImageComposeScene.press(at: Offset, button: PointerButton = PointerButton.Primary) {
+    private fun TestScene.press(at: Offset, button: PointerButton = PointerButton.Primary) {
         val buttons = if (button == PointerButton.Primary) PointerButtons(isPrimaryPressed = true) else PointerButtons(isSecondaryPressed = true)
         sendPointerEvent(PointerEventType.Press, at, buttons = buttons, button = button)
         render()
@@ -56,10 +55,8 @@ class FocusReleaseTest {
         render()
     }
 
-    private fun onEdt(block: () -> Unit) = SwingUtilities.invokeAndWait(block)
-
     @Test
-    fun `a press on the focused element keeps the focus, and one outside it lets go`() = onEdt {
+    fun `a press on the focused element keeps the focus, and one outside it lets go`() = run {
         val probe = Probe()
         val scene = scene(probe)
         try {
@@ -84,7 +81,7 @@ class FocusReleaseTest {
      * A pane that holds the focus, standing in the corner of the same shell: 200x200
      * with the focusable element in its own corner.
      */
-    private fun heldScene(probe: Probe): ImageComposeScene = ImageComposeScene(400, 200, density = Density(1f)) {
+    private fun heldScene(probe: Probe): TestScene = TestScene(400, 200, density = Density(1f)) {
         val requester = remember { FocusRequester() }
         Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
             Box(Modifier.size(200.dp).holdFocusOnPress { requester.requestFocus() }) {
@@ -103,7 +100,7 @@ class FocusReleaseTest {
      * A background taking the presses nothing over it took, on the last pass the way a background has to, and over it
      * the 400x200 shell with a 100x100 button in its corner.
      */
-    private fun layeredScene(beneath: Beneath): ImageComposeScene = ImageComposeScene(400, 200, density = Density(1f)) {
+    private fun layeredScene(beneath: Beneath): TestScene = TestScene(400, 200, density = Density(1f)) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Final); beneath.presses++ } })
             Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
@@ -113,7 +110,7 @@ class FocusReleaseTest {
     }
 
     @Test
-    fun `a press on a bare stretch of the shell reaches what is drawn beneath it, and one on a button does not`() = onEdt {
+    fun `a press on a bare stretch of the shell reaches what is drawn beneath it, and one on a button does not`() = run {
         val beneath = Beneath()
         val scene = layeredScene(beneath)
         try {
@@ -130,7 +127,7 @@ class FocusReleaseTest {
     }
 
     @Test
-    fun `a press on a pane's bare chrome gives the focus back, and one outside the pane does not`() = onEdt {
+    fun `a press on a pane's bare chrome gives the focus back, and one outside the pane does not`() = run {
         val probe = Probe()
         val scene = heldScene(probe)
         try {

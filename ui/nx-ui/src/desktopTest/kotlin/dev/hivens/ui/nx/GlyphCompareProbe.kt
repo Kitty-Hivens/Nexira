@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GeomSize
@@ -80,7 +80,7 @@ class GlyphCompareProbe {
     @Test
     fun probe() {
         val d = 6f
-        val scene = ImageComposeScene((230 * d).toInt(), (86 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((230 * d).toInt(), (86 * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = true) {
                 Column(
                     Modifier.fillMaxSize().background(NxColor.page).padding(12.dp),

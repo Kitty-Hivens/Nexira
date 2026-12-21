@@ -6,9 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag
@@ -26,10 +25,10 @@ class NxFieldTextTest {
         var text by mutableStateOf(initial)
         val reported = mutableListOf<String>()
         lateinit var state: TextFieldState
-        private lateinit var scene: ImageComposeScene
+        private lateinit var scene: TestScene
 
         fun open() {
-            scene = ImageComposeScene(100, 40, density = Density(1f)) {
+            scene = TestScene(100, 40, density = Density(1f)) {
                 state = rememberFieldState(text, { reported += it; if (accept(it)) text = it }).text
             }
             settle()
@@ -46,7 +45,7 @@ class NxFieldTextTest {
         fun close() = scene.close()
     }
 
-    private fun run(h: Harness, body: Harness.() -> Unit) = SwingUtilities.invokeAndWait {
+    private fun run(h: Harness, body: Harness.() -> Unit) = run {
         h.open()
         try {
             h.body()
