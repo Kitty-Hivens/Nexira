@@ -1,6 +1,6 @@
 package dev.hivens.activity.api
 
-/** The kind of a bulk action, for the surface's label and color. */
+/** The kind of a bulk action, for the surface's label and colour. */
 enum class SelectionActionKind { Enable, Disable, Delete }
 
 /** One selected item. [icon] is anything the image loader accepts: an address or image bytes. */
