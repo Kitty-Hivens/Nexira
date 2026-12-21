@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Dispatchers.Main runs on the platform's thread
+
+- `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.
+
 ### Raster pictures are read through a codec contract instead of ImageIO and Java2D
 
 - `modules/raster-api` names the task: `Rasters.measure` reads a picture's size from its header, `decode` reads it into straight RGBA8888 scaled down to a bound, `encodePng` writes it back, and `Rasters.found` finds the codec on the class path. `RasterLimits` holds an untrusted picture to 16 million pixels and 32 MiB, checked before any pixel is decoded. `toArgb` and `alphaAt` read the pixels back.

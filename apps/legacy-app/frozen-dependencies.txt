@@ -66,6 +66,7 @@
 :host:cursor-sdl
 :host:opener-api
 :host:opener-sdl
+:host:main-dispatcher
 :modules:console
 :modules:console-api
 :pages:console-page

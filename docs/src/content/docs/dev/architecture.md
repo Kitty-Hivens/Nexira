@@ -151,6 +151,8 @@ A new role is a minor step of `nexira.look.cursor`, a new meaning a minor step o
 
 Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
 
+`main-dispatcher` makes the `Dispatchers.Main` of kotlinx that same thread. An assembly brings it beside its platform provider, so coroutine code that switches to the main dispatcher lands on `Platform.main`, not on the AWT event thread that `kotlinx-coroutines-swing` would give.
+
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
 interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`,
 `FileDialogs.found`, `Opener.found`, `DrawTargets.found()`, and the same mechanism in `AppInformation.found`, `AudioOutput.found`, `Vectors.found` and `Rasters.found`. A provider ships

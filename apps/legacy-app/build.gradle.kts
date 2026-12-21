@@ -430,7 +430,8 @@ kotlin {
                 runtimeOnly(project(":modules:raster-skia"))
                 // The launcher asks the local network nothing, see the library.
                 runtimeOnly(project(":artifacts:no-local-network"))
-                implementation(libs.kotlinx.coroutines.swing)
+                // Dispatchers.Main on the platform's thread, where kotlinx-coroutines-swing made it the AWT event thread.
+                runtimeOnly(project(":host:main-dispatcher"))
                 implementation(libs.logback.classic)
                 // libtray now enters transitively via :client-tray; only
                 // libnotify (SystemNotifier) is consumed directly here.
