@@ -15,6 +15,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
@@ -235,6 +236,9 @@ internal class ComposeRoot(
     /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
     private var hidden = false
 
+    /** The time pointer events are stamped with, set by a test that times a gesture. Null is Compose's own clock. */
+    internal var eventTime: Long? = null
+
     /** Set from the first write nobody has been told of until they are, so a hundred writes are one word. */
     private val untold = AtomicBoolean(false)
 
@@ -285,31 +289,22 @@ internal class ComposeRoot(
             is PlatformEvent.ScaleChanged -> if (event.scale > 0f) scene.density = Density(event.scale)
             is PlatformEvent.PointerMoved -> {
                 at = Offset(event.x, event.y)
-                scene.sendPointerEvent(PointerEventType.Move, at, buttons = buttons())
+                pointer(PointerEventType.Move)
             }
             is PlatformEvent.PointerButtonChanged -> {
                 at = Offset(event.x, event.y)
                 if (event.down) down += event.button else down -= event.button
-                scene.sendPointerEvent(
-                    eventType = if (event.down) PointerEventType.Press else PointerEventType.Release,
-                    position = at,
-                    buttons = buttons(),
+                pointer(
+                    if (event.down) PointerEventType.Press else PointerEventType.Release,
                     button = composeButton(event.button),
                 )
             }
             is PlatformEvent.Scrolled -> {
                 at = Offset(event.x, event.y)
-                scene.sendPointerEvent(
-                    eventType = PointerEventType.Scroll,
-                    position = at,
-                    scrollDelta = Offset(event.dx, event.dy),
-                    buttons = buttons(),
-                )
+                pointer(PointerEventType.Scroll, scrollDelta = Offset(event.dx, event.dy))
             }
             // Only leaving is reported. Coming in is the next move, which carries a position, and a crossing does not.
-            is PlatformEvent.PointerCrossed -> if (!event.inside) {
-                scene.sendPointerEvent(PointerEventType.Exit, at, buttons = buttons())
-            }
+            is PlatformEvent.PointerCrossed -> if (!event.inside) pointer(PointerEventType.Exit)
             is PlatformEvent.KeyChanged -> scene.sendKeyEvent(
                 KeyEvent(
                     key = composeKey(event.key),
@@ -387,6 +382,17 @@ internal class ComposeRoot(
             block.run()
         }
         return Runnable { waiting.cancel() }
+    }
+
+    private fun pointer(type: PointerEventType, scrollDelta: Offset = Offset.Zero, button: ComposeButton? = null) {
+        val time = eventTime
+        if (time == null) {
+            scene.sendPointerEvent(type, at, scrollDelta = scrollDelta, buttons = buttons(), button = button)
+        } else {
+            scene.sendPointerEvent(
+                type, at, scrollDelta = scrollDelta, timeMillis = time, buttons = buttons(), button = button,
+            )
+        }
     }
 
     private fun buttons(): PointerButtons = PointerButtons(

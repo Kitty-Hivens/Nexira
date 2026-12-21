@@ -98,7 +98,8 @@ class TestScene(
 
     /**
      * A pointer event in the shape `ImageComposeScene` took it, delivered as the platform's. [button] defaults to the
-     * primary one for a press or a release.
+     * primary one for a press or a release. [timeMillis] stamps the event, so a gesture's speed does not depend on how
+     * fast the machine runs the test. Without it the event is stamped by Compose's clock, as real input is.
      */
     fun sendPointerEvent(
         eventType: PointerEventType,
@@ -117,15 +118,22 @@ class TestScene(
             buttons.isForwardPressed -> PointerButton.Forward
             else -> PointerButton.Primary
         }
-        deliver(
-            when (eventType) {
-                PointerEventType.Press -> PlatformEvent.PointerButtonChanged(handle, which, true, position.x, position.y)
-                PointerEventType.Release -> PlatformEvent.PointerButtonChanged(handle, which, false, position.x, position.y)
-                PointerEventType.Scroll -> PlatformEvent.Scrolled(handle, scrollDelta.x, scrollDelta.y, position.x, position.y)
-                PointerEventType.Exit -> PlatformEvent.PointerCrossed(handle, inside = false)
-                else -> PlatformEvent.PointerMoved(handle, position.x, position.y)
-            },
-        )
+        val event = when (eventType) {
+            PointerEventType.Press -> PlatformEvent.PointerButtonChanged(handle, which, true, position.x, position.y)
+            PointerEventType.Release -> PlatformEvent.PointerButtonChanged(handle, which, false, position.x, position.y)
+            PointerEventType.Scroll -> PlatformEvent.Scrolled(handle, scrollDelta.x, scrollDelta.y, position.x, position.y)
+            PointerEventType.Exit -> PlatformEvent.PointerCrossed(handle, inside = false)
+            else -> PlatformEvent.PointerMoved(handle, position.x, position.y)
+        }
+        loop.run {
+            val composeRoot = root as ComposeRoot
+            composeRoot.eventTime = timeMillis
+            try {
+                composeRoot.deliver(event)
+            } finally {
+                composeRoot.eventTime = null
+            }
+        }
     }
 
     /** A press and a release at [position], with a move there first. */
