@@ -212,8 +212,20 @@ class LoopPlatform(private val loop: SceneLoop, private val stand: FakePlatform 
     internal fun taken() = wanted.set(false)
 }
 
+/**
+ * The platform's name for a Compose button. Compose numbers X11's thumb buttons 5 and 6 with no back or forward flag,
+ * where SDL reports them as back and forward, so they are delivered as those.
+ */
 private fun platformButton(button: ComposeButton): PointerButton =
-    PointerButton.entries.firstOrNull { composeButton(it) == button } ?: PointerButton.Primary
+    PointerButton.entries.firstOrNull { composeButton(it) == button }
+        ?: when (button) {
+            ComposeButton(X11_BACK) -> PointerButton.Back
+            ComposeButton(X11_FORWARD) -> PointerButton.Forward
+            else -> error("the platform names no pointer button for $button")
+        }
+
+private const val X11_BACK = 5
+private const val X11_FORWARD = 6
 
 private fun platformKey(key: Key): PlatformKey =
     PlatformKey.entries.firstOrNull { composeKey(it) == key } ?: error("the platform names no key for $key")

@@ -2,7 +2,7 @@ package dev.hivens.console.page
 
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.text.font.FontFamily
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -28,9 +28,9 @@ class BrailleFaceReadTest {
     fun `a face first asked for inside a coroutine stops nothing and is there later`() {
         val drawn = AtomicReference<FontFamily>()
         val drawing = thread(isDaemon = true) {
-            lateinit var scene: ImageComposeScene
+            lateinit var scene: TestScene
             CoroutineScope(Dispatchers.Unconfined).launch {
-                scene = ImageComposeScene(8, 8) {
+                scene = TestScene(8, 8) {
                     val family = nexiraBrailleFamily()
                     SideEffect { drawn.set(family) }
                 }

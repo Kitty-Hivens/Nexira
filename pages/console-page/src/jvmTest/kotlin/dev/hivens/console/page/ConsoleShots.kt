@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -60,7 +60,7 @@ class ConsoleShots {
         showTimestamps = true,
     )
 
-    private fun save(scene: ImageComposeScene, name: String) {
+    private fun save(scene: TestScene, name: String) {
         var f = 0L
         repeat(14) { scene.render(f).close(); f += 16_000_000L }
         val png = scene.render(f).encodeToData(EncodedImageFormat.PNG) ?: error("encode failed")
@@ -73,7 +73,7 @@ class ConsoleShots {
         val selection = LogSelection()
         var stateRef: LogCanvasState? = null
 
-        fun scene(wrap: Boolean) = ImageComposeScene(width = 960, height = 540, density = Density(1f)) {
+        fun scene(wrap: Boolean) = TestScene(width = 960, height = 540, density = Density(1f)) {
             val st = rememberLogCanvasState().also { stateRef = it }
             val m = remember(entries) { models(entries) }
             Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {

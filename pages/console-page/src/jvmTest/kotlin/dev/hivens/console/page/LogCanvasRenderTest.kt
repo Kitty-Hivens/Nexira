@@ -3,7 +3,7 @@ package dev.hivens.console.page
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -42,7 +42,7 @@ class LogCanvasRenderTest {
             showTimestamps = false,
         )
         var stateRef: LogCanvasState? = null
-        val scene = ImageComposeScene(width = 900, height = 400, density = Density(1f)) {
+        val scene = TestScene(width = 900, height = 400, density = Density(1f)) {
             val state = rememberLogCanvasState().also { stateRef = it }
             if (scrollTo != null) state.scroll.scrollTo(scrollTo)
             Box(Modifier.fillMaxSize().background(Color.Black)) {

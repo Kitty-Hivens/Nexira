@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -46,7 +46,7 @@ class StatusFooterRenderTest {
         assertChipWhole(historyOffset = 120_000, searchActive = true)
 
     private fun assertChipWhole(historyOffset: Int, searchActive: Boolean) {
-        val scene = ImageComposeScene(PHONE_WIDTH, 2400, density = Density(2.5f)) {
+        val scene = TestScene(PHONE_WIDTH, 2400, density = Density(2.5f)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 StatusFooter(
                     strings        = strings,
@@ -83,7 +83,7 @@ class StatusFooterRenderTest {
     }
 
     /** The text node itself, not the control it is merged into, so its own bounds are what is measured. */
-    private fun ImageComposeScene.text(label: String): SemanticsNode? =
+    private fun TestScene.text(label: String): SemanticsNode? =
         semanticsOwners.asSequence()
             .flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }

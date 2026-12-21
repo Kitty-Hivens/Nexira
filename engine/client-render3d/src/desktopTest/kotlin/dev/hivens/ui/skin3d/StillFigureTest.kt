@@ -1,7 +1,7 @@
 package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -28,7 +28,7 @@ class StillFigureTest {
         Image.makeRaster(ImageInfo.makeN32(64, 64, ColorAlphaType.UNPREMUL), bytes, 64 * 4).toComposeImageBitmap()
     }
 
-    private class Shown(val scene: ImageComposeScene) {
+    private class Shown(val scene: TestScene) {
         private var time = 0L
         fun frame(): ByteArray {
             time += 16_000_000L
@@ -43,7 +43,7 @@ class StillFigureTest {
     }
 
     private fun shown(state: SkinViewState, kept: Boolean) = Shown(
-        ImageComposeScene(161, 203, density = Density(1f)) {
+        TestScene(161, 203, density = Density(1f)) {
             SkinView3D(
                 skin, Color.Magenta, moves = true, Modifier.fillMaxSize(), interactive = false, autoSpin = false,
                 framing = SkinFraming.Bust, state = state, kept = kept,

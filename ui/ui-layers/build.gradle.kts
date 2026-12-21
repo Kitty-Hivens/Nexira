@@ -66,6 +66,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 // A KMP module has no `java` plugin for the root to pin JUnit on.
                 implementation(project.dependencies.platform(libs.junit.bom))
                 implementation(kotlin("test"))

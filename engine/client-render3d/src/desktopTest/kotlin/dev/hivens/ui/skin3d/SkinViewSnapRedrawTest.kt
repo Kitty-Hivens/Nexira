@@ -2,7 +2,7 @@ package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -43,7 +43,7 @@ class SkinViewSnapRedrawTest {
     fun `a snapped pose is drawn on the next frame`() {
         val state = SkinViewState(initialYaw = 0.5f)
         val texture = skin()
-        val scene = ImageComposeScene(160, 240, density = Density(1f)) {
+        val scene = TestScene(160, 240, density = Density(1f)) {
             // Held still: no frame loop runs, so nothing but the snap can redraw.
             SkinView3D(texture, Color.White, moves = false, Modifier.fillMaxSize(), interactive = false, autoSpin = false, state = state)
         }

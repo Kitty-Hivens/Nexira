@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -35,7 +35,7 @@ internal class LayerScene(
     content: @Composable () -> Unit,
 ) : AutoCloseable {
     private val backInput = DirectNavigationEventInput()
-    private val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+    private val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
         val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
         DisposableEffect(dispatcher) {
             dispatcher?.addInput(backInput)

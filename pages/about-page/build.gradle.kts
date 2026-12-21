@@ -73,6 +73,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 // The feather and the faces drawn off screen, which needs Skia for this machine.
                 implementation(compose.desktop.currentOs)

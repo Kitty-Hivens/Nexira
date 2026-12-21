@@ -2,7 +2,7 @@ package dev.hivens.about.page
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -37,7 +37,7 @@ class FeatherVectorTest {
         val size = 128
         val density = Density(1f)
         val feather = runBlocking { Res.readBytes("drawable/feather.xml") }.decodeToImageVector(density)
-        val scene = ImageComposeScene(size, size, density = density) {
+        val scene = TestScene(size, size, density = density) {
             Image(rememberVectorPainter(feather), null, Modifier.size(size.dp), colorFilter = ColorFilter.tint(Color.Red))
         }
         val image = scene.render()
