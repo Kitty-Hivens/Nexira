@@ -25,6 +25,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A restart from inside a set reaches the set an update has just made
+
+- A set runs with `NEXIRA_SET` in its environment, and `AppRelauncher` passed this process's environment on, so pressing restart after an update had made a set started the installed launcher with `NEXIRA_SET` too. It took itself for a launcher inside a set, skipped its own decision and ran what it carries: on an AppImage from before the native starter, the version the person once downloaded, 2.5.0 for a launcher on 2.5.1. A start from the desktop ran the new set as it should. A relaunch now leaves out `SetHandOff.START_DECISIONS` (`NEXIRA_SET`, `NEXIRA_START_DECIDED`) as it already left out the one-shot recovery request. The fix is in the set that restarts, so it takes effect from the release that carries it.
+
+### Settings sit at the bottom of the rail
+
+- `standard-document.json` moves the `Settings` entry from the rail's `top` slot to the start of `bottom`, before the console and sign out, since settings open as an overlay over whatever page is shown rather than as a page in the row. The instance id is unchanged, and a document of the person's own keeps the rail as it has it.
+
 ### Dispatchers.Main runs on the platform's thread
 
 - `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.

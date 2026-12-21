@@ -707,13 +707,6 @@
                                 },
                                 {
                                     "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-settings",
-                                    "props": {
-                                        "target": "Settings"
-                                    }
-                                },
-                                {
-                                    "kind": "nav.entry",
                                     "instance_id": "appshell-leftrail-nav-about",
                                     "props": {
                                         "target": "About"
@@ -723,6 +716,13 @@
                         },
                         "bottom": {
                             "widgets": [
+                                {
+                                    "kind": "nav.entry",
+                                    "instance_id": "appshell-leftrail-nav-settings",
+                                    "props": {
+                                        "target": "Settings"
+                                    }
+                                },
                                 {
                                     "kind": "nav.entry",
                                     "instance_id": "appshell-leftrail-nav-console",
