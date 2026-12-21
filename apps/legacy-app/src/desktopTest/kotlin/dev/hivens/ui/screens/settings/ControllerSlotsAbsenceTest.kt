@@ -186,12 +186,15 @@ class ControllerSlotsAbsenceTest {
     private fun islandReach(screen: WidgetInstance): Int = drawn(screen, { instance ->
         AppearanceThemeIsland(instance, Modifier.width(320.dp).height(20.dp))
     }) { scene ->
-        val ranges = scene.semanticsOwners.asSequence()
-            .flatMap { it.rootSemanticsNode.withDescendants() }
-            .mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
-            .toList()
-        assertEquals(1, ranges.size, "the island scrolls in one place")
-        ranges.single().maxValue().toInt()
+        val reaches = scene.semantics { owners ->
+            owners.asSequence()
+                .flatMap { it.rootSemanticsNode.withDescendants() }
+                .mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
+                .map { it.maxValue().toInt() }
+                .toList()
+        }
+        assertEquals(1, reaches.size, "the island scrolls in one place")
+        reaches.single()
     }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =

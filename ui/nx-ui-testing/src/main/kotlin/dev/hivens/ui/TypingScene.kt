@@ -63,8 +63,8 @@ class TypingScene(width: Int, height: Int, content: @Composable () -> Unit) : Au
     }
 
     /** The text fields on screen, in the order they are laid out. */
-    fun fields(): List<SemanticsNode> = scene.onSceneThread {
-        scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
+    fun fields(): List<SemanticsNode> = scene.semantics { owners ->
+        owners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .filter { SemanticsProperties.EditableText in it.config }
     }
 
@@ -80,8 +80,8 @@ class TypingScene(width: Int, height: Int, content: @Composable () -> Unit) : Au
 
     /** Presses the control named [name], as a click on it would. */
     fun click(name: String) {
-        scene.onSceneThread {
-            val nodes = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
+        scene.semantics { owners ->
+            val nodes = owners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             val named = checkNotNull(
                 nodes.firstOrNull { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() },
             ) { "nothing is named $name, only ${nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }}" }

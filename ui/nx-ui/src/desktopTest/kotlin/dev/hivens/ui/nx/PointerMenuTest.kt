@@ -12,7 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -63,7 +62,7 @@ class PointerMenuTest {
             NxBasicTextField("selected words", {}, Modifier.offset(40.dp, 60.dp).width(200.dp).focusRequester(field).onFocusChanged { focused = it.isFocused }, singleLine = true)
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             scene.press(Key.A, ctrl = !onMac, meta = onMac)
             scene.rightClick(Offset(60f, 68f))
@@ -84,7 +83,7 @@ class PointerMenuTest {
             NxBasicTextField("selected words", {}, Modifier.width(200.dp).focusRequester(field).onFocusChanged { focused = it.isFocused }, singleLine = true)
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             scene.press(Key.A, ctrl = !onMac, meta = onMac)
             scene.rightClick(Offset(20f, 8f))
@@ -108,7 +107,7 @@ class PointerMenuTest {
             }
         }.use { scene ->
             scene.settle()
-            area.requestFocus()
+            scene.onScene { area.requestFocus() }
             scene.settle()
             scene.rightClick(Offset(120f, 90f))
             assertTrue(!focused, "a menu has the keyboard while it is up")
@@ -161,7 +160,6 @@ class PointerMenuTest {
         }
 
         fun settle(frames: Int = 40) = repeat(frames) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             scene.render(time).close()
         }
@@ -188,21 +186,27 @@ class PointerMenuTest {
             settle()
         }
 
+        /** Runs [block] on the scene's thread, where the window's key hooks and the focus are touched. */
+        fun <T> onScene(block: () -> T): T = scene.onSceneThread(block)
+
         fun press(key: Key, ctrl: Boolean = false, meta: Boolean = false) {
             for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) {
                 val event = KeyEvent(key, type, isCtrlPressed = ctrl, isMetaPressed = meta)
-                layers.dismiss.onPreviewKeyEvent(event)
-                val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
-                if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) layers.dismiss.dismissTop()
+                onScene {
+                    layers.dismiss.onPreviewKeyEvent(event)
+                    val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
+                    if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) layers.dismiss.dismissTop()
+                }
             }
             settle()
         }
 
         /** Where the row saying [label] is, null where none is shown. */
-        fun row(label: String): Rect? = scene.semanticsOwners
-            .flatMap { it.rootSemanticsNode.all() }
-            .firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
-            ?.boundsInRoot
+        fun row(label: String): Rect? = scene.semantics { owners ->
+            owners.flatMap { it.rootSemanticsNode.all() }
+                .firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
+                ?.boundsInRoot
+        }
 
         private fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
 

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
@@ -63,14 +62,13 @@ class RailFocusReturnTest {
             }
         }
         fun settle() = repeat(4) {
-            Snapshot.sendApplyNotifications()
             scene.render()
         }
         try {
             settle()
             val keys = assertNotNull(focusManager)
             repeat(3) {
-                keys.moveFocus(FocusDirection.Next)
+                scene.onSceneThread { keys.moveFocus(FocusDirection.Next) }
                 settle()
             }
             assertEquals(LOGOUT_TOP, scene.focusedTop(), "Tab reached the sign-out entry")
@@ -86,11 +84,12 @@ class RailFocusReturnTest {
     }
 
     /** The top edge of the control that holds the keyboard focus, or null when none does. */
-    private fun TestScene.focusedTop(): Float? =
-        semanticsOwners.asSequence()
+    private fun TestScene.focusedTop(): Float? = semantics { owners ->
+        owners.asSequence()
             .flatMap { it.rootSemanticsNode.withDescendants() }
             .firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
             ?.boundsInRoot?.top
+    }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.withDescendants() }

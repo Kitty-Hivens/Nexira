@@ -17,7 +17,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
@@ -166,7 +165,7 @@ class NxLayersTest {
             }
         }.use { window ->
             window.settle()
-            field.requestFocus()
+            window.focus(field)
             window.settle()
             open = true
             window.settle(frames = 20)
@@ -192,7 +191,7 @@ class NxLayersTest {
             }
         }.use { window ->
             window.settle()
-            field.requestFocus()
+            window.focus(field)
             window.settle()
             open = true
             window.settle(frames = 20)
@@ -258,7 +257,6 @@ class NxLayersTest {
         var time = 0L
         var frame: Bitmap? = null
         fun settle() = repeat(20) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             frame = Bitmap.makeFromImage(scene.render(time))
         }
@@ -429,7 +427,7 @@ class NxLayersTest {
             if (open) NxDialog(onDismissRequest = { open = false }) { Box(Modifier.size(100.dp)) }
         }.use { window ->
             window.settle()
-            opener.requestFocus()
+            window.focus(opener)
             window.settle()
             assertTrue(openerFocused)
             open = true
@@ -593,7 +591,6 @@ private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
 
     fun settle(frames: Int = 6) {
         repeat(frames) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             last = Bitmap.makeFromImage(scene.render(time))
         }
@@ -621,12 +618,17 @@ private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
 
     fun pressEscape() = press(Key.Escape)
 
+    /** Gives [requester] the focus, on the scene's thread. */
+    fun focus(requester: FocusRequester) = scene.onSceneThread { requester.requestFocus() }
+
     private fun send(key: Key, type: KeyEventType) {
         val event = keyEvent(key, type)
-        layers.dismiss.onPreviewKeyEvent(event)
-        val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
-        if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) {
-            layers.dismiss.dismissTop()
+        scene.onSceneThread {
+            layers.dismiss.onPreviewKeyEvent(event)
+            val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
+            if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) {
+                layers.dismiss.dismissTop()
+            }
         }
         settle()
     }

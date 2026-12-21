@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import dev.hivens.i18n.api.Strings
 import dev.hivens.module.api.ModuleStrings
 import java.text.MessageFormat
@@ -82,11 +84,16 @@ class StatusFooterRenderTest {
         }
     }
 
+    /** A text's laid out size and where it is drawn, read on the scene's thread. */
+    private class Laid(val size: IntSize, val boundsInRoot: Rect)
+
     /** The text node itself, not the control it is merged into, so its own bounds are what is measured. */
-    private fun TestScene.text(label: String): SemanticsNode? =
-        semanticsOwners.asSequence()
+    private fun TestScene.text(label: String): Laid? = semantics { owners ->
+        owners.asSequence()
             .flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
+            ?.let { Laid(it.size, it.boundsInRoot) }
+    }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.withDescendants() }

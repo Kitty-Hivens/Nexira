@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
@@ -17,7 +16,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
@@ -94,7 +95,6 @@ class NxTabRowFitTest {
         try {
             var time = 0L
             repeat(30) {
-                Snapshot.sendApplyNotifications()
                 time += 16_000_000L
                 scene.render(time)
             }
@@ -123,13 +123,18 @@ class NxTabRowFitTest {
         return width
     }
 
-    private fun TestScene.tab(label: String): SemanticsNode? =
-        semanticsOwners.asSequence()
+    /** A tab's laid out size and where it is drawn, read on the scene's thread. */
+    private class Laid(val size: IntSize, val positionInRoot: Offset)
+
+    private fun TestScene.tab(label: String): Laid? = semantics { owners ->
+        owners.asSequence()
             .flatMap { it.rootSemanticsNode.withDescendants() }
             .firstOrNull { node ->
                 SemanticsActions.OnClick in node.config &&
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
             }
+            ?.let { Laid(it.size, it.positionInRoot) }
+    }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.withDescendants() }

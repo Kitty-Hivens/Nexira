@@ -126,13 +126,14 @@ class ConfirmCodeTypingTest {
     }
 
     /** The digits the dialog's cells draw, which is the code the dialog holds. */
-    private fun TypingScene.cells(): String =
-        scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
+    private fun TypingScene.cells(): String = scene.semantics { owners ->
+        owners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .filter { SemanticsProperties.EditableText !in it.config }
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
             .map { it.text }
             .filter { it.length == 1 && it[0] in '0'..'9' }
             .joinToString("")
+    }
 
     private fun SemanticsNode.withDescendants(): List<SemanticsNode> = listOf(this) + children.flatMap { it.withDescendants() }
 

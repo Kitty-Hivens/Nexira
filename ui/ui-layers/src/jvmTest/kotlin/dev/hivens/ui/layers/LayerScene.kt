@@ -2,7 +2,6 @@ package dev.hivens.ui.layers
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -47,7 +46,6 @@ internal class LayerScene(
 
     fun settle() {
         repeat(4) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             scene.render(time)
         }
@@ -86,12 +84,17 @@ internal class LayerScene(
         settle()
     }
 
+    /** Runs [block] on the scene's thread, where the focus, a list's scroll and the window's key hooks are touched. */
+    fun <T> onScene(block: () -> T): T = scene.onSceneThread(block)
+
     /** One edge of Escape through the window, with Ctrl held when [ctrl]. */
     fun escape(type: KeyEventType, ctrl: Boolean = false) {
         val event = escapeEvent(type, ctrl)
-        layers?.dismiss?.onPreviewKeyEvent(event)
-        val used = scene.sendKeyEvent(event) || layers?.dismiss?.onKeyEvent(event) == true
-        if (!used && type == KeyEventType.KeyDown) backInput.backCompleted()
+        onScene {
+            layers?.dismiss?.onPreviewKeyEvent(event)
+            val used = scene.sendKeyEvent(event) || layers?.dismiss?.onKeyEvent(event) == true
+            if (!used && type == KeyEventType.KeyDown) backInput.backCompleted()
+        }
         settle()
     }
 

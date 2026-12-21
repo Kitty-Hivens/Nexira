@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
@@ -67,7 +66,6 @@ class VersionPickerFocusReturnTest {
         }
         var time = 0L
         fun settle() = repeat(20) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             scene.render(time)
         }
@@ -75,7 +73,7 @@ class VersionPickerFocusReturnTest {
             settle()
             val keys = assertNotNull(focusManager)
             repeat(2) {
-                keys.moveFocus(FocusDirection.Next)
+                scene.onSceneThread { keys.moveFocus(FocusDirection.Next) }
                 settle()
             }
             val settings = assertNotNull(scene.focusedLeft(), "Tab reached the buttons")
@@ -92,11 +90,12 @@ class VersionPickerFocusReturnTest {
     }
 
     /** The left edge of the control that holds the keyboard focus, or null when none does. */
-    private fun TestScene.focusedLeft(): Float? =
-        semanticsOwners.asSequence()
+    private fun TestScene.focusedLeft(): Float? = semantics { owners ->
+        owners.asSequence()
             .flatMap { it.rootSemanticsNode.withDescendants() }
             .firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
             ?.boundsInRoot?.left
+    }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.withDescendants() }

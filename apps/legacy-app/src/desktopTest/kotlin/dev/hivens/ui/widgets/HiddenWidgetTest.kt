@@ -116,11 +116,13 @@ class HiddenWidgetTest {
             }
             try {
                 val image = scene.render(scene.settle(6))
-                val texts = scene.semanticsOwners.asSequence()
-                    .flatMap { it.rootSemanticsNode.withDescendants() }
-                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().asSequence() }
-                    .map { it.text }
-                    .toList()
+                val texts = scene.semantics { owners ->
+                    owners.asSequence()
+                        .flatMap { it.rootSemanticsNode.withDescendants() }
+                        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().asSequence() }
+                        .map { it.text }
+                        .toList()
+                }
                 try {
                     Drawn(composed[0], Bitmap.makeFromImage(image), texts)
                 } finally {

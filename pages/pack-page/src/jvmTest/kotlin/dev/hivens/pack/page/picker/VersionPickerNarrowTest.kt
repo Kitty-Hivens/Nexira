@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.themes.Themes
 import androidx.compose.runtime.CompositionLocalProvider
@@ -78,8 +80,8 @@ class VersionPickerNarrowTest {
                 time += 16_000_000L
             }
             // The detail pane's title names the build the picker opened on.
-            val title = assertNotNull(scene.texts().lastOrNull { it.text() == "0.1.8" && it.size.width > 0 }, "no detail title")
-            val date = assertNotNull(scene.texts().firstOrNull { it.text().startsWith("2026") }, "no date in the notes")
+            val title = assertNotNull(scene.texts().lastOrNull { it.text == "0.1.8" && it.size.width > 0 }, "no detail title")
+            val date = assertNotNull(scene.texts().firstOrNull { it.text.startsWith("2026") }, "no date in the notes")
             assertTrue(
                 date.size.width > date.size.height * 3,
                 "the date is ${date.size.width} wide and ${date.size.height} high, wrapped down a narrow column",
@@ -90,14 +92,18 @@ class VersionPickerNarrowTest {
         }
     }
 
-    private fun SemanticsNode.text(): String =
-        config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
+    /** A text on screen as read on the scene's thread: what it says, its laid out size and where it is drawn. */
+    private class Laid(val text: String, val size: IntSize, val boundsInRoot: Rect)
 
-    private fun TestScene.texts(): List<SemanticsNode> =
-        semanticsOwners.asSequence()
+    private fun TestScene.texts(): List<Laid> = semantics { owners ->
+        owners.asSequence()
             .flatMap { it.unmergedRootSemanticsNode.withDescendants() }
-            .filter { it.config.getOrNull(SemanticsProperties.Text) != null }
+            .mapNotNull { node ->
+                node.config.getOrNull(SemanticsProperties.Text)
+                    ?.let { Laid(it.joinToString("") { line -> line.text }, node.size, node.boundsInRoot) }
+            }
             .toList()
+    }
 
     private fun SemanticsNode.withDescendants(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.withDescendants() }

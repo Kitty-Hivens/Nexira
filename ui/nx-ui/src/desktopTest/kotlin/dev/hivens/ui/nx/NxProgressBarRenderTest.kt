@@ -118,8 +118,10 @@ class NxProgressBarRenderTest {
         }
         try {
             scene.render().close()
-            val nodes = scene.semanticsOwners.flatMap { listOf(it.rootSemanticsNode) + it.rootSemanticsNode.children }
-            return nodes.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) }
+            return scene.semantics { owners ->
+                owners.flatMap { listOf(it.rootSemanticsNode) + it.rootSemanticsNode.children }
+                    .firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) }
+            }
         } finally {
             scene.close()
         }

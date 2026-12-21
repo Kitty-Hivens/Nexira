@@ -70,8 +70,12 @@ class TestScene(
 
     val size: IntSize get() = IntSize(target.width, target.height)
 
-    /** The semantics of every tree on screen, the scene's own and each layer's. */
-    val semanticsOwners: Collection<SemanticsOwner> get() = onSceneThread { (root as ComposeRoot).semanticsOwners.toList() }
+    /**
+     * Reads the semantics of every tree on screen, the scene's own and each layer's, on the scene's thread. Nodes are
+     * read there or not at all: walked from the test's thread they race the frame that changes them.
+     */
+    fun <T> semantics(read: (Collection<SemanticsOwner>) -> T): T =
+        onSceneThread { read((root as ComposeRoot).semanticsOwners) }
 
     /** Replaces the content, as a new interface in the same window. */
     fun setContent(content: @Composable () -> Unit) = loop.run {

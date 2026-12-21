@@ -67,7 +67,7 @@ class DismissStackTest {
         LayerScene(layers) { LayerHost(layers, Modifier.fillMaxSize()) {} }.use { scene ->
             scene.settle()
             assertFalse(layers.dismiss.handlesBack, "back goes to whatever else wants it")
-            assertFalse(layers.dismiss.dismissTop())
+            assertFalse(scene.onScene { layers.dismiss.dismissTop() })
         }
     }
 
@@ -83,7 +83,7 @@ class DismissStackTest {
             }
         }.use { scene ->
             scene.settle()
-            focus.requestFocus()
+            scene.onScene { focus.requestFocus() }
             scene.settle()
             assertTrue(layers.dismiss.fieldFocused, "a focused field opens a text input session the host sees")
 
@@ -113,7 +113,7 @@ class DismissStackTest {
             }
         }.use { scene ->
             scene.settle()
-            focus.requestFocus()
+            scene.onScene { focus.requestFocus() }
             scene.settle()
 
             scene.pressEscape()
@@ -246,7 +246,7 @@ class DismissStackTest {
             assertEquals(0, closed, "Escape does not reach behind a modal that cannot be closed")
             assertFalse(layers.dismiss.canDismiss)
             assertTrue(layers.dismiss.handlesBack, "and back does not navigate behind it either")
-            assertFalse(layers.dismiss.dismissTop())
+            assertFalse(scene.onScene { layers.dismiss.dismissTop() })
         }
     }
 
@@ -302,7 +302,7 @@ class DismissStackTest {
             }
         }.use { scene ->
             scene.settle()
-            focus.requestFocus()
+            scene.onScene { focus.requestFocus() }
             scene.settle()
             scene.pressEscape(ctrl = true)
             assertFalse(layers.dismiss.fieldFocused, "the first press leaves the field")
@@ -391,7 +391,7 @@ class DismissStackTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             // Down and up with no frame between: the field lets the focus go on the
             // down, so the up finds nothing focused.
@@ -400,7 +400,7 @@ class DismissStackTest {
             assertEquals(0, closed, "the first press only took the keyboard out of the field")
             // The shell takes the focus back a frame later.
             scene.settle()
-            root.requestFocus()
+            scene.onScene { root.requestFocus() }
             scene.settle()
 
             scene.send(escapeEvent(KeyEventType.KeyDown))
