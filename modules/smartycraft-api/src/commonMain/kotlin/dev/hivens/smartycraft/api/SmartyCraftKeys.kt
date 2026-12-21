@@ -2,16 +2,16 @@ package dev.hivens.smartycraft.api
 
 import dev.hivens.scope.SourceKey
 
-/** Every key SmartyCraft answers: the id as a constant, for `needs` and for the document, and the typed key. */
+/** The keys SmartyCraft answers, each with its id as a constant for `needs` and documents. */
 object SmartyCraftKeys {
     const val STANDINGS_ID: String = "smartycraft.standings"
 
     /**
-     * What each account stood at when it was last signed in since the start, by the player's uuid without dashes. An
-     * account that was not signed in yet is absent, and nothing is known of it: that is no balance of zero.
+     * Each account's standing from its last sign-in since start, by player uuid without dashes. An account not signed
+     * in yet is absent, which is not a balance of zero.
      */
     val Standings: SourceKey<Map<String, SmartyCraftStanding>> = SourceKey(STANDINGS_ID)
 }
 
-/** The [balance] of an account, and the tag of its [clan], null for a player in none. */
+/** An account's [balance] and its [clan] tag, null without a clan. */
 data class SmartyCraftStanding(val balance: Int, val clan: String? = null)
