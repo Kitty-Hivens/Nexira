@@ -16,6 +16,15 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
+## [2.5.2] - 2026-12-21
+
+A small update with fixes.
+
+- The console always gets its font for Braille drawings. Now and then it stayed on a plain font instead.
+- When the project's SmartyCraft service cannot be reached, the launcher no longer fetches skins and capes from SmartyCraft's site. It shows none until the service answers again.
+- The Dark theme switch in settings is in the theme's colour, like every other switch.
+- About: the details of your computer unfold evenly around the mark in the middle, a narrow window no longer loses room to a copy button that is not there, and the thanks to the testers has its heading again.
+
 ## [2.5.1] - 2026-12-21
 
 A small update with four fixes.
