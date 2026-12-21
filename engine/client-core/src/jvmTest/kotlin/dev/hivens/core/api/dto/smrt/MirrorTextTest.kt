@@ -53,9 +53,9 @@ class MirrorTextTest {
     @Test
     fun `a build's notes follow the reader, and a build without a map is left alone`() {
         val build = SmrtBuild(versionNumber = "1", changelog = "ru notes", changelogI18n = mapOf("en" to "en notes"))
-        assertEquals("en notes", build.forLanguage("en").changelog)
-        assertEquals("ru notes", build.forLanguage("ja").changelog)
+        assertEquals("en notes", build.forLanguage(listOf("en")).changelog)
+        assertEquals("ru notes", build.forLanguage(listOf("ja")).changelog)
         val plain = SmrtBuild(versionNumber = "1", changelog = "notes")
-        assertSame(plain, plain.forLanguage("en"))
+        assertSame(plain, plain.forLanguage(listOf("en")))
     }
 }

@@ -63,9 +63,6 @@ data class SmrtBuild(
     fun forLanguage(tags: List<String>): SmrtBuild =
         if (changelogI18n == null) this else copy(changelog = inLanguage(changelog, changelogI18n, tags))
 
-    /** This build with its release notes in the reader's language [tag]. */
-    fun forLanguage(tag: String): SmrtBuild = forLanguage(listOf(tag))
-
     /** The build as any source's build reads, its notes in the reader's languages [tags]. A mirror label is its identity. */
     fun toPackBuild(tags: List<String> = emptyList()): PackBuild = forLanguage(tags).let { b ->
         PackBuild(
