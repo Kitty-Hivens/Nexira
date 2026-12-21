@@ -201,6 +201,14 @@ class SmartyCraftAuthProviderTest {
     }
 
     @Test
+    fun `a server error from the bridge's own front is a failure and not a refusal`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(HttpStatusCode.InternalServerError, "<html><body><h1>500 Internal Server Error</h1></body></html>").signIn()
+        }
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+    }
+
+    @Test
     fun `an answer in a shape this launcher cannot read is a failure of its own`() = runTest {
         val failure = assertFailsWith<AuthException> { provider(body = "not json at all").signIn() }
         assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
