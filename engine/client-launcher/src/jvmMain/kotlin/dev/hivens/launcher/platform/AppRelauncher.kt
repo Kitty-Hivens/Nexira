@@ -1,6 +1,7 @@
 package dev.hivens.launcher.platform
 
 import dev.hivens.app.instance.SingleInstance
+import dev.hivens.update.sets.SetHandOff
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -38,9 +39,7 @@ object AppRelauncher {
                 // printed, and took the whole layered update with it. Reproduced both ways, a dead pipe killing it
                 // and a real file letting it start.
                 .inheritIO()
-                // A one-shot env var must not ride into the relaunched process,
-                // or "continue to normal boot" would loop straight back into recovery.
-                .apply { environment().remove("NEXIRA_RECOVERY") }
+                .apply { freshStart(environment()) }
                 .start()
             log.info("Relaunching {}", exe)
             true
@@ -49,6 +48,19 @@ object AppRelauncher {
             false
         }
     }
+
+    /**
+     * [environment] as a new start of the launcher is given it: without what this start was told for itself alone. The
+     * one-shot recovery request would loop "continue to normal boot" back into recovery, and what this start's starter
+     * decided about which launcher runs would make the installed launcher skip its own decision and run itself, so a
+     * restart from inside a set never reached the set an update had just made.
+     */
+    internal fun freshStart(environment: MutableMap<String, String>) {
+        environment.remove(RECOVERY_ENV)
+        SetHandOff.START_DECISIONS.forEach(environment::remove)
+    }
+
+    private const val RECOVERY_ENV = "NEXIRA_RECOVERY"
 
     /**
      * The on-disk launcher binary. The installed launcher that handed this one over first, then the AppImage ($APPIMAGE is the real .AppImage

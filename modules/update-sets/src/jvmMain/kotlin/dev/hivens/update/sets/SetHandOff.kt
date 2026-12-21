@@ -240,6 +240,14 @@ class SetHandOff(
          */
         const val DECIDED_ENV = "NEXIRA_START_DECIDED"
 
+        /**
+         * What a start decided about which launcher runs, as the environment carries it to the launcher it started. A
+         * launcher that starts itself again leaves these out of the new start's environment, so the installed launcher
+         * decides afresh: kept, a restart from inside a set reads as a start inside a set and runs the installed launcher
+         * instead of the set an update has just made.
+         */
+        val START_DECISIONS: List<String> = listOf(IN_SET_ENV, DECIDED_ENV)
+
         /** In a line of `launch.args`, stands for the directory of the set's files. */
         const val SET_DIR_TOKEN = "\$SETDIR"
 

@@ -99,6 +99,8 @@ kotlin {
             dependencies {
                 // One copy on one data folder, which the boot takes and a restart lets go of.
                 implementation(project(":modules:app-instance"))
+                // What a start decided about which launcher runs, which a restart leaves out so the installed launcher decides again.
+                implementation(project(":modules:update-sets"))
                 implementation(libs.commons.compress)
                 implementation(libs.jbsdiff)
                 // The secret store the desktop opens: libvault's OS keyring tier with its
