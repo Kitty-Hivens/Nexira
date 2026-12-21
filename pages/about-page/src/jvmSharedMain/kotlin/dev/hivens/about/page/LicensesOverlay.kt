@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -98,7 +99,7 @@ import dev.hivens.ui.theme.NxType
 internal fun LicensesOverlay(onClose: () -> Unit) {
     val s = strings(AboutPageModule.ID)
     val entries = remember(s) { entries(s) }
-    var chosen by rememberSaveable { mutableStateOf(-1) }
+    var chosen by rememberSaveable { mutableIntStateOf(-1) }
     var wide by remember { mutableStateOf(true) }
     NxOverlay(
         title            = s.text("aboutLicenses"),

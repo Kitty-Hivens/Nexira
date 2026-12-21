@@ -70,17 +70,30 @@ class SmartyCraftAppearancesTest {
     }
 
     @Test
-    fun `a call that fails leaves the cape unknown rather than refused`() = runTest {
+    fun `a call that fails leaves everything unknown and names no address of the site`() = runTest {
         // Unknown is what makes the cape fail OPEN: hiding it from a leader is the worse mistake,
         // since a cape offered wrongly costs one refused upload and says why.
         val appearance = appearances { _ -> HttpStatusCode.ServiceUnavailable to """{"state":"upstream-unreadable"}""" }
             .of(AccountName("smartycraft", "Steve"))
         assertEquals(Permitted.Unknown, appearance.capePermitted)
-        // The texture still has an address, and it is the site's own: this service being down while
-        // SmartyCraft is up is the one failure the two paths do not share, and a skin that could be
-        // fetched directly must not vanish because of it.
-        assertEquals("https://www.smartycraft.ru/skins/Steve.png", appearance.skinUrl)
-        assertEquals("https://www.smartycraft.ru/cloaks/Steve.png", appearance.capeUrl)
+        // The bridge is the only route to SmartyCraft, so nothing stands in for its answer.
+        assertEquals(null, appearance.skinUrl)
+        assertEquals(null, appearance.capeUrl)
+        assertEquals(false, appearance.bare, "a page that could not be read does not say the account wears no skin")
+    }
+
+    @Test
+    fun `a call that failed is not kept, and the next look asks again`() = runTest {
+        var up = false
+        val appearances = appearances { _ ->
+            if (up) HttpStatusCode.OK to """{"clanRole":"leader","skin":"https://bridge.example/skins/Steve.png"}"""
+            else HttpStatusCode.ServiceUnavailable to """{"state":"upstream-unreadable"}"""
+        }
+        appearances.of(AccountName("smartycraft", "Steve"))
+        up = true
+        val after = appearances.of(AccountName("smartycraft", "Steve"))
+        assertEquals(2, asked.get())
+        assertEquals("https://bridge.example/skins/Steve.png", after.skinUrl)
     }
 
     @Test

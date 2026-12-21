@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -228,16 +230,25 @@ private fun LinkChip(label: String, icon: IconKey, open: (() -> Unit)?) {
 
 /**
  * Who made the launcher and who helped, as the signatures under a letter: each name written by hand over a rule, with
- * what they did under it and their picture beside the name as a seal. They wrap onto further lines on a narrow screen.
+ * what they did under it and their picture beside the name as a seal. The maker signs alone, the testers stand under
+ * the thanks, which the thanks to the player then closes. They wrap onto further lines on a narrow screen.
  */
 @Composable
 private fun Signatures(s: Strings) {
+    Signature(CREATOR_SIGNATURE, CREATOR_LOGIN, s.text("aboutRoleCreator"), s, first = true)
+    Spacer(Modifier.height(36.dp))
+    NxText(
+        text          = s.text("aboutSectionThanks").uppercase(s.locale),
+        style         = NxType.labelMedium,
+        letterSpacing = 2.sp,
+        color         = NxInk.quiet,
+    )
+    Spacer(Modifier.height(18.dp))
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
         verticalArrangement   = Arrangement.spacedBy(28.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        Signature(CREATOR_SIGNATURE, CREATOR_LOGIN, s.text("aboutRoleCreator"), s, first = true)
         TESTERS.forEach { login -> Signature(login, login, s.text("aboutRoleTester"), s, first = false) }
     }
 }
@@ -348,41 +359,103 @@ private fun MachineDrawer(s: Strings) {
     val band by animateColorAsState(if (open) NxInk.line.copy(alpha = 0.07f) else NxInk.line.copy(alpha = 0f), Motion.reveal.of())
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val oneLine = widthClassFor(maxWidth) != WidthClass.Compact
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .clip(NxShapes.card)
-                    .background(band)
-                    .clickable(onClickLabel = s.text("aboutSystemHandle")) { open = !open }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Symbol(NxIcon.ChevronLeft, null, tint = NxInk.quiet, modifier = Modifier.size(16.dp))
-                if (oneLine) {
-                    Unfolding(open, from = Alignment.End, Modifier.weight(1f, fill = false)) { Facts(drawing, Alignment.End) }
-                    Mark()
-                    Unfolding(open, from = Alignment.Start, Modifier.weight(1f, fill = false)) { Facts(running, Alignment.Start) }
-                } else {
-                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.CenterHorizontally) }
-                        Mark()
-                        Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.CenterHorizontally) }
-                        if (copy != null) Unfolding(open, from = Alignment.CenterHorizontally) { CopyIcon(s) { copy(machineText(rows)) } }
+        BesideTheHandle(
+            keepRoom = copy != null && oneLine,
+            handle = {
+                Row(
+                    modifier = Modifier
+                        .clip(NxShapes.card)
+                        .background(band)
+                        .clickable(onClickLabel = s.text("aboutSystemHandle")) { open = !open }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Symbol(NxIcon.ChevronLeft, null, tint = NxInk.quiet, modifier = Modifier.size(16.dp))
+                    if (oneLine) {
+                        AroundTheMark(
+                            left   = { Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.End) } },
+                            mark   = { Mark() },
+                            right  = { Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.Start) } },
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    } else {
+                        Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Unfolding(open, from = Alignment.End) { Facts(drawing, Alignment.CenterHorizontally) }
+                            Mark()
+                            Unfolding(open, from = Alignment.Start) { Facts(running, Alignment.CenterHorizontally) }
+                            if (copy != null) Unfolding(open, from = Alignment.CenterHorizontally) { CopyIcon(s) { copy(machineText(rows)) } }
+                        }
+                    }
+                    Symbol(NxIcon.ChevronRight, s.text("aboutSystemHandle"), tint = NxInk.quiet, modifier = Modifier.size(16.dp))
+                }
+            },
+            beside = {
+                if (copy != null && oneLine) {
+                    AnimatedVisibility(open, enter = fadeIn(Motion.reveal.of()), exit = fadeOut(Motion.reveal.of())) {
+                        Row {
+                            Spacer(Modifier.width(4.dp))
+                            CopyIcon(s) { copy(machineText(rows)) }
+                        }
                     }
                 }
-                Symbol(NxIcon.ChevronRight, s.text("aboutSystemHandle"), tint = NxInk.quiet, modifier = Modifier.size(16.dp))
-            }
-            if (copy != null && oneLine) {
-                AnimatedVisibility(open, enter = fadeIn(Motion.reveal.of()), exit = fadeOut(Motion.reveal.of())) {
-                    Row {
-                        Spacer(Modifier.width(4.dp))
-                        CopyIcon(s) { copy(machineText(rows)) }
-                    }
-                }
-            }
+            },
+        )
+    }
+}
+
+/**
+ * [handle] in the middle of the width it is given and [beside] after its end. With [keepRoom], room for [beside] is kept
+ * on both sides whether it is shown or not, so the handle stays where it is as the button comes and goes. Without it
+ * the handle has the whole width.
+ */
+@Composable
+private fun BesideTheHandle(keepRoom: Boolean, handle: @Composable () -> Unit, beside: @Composable () -> Unit) {
+    Layout(contents = listOf(handle, beside)) { (handles, besides), constraints ->
+        val room = if (keepRoom) BESIDE_ROOM.roundToPx() else 0
+        val bound = if (constraints.hasBoundedWidth) (constraints.maxWidth - 2 * room).coerceAtLeast(0) else Constraints.Infinity
+        val drawn = handles.map { it.measure(Constraints(maxWidth = bound, maxHeight = constraints.maxHeight)) }
+        val extra = besides.map { it.measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight)) }
+        val handleWidth = drawn.maxOfOrNull { it.width } ?: 0
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else handleWidth + 2 * room
+        val height = maxOf(drawn.maxOfOrNull { it.height } ?: 0, extra.maxOfOrNull { it.height } ?: 0)
+        layout(width, height) {
+            val start = (width - handleWidth) / 2
+            drawn.forEach { it.place(start, (height - it.height) / 2) }
+            extra.forEach { it.place(start + handleWidth, (height - it.height) / 2) }
         }
     }
 }
+
+/**
+ * [mark] with [left] ending at it and [right] starting from it, both given the same room, so the mark is in the middle
+ * of the whole however wide either half is, unfolded, folded or on the way.
+ */
+@Composable
+private fun AroundTheMark(
+    left: @Composable () -> Unit,
+    mark: @Composable () -> Unit,
+    right: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(left, mark, right), modifier = modifier) { (lefts, marks, rights), constraints ->
+        val marked = marks.map { it.measure(Constraints(maxHeight = constraints.maxHeight)) }
+        val markWidth = marked.maxOfOrNull { it.width } ?: 0
+        val halfWidth = if (constraints.hasBoundedWidth) ((constraints.maxWidth - markWidth) / 2).coerceAtLeast(0) else Constraints.Infinity
+        val half = Constraints(maxWidth = halfWidth, maxHeight = constraints.maxHeight)
+        val leftDrawn = lefts.map { it.measure(half) }
+        val rightDrawn = rights.map { it.measure(half) }
+        val side = maxOf(leftDrawn.maxOfOrNull { it.width } ?: 0, rightDrawn.maxOfOrNull { it.width } ?: 0)
+        val height = (leftDrawn + marked + rightDrawn).maxOfOrNull { it.height } ?: 0
+        layout(2 * side + markWidth, height) {
+            leftDrawn.forEach { it.place(side - it.width, (height - it.height) / 2) }
+            marked.forEach { it.place(side, (height - it.height) / 2) }
+            rightDrawn.forEach { it.place(side + markWidth, (height - it.height) / 2) }
+        }
+    }
+}
+
+/** What [BesideTheHandle] keeps on each side of the handle for the copy button. */
+private val BESIDE_ROOM = 36.dp
 
 /** The button that puts the machine's facts on the clipboard, a picture alone with its words for a screen reader. */
 @Composable
@@ -392,10 +465,9 @@ private fun CopyIcon(s: Strings, copy: () -> Unit) {
 
 /** Half of the line, coming out from the mark as the handle stretches and going back into it as it folds. */
 @Composable
-private fun Unfolding(open: Boolean, from: Alignment.Horizontal, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Unfolding(open: Boolean, from: Alignment.Horizontal, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = open,
-        modifier = modifier,
         enter   = expandHorizontally(Motion.reveal.of(), expandFrom = from) + fadeIn(Motion.reveal.of()),
         exit    = shrinkHorizontally(Motion.reveal.of(), shrinkTowards = from) + fadeOut(Motion.reveal.of()),
     ) {

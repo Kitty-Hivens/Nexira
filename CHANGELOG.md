@@ -23,6 +23,27 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
+## [2.5.2] - 2026-12-21
+
+Fixes on top of 2.5.1 and nothing else. The work on `dev` since 2.5.0 waits for the next release.
+
+### The Braille face reaches the console that asked for it
+
+- `BrailleFace` in `console-page` made its state inside the snapshot of the first composition that asked for the face, and started the reading thread in that same composition. A write that landed before that snapshot applied never reached the recomposer, so the console kept the monospace face for good, about one start in fourteen on one core. The read now starts from a `SideEffect`, once the composition has applied.
+
+### A SmartyCraft skin is not fetched from SmartyCraft's site when the bridge is down
+
+- `SmartyCraftAppearances` answered a failed bridge call with addresses on smartycraft.ru for the skin and the cape, and the wardrobe fetched them from the player's machine. The bridge is the only route to SmartyCraft. A failed call now answers that nothing is known, the cape `Unknown` and no address, and that answer is not kept for the half hour a real one is. The privacy page no longer lists the site among what the launcher contacts.
+
+### The dark theme switch is in the theme's colour
+
+- `DayNightRow` in `colour-nx-controls` drew the switch track and the icon in a fixed `MoonBlue` or `SunOrange`, so in settings the one blue switch stood among switches in the lead colour. Both now take `NxColor.lead()` like every other switch.
+
+### The about page
+
+- `Signatures` in `AboutColophonWidget` sets the maker's signature alone, then the `aboutSectionThanks` heading, then the testers. Since the sheet put all three signatures on one row the heading was gone.
+- `AboutColophonWidget` lays the machine facts out with two layouts of its own. `AroundTheMark` gives both halves the same room on each side of the mark, so the mark stays in the middle as they unfold. `BesideTheHandle` keeps room for the copy button on both sides of the handle only where the button can show beside it, so a narrow page no longer loses 72 dp of the handle's width to a button that sits under the facts there.
+
 ## [2.5.1] - 2026-12-21
 
 Fixes on top of 2.5.0 and nothing else. The work on `dev` since 2.5.0 waits for the next release.
