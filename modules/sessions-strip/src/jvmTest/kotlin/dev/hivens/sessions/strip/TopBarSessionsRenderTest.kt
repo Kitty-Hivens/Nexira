@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -59,7 +59,7 @@ class TopBarSessionsRenderTest {
         val data = SourceRegistry().apply { register(SessionKeys.Active, flowSource(MutableStateFlow(sessions))) }
 
         val d = 2f
-        val scene = ImageComposeScene((720 * d).toInt(), (44 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((720 * d).toInt(), (44 * d).toInt(), density = Density(d)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides data,
                 LocalCommandRegistry provides CommandRegistry(),

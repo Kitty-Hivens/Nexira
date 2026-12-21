@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -90,7 +90,7 @@ class PropRowsRenderProbe {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun planes(dark: Boolean) {
-        val scene = ImageComposeScene(width = 560, height = 320, density = Density(2f)) {
+        val scene = TestScene(width = 560, height = 320, density = Density(2f)) {
             NxThemed(Themes.default, dark = dark) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     Row(
@@ -133,7 +133,7 @@ class PropRowsRenderProbe {
         val descriptor = serializer<ProbeProps>().descriptor
         val values: JsonObject = defaults()
 
-        val scene = ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(DENSITY)) {
+        val scene = TestScene(width = WIDTH, height = HEIGHT, density = Density(DENSITY)) {
             NxThemed(Themes.default, dark = dark) {
                 // The page behind the panel, so the plane's own edge is visible rather
                 // than being the same colour as everything around it.

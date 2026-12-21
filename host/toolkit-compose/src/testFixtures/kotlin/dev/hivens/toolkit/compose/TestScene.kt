@@ -46,7 +46,7 @@ class TestScene(
     height: Int,
     density: Density = Density(1f),
     private val clipboard: Clipboard? = null,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit = {},
 ) : AutoCloseable {
 
     private val loop = SceneLoop()

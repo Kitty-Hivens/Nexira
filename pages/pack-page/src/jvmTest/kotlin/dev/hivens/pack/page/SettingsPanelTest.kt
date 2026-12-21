@@ -5,9 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.ui.onEventThread
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.settle
 import kotlin.test.Test
@@ -29,8 +28,8 @@ class SettingsPanelTest {
     fun `the sheet follows the entry it is drawn for, and a choice made on the page stands`() {
         var entry by mutableStateOf<Pair<Boolean, PackSettingsCategory?>>(true to PackSettingsCategory.Version)
         var panel: SettingsPanel? = null
-        onEventThread {
-            val scene = ImageComposeScene(50, 50, Density(1f)) {
+        run {
+            val scene = TestScene(50, 50, Density(1f)) {
                 panel = rememberSettingsPanel("a", entry.first, entry.second)
             }
             try {

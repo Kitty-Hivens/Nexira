@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.themes.Themes
@@ -67,7 +67,7 @@ class HtmlLayoutRenderTest {
     private fun render(name: String, html: String, width: Int = 1000, height: Int = 700): Frame {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).verticalScroll(rememberScrollState())) {
                     HtmlBody(html, Modifier.fillMaxWidth(), onLink = {})

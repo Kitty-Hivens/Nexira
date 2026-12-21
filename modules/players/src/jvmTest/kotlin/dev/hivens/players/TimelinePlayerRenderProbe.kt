@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -50,7 +50,7 @@ class TimelinePlayerRenderProbe {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, wDp: Int, hDp: Int, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((wDp * d).toInt(), (hDp * d).toInt(), density = Density(d)) {
+        val scene = TestScene((wDp * d).toInt(), (hDp * d).toInt(), density = Density(d)) {
             PlayersWords("en") {
                 NxThemed(Themes.default, dark = dark) {
                     Box(

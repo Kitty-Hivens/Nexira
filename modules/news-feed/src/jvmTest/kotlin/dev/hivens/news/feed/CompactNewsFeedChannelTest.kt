@@ -3,7 +3,7 @@ package dev.hivens.news.feed
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.news.api.NewsFeed
 import dev.hivens.news.api.NewsPolicy
@@ -11,7 +11,6 @@ import dev.hivens.news.api.NewsItem
 import dev.hivens.news.api.NewsPage
 import dev.hivens.themes.Themes
 import dev.hivens.ui.FRAME_NANOS
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.CommandRegistry
@@ -46,8 +45,8 @@ class CompactNewsFeedChannelTest {
         val curated = CountingFeed("curated")
         val feed = mutableStateOf<NewsFeed>(upstream)
         // Built and drawn on the event thread: the rail subscribes a snapshotFlow.
-        val scene = onEventThread {
-            ImageComposeScene(320, 300, density = Density(1f)) {
+        val scene = run {
+            TestScene(320, 300, density = Density(1f)) {
                 CompositionLocalProvider(LocalCommandRegistry provides commands) {
                     NxThemed(Themes.default, dark = true) { CompactNewsFeed(baseUrl = "https://example.invalid", maxItems = 4, feed = feed.value) }
                 }
@@ -55,16 +54,16 @@ class CompactNewsFeedChannelTest {
         }
         var t = 0L
         fun pump() = repeat(20) {
-            onEventThread { scene.render(t).close() }
+            run { scene.render(t).close() }
             t += FRAME_NANOS
             Thread.sleep(5)
         }
 
         pump()
         assertTrue(upstream.firstPages.get() > 0, "the first channel never loaded")
-        onEventThread { feed.value = curated }
+        run { feed.value = curated }
         pump()
-        onEventThread { scene.close() }
+        run { scene.close() }
 
         assertTrue(curated.firstPages.get() > 0, "the old channel's rows stayed up under the new one")
     }

@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -57,7 +57,7 @@ class FetchStatusRenderTest {
      */
     @OptIn(ExperimentalComposeUiApi::class)
     private fun render(name: String, scale: Float = 1f, content: @Composable () -> Unit): List<Bitmap> {
-        val scene = ImageComposeScene(
+        val scene = TestScene(
             width   = (width * scale).toInt(),
             height  = (height * scale).toInt(),
             density = Density(scale),

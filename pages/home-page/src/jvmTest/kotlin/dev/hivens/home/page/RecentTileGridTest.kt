@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
@@ -86,7 +86,7 @@ class PackListFitTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun listHeight(rows: Int, bound: Int?, state: ScrollState = ScrollState(0)): Int {
         var measured = -1
-        val scene = ImageComposeScene(width = 600, height = 800, density = Density(1f)) {
+        val scene = TestScene(width = 600, height = 800, density = Density(1f)) {
             NxThemed(Themes.Celestia, dark = true) {
                 val parent = if (bound != null) {
                     Modifier.heightIn(max = bound.dp)

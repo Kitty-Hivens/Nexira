@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Tag
 class ContentPaneReportTest {
 
     private fun scene(density: Float = 1f, content: @Composable () -> Unit) {
-        val s = ImageComposeScene(width = 400, height = 200, density = Density(density))
+        val s = TestScene(width = 400, height = 200, density = Density(density))
         try {
             s.setContent(content)
             s.render().close()

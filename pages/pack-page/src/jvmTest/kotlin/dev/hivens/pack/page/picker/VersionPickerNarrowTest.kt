@@ -2,7 +2,7 @@ package dev.hivens.pack.page.picker
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -53,7 +53,7 @@ class VersionPickerNarrowTest {
 
     @Test
     fun `the notes keep a readable width on a phone`() {
-        val scene = ImageComposeScene(1080, 2400, density = Density(2.5f)) {
+        val scene = TestScene(1080, 2400, density = Density(2.5f)) {
             // The page's and the kit's words in Russian, as the language module serves them.
             CompositionLocalProvider(LocalTranslator provides russian) {
                 NxThemed(Themes.default, dark = true) {
@@ -93,7 +93,7 @@ class VersionPickerNarrowTest {
     private fun SemanticsNode.text(): String =
         config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
 
-    private fun ImageComposeScene.texts(): List<SemanticsNode> =
+    private fun TestScene.texts(): List<SemanticsNode> =
         semanticsOwners.asSequence()
             .flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .filter { it.config.getOrNull(SemanticsProperties.Text) != null }

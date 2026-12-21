@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,12 +35,12 @@ class SearchFieldFocusTest {
 
     private var clock = 0L
 
-    private fun ImageComposeScene.frames(count: Int = 30) = repeat(count) {
+    private fun TestScene.frames(count: Int = 30) = repeat(count) {
         clock += 50_000_000L
         render(clock)
     }
 
-    private fun ImageComposeScene.press(at: Offset) {
+    private fun TestScene.press(at: Offset) {
         sendPointerEvent(PointerEventType.Press, at, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
         frames(1)
         sendPointerEvent(PointerEventType.Release, at, buttons = PointerButtons(), button = PointerButton.Primary)
@@ -50,9 +49,9 @@ class SearchFieldFocusTest {
 
     /** The clear button pressed, then gone with the text: the keys after it went nowhere. */
     @Test
-    fun `clearing the search leaves the caret in the field`() = SwingUtilities.invokeAndWait {
+    fun `clearing the search leaves the caret in the field`() = run {
         val probe = Probe()
-        val scene = ImageComposeScene(WIDTH, 80, density = Density(1f)) {
+        val scene = TestScene(WIDTH, 80, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 var value by remember { mutableStateOf(probe.value) }
                 Box(Modifier.onFocusChanged { probe.hasFocus = it.hasFocus }) {

@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
@@ -43,7 +43,7 @@ class VersionPickerFocusReturnTest {
         val layers = WindowLayers()
         var open by mutableStateOf(false)
         var focusManager: FocusManager? = null
-        val scene = ImageComposeScene(900, 600, density = Density(1f)) {
+        val scene = TestScene(900, 600, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 LayerHost(layers, Modifier.fillMaxSize()) {
                     focusManager = LocalFocusManager.current
@@ -92,7 +92,7 @@ class VersionPickerFocusReturnTest {
     }
 
     /** The left edge of the control that holds the keyboard focus, or null when none does. */
-    private fun ImageComposeScene.focusedLeft(): Float? =
+    private fun TestScene.focusedLeft(): Float? =
         semanticsOwners.asSequence()
             .flatMap { it.rootSemanticsNode.withDescendants() }
             .firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }

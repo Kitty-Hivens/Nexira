@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
 import dev.hivens.ui.TypingScene
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,7 +54,7 @@ class BrowseSearchTypingTest {
         SearchField(value = text, onValueChange = type, placeholder = "Search", modifier = Modifier.width(400.dp))
     }
 
-    private fun search(body: TypingScene.(LaggingBrowse) -> Unit) = onEventThread {
+    private fun search(body: TypingScene.(LaggingBrowse) -> Unit) = run {
         val browse = LaggingBrowse()
         TypingScene(420, 80) {
             NxThemed(Themes.default, dark = true) { Search(browse) }

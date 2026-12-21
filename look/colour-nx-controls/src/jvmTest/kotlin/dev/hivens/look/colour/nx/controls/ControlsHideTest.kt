@@ -17,7 +17,7 @@ import dev.hivens.widget.api.LocalDocument
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
@@ -120,7 +120,7 @@ class ControlsHideTest {
             ),
         )
         var size = IntSize.Zero
-        val scene = ImageComposeScene(900, 900, density = Density(1f)) {
+        val scene = TestScene(900, 900, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides data,

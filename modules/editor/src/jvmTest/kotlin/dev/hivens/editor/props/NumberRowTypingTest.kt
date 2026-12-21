@@ -2,7 +2,6 @@ package dev.hivens.editor.props
 
 import dev.hivens.themes.Themes
 import dev.hivens.ui.TypingScene
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class NumberRowTypingTest {
 
-    private fun row(body: TypingScene.(changes: List<JsonElement>) -> Unit) = onEventThread {
+    private fun row(body: TypingScene.(changes: List<JsonElement>) -> Unit) = run {
         val changes = mutableListOf<JsonElement>()
         TypingScene(400, 80) {
             NxThemed(Themes.default, dark = true) {

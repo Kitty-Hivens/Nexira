@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -55,7 +55,7 @@ class PrimitiveShots {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, theme: Theme, dark: Boolean) {
-        val scene = ImageComposeScene(width = 1180, height = 760, density = Density(2f)) {
+        val scene = TestScene(width = 1180, height = 760, density = Density(2f)) {
             NxThemed(theme, dark = dark) {
                 run {
                     Column(

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -60,7 +60,7 @@ class CoverPlayerRenderProbe {
     fun widths() {
         val widths = listOf(460, 380, 320, 280, 240, 200, 160)
         val d = 2f
-        val scene = ImageComposeScene((500 * d).toInt(), (1240 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((500 * d).toInt(), (1240 * d).toInt(), density = Density(d)) {
             PlayersWords("en") {
                 NxThemed(Themes.default, dark = true) {
                     Box(
@@ -102,7 +102,7 @@ class CoverPlayerRenderProbe {
     @Test
     fun probe() {
         val d = 2f
-        val scene = ImageComposeScene((460 * d).toInt(), (520 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((460 * d).toInt(), (520 * d).toInt(), density = Density(d)) {
             PlayersWords("en") {
                 NxThemed(Themes.default, dark = true) {
                     Box(
@@ -152,7 +152,7 @@ class CoverPlayerRenderProbe {
     fun panel() {
         for (dark in listOf(true, false)) {
             val d = 2f
-            val scene = ImageComposeScene((460 * d).toInt(), (420 * d).toInt(), density = Density(d)) {
+            val scene = TestScene((460 * d).toInt(), (420 * d).toInt(), density = Density(d)) {
                 PlayersWords("ru") {
                     NxThemed(Themes.default, dark = dark) {
                         Box(

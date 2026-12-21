@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.ui.layers.LayerHost
@@ -36,7 +36,7 @@ class EditorBackOutTest {
     private var gesture by mutableStateOf(false)
 
     private val layers = WindowLayers()
-    private val scene = ImageComposeScene(width = 200, height = 200, density = Density(1f)) {
+    private val scene = TestScene(width = 200, height = 200, density = Density(1f)) {
         LayerHost(layers, Modifier.fillMaxSize()) {
             EditorBackOut(
                 editing             = editing,

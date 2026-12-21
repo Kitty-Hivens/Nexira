@@ -3,7 +3,7 @@ package dev.hivens.editor.dnd
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -25,7 +25,7 @@ class DragSourceCutTest {
     private fun dragOut(cut: Boolean): List<Offset> {
         val controller = DragController()
         val dropped = ArrayList<Offset>()
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             Box(
                 Modifier.size(100.dp).dragSource(
                     controller = controller,
