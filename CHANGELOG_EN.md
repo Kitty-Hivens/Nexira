@@ -16,6 +16,15 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
+## [2.5.1] - 2026-12-21
+
+A small update with four fixes.
+
+- A right click on a text field no longer closes the launcher. It opens the menu with cut, copy and paste, in the window and in panels and dialogs alike.
+- SmartyCraft packs sign in with your SmartyCraft account again when "Show as" is set to Auto. They used to start offline.
+- A pack's versions screen has one frame and one close button.
+- On Wayland the title bar shows only the buttons your desktop supports. On Hyprland and Sway the minimize button did nothing, and on Sway the maximize button too, so they are gone there.
+
 ## [2.5.0] - 2026-12-19
 
 2.5.0 is a big one. It takes in 2.4.11, which never came out on its own, and a week and a half on top of it: a new about page, settings that open over the page you are on, a safer join to SmartyCraft servers, a launcher that starts on macOS again, a first beta for Windows and Linux on ARM, and Forge and NeoForge installing on a phone.

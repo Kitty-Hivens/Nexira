@@ -8,6 +8,15 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
+## [2.5.1] - 2026-12-21
+
+Ein kleines Update mit vier Korrekturen.
+
+- Ein Rechtsklick auf ein Textfeld schließt den Launcher nicht mehr. Er öffnet das Menü mit Ausschneiden, Kopieren und Einfügen, im Fenster ebenso wie in Seitenleisten und Dialogen.
+- Modpacks von SmartyCraft melden sich wieder mit deinem SmartyCraft-Konto an, wenn bei „Anzeigen als“ Auto gewählt ist. Bisher starteten sie offline.
+- Die Versionsansicht eines Modpacks hat nur noch einen Rahmen und eine Schließen-Schaltfläche.
+- Unter Wayland zeigt die Titelleiste nur die Schaltflächen, die deine Arbeitsumgebung unterstützt. Unter Hyprland und Sway tat die Schaltfläche zum Minimieren nichts, unter Sway auch die zum Maximieren, deshalb fehlen sie dort jetzt.
+
 ## [2.5.0] - 2026-12-19
 
 2.5.0 ist eine große Version. Sie enthält 2.4.11, die nie für sich allein erschienen ist, und anderthalb Wochen Arbeit darüber hinaus: eine neue Info-Seite, Einstellungen, die sich über der aktuellen Seite öffnen, eine abgesicherte Verbindung zu SmartyCraft-Servern, einen Launcher, der unter macOS wieder startet, eine erste Beta für Windows und Linux auf ARM, und Forge und NeoForge, die sich auf dem Handy installieren lassen.
