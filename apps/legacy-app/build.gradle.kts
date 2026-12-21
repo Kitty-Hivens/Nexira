@@ -683,52 +683,8 @@ compose.desktop {
             copyright = "© 2026 Hivens"
             vendor = "Hivens"
 
-            // ====================================================================
-            // CUSTOM MINIMAL JRE
-            // ====================================================================
-            // Modules verified used via bytecode scan over the uber jar
-            // (every `java/sql/`, `java/net/http/`, `javax/naming/` reference
-            // counted across all 31k bundled classes). The three modules
-            // removed in this trim:
-            //   - java.sql      0 references in the bundle
-            //   - java.naming   only ch.qos.logback.* code paths (SMTP
-            //                   appender, <insertFromJNDI>, servlet
-            //                   container integration) -- none of which our
-            //                   logback.xml exercises
-            //   - java.net.http 0 references (Ktor is configured with the
-            //                   OkHttp engine; java HttpClient unused)
-            // java.prefs stays even though we don't use it directly, because
-            // java.desktop already requires it transitively -- listing it
-            // explicitly is redundant but documents intent.
-            modules(
-                "java.base",
-                "java.desktop",
-                "java.logging",
-                "java.management",
-                // jdk.management carries com.sun.management.OperatingSystemMXBean, which
-                // SystemMemory reflects into for host RAM (Automatic heap sizing). Without it
-                // the bean lacks getTotalMemorySize/getTotalPhysicalMemorySize and RAM silently
-                // falls back to a wrong 16 GB -- unlike the loud NoClassDefFound a missing
-                // jdk.security.auth throws. Keep both module lists in sync.
-                "jdk.management",
-                "java.prefs",
-                "jdk.crypto.ec",
-                // jdk.security.auth: provides com.sun.security.auth.module.UnixSystem,
-                // which FileKit's Linux dialog backend dlopens for user/group lookup
-                // when resolving xdg-desktop-portal session context. Without it the
-                // first FilePicker call on Linux crashes with NoClassDefFoundError
-                // for UnixSystem -- reported on 2.3.2 via the AdvancedSection
-                // openDirectoryPicker after the silent-swallow fix in PR 231 made
-                // the underlying exception visible. Module is small (~30 KB);
-                // adding it is cheaper than hand-wrapping the Linux backend.
-                "jdk.security.auth",
-                "jdk.unsupported",
-                "jdk.zipfs",
-                // Extended charsets (Shift_JIS, GBK, and the rest) for the tag
-                // mojibake repair in TrackInfo: legacy ID3 tags are often a CJK
-                // encoding mislabelled as Latin-1, and re-decoding needs these tables.
-                "jdk.charsets"
-            )
+            // The runtime image the release ships is built from `packaging.modules` below, not from here: nothing runs
+            // Compose's own packaging tasks.
 
             windows {
                 upgradeUuid = "30571060-3129-4503-b09e-716912389146"
@@ -813,35 +769,28 @@ packaging {
     // the two paths agree on what version string lands in the produced binary.
     appVersion.set(packageNumber)
 
+    // Checked by a bytecode scan over the uber jar: java.sql, java.naming and java.net.http have no reader in it, so
+    // they are left out. java.prefs is required by java.desktop anyway and listed to say so.
     modules.set(listOf(
         "java.base",
         "java.desktop",
         "java.logging",
         "java.management",
-        // jdk.management: see the matching note in the compose block above. SystemMemory's
-        // RAM read needs com.sun.management's OperatingSystemMXBean; its absence is a silent
-        // 16 GB fallback (mis-sizing the Automatic heap), not a crash. verifyRuntimeModules guards it.
+        // com.sun.management.OperatingSystemMXBean, which SystemMemory reads host RAM through. Without it the read
+        // falls back to 16 GB silently and sizes the Automatic heap wrong. verifyRuntimeModules guards it.
         "jdk.management",
         "java.prefs",
         "jdk.crypto.ec",
-        // See the matching note in the compose.desktop.application block
-        // above for why jdk.security.auth is required (FileKit Linux
-        // dialog backend dlopens UnixSystem; absence -> NoClassDefFound
-        // on first FilePicker call). This is the authoritative list
-        // since the customJpackageImage migration; keep it in sync with
-        // the legacy compose block until that block goes away.
+        // com.sun.security.auth.module.UnixSystem, which FileKit's Linux dialog backend loads. Without it the first
+        // file picker on Linux fails with NoClassDefFoundError.
         "jdk.security.auth",
         "jdk.unsupported",
         "jdk.zipfs",
-        // Extended charsets for the tag mojibake repair (see the compose block).
+        // Extended charsets (Shift_JIS, GBK and the rest) for re-decoding mislabelled ID3 tags in TrackInfo.
         "jdk.charsets",
         "jdk.localedata",
-        // jdk.jfr: Flight Recorder. Without it the packaged build refuses to
-        // start under -XX:StartFlightRecording ("Module jdk.jfr not found"),
-        // so the one profiler that ships with the JDK cannot be pointed at the
-        // artifact users actually run -- a performance report against a
-        // distributable had to be reconstructed from jcmd stack sampling. The
-        // module is inert unless a recording is asked for.
+        // Flight Recorder: without it the packaged build refuses to start under -XX:StartFlightRecording. Inert unless
+        // a recording is asked for.
         "jdk.jfr",
     ))
 
