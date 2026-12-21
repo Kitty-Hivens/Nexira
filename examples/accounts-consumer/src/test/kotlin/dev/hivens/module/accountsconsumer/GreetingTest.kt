@@ -2,7 +2,7 @@ package dev.hivens.module.accountsconsumer
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
@@ -94,7 +94,7 @@ class GreetingTest {
         val (app, sources, commands) = tree(withAccounts = true)
         var read: SessionView? = null
         var signOut: (() -> Unit)? = null
-        val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+        val scene = TestScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides sources,
                 LocalCommandRegistry provides commands,
@@ -121,7 +121,7 @@ class GreetingTest {
     fun `a widget where the accounts module is not brought in reads nobody and has no sign-out`() {
         val (app, sources, commands) = tree(withAccounts = false)
         var read = true
-        val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+        val scene = TestScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides sources,
                 LocalCommandRegistry provides commands,

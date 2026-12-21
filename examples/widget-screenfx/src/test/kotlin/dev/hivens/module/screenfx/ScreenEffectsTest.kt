@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -16,7 +16,6 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.RuntimeEffect
 import java.util.ServiceLoader
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -81,8 +80,8 @@ class ScreenEffectsTest {
     /** What the interface draws, optionally through [effect], as raw pixels. */
     private fun render(effect: ScreenEffect?, strength: Float = 1f, seconds: Long = 0): ByteArray {
         var bytes = ByteArray(0)
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(120, 80, density = Density(1f)) {
+        run {
+            val scene = TestScene(120, 80, density = Density(1f)) {
                 val picture: @Composable () -> Unit = {
                     Canvas(Modifier.fillMaxSize()) {
                         drawRect(Brush.linearGradient(listOf(Color.Red, Color.Green, Color.Blue)))

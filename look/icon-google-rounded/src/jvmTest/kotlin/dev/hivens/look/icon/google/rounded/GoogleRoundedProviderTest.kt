@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -141,7 +141,7 @@ class GoogleRoundedProviderTest {
     }
 
     private fun canvas(block: DrawScope.() -> Unit): Drawn {
-        val scene = ImageComposeScene(100, 100, Density(1f)) { Canvas(Modifier.size(100.dp), block) }
+        val scene = TestScene(100, 100, Density(1f)) { Canvas(Modifier.size(100.dp), block) }
         try {
             return scene.render(0L).use { Drawn.of(it) }
         } finally {
@@ -151,7 +151,7 @@ class GoogleRoundedProviderTest {
 
     /** What an icon left on a transparent 100 by 100 canvas it was drawn on at [side] by [side]. */
     private fun draw(key: IconKey, side: Int = 48, tint: Color = Color.Black, fill: Float = 0f, weight: Int = 400): Drawn {
-        val scene = ImageComposeScene(100, 100, Density(1f)) {
+        val scene = TestScene(100, 100, Density(1f)) {
             CompositionLocalProvider(Icon.local provides ANSWERED) { Icon.Draw(key, Modifier.size(side.dp), tint, fill, weight) }
         }
         try {

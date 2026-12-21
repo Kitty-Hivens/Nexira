@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -134,7 +134,7 @@ class SurfaceApiTest {
 /** The pixels of [content], drawn off screen. */
 @OptIn(ExperimentalComposeUiApi::class)
 private fun render(content: @Composable () -> Unit): ByteArray {
-    val scene = ImageComposeScene(4, 4, Density(1f), content = content)
+    val scene = TestScene(4, 4, Density(1f), content = content)
     try {
         scene.render(0L).use { image -> return requireNotNull(Bitmap.makeFromImage(image).readPixels()) }
     } finally {

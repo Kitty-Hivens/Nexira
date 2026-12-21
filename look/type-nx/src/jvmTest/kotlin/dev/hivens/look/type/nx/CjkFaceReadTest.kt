@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -35,7 +35,7 @@ class CjkFaceReadTest {
         val drawn = AtomicReference<FontFamily?>()
         val interfaceFace = AtomicReference<FontFamily>()
         val drawing = thread(isDaemon = true) {
-            val scene = ImageComposeScene(200, 100) {
+            val scene = TestScene(200, 100) {
                 val list = rememberLazyListState()
                 val sans = nexiraSansFamily()
                 SideEffect { interfaceFace.set(sans) }

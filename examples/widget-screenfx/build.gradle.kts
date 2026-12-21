@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.compose.ui)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
     // The packaging test opens this module's own jar the way the launcher does.
     testImplementation(project(":kernel:widget-loader"))
     // Skiko natives for the current OS so an off-screen ImageComposeScene can compile and run the

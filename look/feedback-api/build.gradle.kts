@@ -28,6 +28,7 @@ kotlin {
     sourceSets {
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(compose.desktop.currentOs)
             }
         }

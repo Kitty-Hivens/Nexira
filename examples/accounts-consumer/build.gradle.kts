@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.compose.runtime)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
     // Skiko natives for the current OS so an off-screen ImageComposeScene can draw the
     // widget. Test-only: the module carries no compose.desktop dependency.
     testImplementation(compose.desktop.currentOs)

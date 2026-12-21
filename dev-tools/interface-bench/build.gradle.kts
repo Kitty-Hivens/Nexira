@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":dev-tools:mini-app"))
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
 }
 
 tasks.test {

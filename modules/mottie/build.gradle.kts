@@ -60,6 +60,7 @@ dependencies {
     runtimeOnly(libs.logback.classic)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
 }
 
 tasks.withType<Test>().configureEach {
