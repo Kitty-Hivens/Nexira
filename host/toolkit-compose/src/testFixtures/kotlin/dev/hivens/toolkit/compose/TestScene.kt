@@ -5,7 +5,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.isBackPressed
+import androidx.compose.ui.input.pointer.isForwardPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.unit.Density
@@ -24,6 +27,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.jetbrains.skia.Image
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -38,6 +42,10 @@ import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
  * library sends to the main dispatcher runs where the launcher runs it. Input arrives as platform events, the way the
  * pump delivers it.
  *
+ * Every scene of the test run shares one such thread, as every window of the launcher shares `Platform.main`. A scene
+ * per thread had Compose publish snapshot writes from several threads at once, and a scene left open by one test then
+ * made another lose a recomposition for good.
+ *
  * In place of `ImageComposeScene`, whose deferred work and main dispatcher are the AWT event thread's.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,7 +57,7 @@ class TestScene(
     content: @Composable () -> Unit = {},
 ) : AutoCloseable {
 
-    private val loop = SceneLoop()
+    private val loop = SceneLoop.shared
     val platform: LoopPlatform = LoopPlatform(loop)
     private val target = RasterTarget(width, height)
     private val window = FakeWindow(width, height, scale = density.density)
@@ -97,8 +105,14 @@ class TestScene(
         button: ComposeButton? = null,
     ) {
         val handle = FakeWindow.HANDLE
-        val which = button?.let(::platformButton)
-            ?: if (buttons?.isSecondaryPressed == true) PointerButton.Secondary else PointerButton.Primary
+        val which = button?.let(::platformButton) ?: when {
+            buttons == null -> PointerButton.Primary
+            buttons.isSecondaryPressed -> PointerButton.Secondary
+            buttons.isTertiaryPressed -> PointerButton.Middle
+            buttons.isBackPressed -> PointerButton.Back
+            buttons.isForwardPressed -> PointerButton.Forward
+            else -> PointerButton.Primary
+        }
         deliver(
             when (eventType) {
                 PointerEventType.Press -> PlatformEvent.PointerButtonChanged(handle, which, true, position.x, position.y)
@@ -149,7 +163,6 @@ class TestScene(
                 target.close()
             }
         } finally {
-            loop.close()
             Dispatchers.resetMain()
         }
     }
@@ -158,19 +171,48 @@ class TestScene(
         ComposeToolkit(platform, clipboard = clipboard).open(window, target, ComposeUi(content))
 }
 
+/**
+ * `Dispatchers.Main` on a thread standing in for the platform's, for a test that uses a library's main dispatcher with
+ * no [TestScene] open, as the picture loader does. Closing it resets `Dispatchers.Main`.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainOnLoop : AutoCloseable {
+    private val loop = SceneLoop()
+
+    init {
+        Dispatchers.setMain(LoopPlatform(loop).main)
+    }
+
+    override fun close() {
+        Dispatchers.resetMain()
+        loop.close()
+    }
+}
+
 /** One thread with a queue, standing in for the platform's thread. */
 class SceneLoop : AutoCloseable {
     lateinit var thread: Thread
         private set
 
-    private val queue = Executors.newSingleThreadExecutor { work -> Thread(work, "platform-main").also { thread = it } }
+    private val queue = Executors.newSingleThreadExecutor { work ->
+        Thread(work, "platform-main").also {
+            it.isDaemon = true
+            thread = it
+        }
+    }
 
     init {
         // Started now, so the thread is known before anything asks whether it is on it.
         queue.submit {}.get()
     }
 
-    fun post(block: Runnable) = queue.execute(block)
+    /** Hands [block] to the loop. Work handed over after [close] is dropped, as a stopped pump runs nothing more. */
+    fun post(block: Runnable) {
+        try {
+            queue.execute(block)
+        } catch (_: RejectedExecutionException) {
+        }
+    }
 
     /** Runs [block] on the loop and waits, or runs it at once when called from the loop. */
     fun <T> run(block: () -> T): T {
@@ -184,6 +226,11 @@ class SceneLoop : AutoCloseable {
 
     override fun close() {
         queue.shutdownNow()
+    }
+
+    companion object {
+        /** The thread every [TestScene] runs on. Never closed, it ends with the test JVM. */
+        val shared: SceneLoop by lazy { SceneLoop() }
     }
 }
 
