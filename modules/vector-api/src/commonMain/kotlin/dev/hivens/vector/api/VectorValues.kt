@@ -1,11 +1,8 @@
 package dev.hivens.vector.api
 
 /**
- * What size a document is wanted at, and what it is held to while it is read.
- *
- * [width] and [height] are pixels, and zero means "as the document itself declares", which is the only honest
- * default: a vector has no size of its own until something states one, and inventing one puts the caller back
- * to guessing. Either one alone is allowed and the other follows the document's ratio.
+ * The requested size, in pixels, and the limits. Zero means the size the document declares. With only one side set,
+ * the other follows the document's ratio.
  */
 data class VectorAsk @JvmOverloads constructor(
     val width: Int = 0,
@@ -14,51 +11,29 @@ data class VectorAsk @JvmOverloads constructor(
 )
 
 /**
- * What an untrusted document is held to. Both of these are the CALLER's side of the bargain, and what a
- * renderer guards itself is deliberately not here.
+ * Limits for an untrusted document. Only what the renderer does not guard itself: resvg 0.51.0 refuses `use` expansion
+ * bombs and reference loops, but not a huge declared size (100000 pixels a side took 27 s, the same document capped
+ * at [maxEdge] under 0.2 s).
  *
- * Measured against resvg 0.51.0, which is why the list is this short. A two kilobyte document whose `use`
- * elements expand to half a billion shapes is refused by the renderer itself, in a tenth of a second, and a
- * `use` that names its own ancestor is reported as a loop and drawn as nothing. Ten levels of documents
- * inlined into one another, each claiming four thousand pixels a side, drew in under a second. So the counts,
- * the nesting depth and the pixel budget that used to stand here were guarding something that guards itself.
+ * - [maxEdge]: the longest drawn edge, in pixels. A larger document is drawn smaller, ratio kept, not refused.
+ * - [maxSourceBytes]: the largest document. The reader checks it before parsing too.
  *
- * What does NOT guard itself is the size: a document saying one hundred thousand pixels a side, drawn at the
- * size it asked for, took twenty seven seconds and produced nothing, and the same document drawn into a buffer
- * of [maxEdge] took under two tenths of a second. That is the whole reason this type exists.
- *
- * The constructor is overloaded per default rather than folded into one taking everything, so that a module
- * compiled against today's two limits goes on calling the constructor it was built against when a third
- * arrives. Kotlin otherwise turns an addition into a binary break, which this project has paid for twice.
+ * One constructor overload per default, so a module compiled against these two limits keeps working when a third is
+ * added.
  */
 data class VectorLimits @JvmOverloads constructor(
-    /**
-     * The longest edge, in pixels, that a document may be drawn at. A document declaring more is drawn smaller,
-     * keeping its ratio, rather than refused: a badge that asks for too much is still a badge.
-     */
     val maxEdge: Int = 4096,
-    /**
-     * The most bytes a document may be. Checked by whoever reads them as well, since a check on the parsed
-     * document is no help to a read that has already happened.
-     */
     val maxSourceBytes: Long = 8L * 1024 * 1024,
 ) {
     companion object {
-        /** What a description's pictures are held to, which is every caller so far. */
+        /** The limits every caller uses so far. */
         val Default: VectorLimits = VectorLimits()
     }
 }
 
 /**
- * A rasterised document: [width] by [height] pixels in [pixels].
- *
- * The layout is RGBA8888, one byte per channel in that order, PREMULTIPLIED by the alpha, with rows one after
- * another and no padding, so a row is `width * 4` bytes and the whole is `width * height * 4`.
- *
- * Said in full because getting it wrong is silent and looks like a rendering fault: handing premultiplied data
- * to something expecting straight alpha darkens every antialiased edge, which is a soft grey halo round text
- * and nothing else wrong. It is premultiplied rather than straight because that is what a GPU samples and what
- * Skia takes without a conversion, so the common path costs no pass over the pixels.
+ * A rasterised document: [width] by [height] pixels, RGBA8888, PREMULTIPLIED alpha, rows without padding
+ * (`width * 4` bytes per row). Handing it to code that expects straight alpha gives grey halos on antialiased edges.
  */
 class VectorRaster(
     val width: Int,
