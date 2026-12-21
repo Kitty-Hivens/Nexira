@@ -151,6 +151,8 @@ A new role is a minor step of `nexira.look.cursor`, a new meaning a minor step o
 
 Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
 
+A window offers only the actions the compositor declares. `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland itself, since SDL does not expose it, and reports maximize and minimize from it in `WindowState.allows`, so a frame drawn by a module shows no button the compositor would ignore. Nothing guesses by the name or the kind of the window manager.
+
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
 interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`,
 `FileDialogs.found`, `Opener.found`, `DrawTargets.found()`, and the same mechanism in `AppInformation.found` and `AudioOutput.found`. A provider ships

@@ -23,6 +23,27 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
+## [2.5.1] - 2026-12-21
+
+Fixes on top of 2.5.0 and nothing else. The work on `dev` since 2.5.0 waits for the next release.
+
+### A right press on a text field no longer takes the launcher down
+
+- A field's context menu asks `Clipboard.nativeClipboard` whether there is anything to paste, and Compose's default for it throws `NotImplementedError`. `ComposeClipboard` in `ComposeToolkit.kt` now answers it with `HeldClipboard`, a `java.awt.datatransfer.Clipboard` over the held `clipboard-api` one, which starts no toolkit and loads no native library. `ClipboardTest` reproduces the crash.
+- The clipboard is given through `PlatformContext.clipboard` instead of a composition local at the root. Compose provides the owner's clipboard again in every tree it makes, a popup's or a dialog's included, so a field there was given Compose's default, which reaches for AWT's system clipboard. An assembly without a clipboard gets `NoClipboard`, which holds nothing.
+
+### The pack versions screen leaves its frame to the overlay it stands in
+
+- `PackVersionsScreen` drew its own panel and corner close from when it was a page of its own, so inside the overlay there was a panel in a panel and two close buttons. Under `LocalInOverlay` it draws its content only, as the settings screen does.
+
+### The window offers only what the compositor declares
+
+- `window-sdl` reads `xdg_toplevel.wm_capabilities` on Wayland and reports maximize and minimize in `WindowState.allows` from it, where it reported both as allowed on every desktop. SDL reads the same event and keeps it, so `XdgCapabilities` asks again on SDL's `wl_display` with an event queue of its own: at the first window it makes a `wl_surface` with an `xdg_toplevel` role and no buffer, commits it once, reads the event the protocol sends before the first configure and destroys everything in protocol order. Nothing is mapped. On Hyprland, which declares maximize and fullscreen only and drops `set_minimized`, the minimize button was drawn and did nothing, and now it is not drawn. Sway 1.12 declares fullscreen only, so there both buttons go. X11, Windows, macOS and a compositor below `xdg_wm_base` version 5 report both as before.
+
+### A SmartyCraft pack signs in as the SmartyCraft account whichever account is shown
+
+- `LauncherController.prepareScAuth` takes the SmartyCraft account's own session, the stored one, where the session the launch is handed belongs to another account. Under "Show as: Auto" that handed session is the Microsoft one, and the sign-in went out with its player name and the SmartyCraft password, which SmartyCraft answers as a wrong password: every SmartyCraft pack then started offline. The second-factor and reuse checks read the same session, so they too looked at the Microsoft account. The handed session is still the one used where it is the SmartyCraft account, which is what the relaunch after a second factor hands over.
+
 ## [2.5.0] - 2026-12-19
 
 2.4.11 was tagged and never published, so its section is folded in below, after this release's own.

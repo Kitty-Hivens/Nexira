@@ -1104,12 +1104,20 @@ class LauncherController(
     private suspend fun prepareScAuth(
         attempt: Attempt,
         serverId: String,
-        currentSession: SessionData,
+        handed: SessionData,
         instance: PackInstance,
         sessionMintedForLaunch: Boolean,
     ): SessionData? {
-        // Multi-active: an SC-bound pack always uses the SmartyCraft account,
-        // regardless of which account is the chrome "primary".
+        // Multi-active: an SC-bound pack is played as the SmartyCraft account, whichever account the interface
+        // shows. The session the launch is handed is that shown one, a Microsoft account under "Auto" among them,
+        // and its name went out with the SmartyCraft password, which SmartyCraft refuses as a wrong password.
+        val saved = credentialsManager.accountFor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
+        val currentSession = when {
+            saved == null -> handed
+            handed.isAccountOf(saved) -> handed
+            else -> saved
+        }
+        val mintedForLaunch = sessionMintedForLaunch && currentSession === handed
         // Experimental: go with the token already in hand rather than minting a
         // fresh one. The saved session lasts at least a day, so re-authenticating
         // per launch is what makes a two-factor account ask for a code every time.
@@ -1130,14 +1138,13 @@ class LauncherController(
         // over a large mods/, a catch-up fetch) sent a real login, which on
         // SmartyCraft mints a new uid and kills the session the code had just
         // unlocked, and the gate asked for the code again.
-        if (sessionMintedForLaunch && currentSession.reusableForSc()) {
+        if (mintedForLaunch && currentSession.reusableForSc()) {
             emit(LaunchLogEvent.AuthSucceeded(currentSession.uuid))
             ActionRing.record("Pack launch ${instance.displayName}: carrying the session the second factor just unlocked")
             return if (currentSession.serverId == serverId) currentSession
             else currentSession.copy(serverId = serverId)
         }
 
-        val saved = credentialsManager.accountFor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
         val pass = saved?.cachedPassword ?: currentSession.cachedPassword
         val playerName = currentSession.playerName.ifBlank { saved?.playerName ?: "" }
         if (playerName.isBlank() || pass.isNullOrEmpty()) {
@@ -1207,6 +1214,14 @@ class LauncherController(
      */
     private fun SessionData.reusableForSc(): Boolean =
         !offline && refreshToken == null && accessToken.isNotBlank() && playerName.isNotBlank()
+
+    /** Whether this session is [account]'s: the same uuid where both carry one, the same name otherwise. */
+    private fun SessionData.isAccountOf(account: SessionData): Boolean {
+        val mine = uuid.replace("-", "")
+        val theirs = account.uuid.replace("-", "")
+        return if (mine.isNotBlank() && theirs.isNotBlank()) mine.equals(theirs, ignoreCase = true)
+        else playerName.isNotBlank() && playerName.equals(account.playerName, ignoreCase = true)
+    }
 
     /**
      * The same session with nothing on it that could join a server: vanilla offline
