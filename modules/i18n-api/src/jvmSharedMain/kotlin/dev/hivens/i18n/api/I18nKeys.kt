@@ -7,16 +7,15 @@ import dev.hivens.scope.SourceKey
 import kotlinx.serialization.Serializable
 
 /**
- * The language module's settings: the language a person chose, by tag. A tag no language
- * installed answers to is kept as chosen, and the words are read in English meanwhile, so a
- * custom language whose folder is away for a start comes back with it.
+ * The language a person chose, by tag. A tag no installed language answers to is kept, and English is used meanwhile,
+ * so a custom language whose folder is missing for one start comes back with it.
  */
 @Serializable
 data class I18nSettings(val language: String = "en")
 
 /**
- * The keys the language module answers, all at the app level. The ids are constants so a
- * widget can name them in its needs.
+ * The keys the localization module answers, all at the app level. The ids are constants so a widget can name them in
+ * its needs.
  */
 object I18nKeys {
     const val SETTINGS_ID = "i18n.settings"
@@ -31,15 +30,12 @@ object I18nKeys {
     /** Changes what the person chose: `update { it.copy(language = "de") }`. */
     val UpdateSettings = CommandKey<SettingsChange<I18nSettings>>(UPDATE_SETTINGS_ID, ScopeLevel.App)
 
-    /** The language the words are in now: the chosen one where it is installed, English where it is not. */
+    /** The current language: the chosen one where it is installed, English where it is not. */
     val Language = SourceKey<LanguageInfo>(LANGUAGE_ID, ScopeLevel.App)
 
     /** Every language installed, the shipped ones first, for a picker. */
     val Languages = SourceKey<List<LanguageInfo>>(LANGUAGES_ID, ScopeLevel.App)
 
-    /**
-     * Every namespace's words in the language they are in now: what the host draws a composition
-     * in, through [LocalTranslator].
-     */
+    /** Every namespace's messages in the current language, provided to compositions as [LocalTranslator]. */
     val Words = SourceKey<Translator>(WORDS_ID, ScopeLevel.App)
 }

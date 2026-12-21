@@ -3,16 +3,10 @@ package dev.hivens.i18n.api
 import dev.hivens.module.ApiVersion
 
 /**
- * The language module's API: what another module compiles against to look its words up
- * ([Strings], [Translator], [Translations], [LocalTranslator]) and to read and change the
- * language through the keys in [I18nKeys].
+ * The localization API: message lookup ([Strings], [Translator], [Translations], [LocalTranslator]) and the language
+ * setting ([I18nKeys]).
  *
- * A module built against it names [ID] and the version it was built against in its
- * manifest, and the loader refuses it where this launcher carries a version that does
- * not serve that one (see [ApiVersion.serves]).
- *
- * The words themselves are messages, looked up by namespace and key. The syntax is a
- * small part of ICU MessageFormat:
+ * Messages are looked up by namespace and key, in a subset of ICU MessageFormat:
  *
  * - `{0}`, `{1}` and so on are the arguments in order, written with `toString()`.
  * - `{0, plural, one {# file} few {# files} many {# files} other {# files}}` picks a
@@ -27,8 +21,8 @@ import dev.hivens.module.ApiVersion
  *
  * A key is looked up in the current language, then the languages it falls back to,
  * then English, and shown as itself where none of them has it. A missing translation
- * is never an error: the build only warns about a key a shipped language lacks and
- * about a key the code looks up that English does not have. A message that does not
+ * is never an error: the build warns about a key a shipped language lacks and about a
+ * key the code looks up that English does not have. A message that does not
  * parse is shown as written at runtime, and in a table the launcher ships it fails
  * the launcher's tests, since that is a bug and not a missing translation.
  */
