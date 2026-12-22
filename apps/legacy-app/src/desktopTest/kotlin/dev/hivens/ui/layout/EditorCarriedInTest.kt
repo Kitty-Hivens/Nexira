@@ -208,6 +208,25 @@ class EditorCarriedInTest {
     private val shippedBefore = HomeBeforeTheStage.map { WidgetInstance(kind = it, instanceId = it.value) }
 
     @Test
+    fun `a home that did not scroll scrolls to the packs, and what stood on their page goes before them`() {
+        val main = SlotId("main")
+        val clock = WidgetInstance(kind = WidgetKind("home.new.clock"), instanceId = "clock")
+        val note = WidgetInstance(kind = WidgetKind("note"), instanceId = "my-note")
+        val older = standard.flatMapWidgets(standard.start) { widget ->
+            if (widget.kind.value != "screen.home") listOf(widget)
+            else listOf(
+                widget.copy(children = mapOf(main to SlotContent(listOf(clock)))),
+                WidgetInstance(kind = WidgetKind("screen.library"), instanceId = "screen.library", children = mapOf(SlotId("header") to SlotContent(listOf(WidgetInstance(kind = WidgetKind("library.header"), instanceId = "header"), note)))),
+            )
+        }
+        val carried = withLibraryAtHome(older, standard)
+        val home = carried.home().children.getValue(main)
+        assertEquals(listOf("clock", "my-note", "library-packs-default"), home.widgets.map { it.instanceId })
+        assertEquals(standard.home().children.getValue(main).viewport, home.viewport)
+        assertFalse(namesLibraryPage(carried))
+    }
+
+    @Test
     fun `a home as it was shipped gets the stage once, and one put back after stays`() {
         val steps = dir.resolve(INTERFACE_STEPS_FILE)
         val older = withHome { shippedBefore }

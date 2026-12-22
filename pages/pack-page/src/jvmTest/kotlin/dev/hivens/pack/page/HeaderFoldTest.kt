@@ -1,10 +1,37 @@
 package dev.hivens.pack.page
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HeaderFoldTest {
 
     private val wheel = NestedScrollSource.UserInput
@@ -40,5 +67,65 @@ class HeaderFoldTest {
         fold.range = 40f
         assertEquals(40f, fold.pixels)
         assertEquals(40f, fold.after(90f), "and it opens from where it stands")
+    }
+
+    /** A touchpad sends a turn a frame, and each asks to open. */
+    @Test
+    fun `asked again while it opens it goes on opening, and scrolling down stops it`() = runTest {
+        val frames = BroadcastFrameClock()
+        val fold = HeaderFold().apply { range = 100f }
+        fold.before(-100f)
+        val asked = CoroutineScope(coroutineContext + frames + Job())
+        fun frame(ms: Long) {
+            val _ = asked.launch { fold.open(tween(200, easing = LinearEasing)) }
+            runCurrent()
+            frames.sendFrame(ms * 1_000_000)
+            runCurrent()
+        }
+        for (ms in 0L..96L step 16) frame(ms)
+        assertTrue(fold.pixels in 40f..60f, "half of the time is half of the way, at ${fold.pixels}")
+
+        fold.before(-10f)
+        val held = fold.pixels
+        runCurrent()
+        frames.sendFrame(112_000_000)
+        runCurrent()
+        assertEquals(held, fold.pixels)
+        asked.cancel()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+    @Test
+    fun `a turn of the wheel up opens the header once the list is at its top, which tells the fold nothing of it`() {
+        val fold = HeaderFold().apply { range = 100f }
+        val list = ScrollState(0)
+        var opened = 0
+        val scene = ImageComposeScene(200, 200, Density(1f)) {
+            Column(Modifier.fillMaxSize().unfoldsByWheel(fold) { opened++ }.nestedScroll(fold)) {
+                Box(Modifier.fillMaxSize().verticalScroll(list)) { Spacer(Modifier.height(1000.dp)) }
+            }
+        }
+        var now = 0L
+        fun turn(by: Float) {
+            scene.sendPointerEvent(PointerEventType.Scroll, Offset(100f, 100f), scrollDelta = Offset(0f, by))
+            repeat(60) { scene.render(now).close(); now += 16_000_000L }
+        }
+        try {
+            scene.render(now).close()
+            turn(-1f)
+            assertEquals(0, opened, "an open header has nothing to open")
+            turn(20f)
+            assertEquals(1f, fold.share)
+            check(list.value > 0)
+            turn(-1f)
+            assertEquals(0, opened, "the list is not at its top yet")
+            while (list.value > 0) turn(-20f)
+            val before = opened
+            fold.before(-100f)
+            turn(-1f)
+            assertEquals(before + 1, opened)
+        } finally {
+            scene.close()
+        }
     }
 }

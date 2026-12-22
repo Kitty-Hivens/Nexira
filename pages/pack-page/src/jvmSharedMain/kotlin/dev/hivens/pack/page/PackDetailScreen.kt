@@ -157,6 +157,7 @@ fun PackDetailScreen(
     val fold = remember(pack.id) { HeaderFold() }
     val unfolding = Motion.pageSwap
     val scope = rememberCoroutineScope()
+    val unfold: () -> Unit = { val _ = scope.launch { fold.open(unfolding.of()) } }
     // A section shorter than the page has nothing to scroll the header back open with.
     LaunchedEffect(tab) { fold.open(unfolding.of()) }
 
@@ -167,13 +168,13 @@ fun PackDetailScreen(
     val edge = if (narrow || low) 12.dp else StageEdge
     val tall = if (low) FOLDED_HEADER else (maxHeight * if (short) 0.36f else 0.42f).coerceIn(170.dp, 620.dp)
     fold.range = with(LocalDensity.current) { (tall - FOLDED_HEADER).toPx() }
-    Column(Modifier.fillMaxSize().nestedScroll(fold)) {
+    Column(Modifier.fillMaxSize().unfoldsByWheel(fold, unfold).nestedScroll(fold)) {
         PackHeader(
             pack = pack,
             size = PackHeaderSize(tall = tall, edge = edge, narrow = narrow, short = short, low = low),
             fold = fold,
             launchControl = launchControl,
-            onUnfold = { scope.launch { fold.open(unfolding.of()) } },
+            onUnfold = unfold,
             onOpenSettings = { settings.section = null; settings.open = true },
             onOpenFolder = { state.openFolder() },
         )

@@ -2,6 +2,8 @@ package dev.hivens.ui.customization
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
+import dev.hivens.ui.layout.namesLibraryPage
+import dev.hivens.ui.layout.withLibraryAtHome
 import dev.hivens.ui.widgets.shell.LEFT_RAIL
 import dev.hivens.ui.widgets.shell.railProps
 import dev.hivens.widget.model.Document
@@ -19,36 +21,39 @@ import java.util.stream.Collectors
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 
-private val log = LoggerFactory.getLogger("dev.hivens.ui.customization.PresetRailLook")
+private val log = LoggerFactory.getLogger("dev.hivens.ui.customization.PresetsCarriedOver")
 
 /**
- * Carries the rail's selection a preset saved before the rail kept it in its own props into the rail's props of the
- * preset's document, for every preset under [presetsDir], and drops the customization saved beside the document. A
- * value migration: what the rail's record says of its own stays, and a preset carried over once carries nothing again.
+ * Carries what an older build saved in the presets under [presetsDir] into the shape this one draws. The rail's selection
+ * saved beside a document goes into the rail's props, and what the rail's record says of its own stays. A document saved
+ * while the packs had a page of their own gets them on its home as [standard] has them, since nothing draws that page any
+ * more. A preset carried over once carries nothing again.
  *
- * The host's own step on what it wrote before, so whatever reads the presets now never has to know the customization
- * file or the rail. A preset whose document this build does not read, or a file that is not a preset, is left as it is.
+ * The host's own step on what it wrote before, so whatever reads the presets never has to know either. A preset whose
+ * document this build does not read, or a file that is not a preset, is left as it is.
  */
-internal fun carryRailLookIntoPresets(presetsDir: Path, json: Json) {
+internal fun carryPresetsOver(presetsDir: Path, json: Json, standard: Document) {
     if (!Files.isDirectory(presetsDir)) return
     val files = Files.list(presetsDir).use { stream -> stream.filter { it.isRegularFile() && it.name.endsWith(".json") }.collect(Collectors.toList()) }
     files.forEach { file ->
         try {
-            carried(json.parseToJsonElement(readUtf8(file)) as? JsonObject ?: return@forEach, json)?.let { AtomicFiles.writeString(file, json.encodeToString(JsonElement.serializer(), it)) }
+            carried(json.parseToJsonElement(readUtf8(file)) as? JsonObject ?: return@forEach, json, standard)?.let { AtomicFiles.writeString(file, json.encodeToString(JsonElement.serializer(), it)) }
         } catch (e: Exception) {
-            log.warn("Could not carry the rail's selection of the preset {} into its rail, left as it is", file, e)
+            log.warn("Could not carry the preset {} over, left as it is", file, e)
         }
     }
 }
 
-/** [envelope] with its customization in its rail's props and gone from beside the document, or null where nothing changes. */
-internal fun carried(envelope: JsonObject, json: Json): JsonObject? {
-    val saved = envelope[CUSTOMIZATION] as? JsonObject ?: return null
+/** [envelope] carried over, with nothing beside its document, or null where nothing changes. */
+private fun carried(envelope: JsonObject, json: Json, standard: Document): JsonObject? {
+    val saved = envelope[CUSTOMIZATION] as? JsonObject
     val document = envelope[DOCUMENT] ?: return null
-    val read = DocumentCodec.read(json.encodeToString(JsonElement.serializer(), document)) as? DocumentRead.Whole ?: return null
-    val settings = json.decodeFromJsonElement(CustomizationSettings.serializer(), saved)
-    val railed = read.document.withRailLook(settings)
-    return JsonObject(envelope - CUSTOMIZATION + (DOCUMENT to json.parseToJsonElement(DocumentCodec.write(railed))))
+    val read = (DocumentCodec.read(json.encodeToString(JsonElement.serializer(), document)) as? DocumentRead.Whole)?.document ?: return null
+    val paged = namesLibraryPage(read)
+    if (saved == null && !paged) return null
+    val railed = if (saved == null) read else read.withRailLook(json.decodeFromJsonElement(CustomizationSettings.serializer(), saved))
+    val next = if (paged) withLibraryAtHome(railed, standard) else railed
+    return JsonObject(envelope - CUSTOMIZATION + (DOCUMENT to json.parseToJsonElement(DocumentCodec.write(next))))
 }
 
 /**

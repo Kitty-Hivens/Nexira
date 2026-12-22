@@ -48,7 +48,7 @@ import dev.hivens.ui.background.BackgroundWrites
 import dev.hivens.ui.bootstrap.PackStartup
 import dev.hivens.ui.customization.CustomizationManager
 import dev.hivens.ui.customization.CustomizationStore
-import dev.hivens.ui.customization.carryRailLookIntoPresets
+import dev.hivens.ui.customization.carryPresetsOver
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.Screens
@@ -556,11 +556,11 @@ fun Declarations.uiCore(
     // shutdown flush for its debounced writes.
     single { BackgroundManager(get<Path>(), get()) }
 
-    // A preset saved with the rail's selection beside its document carries it into the rail at start, before any
-    // module reads the presets, so nothing that reads them has to know the customization file.
+    // A preset an older build saved is carried over at start, before any module reads the presets, so nothing that
+    // reads them has to know what they were.
     single(eager = true) {
-        carryRailLookIntoPresets(get<Path>().resolve(EditorSession.PRESETS), get())
-        RailLookCarriedOver
+        carryPresetsOver(get<Path>().resolve(EditorSession.PRESETS), get(), get<Document>())
+        PresetsCarriedOver
     }
 
     // Notification subsystem: data-only state holders (Center +
@@ -981,5 +981,5 @@ internal fun followRequirements(modules: StateFlow<WidgetModules.Snapshot>, comp
 
 private val moduleKeysLog = LoggerFactory.getLogger("ModuleKeys")
 
-/** That the presets' rail selections were carried into their rails, which the host does once at start. */
-internal object RailLookCarriedOver
+/** That the presets an older build saved were carried over, which the host does once at start. */
+internal object PresetsCarriedOver

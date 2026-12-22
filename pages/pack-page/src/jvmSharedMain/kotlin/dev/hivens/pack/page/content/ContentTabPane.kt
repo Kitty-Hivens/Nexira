@@ -521,8 +521,8 @@ internal fun Toolbar(
                 }
                 if (room >= TWO_LINE_TOOLBAR) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
-                        kinds()
-                        Spacer(Modifier.weight(1f))
+                        // The actions keep their width, and the kinds scroll in what is left where a language makes them longer.
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = apart, content = kinds)
                         actions()
                     }
                 } else {

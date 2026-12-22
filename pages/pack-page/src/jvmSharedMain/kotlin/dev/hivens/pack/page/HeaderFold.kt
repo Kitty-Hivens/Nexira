@@ -6,9 +6,15 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 
 /**
  * How far the header of the page is folded by what scrolls under it. Scrolling down folds it before the list moves, and
@@ -28,18 +34,48 @@ internal class HeaderFold : NestedScrollConnection {
     val share: Float get() = if (range <= 0f) 1f else pixels / range
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-        if (available.y < 0f) take(available.y) else Offset.Zero
+        if (available.y < 0f) {
+            opening?.cancel()
+            take(available.y)
+        } else {
+            Offset.Zero
+        }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
         if (available.y > 0f) take(available.y) else Offset.Zero
 
+    private var opening: Job? = null
+
+    /** Opens the header, or does nothing while it opens already. Scrolling down stops it where it is. */
     suspend fun open(spec: AnimationSpec<Float>) {
-        if (pixels > 0f) animate(pixels, 0f, animationSpec = spec) { value, _ -> by = value }
+        if (pixels == 0f || opening?.isActive == true) return
+        coroutineScope {
+            opening = coroutineContext.job
+            animate(pixels, 0f, animationSpec = spec) { value, _ -> by = value }
+        }
     }
 
     private fun take(y: Float): Offset {
         val before = pixels
         by = (before - y).coerceIn(0f, range)
         return Offset(0f, before - by)
+    }
+}
+
+/**
+ * Opens [fold] with [open] on a turn of the wheel upwards that nothing under the pointer took. A list at its top leaves
+ * such a turn alone and tells no [NestedScrollConnection] of it, so the fold itself never hears of one.
+ */
+internal fun Modifier.unfoldsByWheel(fold: HeaderFold, open: () -> Unit): Modifier = pointerInput(fold) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Scroll || fold.pixels == 0f) continue
+            val turn = event.changes.first()
+            if (!turn.isConsumed && turn.scrollDelta.y < 0f) {
+                turn.consume()
+                open()
+            }
+        }
     }
 }

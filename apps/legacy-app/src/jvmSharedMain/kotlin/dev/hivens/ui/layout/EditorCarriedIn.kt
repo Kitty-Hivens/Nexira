@@ -50,6 +50,7 @@ import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
+import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.widgets
 import dev.hivens.worlds.nx.WorldsNxModule
@@ -218,23 +219,38 @@ internal fun withStage(document: Document, standard: Document): Document {
 internal fun carryLibraryIn(document: InterfaceDocument, steps: Path) =
     takeStep(document, steps, LIBRARY_STEP) { withLibraryAtHome(it, document.standard) }
 
-/** [document] without the library's page and the rail's entry for it, and with [standard]'s list of packs last on every home that has none. */
+/** Whether [document] was saved while the packs had a page of their own. */
+internal fun namesLibraryPage(document: Document): Boolean =
+    document.compositions.values.any { composition -> composition.widgets().any { it.kind in LibraryPageWidgets || it.leadsToLibrary() } }
+
+/**
+ * [document] without the library's page and the rail's entry for it, and with [standard]'s list of packs last on every
+ * home that has none. A home that did not scroll scrolls as [standard]'s does, or the list is out of reach under the
+ * rest. What stood on the page beside what drew it goes to the first home, before the packs.
+ */
 internal fun withLibraryAtHome(document: Document, standard: Document): Document {
-    val packs = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == LIBRARY_PACKS } ?: return document
-    return document.compositions.keys.fold(document) { changed, name ->
+    val shipped = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == HOME_SCREEN }?.children?.get(HOME_SLOT) ?: return document
+    val packs = shipped.widgets.firstOrNull { it.kind == LIBRARY_PACKS } ?: return document
+    return document.compositions.entries.fold(document) { changed, (name, composition) ->
+        var beside = composition.widgets().filter { it.kind == LIBRARY_SCREEN }.flatMap { it.children.values }.flatMap { it.widgets }
+            .filter { it.kind !in LibraryPageWidgets }.toList()
         changed.flatMapWidgets(name) { widget ->
             when {
-                widget.kind in LibraryPageWidgets -> emptyList()
-                widget.kind == NAV_ENTRY && (widget.props["target"] as? JsonPrimitive)?.contentOrNull == "Library" -> emptyList()
+                widget.kind in LibraryPageWidgets || widget.leadsToLibrary() -> emptyList()
                 widget.kind == HOME_SCREEN -> {
                     val held = widget.children[HOME_SLOT] ?: SlotContent()
-                    listOf(if (held.widgets.any { it.kind == LIBRARY_PACKS }) widget else widget.copy(children = widget.children + (HOME_SLOT to held.copy(widgets = held.widgets + packs))))
+                    val added = beside + if (held.widgets.any { it.kind == LIBRARY_PACKS }) emptyList() else listOf(packs)
+                    beside = emptyList()
+                    val home = if (added.isEmpty()) held else held.copy(widgets = held.widgets + added, viewport = held.viewport ?: shipped.viewport)
+                    listOf(widget.copy(children = widget.children + (HOME_SLOT to home)))
                 }
                 else -> listOf(widget)
             }
         }
     }
 }
+
+private fun WidgetInstance.leadsToLibrary(): Boolean = kind == NAV_ENTRY && (props["target"] as? JsonPrimitive)?.contentOrNull == "Library"
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
@@ -296,7 +312,8 @@ private val LIBRARY_PACKS = WidgetKind("library.packs")
 private val NAV_ENTRY = WidgetKind("nav.entry")
 
 /** What the library's page was drawn by. */
-private val LibraryPageWidgets = setOf("screen.library", "library.header", "library.body").map(::WidgetKind)
+private val LibraryPageWidgets = listOf("screen.library", "library.header", "library.body").map(::WidgetKind)
+private val LIBRARY_SCREEN = WidgetKind("screen.library")
 private val HOME_SCREEN = WidgetKind("screen.home")
 private val HOME_SLOT = SlotId("main")
 
