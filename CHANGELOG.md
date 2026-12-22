@@ -25,6 +25,21 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### What the launcher is doing is told by whoever does it
+
+- `modules/activity` keeps the list of what the launcher is doing and answers `activity-api`, which the host answered. It knows no work of its own: a module contributes an `ActivitySource`, and the packs module tells of installs, updates, repairs, content updates and launches. The host's bridges, its registry and the activity types of `client-core` are gone.
+- `modules/activity-nx` draws it: the object over the window and the progress card, with their words. The kinds are the same, so saved documents keep both.
+- `activity-api` 3.0. An action is data, a command's id and its argument. A selection is data too, published and acted on per window by the view that has it, where it was one for the application and carried lambdas. `PackPageHost` is gone with it.
+- An update, a repair or a reattach started by hand is on the activity object with its progress, where only installs, content updates and launches were.
+- The activity object says how work ended, "Done" or "Cancelled", and offers to dismiss only a failure, since the rest leaves by itself. While something is selected the launcher's own work stands apart at the left, where it read as one more thing selected.
+- A launch getting ready reads "Starting" in the interface's language, where it showed the stage as the code names it, `sync` or `auth`. A launch that downloads counts files instead of bytes.
+
+### A module with no platform code can be one JVM jar
+
+- `modules/activity` and `modules/activity-nx` are plain Kotlin JVM projects, used by the desktop and the Android application alike. Neither has a source set per platform nor an `expect` for its widget registry.
+- `scripts/android-links.py` looks up every call of such a module on the phone's class path, which `:apps:android-app:writeClasspath` writes. Compose keeps what each platform answers for itself in classes named after the platform, and no compiler says that one is missing. The Android application answers `Path()` and `PathMeasure()` under the names the desktop has them by.
+- `scripts/check-android-api.py` reads the plain JVM modules the phone carries.
+
 ### A pack says which build it is on and where its files are
 
 - `packs-api` 7.3 adds `PackInstance.installedVersion`, the build a pack is on, and `PackInstance.folderIn` with `InstanceFolders`, where its files are. Fifteen places put the first together from two fields and twenty-five the second from the folder's name, and all of them ask the record now.

@@ -137,7 +137,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.news`          | `:modules:news-api`       | `dev.hivens.news.api`          | The news channels, each a feed read a page at a time                                                               |
 | `nexira.background`    | `:modules:background-api` | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
 | `nexira.notices`       | `:modules:notices-api`    | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |
-| `nexira.activity`      | `:modules:activity-api`   | `dev.hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected                                     |
+| `nexira.activity`      | `:modules:activity-api`   | `dev.hivens.activity.api`      | What the launcher is doing and acting on it, telling of your own work, and what the view shown has selected        |
 | `nexira.look.manager`  | `:look:manager-api`       | `dev.hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                                                 |
 | `nexira.look.colour`   | `:look:colour-api`        | `dev.hivens.look.colour.api`   | Asking colour by role, and answering the colour axis                                                               |
 | `nexira.look.motion`   | `:look:motion-api`        | `dev.hivens.look.motion.api`   | Asking movement by role, and answering the motion axis                                                             |

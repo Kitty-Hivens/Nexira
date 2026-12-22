@@ -481,7 +481,6 @@ class CoreKeysTest {
         val indications = IndicationCenter()
         val hub = Hub()
         val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
             sslBypass        = flowSource(MutableStateFlow(false)),

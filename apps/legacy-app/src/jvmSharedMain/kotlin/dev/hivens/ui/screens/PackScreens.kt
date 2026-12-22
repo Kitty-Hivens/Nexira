@@ -5,7 +5,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.ui.activity.SelectionRegistry
 import dev.hivens.ui.widgets.Sources
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -14,14 +13,12 @@ import kotlin.reflect.KClass
 
 /**
  * What the launcher's own parts that draw packs are made from, now that the pages of packs are modules of their own:
- * the packs and their pictures the warm-up reads, and the selection a pack's page hands the activity surface. One for
- * the app, read through [Sources.PackScreens] rather than the launcher's container, each member resolved by [resolve]
+ * the packs and their pictures the warm-up reads. One for the app, read through [Sources.PackScreens] rather than the launcher's container, each member resolved by [resolve]
  * the first time a part takes it, so a test stands up only what the part it draws takes.
  */
 internal class PackScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val repo: PackRepository by lazy { get<PackRepository>() }
     val art: PackArtResolver by lazy { get<PackArtResolver>() }
-    val selections: SelectionRegistry by lazy { get<SelectionRegistry>() }
 }
 
 /** The screens of packs' root, which only the launcher's own composition answers. */

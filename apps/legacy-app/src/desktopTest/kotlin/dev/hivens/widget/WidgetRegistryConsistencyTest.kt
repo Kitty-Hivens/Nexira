@@ -66,11 +66,8 @@ class WidgetRegistryConsistencyTest {
             "appshell.region.top",
             "appshell.region.body",
             "appshell.topbar.breadcrumb",
-            // floating activity account over the content column
-            "appshell.activity.pill",
             // editor-2 sample widgets
             "home.new.clock",
-            "home.new.progress",
             // unified configurable nav rail item
             "nav.entry",
             "nav.screen",

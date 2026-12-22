@@ -5,7 +5,9 @@
 :pages:about-page-api
 :modules:accounts
 :modules:accounts-api
+:modules:activity
 :modules:activity-api
+:modules:activity-nx
 :modules:app-files
 :modules:app-files-api
 :modules:app-information

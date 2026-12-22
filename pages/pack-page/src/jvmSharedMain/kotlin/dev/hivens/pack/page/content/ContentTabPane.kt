@@ -2,7 +2,6 @@ package dev.hivens.pack.page.content
 
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
-import dev.hivens.pack.page.PackPageHost
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxSpinner
@@ -85,8 +84,11 @@ import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.launcher.instance.loadersFor
-import androidx.compose.runtime.DisposableEffect
+import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.Selection
+import dev.hivens.activity.api.SelectionRequest
+import dev.hivens.scope.PublishCommand
+import dev.hivens.scope.PublishSource
 import dev.hivens.pack.page.content.dragSelect
 import dev.hivens.activity.api.SelectionAction
 import dev.hivens.activity.api.SelectionActionKind
@@ -151,8 +153,6 @@ internal fun ContentTabPane(
     onOpenProject: (ProjectTarget) -> Unit,
     /** Opens the launcher's browse aimed at this pack. */
     onFindProjects: () -> Unit,
-    /** Where the tab says what it has selected: the window's, handed down by whoever draws the page. */
-    host: PackPageHost,
     modifier: Modifier = Modifier,
     /** Opens the pack's settings where detaching lives, offered from a locked row's menu. */
     onOpenPackSettings: () -> Unit = {},
@@ -180,30 +180,24 @@ internal fun ContentTabPane(
         if (state.items != null && !state.checked && !state.checkingUpdates) state.checkUpdates()
     }
 
-    // The selection lives on the activity surface, so this view publishes it and
-    // takes it back down on the way out. Leaving the tab with rows still ticked
-    // would otherwise leave a bar offering to delete things the user can no
-    // longer see.
+    // Shown and acted on by the window's activity surface, for as long as this tab is
+    // on screen: a bar left behind would offer to delete rows nobody can see.
     val picked = state.picked
     val blocked = if (state.lockedCount > 0) s.text("selectionBlockedByPack", state.lockedCount) else null
-    DisposableEffect(picked, blocked) {
-        val published = if (picked.isEmpty()) null else Selection(
-            items = picked.map {
-                SelectionItem(it.selectionKey(), it.displayName, state.iconFor(it)?.model())
-            },
-            actions = listOf(
-                SelectionAction(SelectionActionKind.Enable, blockedReason = blocked) {
-                    state.setEnabledForSelection(picked, true)
-                },
-                SelectionAction(SelectionActionKind.Disable, blockedReason = blocked) {
-                    state.setEnabledForSelection(picked, false)
-                },
-                SelectionAction(SelectionActionKind.Delete, blockedReason = blocked) { state.requestBulkDelete() },
-            ),
-            clear = { state.clearSelection() },
-        )
-        host.select(published)
-        onDispose { host.clearSelection(published) }
+    val selection = if (picked.isEmpty()) null else Selection(
+        items = picked.map { SelectionItem(it.selectionKey(), it.displayName, state.iconFor(it)?.model()) },
+        actions = SelectionActionKind.entries.map { SelectionAction(it, blocked) },
+    )
+    PublishSource(ActivityKeys.Selection, selection)
+    PublishCommand(ActivityKeys.ActOnSelection) { request ->
+        when (request) {
+            SelectionRequest.Clear -> state.clearSelection()
+            is SelectionRequest.Run -> if (state.lockedCount == 0) when (request.kind) {
+                SelectionActionKind.Enable -> state.setEnabledForSelection(state.picked, true)
+                SelectionActionKind.Disable -> state.setEnabledForSelection(state.picked, false)
+                SelectionActionKind.Delete -> state.requestBulkDelete()
+            }
+        }
     }
 
     Column(

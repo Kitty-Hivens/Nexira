@@ -94,7 +94,8 @@ import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.notices.api.NoticesApi
-import dev.hivens.activity.api.ActivityApi
+import dev.hivens.activity.ActivityModule
+import dev.hivens.activity.nx.ActivityNxModule
 import dev.hivens.sessions.SessionsModule
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.browse.page.BrowsePageModule
@@ -120,7 +121,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, ActivityNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,
@@ -168,7 +169,6 @@ internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(NewsApi.ID, NewsApi.VERSION, NewsApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NoticesApi.ID, NoticesApi.VERSION, NoticesApi::class.java.name.substringBeforeLast('.')),
-    HostDomainApi(ActivityApi.ID, ActivityApi.VERSION, ActivityApi::class.java.name.substringBeforeLast('.')),
 )
 
 /**

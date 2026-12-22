@@ -47,6 +47,8 @@ kotlin {
                 implementation(project(":artifacts:file-manifest"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:accounts"))
+                // The list of what the launcher is doing, which this module tells of its work.
+                implementation(project(":modules:activity-api"))
                 // What a pack is installed from: the sources the catalogue lists from.
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":engine:launch"))

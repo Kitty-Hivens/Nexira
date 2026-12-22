@@ -94,7 +94,6 @@ class JarModuleKeysTest {
     /** The host's keys with the modules [modules] has on, as the launcher builds them at a start. */
     private fun keys(modules: WidgetModules, named: Set<String> = emptySet()): HostKeys {
         val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
             sslBypass        = flowSource(MutableStateFlow(false)),
@@ -169,7 +168,6 @@ class JarModuleKeysTest {
             override fun declare(keys: ModuleKeys) = TODO("written later")
         }
         val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
             sslBypass        = flowSource(MutableStateFlow(false)),
@@ -232,7 +230,6 @@ class JarModuleKeysTest {
             }
         }
         val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
             sslBypass        = flowSource(MutableStateFlow(false)),

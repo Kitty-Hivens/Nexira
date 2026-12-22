@@ -95,7 +95,6 @@ class SettingsDomainModulesTest {
     private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
         val keys = HostKeys(
             uiDataRegistry(
-                activity      = MutableStateFlow(emptyList()),
                 notifications = MutableStateFlow(emptyList()),
                 doNotDisturb  = MutableStateFlow(false),
                 sslBypass     = flowSource(MutableStateFlow(false)),

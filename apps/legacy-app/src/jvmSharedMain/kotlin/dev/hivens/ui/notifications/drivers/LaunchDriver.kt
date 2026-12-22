@@ -3,10 +3,6 @@ package dev.hivens.ui.notifications.drivers
 import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SessionData
-import dev.hivens.core.activity.ActivityAction
-import dev.hivens.core.activity.ActivityKind
-import dev.hivens.core.activity.ActivityPhase
-import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackAuthRequirement
@@ -45,10 +41,6 @@ class LaunchDriver(
     private val controller: LauncherController,
     private val notifications: NotificationCenter,
     private val indications: IndicationCenter,
-    // The single account of what the launcher is doing. This driver is the
-    // only place that knows which pack a LaunchState belongs to, so launch
-    // and game entries are reported from here rather than from ActivityDriver.
-    private val activities: ActivityRegistry,
     /** Puts the console on screen. */
     private val showConsole: () -> Unit,
     private val appScope: CoroutineScope,
@@ -117,7 +109,7 @@ class LaunchDriver(
                     }
                     .collect { state ->
                         when (state) {
-                            is LaunchState.Prepare     -> onPrepare(target, state)
+                            is LaunchState.Prepare     -> onPrepare(target)
                             is LaunchState.Downloading -> onDownloading(target, state)
                             is LaunchState.GameRunning -> onRunning(target)
                             // Still this pack's session: its files are in use until
@@ -129,15 +121,9 @@ class LaunchDriver(
                         }
                     }
             } catch (e: CancellationException) {
-                // Cancellation is the ORDINARY way an observer ends -- starting a
-                // second launch cancels every prior one a few lines below. Letting
-                // it rethrow past the cleanup left this target's activity entry as
-                // Running for the rest of the session: an in-flight entry is never
-                // evicted by age, and the surface only offers Dismiss once a phase
-                // is terminal, so nothing could ever remove it.
-                activities.dismiss(launchKey(target))
-                // The indication goes too, as the failure arm clears it. A new launch is only accepted once the previous one has
-                // ended, so a cancelled observer's launch is over even when the
+                // Cancellation is the ordinary way an observer ends: starting a second
+                // launch cancels every prior one a few lines below. The indication goes
+                // with it. A new launch is only accepted once the previous one has ended, so a cancelled observer's launch is over even when the
                 // observer never saw it end (the state is conflated). Left behind,
                 // its pack kept showing Exit, and that Exit stopped whichever game
                 // was running next. Unless the launch that replaced it is the same
@@ -151,10 +137,6 @@ class LaunchDriver(
             } catch (e: Exception) {
                 log.warn("LaunchDriver observation aborted for ${target.id}", e)
                 indications.setLaunchIndication(target.id, null)
-                // The observer died, not the work. Whatever the registry is
-                // narrating for this target is no longer being updated, so
-                // drop it rather than leave a frozen measure on screen.
-                activities.dismiss(launchKey(target))
             } finally {
                 sessionWarnings.cancel()
             }
@@ -218,14 +200,8 @@ class LaunchDriver(
         )
     }
 
-    private fun onPrepare(target: LaunchTarget, state: LaunchState.Prepare) {
+    private fun onPrepare(target: LaunchTarget) {
         indications.setLaunchIndication(target.id, LaunchIndication.Preparing)
-        reportActivity(
-            target,
-            ActivityKind.Launch,
-            ActivityPhase.Running(0, 0, state.stage.name.lowercase()),
-            actions = setOf(ActivityAction.Cancel),
-        )
         // Live progress is the activity surface's job; the notification
         // centre keeps outcomes, which are what its history is for.
     }
@@ -238,12 +214,6 @@ class LaunchDriver(
             else                       -> 0f
         }
         indications.setLaunchIndication(target.id, LaunchIndication.Downloading(fraction))
-        reportActivity(
-            target,
-            ActivityKind.Launch,
-            ActivityPhase.Running(state.downloadedBytes, state.totalBytes),
-            actions = setOf(ActivityAction.Cancel),
-        )
         // Live progress is the activity surface's job; the notification
         // centre keeps outcomes, which are what its history is for.
     }
@@ -251,11 +221,6 @@ class LaunchDriver(
     private fun onRunning(target: LaunchTarget) {
         val s = stringsProvider()
         indications.setLaunchIndication(target.id, LaunchIndication.Running)
-        // The launch is over, so its entry goes. A running game is not this
-        // surface's business: it is a state the user can see out of the window,
-        // and it already has its places -- the pack hero's control, the session
-        // list, the console. The activity surface narrates work in progress.
-        activities.dismiss(launchKey(target))
         // Informational only, and it auto-dismisses: the game just appeared on
         // screen, the toast has nothing to ask. Control (console, abort) lives
         // on the session surfaces, not as buttons racing the game for attention.
@@ -277,7 +242,6 @@ class LaunchDriver(
             // module asks, and the fresh session comes back here to start the same target
             // again, so the player clicks Play once and types a code once.
             indications.setLaunchIndication(target.id, null)
-            activities.dismiss(launchKey(target))
             val requirement = target.instance.cachedManifest?.authRequirement
             val serverId = requirement?.scServerId.orEmpty()
             twoFactorGate.request(target.displayName, PackAuthRequirement.SmartyCraft.PROVIDER_KEY, serverId) { session ->
@@ -288,7 +252,6 @@ class LaunchDriver(
             return
         }
         indications.setLaunchIndication(target.id, LaunchIndication.Failed)
-        reportActivity(target, ActivityKind.Launch, ActivityPhase.Failed(humanReason(reason, stringsProvider())))
         notifications.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
@@ -340,7 +303,6 @@ class LaunchDriver(
         // Idle after non-Idle = clean exit (code 0). Group history stays
         // so the user can scroll back through the run.
         indications.setLaunchIndication(target.id, null)
-        activities.dismiss(launchKey(target))
         notifications.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
@@ -349,24 +311,6 @@ class LaunchDriver(
             kind      = Kind.OneShot,
             title     = s.text("notifPackSessionEnded", target.displayName),
             body      = null,
-        )
-    }
-
-    private fun launchKey(target: LaunchTarget) = "launch:${target.id}"
-
-    private fun reportActivity(
-        target: LaunchTarget,
-        kind: ActivityKind,
-        phase: ActivityPhase,
-        actions: Set<ActivityAction> = emptySet(),
-    ) {
-        activities.report(
-            key     = launchKey(target),
-            kind    = kind,
-            title   = target.displayName,
-            iconUrl = target.iconUrl,
-            phase   = phase,
-            actions = actions,
         )
     }
 

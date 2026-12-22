@@ -62,7 +62,6 @@ class ModuleKeysTest {
 
     private class Host(named: Set<String>) {
         val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
             sslBypass        = flowSource(MutableStateFlow(false)),

@@ -170,3 +170,16 @@ dependencies {
     // JUnit 4 flavour, the runner the Android plugin's unit tests use.
     testImplementation(kotlin("test-junit"))
 }
+
+// What the phone carries, one jar or folder of classes a line, for scripts/android-links.py: it looks up there every call a module compiled
+// once for every platform makes.
+tasks.register("writeClasspath") {
+    val jars = configurations.named("debugRuntimeClasspath").map { classpath ->
+        classpath.incoming.artifactView { attributes { attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar") } }.files
+    }
+    val own = tasks.named("compileDebugKotlin").map { it.outputs.files }
+    val into = layout.buildDirectory.file("classpath.txt")
+    inputs.files(jars, own)
+    outputs.file(into)
+    doLast { into.get().asFile.writeText((own.get() + jars.get()).joinToString("\n")) }
+}

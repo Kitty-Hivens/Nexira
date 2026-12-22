@@ -137,8 +137,6 @@ import dev.hivens.pack.ui.kit.originColor
 fun PackDetailScreen(
     instanceId: String,
     appState: SessionState?,
-    /** What the page needs of the window it is drawn in: its videos and where the content tab's selection goes. */
-    host: PackPageHost,
     onBack: () -> Unit,
     initialShowSettings: Boolean = false,
     initialSettingsSection: PackSettingsCategory? = null,
@@ -263,7 +261,6 @@ fun PackDetailScreen(
                     state = contentState,
                     onOpenProject = onOpenProject,
                     onFindProjects = onFindProjects,
-                    host = host,
                     onOpenPackSettings = {
                         settings.section = PackSettingsCategory.Data
                         settings.open = true

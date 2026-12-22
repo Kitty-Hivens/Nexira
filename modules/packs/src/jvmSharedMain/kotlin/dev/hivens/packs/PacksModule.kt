@@ -1,6 +1,7 @@
 package dev.hivens.packs
 
 import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.activity.api.ActivityApi
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.LaunchSessions
 import dev.hivens.auth.NameAuthProvider
@@ -19,12 +20,15 @@ import dev.hivens.core.update.PackUpdater
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackOperationService
+import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.api.LaunchView
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -44,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -65,8 +70,13 @@ object PacksModule : CompiledModule {
     // Starting a game is the launch module's, and a pack that cannot be launched is not what this module is for.
     override val requires: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
 
-    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)
+    // What the launcher is doing is the activity module's list, which the work on packs is told to where it is brought in.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        CatalogueApi.ID to CatalogueApi.VERSION,
+        AccountsApi.ID to AccountsApi.VERSION,
+        ActivityApi.ID to ActivityApi.VERSION,
+    )
+    override val contributions: List<ModuleContribution> = listOf(PackKeysContribution, PackActivitySource)
 
     private const val NAME = "packs.name"
 }
@@ -131,6 +141,24 @@ object PackKeysContribution : KeyContribution {
         }
         keys.source(PackKeys.ReattachPreviews, sample = { emptyMap() }) { app ->
             mapped(app.services.get<ReattachPreviews>().previews, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
+        }
+
+        keys.source(PackActivitySource.key, sample = { emptyList() }) { app ->
+            val services = app.services
+            flowSource(
+                packActivities(
+                    PackWork(
+                        installs = services.get<PackInstallService>().installs,
+                        operations = services.get<PackOperationService>().operations,
+                        updates = services.get<PackUpdateStatusHub>().statuses,
+                        content = services.get<InstanceContentUpdater>().runs,
+                        launches = services.get<PacksHost>().launches,
+                        launch = app.find(LaunchKeys.Launch)?.state ?: flowOf(LaunchView.Idle),
+                        packs = services.get<PackRepository>().observe(),
+                    ),
+                    app.coroutineScope,
+                ),
+            )
         }
 
         // What is done to packs is the same whoever asks. A launch runs as the session

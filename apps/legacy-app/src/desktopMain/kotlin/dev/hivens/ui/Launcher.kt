@@ -27,7 +27,6 @@ import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.useFrameRegions
-import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdateStatusHub
@@ -38,9 +37,6 @@ import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
 import dev.hivens.tray.TrayController
-import dev.hivens.ui.activity.ActivityCommands
-import dev.hivens.ui.activity.ActivityDriver
-import dev.hivens.ui.activity.SelectionRegistry
 import dev.hivens.ui.audio.AudioPlayer
 import dev.hivens.ui.audio.MediaSessionBridge
 import dev.hivens.ui.audio.PlaybackRouter

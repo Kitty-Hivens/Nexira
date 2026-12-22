@@ -48,6 +48,8 @@
         "nexira.console",
         "nexira.console.page",
         "nexira.notices.nx",
+        "nexira.activity",
+        "nexira.activity.nx",
         "nexira.players",
         "nexira.news.feed",
         "nexira.media",

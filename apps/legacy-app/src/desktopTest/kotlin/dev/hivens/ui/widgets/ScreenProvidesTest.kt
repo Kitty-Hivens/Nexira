@@ -67,7 +67,6 @@ import org.junit.jupiter.api.Tag
 class ScreenProvidesTest {
 
     private val data = uiDataRegistry(
-        activity         = MutableStateFlow(emptyList()),
         notifications    = MutableStateFlow(emptyList()),
         doNotDisturb     = MutableStateFlow(false),
         sslBypass        = flowSource(MutableStateFlow(false)),

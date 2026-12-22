@@ -16,11 +16,11 @@ class ActivityApiTest {
     }
 
     @Test
-    fun `every key carries the id its constant names, at the app level`() {
-        assertEquals(ActivityKeys.FEED_ID, ActivityKeys.Feed.id)
-        assertEquals(ActivityKeys.PERFORM_ID, ActivityKeys.Perform.id)
-        assertEquals(ActivityKeys.SELECTION_ID, ActivityKeys.Selection.id)
-        listOf(ActivityKeys.Feed.level, ActivityKeys.Perform.level, ActivityKeys.Selection.level).forEach { assertEquals(ScopeLevel.App, it) }
+    fun `every key carries the id its constant names, the work at the app level and a selection at its window's`() {
+        assertEquals(ActivityKeys.FEED_ID to ScopeLevel.App, ActivityKeys.Feed.let { it.id to it.level })
+        assertEquals(ActivityKeys.PERFORM_ID to ScopeLevel.App, ActivityKeys.Perform.let { it.id to it.level })
+        assertEquals(ActivityKeys.SELECTION_ID to ScopeLevel.Window, ActivityKeys.Selection.let { it.id to it.level })
+        assertEquals(ActivityKeys.ACT_ON_SELECTION_ID to ScopeLevel.Window, ActivityKeys.ActOnSelection.let { it.id to it.level })
     }
 
     @Test

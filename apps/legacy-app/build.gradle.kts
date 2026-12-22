@@ -195,6 +195,8 @@ kotlin {
                 implementation(project(":pages:console-page"))
                 // The notices drawn with the kit: the stack over the window and the history.
                 implementation(project(":modules:notices-nx"))
+                implementation(project(":modules:activity"))
+                implementation(project(":modules:activity-nx"))
                 // The music players and the small control, over the player the host answers.
                 implementation(project(":modules:players"))
                 // The news feed for a rail, over the news the host answers.

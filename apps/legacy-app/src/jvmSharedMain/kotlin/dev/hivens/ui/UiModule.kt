@@ -5,15 +5,12 @@ import dev.hivens.widget.api.NoticeKeys
 import dev.hivens.notices.api.Notices
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.TwoFactorLaunchGate
-import dev.hivens.activity.api.Activity
-import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.IdleWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
-import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
@@ -49,11 +46,6 @@ import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
 import dev.hivens.ui.accounts.ClientAccountsHost
-import dev.hivens.ui.activity.ActivityCommands
-import dev.hivens.ui.activity.ActivityDriver
-import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.ui.activity.activityFeed
-import dev.hivens.ui.activity.perform
 import dev.hivens.ui.background.BackgroundManager
 import dev.hivens.ui.background.BackgroundWrites
 import dev.hivens.ui.bootstrap.PackStartup
@@ -457,7 +449,6 @@ fun Declarations.uiCore(
         val host: Maker = this
         val keys = HostKeys(
             sources = uiDataRegistry(
-                activity         = activityFeed(get<ActivityRegistry>().activities, appScope),
                 notifications    = archive.log,
                 doNotDisturb     = center.doNotDisturb,
                 sslBypass        = sslBypassSource(get(), get<UpstreamSite>().certificateHost, appScope),
@@ -610,17 +601,6 @@ fun Declarations.uiCore(
         )
     }
     single { IndicationCenter() }
-    // One account of what the launcher is doing, read by the activity surface.
-    // Redaction, rate limiting and the caps are the registry's own contract --
-    // see its KDoc for why each is load-bearing on permanent chrome.
-    single { ActivityRegistry(scope = get()) }
-    // Turns the capabilities the registry advertises back into calls. Kept
-    // out of the model on purpose: a lambda field would break Activity's
-    // equality and the registry's throttle depends on it.
-    single { ActivityCommands(installs = get(), controller = get(), registry = get()) }
-    // What the current view has selected. App-scoped so the surface can read it
-    // without knowing which screen published it; the view clears it on the way out.
-    single { SelectionRegistry() }
     // One-slot handoff: the launch driver parks "needs a code", the accounts module answers.
     single { TwoFactorLaunchGate() }
     single {
@@ -631,7 +611,6 @@ fun Declarations.uiCore(
             controller      = get(),
             notifications   = get(),
             indications     = get(),
-            activities      = get(),
             showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
             appScope        = get(),
             byName = find(),
@@ -651,21 +630,6 @@ fun Declarations.uiCore(
             notifications   = get(),
             appScope        = get(),
             stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        ).also { it.start() }
-    }
-    // Feeds the self-identifying services (installs, updates, content) into the
-    // activity registry. Launch and game entries come from LaunchDriver, which
-    // is the only place that knows which pack a LaunchState belongs to.
-    // createdAtStart for the same reason as InstallDriver: the collector must
-    // be live before the first report can fire.
-    single(eager = true) {
-        ActivityDriver(
-            registry   = get(),
-            installs   = get<PackInstallService>().installs,
-            updates    = get<PackUpdateStatusHub>().statuses,
-            contentUpdates = get<InstanceContentUpdater>().runs,
-            repository = get(),
-            appScope   = get(),
         ).also { it.start() }
     }
     // What the screens of packs are made from, their composition root, which they read through a key.
@@ -729,14 +693,12 @@ private val CORE_PARTS: Map<String, CorePart> = buildMap {
  * registry from stand-in flows and checks every widget's needs against it.
  */
 internal fun uiDataRegistry(
-    activity: StateFlow<List<Activity>>,
     notifications: StateFlow<List<PersistedNotification>>,
     doNotDisturb: StateFlow<Boolean>,
     sslBypass: DataSource<Boolean>,
     background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): SourceRegistry = SourceRegistry().apply {
-    register(ActivityKeys.Feed, flowSource(activity))
     register(NoticesKeys.History, flowSource(notifications))
     register(NoticesKeys.DoNotDisturb, flowSource(doNotDisturb))
     // What the window's owner provides when it opens the window: its state as the host reads it.
@@ -779,7 +741,6 @@ internal fun uiDataRegistry(
         flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
     }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
-    registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
@@ -844,11 +805,6 @@ internal fun uiCommandRegistry(
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
     registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
-    registerFactory(ActivityKeys.Perform) { app ->
-        val activities = app.hostServices.get<ActivityCommands>()
-        val registry = app.hostServices.get<ActivityRegistry>()
-        command { request -> perform(request, registry, activities) }
-    }
     registerFactory(NetKeys.TrustCertificate) { app ->
         val gate = app.hostServices.get<CertificateTrustGate>()
         command { until: Long -> gate.accept(Instant.ofEpochMilli(until)) }

@@ -13,8 +13,6 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.pack.page.PackDetailScreen
-import dev.hivens.pack.page.PackPageHost
-import dev.hivens.activity.api.Selection
 import androidx.compose.runtime.remember
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.widgets.Commands
@@ -70,19 +68,6 @@ fun PackScreenWidget() {
             aim?.invoke(pack)
             show(BrowsePage.into(pack))
         },
-        host                   = rememberPackPageHost(),
     )
 }
 
-/** The window's activity surface's selection, as the pack page reads it. */
-@Composable
-private fun rememberPackPageHost(): PackPageHost {
-    val selections = packScreens().selections
-    return remember(selections) {
-        object : PackPageHost {
-            override fun select(selection: Selection?) = selections.set(selection)
-
-            override fun clearSelection(owner: Selection?) = selections.clearIf(owner)
-        }
-    }
-}

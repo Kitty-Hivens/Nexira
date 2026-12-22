@@ -98,7 +98,6 @@ class HostedWindowTest {
         single {
             val keys = HostKeys(
                 sources = uiDataRegistry(
-                    activity         = MutableStateFlow(emptyList()),
                     notifications    = MutableStateFlow(emptyList()),
                     doNotDisturb     = MutableStateFlow(false),
                     sslBypass        = flowSource(MutableStateFlow(false)),

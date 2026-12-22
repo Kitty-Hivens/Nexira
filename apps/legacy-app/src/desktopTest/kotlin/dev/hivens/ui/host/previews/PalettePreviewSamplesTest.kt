@@ -72,7 +72,6 @@ import org.junit.jupiter.api.Tag
 class PalettePreviewSamplesTest {
 
     private val sampled = uiDataRegistry(
-        activity         = MutableStateFlow(emptyList()),
         notifications    = MutableStateFlow(emptyList()),
         doNotDisturb     = MutableStateFlow(false),
         sslBypass        = flowSource(MutableStateFlow(false)),
