@@ -74,9 +74,7 @@ abstract class AbstractCachingAuthProvider : AuthProvider {
     /**
      * Runs a single backend round-trip ([block]) through retry-with-backoff for
      * failures that never reached the server, then funnels any non-[AuthException]
-     * into an [AuthException]: an SSL-certificate problem carries
-     * [AuthException.isSslError] (needs user opt-in, not silent retry); anything else
-     * becomes a generic INTERNAL_ERROR. [AuthException]s thrown by [block]
+     * into an [AuthException] marked [AuthException.isNetworkError]. [AuthException]s thrown by [block]
      * (server-side rejections) pass through untouched -- retrying those only locks
      * the user out faster.
      *
@@ -102,25 +100,17 @@ abstract class AbstractCachingAuthProvider : AuthProvider {
         } catch (e: Exception) {
             if (e is AuthException) throw e
             logger.error("{} error", operation, e)
-            if (e.isSslCertificateError()) {
-                throw AuthException(
-                    status = AuthStatus.INTERNAL_ERROR,
-                    message = "SSL certificate error: ${e.message}",
-                    isSslError = true,
-                )
-            }
             throw AuthException(AuthStatus.INTERNAL_ERROR, "Network Error: ${e.message}", isNetworkError = true)
         }
 
     /**
      * True for a failure that leaves no doubt the request was never sent: the
      * connection was refused or never established, or the host name did not
-     * resolve. NOT true for [AuthException] (server rejections) or SSL cert errors
-     * (those need user opt-in).
+     * resolve. NOT true for [AuthException] (server rejections), nor for a refused
+     * certificate, which the next attempt a moment later would be refused for too.
      */
     internal fun neverReachedServer(t: Throwable): Boolean {
         if (t is AuthException) return false
-        if (t.isSslCertificateError()) return false
         var cause: Throwable? = t
         while (cause != null) {
             if (cause is ConnectException ||
@@ -130,19 +120,6 @@ abstract class AbstractCachingAuthProvider : AuthProvider {
                 // OkHttp reports a connect timeout as a plain SocketTimeoutException;
                 // its message is what tells it from a read that timed out.
                 (cause is SocketTimeoutException && cause.message?.contains("connect", ignoreCase = true) == true)
-            ) return true
-            cause = cause.cause
-        }
-        return false
-    }
-
-    private fun Throwable.isSslCertificateError(): Boolean {
-        var cause: Throwable? = this
-        while (cause != null) {
-            if (cause is javax.net.ssl.SSLHandshakeException ||
-                cause is java.security.cert.CertPathValidatorException ||
-                cause.message?.contains("certificate_expired") == true ||
-                cause.message?.contains("CertPathValidatorException") == true
             ) return true
             cause = cause.cause
         }

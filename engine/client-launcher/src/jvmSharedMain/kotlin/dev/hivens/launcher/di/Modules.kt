@@ -17,9 +17,6 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LaunchDefaultsNow
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.api.LaunchDefaults
-import dev.hivens.launcher.network.CertificateTrustGate
-import dev.hivens.launcher.network.CertificateTrustInterceptor
-import dev.hivens.launcher.network.JsonSslBypassStore
 import dev.hivens.launcher.network.MsaConfig
 import dev.hivens.launcher.network.MsaConfigLoader
 import dev.hivens.launcher.network.UpstreamSite
@@ -80,7 +77,6 @@ import dev.hivens.launcher.cache.ModIconCaches
 import dev.hivens.launcher.cache.ModIconLookups
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.instance.ContentInstaller
@@ -124,22 +120,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol as HttpProtocol
 import dev.hivens.services.Declarations
 import dev.hivens.services.Maker
-import java.net.Socket
 import java.nio.file.Path
-import java.security.KeyStore
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLEngine
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManager
-import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.X509ExtendedTrustManager
-import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -151,13 +133,16 @@ import org.slf4j.LoggerFactory
 import dev.hivens.launcher.SettingsService
 
 /**
- * Concurrent requests OkHttp will run against one host on the direct channel.
- * Matches the transfer engine's own ceiling; see the dispatcher note there.
+ * Concurrent requests OkHttp will run against one host. Matches the transfer engine's own ceiling, see the
+ * dispatcher note there.
  */
 private const val MAX_REQUESTS_PER_HOST = 8
 
+private const val CONNECT_TIMEOUT_SECONDS = 30L
+private const val READ_TIMEOUT_SECONDS = 300L
+
 /**
- * Network interaction: the two channels, the clients on them, the downloader and the protocol of the SmartyCraft host.
+ * What the launcher asks the network with: the one client, the downloader over it, and where the SmartyCraft bridge and Microsoft answer.
  */
 fun Declarations.network() {
 
@@ -179,78 +164,13 @@ fun Declarations.network() {
     }
 
     /**
-     * The hosts the user has agreed to reach on a refused certificate. Reads its
-     * file when it is built, so no caller can be handed one that has not loaded
-     * yet -- the ordering the bootstrap used to keep by hand, by initializing a
-     * global before anything could resolve a client.
+     * The one HTTP client, under everything the launcher asks. Strict TLS, and nothing relaxes it for any host.
      */
-    single<SslBypassStore> { JsonSslBypassStore(get<Path>().resolve("ssl-bypasses.json")) }
-
-    /**
-     * Where a refused certificate is parked for the shell to ask about. Held here
-     * rather than in the UI module because the transport is what discovers the
-     * refusal, and the launcher must not depend on the shell to report it.
-     */
-    single { CertificateTrustGate(get()) }
-
-    // ── Smartycraft channel ───────────────────────────────────────────────────
-    // Everything on `*.smartycraft.ru`. See the routing taxonomy in
-    // [HttpClientProvider]'s KDoc.
-
-    /**
-     * Smartycraft bypass client. Backs the explicit "connect anyway" user
-     * flow by being what the default [HttpClientProvider] and the Coil
-     * [Call.Factory] below hand out once a grant exists, so a caller that has
-     * just granted a bypass stays on the regular `authService` and reaches this
-     * transport on its next request. Only the registrations below, and the
-     * tests of this graph, ask for it by name.
-     *
-     * It is NOT a trust-nothing client: see [buildBypassScopedSsl]. Skipping
-     * verification is scoped to a host the user granted, so this client
-     * validates every other host exactly as the direct one does.
-     */
-    single {
-        val cfg: BridgeConfig = get()
-        val bypasses: SslBypassStore = get()
-        val (socketFactory, trustManager) = buildBypassScopedSsl(bypasses)
-
-        BypassHttp(
-            OkHttpClient.Builder()
-                .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
-                .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
-                .sslSocketFactory(socketFactory, trustManager)
-                .hostnameVerifier(bypassScopedHostnameVerifier(bypasses))
-                .build(),
-        )
-    }
-
-    // ── Direct channel ────────────────────────────────────────────────────────
-    // Strict TLS, no per-host exceptions. Carries every outbound call the
-    // launcher makes apart from the SSL-bypass escape hatch above.
-
-    /**
-     * Direct-channel client. Backs both the default [HttpClientProvider] and
-     * the [DirectChannel].
-     *
-     * SSL bypass is intentionally not honored here: the third-party CDNs
-     * we hit on this channel have rock-solid TLS, and silently widening the
-     * bypass to them just because the user accepted it for smartycraft.ru
-     * would be a needless trust expansion.
-     */
-    single {
-        val cfg: BridgeConfig = get()
-        val trustGate: CertificateTrustGate = get()
-        DirectHttp(OkHttpClient.Builder()
-            .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
-            .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
-            // A refused certificate on the smartycraft host becomes a question the
-            // shell can ask, from whichever read hit it. Before this, only the login
-            // form could ask -- so the roster and the news, neither of which needs a
-            // session, were unreadable until the user had signed in.
-            // The site's host and not the bridge's: the bridge carries a certificate that validates,
-            // and what the launcher still reads off the site directly is where a refused one turns up.
-            .addInterceptor(CertificateTrustInterceptor(trustGate) { SmartyCraftSite.HOST })
-            // HTTP/1.1 only. This channel carries the pack downloads, which are
+    single<OkHttpClient> {
+        OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            // HTTP/1.1 only. This client carries the pack downloads, which are
             // fetched one file at a time, so multiplexing buys nothing while h2's
             // framing adds a failure mode we have seen in the wild: a middlebox on
             // a filtered route resets the stream mid-body with PROTOCOL_ERROR and
@@ -262,56 +182,28 @@ fun Declarations.network() {
             // it straight back -- the engine would never be able to use what it asked
             // for. The engine, not this number, decides how many actually run.
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST })
-            .build())
+            .build()
     }
 
-    /**
-     * Default (smartycraft) [HttpClientProvider] -- hands out the bypass
-     * client while a grant for the smartycraft host is live, the direct one
-     * otherwise. Reading the bypass set per request rather than at
-     * construction is what lets a grant made mid-session take effect on the
-     * next call instead of after a relaunch.
-     *
-     * This choice is routing, not enforcement: the bypass client scopes its
-     * own relaxation to granted hosts, so picking it for a request to some
-     * other host still validates that host normally.
-     */
-    single {
-        val bypasses: SslBypassStore = get()
-        val direct   = buildHttpClient(get<DirectHttp>().client,   get())
-        val insecure = buildHttpClient(get<BypassHttp>().client, get())
-        HttpClientProvider {
-            if (bypasses.isBypassed(SmartyCraftSite.HOST)) insecure else direct
-        }
-    }
+    /** The same client for whoever makes OkHttp calls of its own, the picture loader. */
+    single<Call.Factory> { get<OkHttpClient>() }
 
-    /**
-     * Direct-channel [HttpClientProvider], as a [DirectChannel]. Take this
-     * for any outbound call that must never inherit a bypass the user
-     * granted for the smartycraft host -- see routing notes in
-     * [HttpClientProvider].
-     */
-    //
     // Redirects are left to Ktor here. OkHttp follows them on its own unless told
     // not to, https to plaintext http included, and Ktor's handling, which refuses
-    // that downgrade, then never sees one. This channel fetches whatever a pack
+    // that downgrade, then never sees one. This client fetches whatever a pack
     // manifest names, so a redirect is one more address it did not choose. The
-    // OkHttp client itself keeps following them for Coil, which asks it directly.
+    // OkHttp client itself keeps following them for the pictures.
     single {
-        val direct = buildHttpClient(withoutOwnRedirects(get<DirectHttp>().client), get())
-        DirectChannel(HttpClientProvider { direct })
+        val client = buildHttpClient(withoutOwnRedirects(get<OkHttpClient>()), get())
+        HttpClientProvider { client }
     }
 
     /**
      * The one downloader. Every path that writes network bytes to disk goes
      * through it, so retry, resume, block-parallel transfer, verification and the
      * concurrency decision are the same wherever the bytes came from.
-     *
-     * Bound to the direct channel: the runtime CDNs, the mirror, the JDK hosts and
-     * GitHub all keep strict TLS, and none of them has any business inheriting an
-     * SSL bypass the user granted for the smartycraft host.
      */
-    single { TransferEngine(get<DirectChannel>().provider, kept = get()) }
+    single { TransferEngine(get<HttpClientProvider>(), kept = get()) }
 
     /** What installs that did not finish had downloaded. Tidied once a run, off the thread that asks for it. */
     single {
@@ -319,37 +211,10 @@ fun Declarations.network() {
             .also { get<CoroutineScope>().launch(Dispatchers.IO) { it.prune() } }
     }
 
-    /**
-     * Smartycraft-routed `okhttp3.Call.Factory` for callers that consume the
-     * OkHttp call API directly (Coil's image fetcher today; no Ktor [HttpClient]
-     * adapter on its side). Mirrors the per-request channel decision the
-     * default smartycraft [HttpClientProvider] makes; both must agree, or
-     * Nexira's news strip and skin images would route differently from the
-     * auth / protocol traffic that uses [HttpClientProvider].
-     *
-     * Keeping the two implementations in one file makes the divergence
-     * surface concrete: any future change to the routing rule touches both
-     * adjacent registrations under one diff.
-     */
-    single<Call.Factory> {
-        val direct   = get<DirectHttp>().client
-        val insecure = get<BypassHttp>().client
-        val bypasses: SslBypassStore = get()
-        Call.Factory { request ->
-            // The request's own host, not the configured smartycraft one. This
-            // factory backs the process-wide Coil loader, so keying on a fixed
-            // host meant a grant for smartycraft also relaxed pack art from the
-            // mirror and Modrinth.
-            val client = if (bypasses.isBypassed(request.url.host)) insecure else direct
-            client.newCall(request)
-        }
-    }
-
     // ── The bridge ──────────────────────────────────────────────────────────
     // Everything about a SmartyCraft account is asked of the bridge, which speaks their protocol so
     // the launcher does not: no hash of their jar, no signature, no status string, and nothing about
-    // the machine this runs on. It follows the bypass-aware provider, so the "connect anyway" retry
-    // needs no channel of its own, the grant being recorded before the retry runs.
+    // the machine this runs on.
     //
     // Where it answers is read from <dataDir>/server-config.json where there is one, defaults where
     // there is not, and the nexira.conduit.baseurl property overrides the base for a second machine
@@ -363,9 +228,8 @@ fun Declarations.network() {
         MsaConfigLoader(get()).load(get<Path>())
     }
 
-    // Two strings of the upstream for the shell: where a person reads, which is the site, and the
-    // host a certificate they let through is keyed by. Neither is where the launcher asks.
-    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
+    // Where a person reads, which is the site and not where the launcher asks.
+    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -386,11 +250,8 @@ fun Declarations.auth() {
     single<ICredentialStore> { get<CredentialsManager>() }
     single<AccountStore> { get<CredentialsManager>() }
 
-    // One instance, whatever channel it reaches the host on. It holds the session
-    // cache and the pending second-factor state, and a second instance for the
-    // bypassed channel kept its own copy of both: a code completed through one was
-    // unknown to the other, which the launch asked next. The channel is the
-    // protocol's choice per request, so the bypass never needed a provider.
+    // One instance: it holds the session cache and the pending second-factor state, and a second one
+    // would not know of a code completed through the first.
     single { SmartyCraftStandings() }
     single<AuthProvider> {
         SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
@@ -399,13 +260,11 @@ fun Declarations.auth() {
     // The Microsoft provider + the registry the content
     // router and launch gate consult. Microsoft is always constructible but only
     // JOINS the registry -- and so surfaces in the login UI and activates its
-    // launch gate -- when a client id is configured. It uses the "direct" HTTP
-    // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
-    // bypass the user granted for the SC host.
-    single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
+    // launch gate -- when a client id is configured.
+    single { MsaAuthProvider(get<HttpClientProvider>(), get<MsaConfig>().clientId) }
 
     // How the accounts look and what dresses them, each asked of the service that holds the account.
-    single { get<AccountStore>().let { kept -> MsaWardrobe(get<DirectChannel>().provider) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
+    single { get<AccountStore>().let { kept -> MsaWardrobe(get<HttpClientProvider>()) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
     single<AccountAppearances> {
         AppearancesByProvider(
             mapOf(
@@ -459,13 +318,10 @@ fun Declarations.cache() {
  * SC-bound authlib swap, the pack installers, and the per-mod icon resolver.
  */
 fun Declarations.mirror() {
-    // Hivens Mirror sync. Uses the "direct" HttpClient because
-    // smrt.hivens.dev and Modrinth are public CDN-fronted endpoints
-    // that must not inherit an SSL bypass granted for the SC host.
-    // Always wired so toggling on at runtime requires no graph rebuild.
-    single { SmrtPackClient(get<DirectChannel>().provider, caches = get()) }
+    // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
+    single { SmrtPackClient(get<HttpClientProvider>(), caches = get()) }
     single<IMirrorPackClient> { get<SmrtPackClient>() }
-    single { ModrinthClient(get<DirectChannel>().provider, get(), caches = get()) }
+    single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
     // Per-file updates for an instance's own folders: checks Modrinth by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
@@ -523,9 +379,8 @@ fun Declarations.mirror() {
 
     single<IPackSyncService> { get<SmrtSyncService>() }
 
-    // SC-bound pack authlib swap. Default (smartycraft) channel: the patched jar
-    // is pulled from the SC client distribution, the same source the pack's own
-    // sync reads.
+    // SC-bound pack authlib swap: the patched jar is pulled from the SC client distribution, the same
+    // source the pack's own sync reads.
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
     // Instance-level mutations that reach past the registry (full delete, detach,
     // reattach). A detach keeps the cover the resolver already knows, and a reattach
@@ -636,29 +491,26 @@ fun Declarations.mirror() {
  * loader library provisioning, and the adaptive-heap profiler.
  */
 fun Declarations.runtime() {
-    // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
     single {
         // Where the game sends what it asks at every join. The bridge carries those three pages, which
         // is what makes joining work for somebody whose provider does not route to the server at all.
         val bridge = get<BridgeConfig>()
-        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.sslBypassHost))
+        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.host))
     }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
-    // official Mojang/Forge CDNs into the shared roots. Direct channel: these
-    // CDNs keep strict TLS (same rationale as JavaManagerService).
+    // official Mojang/Forge CDNs into the shared roots.
     //
     // Which loader installs a pack's runtime is answered by the modules: the launch takes every loader they
     // bring and the host attaches the shelf of them here once they are up. The registry starts empty, so a
     // launcher assembled without the launch says plainly that it cannot install a loader.
     single { LoaderRegistry() }
-    // What each loader is opened with. The direct channel, since a loader reads its own upstream and not the
-    // server the launcher signs in to, and a runner only where this host can start a process: without one,
+    // What each loader is opened with, a runner only where this host can start a process: without one,
     // Forge from 1.13 and NeoForge say so instead of installing.
     single<LoaderSetups> {
         LauncherLoaderSetups(
-            clientProvider = get<DirectChannel>().provider,
+            clientProvider = get(),
             transfers = get(),
             json = get(),
             root = get<Path>().resolve("loader-cache"),
@@ -669,7 +521,7 @@ fun Declarations.runtime() {
         RuntimeProvisioner(
             librariesDir = get<PlatformPaths>().librariesDir,
             assetsDir = get<PlatformPaths>().assetsDir,
-            clientProvider = get<DirectChannel>().provider,
+            clientProvider = get(),
             transfers = get(),
             json = get(),
             loaderRegistry = get(),
@@ -788,8 +640,7 @@ fun Declarations.app(scope: CoroutineScope) {
 
     // The news archive, read from the site's paginated index rather than from the
     // dashboard payload -- which carries three entries and is why a widget asked
-    // for twenty showed three. Same channel as the rest of the smartycraft
-    // traffic; the dashboard stays the floor when the site cannot be read.
+    // for twenty showed three. The dashboard stays the floor when the site cannot be read.
     // The news, a page at a time, read by the bridge off whichever of their two sources answers.
     // The launcher used to fetch a page of their site and scan its markup for this, which a player
     // whose provider does not route to them could never do at all.
@@ -840,15 +691,6 @@ fun appScope(): CoroutineScope {
             },
     )
 }
-
-/** The direct channel's OkHttp client: strict TLS, no per-host exception. */
-class DirectHttp(val client: OkHttpClient)
-
-/** The bypass channel's OkHttp client, which skips verification only for a host the person granted a bypass. */
-class BypassHttp(val client: OkHttpClient)
-
-/** The direct channel as a [HttpClientProvider], for a call that must never inherit a bypass granted for the SmartyCraft host. */
-class DirectChannel(val provider: HttpClientProvider)
 
 /** The restore of the loading screens a session left changed, started once a run. */
 class EarlyScreenRestore(val job: Job)
@@ -954,7 +796,6 @@ private fun Maker.altNewsCache() =
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Wraps the given [OkHttpClient] in a Ktor [HttpClient] with our shared timeouts, headers, and JSON content-negotiation. */
 /**
  * [client] with OkHttp's own redirect following off, so the Ktor client built on
  * it handles redirects itself. Shares [client]'s pool and dispatcher.
@@ -962,6 +803,7 @@ private fun Maker.altNewsCache() =
 internal fun withoutOwnRedirects(client: OkHttpClient): OkHttpClient =
     client.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
+/** Wraps the given [OkHttpClient] in a Ktor [HttpClient] with our shared timeouts, headers, and JSON content-negotiation. */
 private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClient =
     HttpClient(OkHttp) {
         engine { preconfigured = okHttpInstance }
@@ -981,87 +823,3 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
             contentType(ContentType.Application.Json)
         }
     }
-
-/**
- * TLS for the bypass channel, scoped to the host the connection is actually
- * being made to.
- *
- * A bypass is a grant for one host. Building a client that trusts everything
- * and then choosing that client by a rule elsewhere makes the choosing rule
- * the security boundary, and a rule in a DI lambda is a poor place for one:
- * the process-wide Coil loader shares this client, so a grant for the
- * SmartyCraft host used to turn certificate checking off for pack art from
- * the mirror and from Modrinth too.
- *
- * Here the peer's own name decides. Verification is skipped only while
- * [bypasses] holds a live grant for that exact host; every other host on
- * the same client gets full platform validation. Which client a call site
- * picks is then a routing detail, not a security decision.
- */
-private fun buildBypassScopedSsl(bypasses: SslBypassStore): Pair<SSLSocketFactory, X509TrustManager> {
-    val platform = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-        .apply { init(null as KeyStore?) }
-        .trustManagers
-        .filterIsInstance<X509ExtendedTrustManager>()
-        .first()
-
-    // Custom on purpose: it hands every check to the platform's manager except for a
-    // host the person granted a bypass, matched by the peer's name, see above.
-    @Suppress("CustomX509TrustManager")
-    val trustManager = object : X509ExtendedTrustManager() {
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) {
-            if (granted(bypasses, peerHostOf(socket))) return
-            platform.checkServerTrusted(chain, authType, socket)
-        }
-
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) {
-            if (granted(bypasses, engine?.peerHost)) return
-            platform.checkServerTrusted(chain, authType, engine)
-        }
-
-        /**
-         * The socket-less overload carries no peer identity, so there is no
-         * host to match a grant against. Validate for real rather than guess.
-         * OkHttp always takes one of the overloads above.
-         */
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
-            platform.checkServerTrusted(chain, authType)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
-            platform.checkClientTrusted(chain, authType, socket)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
-            platform.checkClientTrusted(chain, authType, engine)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
-            platform.checkClientTrusted(chain, authType)
-
-        override fun getAcceptedIssuers(): Array<X509Certificate> = platform.acceptedIssuers
-    }
-
-    val ctx = SSLContext.getInstance("TLS")
-    ctx.init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
-    return ctx.socketFactory to trustManager
-}
-
-/** True when the user currently holds a bypass for [host]. Null host never matches. */
-private fun granted(bypasses: SslBypassStore, host: String?): Boolean =
-    host != null && bypasses.isBypassed(host)
-
-/**
- * Peer name for an in-progress handshake. `handshakeSession` is the JSSE hook
- * meant for exactly this window; `socket.inetAddress` is deliberately not used,
- * since it would resolve a name by reverse DNS and match a grant against
- * something the user never agreed to.
- */
-private fun peerHostOf(socket: Socket?): String? =
-    (socket as? SSLSocket)?.handshakeSession?.peerHost
-
-/**
- * Hostname verification for the bypass channel: skipped for a host under a
- * live grant, the platform check for everything else.
- */
-private fun bypassScopedHostnameVerifier(bypasses: SslBypassStore): HostnameVerifier {
-    val platform = HttpsURLConnection.getDefaultHostnameVerifier()
-    return HostnameVerifier { host, session -> granted(bypasses, host) || platform.verify(host, session) }
-}

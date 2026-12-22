@@ -211,7 +211,7 @@ ktor-client-okhttp              = { group = "io.ktor", name = "ktor-client-okhtt
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation",  version.ref = "ktor" }
 ktor-serialization-json         = { group = "io.ktor", name = "ktor-serialization-kotlinx-json",  version.ref = "ktor" }
 ktor-client-mock                = { group = "io.ktor", name = "ktor-client-mock",                 version.ref = "ktor" }
-# Self-signed certificates for the TLS-scoping test. Test scope only.
+# Self-signed certificates for the strict TLS test. Test scope only.
 okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okhttp-tls",          version.ref = "okhttp" }
 
 skiko-awt                       = { group = "org.jetbrains.skiko", name = "skiko-awt",             version.ref = "skiko" }

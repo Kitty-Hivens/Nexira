@@ -19,7 +19,6 @@ internal enum class SettingsCategory(
 ) {
     Appearance(   NxIcon.Palette,   { it.text("settingsCategoryAppearance") }),
     Console(      NxIcon.Code,      { it.text("settingsCategoryConsole") }),
-    Network(      NxIcon.Wifi,      { it.text("settingsCategoryNetwork") }),
     Smarty(       NxIcon.Shield,    { it.text("settingsCategorySmarty") }),
     Advanced(     NxIcon.Folder,    { it.text("settingsCategoryAdvanced") }),
     Diagnostics(  NxIcon.BugReport, { it.text("settingsCategoryDiagnostics") }),

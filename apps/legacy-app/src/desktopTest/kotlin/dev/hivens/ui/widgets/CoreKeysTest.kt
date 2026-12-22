@@ -53,8 +53,6 @@ import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.security.SslBypassEntry
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
@@ -69,7 +67,6 @@ import dev.hivens.launcher.PackOperationKind
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
@@ -182,7 +179,6 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
@@ -280,13 +276,6 @@ class CoreKeysTest {
             if (failClear) error("the keyring is locked")
             cleared = true
         }
-    }
-
-    private class Grants : SslBypassStore {
-        override val bypasses = MutableStateFlow<List<SslBypassEntry>>(emptyList())
-        override fun isBypassed(host: String): Boolean = false
-        override fun grant(host: String, until: Instant) = Unit
-        override fun revoke(host: String) = Unit
     }
 
     private class Packs(list: List<PackInstance>) : PackRepository {
@@ -483,7 +472,6 @@ class CoreKeysTest {
         val data = uiDataRegistry(
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
         val commands = uiCommandRegistry({}, {}, {})
@@ -532,7 +520,6 @@ class CoreKeysTest {
             single<AuthProvider> { auth }
             single<NameAuthProvider> { NameOnly() }
             single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
-            single<SslBypassStore> { Grants() }
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
@@ -546,7 +533,7 @@ class CoreKeysTest {
             }
             single { indications }
             single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
-            single<AccountsHost> { ClientAccountsHost(reporter, preferences, CertificateTrustGate(Grants()), "smartycraft.example") }
+            single<AccountsHost> { ClientAccountsHost(reporter, preferences) }
             single { windows }
             single<SettingsStores> { domains }
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }

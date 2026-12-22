@@ -26,9 +26,7 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 
 /**
- * Thin HTTP wrapper for the smrt mirror's `/v1/...` endpoints. Uses the
- * "direct" HttpClient (strict TLS, no per-host bypass) since the mirror is public
- * CDN-fronted and needs none of the SC channel's special handling. Modrinth
+ * Thin HTTP wrapper for the smrt mirror's `/v1/...` endpoints. Modrinth
  * reads live in [dev.hivens.launcher.modrinth.ModrinthClient].
  */
 class SmrtPackClient(

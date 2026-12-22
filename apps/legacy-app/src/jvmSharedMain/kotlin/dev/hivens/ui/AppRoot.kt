@@ -67,27 +67,22 @@ internal expect fun ComponentRegistry.Builder.addPlatformDecoders()
 fun AppRoot() {
     val dataDirectory: Path                    = hostService()
     val json: Json                             = hostService()
-    // Smartycraft-routed Call.Factory for Coil's image fetcher. The
-    // bypass / direct routing rule lives in Modules.kt alongside the
-    // same rule for the Ktor HttpClientProvider; both must agree or
-    // news / skin images would diverge from auth and protocol traffic
-    // on the same host.
-    val routingCallFactory: Call.Factory       = hostService()
+    val pictureCalls: Call.Factory             = hostService()
     val appScope: CoroutineScope               = hostService()
 
-    // Register the routing-aware Coil loader exactly once. setSafe is
+    // Register the Coil loader exactly once. setSafe is
     // idempotent (it no-ops once a loader exists), but allocating the factory
     // on every AppRoot recompose is wasted work and brushes against coil's
     // "called after the first get()" guard, so gate it behind remember. The
     // calculation runs synchronously in the composition pass -- before any
     // child image composable triggers a get(), which an effect would run after.
     @Suppress("RememberReturnType")
-    remember(routingCallFactory) {
+    remember(pictureCalls) {
         SingletonImageLoader.setSafe { context ->
             pictureLoader(
                 context   = context,
                 directory = dataDirectory.resolve("cache").resolve("images"),
-                calls     = routingCallFactory,
+                calls     = pictureCalls,
                 rechecks  = PictureRechecks(appScope),
                 // Pack descriptions carry rows of shields.io badges, and shields.io answers with SVG.
                 decoders  = { addPlatformDecoders() },

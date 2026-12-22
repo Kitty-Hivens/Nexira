@@ -2,6 +2,8 @@ package dev.hivens.auth.smartycraft
 
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -41,6 +43,7 @@ internal class BridgeClient(
     suspend fun signIn(login: String, password: String, server: String): SignInAnswer =
         answer(config.sessionUrl) {
             post(config.sessionUrl) {
+                bridgeTimeouts()
                 contentType(ContentType.Application.Json)
                 setBody(json.encodeToString(SignInAsk.serializer(), SignInAsk(login, password, server)))
             }
@@ -49,6 +52,7 @@ internal class BridgeClient(
     suspend fun confirmCode(continuation: String, code: String): SignInAnswer =
         answer(config.sessionCodeUrl) {
             post(config.sessionCodeUrl) {
+                bridgeTimeouts()
                 contentType(ContentType.Application.Json)
                 setBody(json.encodeToString(CodeAsk.serializer(), CodeAsk(continuation, code)))
             }
@@ -64,13 +68,13 @@ internal class BridgeClient(
      */
     suspend fun news(page: Int): NewsPageAnswer {
         val url = "${config.newsUrl}?page=$page"
-        return read(url) { get(url) }
+        return read(url) { get(url) { bridgeTimeouts() } }
     }
 
     /** Where a player stands in a clan, and where their skin is. */
     suspend fun player(nick: String): PlayerAnswer {
         val url = config.playerUrl(nick)
-        return read(url) { get(url) }
+        return read(url) { get(url) { bridgeTimeouts() } }
     }
 
     /** Replaces the skin, or the cape where [cape] is set, on the account the ticket names. */
@@ -78,11 +82,18 @@ internal class BridgeClient(
         val url = config.pictureUrl(cape)
         return read(url) {
             put(url) {
+                bridgeTimeouts()
                 header(HttpHeaders.Authorization, "Bearer $ticket")
                 contentType(ContentType.Image.PNG)
                 setBody(png)
             }
         }
+    }
+
+    /** The bridge's own waits, on each call, since the client is everybody's. */
+    private fun HttpRequestBuilder.bridgeTimeouts() = timeout {
+        connectTimeoutMillis = config.connectTimeoutMs
+        socketTimeoutMillis = config.readTimeoutMs
     }
 
     private suspend fun answer(url: String, call: suspend HttpClient.() -> HttpResponse): SignInAnswer =

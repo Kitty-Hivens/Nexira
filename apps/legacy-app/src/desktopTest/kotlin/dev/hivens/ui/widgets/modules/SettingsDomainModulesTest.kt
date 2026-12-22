@@ -25,7 +25,6 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.current
-import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.scope.CommandKey
 import dev.hivens.scope.SourceKey
@@ -97,7 +96,6 @@ class SettingsDomainModulesTest {
             uiDataRegistry(
                 notifications = MutableStateFlow(emptyList()),
                 doNotDisturb  = MutableStateFlow(false),
-                sslBypass     = flowSource(MutableStateFlow(false)),
                 background    = MutableStateFlow(BackgroundSettings()),
             ),
             uiCommandRegistry({}, {}, {}),

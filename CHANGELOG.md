@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The launcher asks about no certificate
+
+- The question about a refused certificate is gone with what stood behind it: `SslBypassStore`, `CertificateTrustGate` and its interceptor, the second `OkHttpClient` that skipped verification for a granted host, `net-api` with its four keys, the resident `net.certificate.prompt` and the Network category of the settings, which listed the grants and nothing else. All of it was for one host, SmartyCraft's site, and nothing in the launcher asks that site any more: the bridge answers for it, pictures included.
+- One `OkHttpClient` is under every request, with strict TLS and waits of its own. `DirectHttp`, `BypassHttp` and `DirectChannel` are gone, a service takes `HttpClientProvider`. The waits in `server-config.json` belong to the bridge and `BridgeClient` puts them on its own calls, where they were built into the client of every host and then overridden by Ktor's.
+- `AuthException.isSslError` is gone. A refused certificate is `isNetworkError`: nobody judged the credentials, so the sign-in at start tries again on its backoff, where it used to stop until the person answered.
+- A document of the person's own that holds `net.certificate.prompt` has it taken out once (`carryRetiredOut`). `ssl-bypasses.json` stays in the data folder, read by nothing.
+
 ### What the launcher is doing is told by whoever does it
 
 - `modules/activity` keeps the list of what the launcher is doing and answers `activity-api`, which the host answered. It knows no work of its own: a module contributes an `ActivitySource`, and the packs module tells of installs, updates, repairs, content updates and launches. The host's bridges, its registry and the activity types of `client-core` are gone.

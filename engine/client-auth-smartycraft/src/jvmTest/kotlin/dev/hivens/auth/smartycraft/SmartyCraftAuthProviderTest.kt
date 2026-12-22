@@ -9,6 +9,9 @@ import dev.hivens.smartycraft.api.SmartyCraftStanding
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutCapability
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.http.HttpHeaders
@@ -16,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLHandshakeException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -224,6 +228,25 @@ class SmartyCraftAuthProviderTest {
     fun `a sign-in whose answer timed out is NOT sent again`() = runTest {
         assertFailsWith<AuthException> { failing { SocketTimeoutException("Read timed out") }.signIn() }
         assertEquals(1, calls.get(), "a request that may have been processed must not be repeated")
+    }
+
+    @Test
+    fun `a refused certificate is a server that was not reached, asked once`() = runTest {
+        val failure = assertFailsWith<AuthException> { failing { SSLHandshakeException("PKIX path building failed") }.signIn() }
+        assertTrue(failure.isNetworkError, "nobody judged the credentials, so a later try is safe")
+        assertEquals(1, calls.get(), "and one right behind it would be refused for the same certificate")
+    }
+
+    @Test
+    fun `a call waits as long as the bridge's configuration says`() = runTest {
+        val waits = mutableListOf<HttpTimeoutConfig?>()
+        val engine = MockEngine { request ->
+            waits += request.getCapabilityOrNull(HttpTimeoutCapability)
+            respond(signedIn(), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val config = BridgeConfig(connectTimeoutMs = 1_000, readTimeoutMs = 2_000)
+        SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { HttpClient(engine) { install(HttpTimeout) { socketTimeoutMillis = 600_000 } } }, config)).signIn()
+        assertEquals(listOf(1_000L to 2_000L), waits.map { it?.connectTimeoutMillis to it?.socketTimeoutMillis })
     }
 
     @Test

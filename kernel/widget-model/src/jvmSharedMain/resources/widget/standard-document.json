@@ -1114,10 +1114,6 @@
                         "instance_id": "account-twofactor-prompt-default"
                     },
                     {
-                        "kind": "net.certificate.prompt",
-                        "instance_id": "net-certificate-prompt-default"
-                    },
-                    {
                         "kind": "update.manager",
                         "instance_id": "update-manager-default"
                     },

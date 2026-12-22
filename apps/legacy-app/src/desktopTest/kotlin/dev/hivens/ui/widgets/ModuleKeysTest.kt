@@ -30,7 +30,6 @@ import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.LevelScope
-import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberCommand
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.services.ScopeLevel
@@ -64,7 +63,6 @@ class ModuleKeysTest {
         val data = uiDataRegistry(
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
         val commands = uiCommandRegistry({}, {}, {})

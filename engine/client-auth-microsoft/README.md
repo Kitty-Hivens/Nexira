@@ -14,7 +14,7 @@ val wardrobe = MsaWardrobe(http, sessionOf = { uuid -> storedSession(uuid) })
 
 ## What to know
 
-- **Give it the strict client.** A Microsoft token must not go over a connection whose certificate a person let through by hand, so this never gets the SmartyCraft channel.
+- **Give it the strict client.** A Microsoft token must not go over a connection whose certificate was not checked.
 - **The client id is yours to pass.** An id has to be approved for the Minecraft services. One that is not gets through Microsoft's own page and is refused at `login_with_xbox`.
 - **There are two places to read a look from.** With a live token the Minecraft services tell everything, the capes among it. Without one the session server tells what is worn now, and nothing about the capes.
 - **Capes are given, never uploaded.** `upload` with `cape` is refused. `chooseCape` takes the id from `OwnedCape`.

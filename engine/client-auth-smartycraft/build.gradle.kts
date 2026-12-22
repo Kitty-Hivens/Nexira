@@ -45,7 +45,7 @@ kotlin {
                 api(project(":kernel:services"))
                 // The account's file manifest, which a login response carries.
                 api(project(":artifacts:file-manifest"))
-                // Where a request goes out on, which follows a certificate the person let through.
+                // The client a request goes out on.
                 implementation(project(":artifacts:http"))
                 // The launcher-hash cache writes whole or not at all, and the config is read as strict UTF-8.
                 implementation(project(":artifacts:files"))

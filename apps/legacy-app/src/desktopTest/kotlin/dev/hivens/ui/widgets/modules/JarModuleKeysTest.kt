@@ -96,7 +96,6 @@ class JarModuleKeysTest {
         val data = uiDataRegistry(
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
         return HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
@@ -170,7 +169,6 @@ class JarModuleKeysTest {
         val data = uiDataRegistry(
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
         val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(emptyList()))
@@ -232,7 +230,6 @@ class JarModuleKeysTest {
         val data = uiDataRegistry(
             notifications    = MutableStateFlow(emptyList()),
             doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
         val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(AccountsModule)))

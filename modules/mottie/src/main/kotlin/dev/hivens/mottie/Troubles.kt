@@ -30,7 +30,4 @@ internal object Troubles : AccountsHost {
     override fun persist(what: String, write: () -> Unit) {
         writing.launch { runCatching(write).onFailure { log.warn("Could not save {}", what, it) } }
     }
-
-    // Nothing here asks about a certificate, so the sign-in fails as any refusal does.
-    override fun certificateRefused(retry: () -> Unit): Boolean = false
 }

@@ -272,19 +272,6 @@ class AutoLoginCoordinatorTest {
         assertIs<Resolution.Rejected>(resolve(SettingsData(), saved = scSaved))
     }
 
-    @Test
-    fun `a certificate error stops auto-login instead of granting itself a bypass`() = runTest {
-        coEvery { authService.login(any(), any(), any()) } throws
-            AuthException(AuthStatus.INTERNAL_ERROR, "certificate expired", isSslError = true)
-        // The point of the resolution: it reports the refusal and stops there.
-        // Turning certificate checking off is the user's decision, taken at the
-        // login panel's prompt; having saved a password once is not that
-        // decision, and the attacker presenting the bad certificate is the one
-        // who profits from it. The coordinator is handed no bypass store at all,
-        // so granting one is not something it can reach.
-        assertIs<Resolution.CertificateUntrusted>(resolve(SettingsData(), saved = scSaved))
-    }
-
     // ── backoff policy ───────────────────────────────────────────────────────
 
     @Test

@@ -269,8 +269,7 @@ kotlin {
                 implementation(project(":modules:input-bindings"))
                 // The running games' strip a title bar carries.
                 implementation(project(":modules:sessions-strip"))
-                // The network's and the news' APIs, which the host answers.
-                implementation(project(":modules:net-api"))
+                // The news' API, which the host answers.
                 implementation(project(":modules:news-api"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":modules:background-api"))

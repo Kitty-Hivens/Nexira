@@ -297,7 +297,6 @@ include(":modules:decor")
 include(":modules:input-bindings")
 // The games running now as a strip for a title bar.
 include(":modules:sessions-strip")
-include(":modules:net-api")
 include(":modules:news-api")
 include(":modules:background-api")
 include(":modules:backgrounds")

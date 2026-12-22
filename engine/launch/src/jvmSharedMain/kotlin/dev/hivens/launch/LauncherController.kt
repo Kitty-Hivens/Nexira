@@ -1257,7 +1257,7 @@ class LauncherController(
      */
     private fun classifyAuthFailure(e: Exception): AuthRefreshFailure = when {
         e !is AuthException -> AuthRefreshFailure.Unknown
-        e.isNetworkError || e.isSslError -> AuthRefreshFailure.Unreachable
+        e.isNetworkError -> AuthRefreshFailure.Unreachable
         e.status == AuthStatus.INTERNAL_ERROR -> AuthRefreshFailure.Unknown
         else -> AuthRefreshFailure.Rejected
     }

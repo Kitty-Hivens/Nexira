@@ -136,6 +136,26 @@ internal val ResidentSteps: List<Pair<String, WidgetKind>> = listOf(
 )
 
 /**
+ * Takes out of the person's own document once each widget the launcher stopped bringing for good. Nothing draws one any
+ * more, and left in, the editor would show it as a widget of a module that is not there. Done and recorded the way
+ * [carryEditorIn] is.
+ */
+internal fun carryRetiredOut(document: InterfaceDocument, steps: Path) {
+    RetiredSteps.forEach { (step, kind) -> takeStep(document, steps, step) { without(it, kind) } }
+}
+
+/** The widgets [carryRetiredOut] takes out, each by the name of its step. */
+internal val RetiredSteps: List<Pair<String, WidgetKind>> = listOf(
+    "certificate-prompt-out" to WidgetKind("net.certificate.prompt"),
+)
+
+/** [document] with no widget of [kind] in any composition. */
+internal fun without(document: Document, kind: WidgetKind): Document =
+    document.compositions.keys.fold(document) { changed, name ->
+        changed.flatMapWidgets(name) { widget -> if (widget.kind == kind) emptyList() else listOf(widget) }
+    }
+
+/**
  * Puts what the screen effects let a person adjust into the appearance page of the person's own document once, as the
  * standard document has it. The page drew those rows itself before it was a module of its own, and since then they are
  * a widget of the host's in the slot the page leaves for them, which a document saved before holds nothing in. Done and

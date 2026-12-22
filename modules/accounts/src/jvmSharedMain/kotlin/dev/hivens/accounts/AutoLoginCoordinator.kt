@@ -32,9 +32,7 @@ import org.slf4j.LoggerFactory
  *   the password, since the token is what this branch trusts.
  * - **Cached password present.** Attempt a real login. On
  *   [TwoFactorRequiredException], trust the cached accessToken in `saved` and
- *   return it marked, so the caller can arm the guard above. On
- *   [AuthException] with `isSslError`, stop at [Resolution.CertificateUntrusted]
- *   and leave the decision to the user.
+ *   return it marked, so the caller can arm the guard above.
  *   On any other failure, return null and let the user re-enter manually.
  * - **No cached password, or nothing saved at all.** Return [Resolution.NoCredentials].
  *
@@ -70,15 +68,6 @@ object AutoLoginCoordinator {
 
         /** Network-shaped failure: the server was never reached. Retryable. */
         data object NetworkDown : Resolution
-
-        /**
-         * The host presented a certificate we do not trust. Terminal here on
-         * purpose: disabling certificate verification is the user's call, taken
-         * at the explicit prompt in the login panel, and an attacker who can
-         * present a bad certificate is exactly who benefits from the launcher
-         * making that call on its own.
-         */
-        data object CertificateUntrusted : Resolution
     }
 
     suspend fun resolveSession(
@@ -168,11 +157,6 @@ object AutoLoginCoordinator {
             Resolution.Success(saved.copy(twoFactor = true))
         } catch (e: AuthException) {
             when {
-                e.isSslError -> {
-                    log.warn("Cached-credential auto-login hit a certificate error -- the bypass is the user's to grant")
-                    ActionRing.record("Auto-login stopped: certificate not trusted, awaiting an explicit decision")
-                    Resolution.CertificateUntrusted
-                }
                 e.isNetworkError -> {
                     log.warn("Cached-credential auto-login failed (network down): {}", e.message)
                     Resolution.NetworkDown

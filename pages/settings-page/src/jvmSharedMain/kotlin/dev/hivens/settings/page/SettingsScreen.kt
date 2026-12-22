@@ -153,7 +153,6 @@ fun SettingsScreen(
                             onLanguageChanged            = onLanguageChanged,
                         )
                         SettingsCategory.Console -> ConsoleSection()
-                        SettingsCategory.Network -> NetworkSection()
                         SettingsCategory.Smarty -> SmartySection(
                             form = form,
                             save = ::save,

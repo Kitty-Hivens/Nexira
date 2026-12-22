@@ -19,7 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -41,9 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * The startup sign-in is [AutoLoginCoordinator]'s decision, applied here when the
  * store is made: a network failure retries on its backoff for as long as the store
  * lives, so a launcher left open signs itself in once the network is back, while a
- * rejection, missing credentials or an untrusted certificate stop. A change to the
- * certificate grants starts it over at once with a fresh backoff, since a grant is
- * the person's own decision. A sign-in made by hand always wins over one the store
+ * rejection or missing credentials stop. A sign-in made by hand always wins over one the store
  * makes: every write the startup sign-in makes leaves a signed-in state alone, in
  * one atomic step, whichever thread it lands on.
  *
@@ -60,7 +57,6 @@ class SessionStore(
     private val auth: AuthProvider,
     private val refreshable: RefreshableAuthProvider?,
     private val byName: NameAuthProvider?,
-    certificateGrants: StateFlow<Any?>,
     private val host: AccountsHost,
     parent: CoroutineScope,
     /** Told whenever the stored accounts may have changed, so a list of them reads the store again. */
@@ -95,7 +91,7 @@ class SessionStore(
         }
 
     init {
-        scope.launch { certificateGrants.collectLatest { signInFromStore() } }
+        scope.launch { signInFromStore() }
     }
 
     /**
@@ -264,12 +260,8 @@ class SessionStore(
                 Resolved.Success(resolution.session, withContext(Dispatchers.IO) { providerOf(resolution.session) })
             }
             AutoLoginCoordinator.Resolution.NetworkDown -> Resolved.NetworkDown
-            // The certificate decision belongs to the person. Dropping to the sign-in
-            // form routes them to the prompt that asks for it, which also grants the
-            // bypass and restores the silent sign-in from the next start.
             AutoLoginCoordinator.Resolution.NoCredentials,
-            AutoLoginCoordinator.Resolution.Rejected,
-            AutoLoginCoordinator.Resolution.CertificateUntrusted -> Resolved.Stop
+            AutoLoginCoordinator.Resolution.Rejected -> Resolved.Stop
         }
     }
 

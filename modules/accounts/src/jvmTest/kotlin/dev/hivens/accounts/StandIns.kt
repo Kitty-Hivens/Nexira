@@ -71,16 +71,6 @@ internal class RecordingHost : AccountsHost {
     }
     override fun cleared(trouble: AccountTrouble) = Unit
     override fun persist(what: String, write: () -> Unit) = write()
-
-    /** The retry a refused certificate handed over, run by [trust]. Null while nothing was refused. */
-    @Volatile var certificateRetry: (() -> Unit)? = null
-    override fun certificateRefused(retry: () -> Unit): Boolean {
-        certificateRetry = retry
-        return true
-    }
-
-    /** The person trusts the certificate. */
-    fun trust() = certificateRetry?.also { certificateRetry = null }?.invoke()
 }
 
 /** A provider a name is enough for, giving the session the game derives from the name and no token. */

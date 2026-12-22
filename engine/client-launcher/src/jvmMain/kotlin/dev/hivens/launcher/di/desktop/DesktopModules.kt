@@ -76,7 +76,6 @@ fun Declarations.desktopHost() {
         }
     }
 
-    // Direct channel -- the BellSoft JDK CDN keeps strict TLS.
     single { JavaManagerService(get(), get()) }
     single<IJavaManager> { get<JavaManagerService>() }
     single<JavaRuntimes> { get<JavaManagerService>() }

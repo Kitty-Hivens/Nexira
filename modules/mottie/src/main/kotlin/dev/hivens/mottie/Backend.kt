@@ -13,13 +13,11 @@ import dev.hivens.auth.SkinUploaders
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.SettingsService
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.di.DirectHttp
 import dev.hivens.launcher.di.auth
 import dev.hivens.launcher.di.cache
 import dev.hivens.launcher.di.desktop.desktopHost
@@ -48,6 +46,7 @@ import dev.hivens.wardrobe.WardrobeModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import okhttp3.Call
 import java.nio.file.Path
 
 /**
@@ -71,7 +70,7 @@ fun backend(): BroughtUp {
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(
-                AccountStore::class, AuthProvider::class, AuthProviderRegistry::class, SslBypassStore::class,
+                AccountStore::class, AuthProvider::class, AuthProviderRegistry::class,
                 HttpClientProvider::class, SkinUploaders::class, AccountAppearances::class, AccountsHost::class,
             ),
         ),
@@ -85,7 +84,7 @@ fun backend(): BroughtUp {
         desktopHost()
         single<AccountsHost> { Troubles }
         single<PackRepository> { PackRepository.found }
-        single { Pictures(pictureLoader(PlatformContext.INSTANCE, paths.dataDir.resolve("cache").resolve("images"), get<DirectHttp>().client, PictureRechecks(scope))) }
+        single { Pictures(pictureLoader(PlatformContext.INSTANCE, paths.dataDir.resolve("cache").resolve("images"), get<Call.Factory>(), PictureRechecks(scope))) }
         single<SettingsStores> { settingsIn(paths.dataDir, scope) }
         single<ISettingsService> { SettingsService(get(), get<Path>().resolve(SettingsService.FILE)) }
         single<WardrobeHost> {

@@ -69,7 +69,6 @@ class ScreenProvidesTest {
     private val data = uiDataRegistry(
         notifications    = MutableStateFlow(emptyList()),
         doNotDisturb     = MutableStateFlow(false),
-        sslBypass        = flowSource(MutableStateFlow(false)),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 

@@ -55,7 +55,6 @@ import dev.hivens.scope.KeyKind
 import dev.hivens.scope.KeyOrigin
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.widget.api.WidgetDescriptor
-import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.scope.CommandKey
 import dev.hivens.widget.model.Document
@@ -98,7 +97,6 @@ class KeyDeclarationDriftTest {
     private val data = uiDataRegistry(
         notifications    = MutableStateFlow(emptyList()),
         doNotDisturb     = MutableStateFlow(false),
-        sslBypass        = flowSource(MutableStateFlow(false)),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 

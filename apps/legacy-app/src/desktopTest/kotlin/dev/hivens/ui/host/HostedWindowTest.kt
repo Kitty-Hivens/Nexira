@@ -38,7 +38,6 @@ import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
-import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -100,7 +99,6 @@ class HostedWindowTest {
                 sources = uiDataRegistry(
                     notifications    = MutableStateFlow(emptyList()),
                     doNotDisturb     = MutableStateFlow(false),
-                    sslBypass        = flowSource(MutableStateFlow(false)),
                     background       = MutableStateFlow(BackgroundSettings()),
                 ),
                 commands = uiCommandRegistry({}, {}, {}),

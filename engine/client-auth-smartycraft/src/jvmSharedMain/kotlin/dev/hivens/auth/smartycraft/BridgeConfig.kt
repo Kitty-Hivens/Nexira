@@ -27,10 +27,10 @@ data class BridgeConfig(
     /** Origin of the bridge, no trailing slash. Every address below appends a path to it. */
     val baseUrl: String = DEFAULT_BASE_URL,
 
-    /** Connect timeout for every client variant the launcher builds. */
+    /** How long a call to the bridge waits for a connection. */
     val connectTimeoutMs: Long = DEFAULT_CONNECT_TIMEOUT_MS,
 
-    /** Read timeout, same override path as [connectTimeoutMs]. */
+    /** How long a call to the bridge waits between two pieces of an answer. */
     val readTimeoutMs: Long = DEFAULT_READ_TIMEOUT_MS,
 ) {
     /** Signing in. The one call that carries a password. */
@@ -52,12 +52,10 @@ data class BridgeConfig(
     val clientFilesBase: String get() = "$baseUrl/launcher/clients"
 
     /**
-     * The host a certificate the person let through is keyed by. Taken from [baseUrl]'s authority,
-     * so an operator pointing the launcher at their own machine keys the bypass against that one.
-     * Falls back to the default host when [baseUrl] is malformed, because a caller must never get
-     * an empty match key.
+     * The host the bridge answers at, out of [baseUrl]: the default one where [baseUrl] is malformed, so a caller
+     * never gets an empty host.
      */
-    val sslBypassHost: String get() =
+    val host: String get() =
         runCatching { URI(baseUrl).host }.getOrNull()?.takeIf { it.isNotBlank() }
             ?: run { URI(DEFAULT_BASE_URL).host!! }
 

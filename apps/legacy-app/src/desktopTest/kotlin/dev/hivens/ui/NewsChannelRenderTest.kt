@@ -58,7 +58,7 @@ class NewsChannelRenderTest {
     }
 
     /** Any upstream will do here: what is under test is how a row is drawn, not where it came from. */
-    private val upstream = UpstreamSite(baseUrl = "https://example.invalid", certificateHost = "example.invalid")
+    private val upstream = UpstreamSite(baseUrl = "https://example.invalid")
 
     @AfterTest fun tearDown() = services.close()
 

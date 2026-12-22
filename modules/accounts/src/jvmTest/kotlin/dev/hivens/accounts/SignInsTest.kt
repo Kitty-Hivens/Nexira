@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -31,7 +30,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -53,13 +51,12 @@ class SignInsTest {
         val host = RecordingHost()
         val provider = ScriptedProvider()
         val directory = AccountDirectory(store, this.settings, host, scope)
-        val session = SessionStore(store, this.settings, provider, null, NameOnly(), MutableStateFlow(Unit), host, scope, directory::refresh)
+        val session = SessionStore(store, this.settings, provider, null, NameOnly(), host, scope, directory::refresh)
         val signIns = SignIns(
             registry  = AuthProviderRegistry(listOf(provider, NameOnly())),
             password  = provider,
             accounts  = store,
             settings  = this.settings,
-            host      = host,
             session   = session,
             directory = directory,
             scope     = scope,
@@ -189,26 +186,12 @@ class SignInsTest {
         plain.logins += TwoFactorRequiredException("uid-1", "Steve")
         val signIns = SignIns(
             AuthProviderRegistry(listOf(plain)), plain, accounts.store, accounts.settings,
-            accounts.host, accounts.session, accounts.directory, scope,
+            accounts.session, accounts.directory, scope,
         )
         signIns.password("smartycraft", PasswordSignIn("Steve", "secret", remember = true))
         await(signIns.flows, "the refusal") {
             it["smartycraft"] == SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_UNSUPPORTED))
         }
-    }
-
-    @Test
-    fun `a certificate the launcher does not trust is the host's question, and trusting it signs in`() {
-        val accounts = Accounts()
-        accounts.provider.logins += AuthException(AuthStatus.INTERNAL_ERROR, "certificate", isSslError = true)
-        accounts.provider.logins += steve
-        accounts.password("Steve", "secret")
-        val start = System.nanoTime()
-        while (accounts.host.certificateRetry == null && System.nanoTime() - start < 5_000_000_000L) Thread.sleep(10)
-        assertNotNull(accounts.host.certificateRetry, "the host was asked")
-        assertTrue(accounts.signIns.flows.value.isEmpty(), "the form shows no failure of its own while the question is asked")
-        accounts.host.trust()
-        await(accounts.session.state, "the sign-in after the grant") { it.name() == "Steve" }
     }
 
     @Test

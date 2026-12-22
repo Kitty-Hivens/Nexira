@@ -129,7 +129,6 @@
 :look:type-nx
 :artifacts:machine
 :modules:media
-:modules:net-api
 :modules:news-api
 :modules:news-feed
 :modules:notices-api

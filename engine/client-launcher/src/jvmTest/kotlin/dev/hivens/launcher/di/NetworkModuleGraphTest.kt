@@ -2,19 +2,17 @@ package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.auth.smartycraft.BridgeConfig
-import dev.hivens.auth.smartycraft.SmartyCraftSite
-import dev.hivens.core.security.SslBypassStore
+import dev.hivens.launcher.network.UpstreamSite
 import io.ktor.client.engine.okhttp.OkHttpEngine
 import okhttp3.Call
+import okhttp3.OkHttpClient
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Instant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
@@ -48,55 +46,26 @@ class NetworkModuleGraphTest {
     @Test
     fun `every network binding resolves`() {
         graph.get<BridgeConfig>()
-        graph.get<DirectHttp>().client
-        graph.get<BypassHttp>().client
-        graph.get<HttpClientProvider>()
-        graph.get<DirectChannel>().provider
+        graph.get<HttpClientProvider>().current
         graph.get<Call.Factory>()
-        graph.get<SslBypassStore>()
+        graph.get<UpstreamSite>()
     }
 
     @Test
-    fun `the insecure channel is a distinct client from the direct one`() {
-        // The bypass exists to drop certificate verification for one host. If
-        // both channels collapsed onto the same client, accepting a bypass
-        // would either do nothing or widen to every host we talk to.
-        assertNotSame(
-            graph.get<DirectHttp>().client,
-            graph.get<BypassHttp>().client,
-        )
+    fun `the pictures go out on the client everything else does`() {
+        assertSame<Any>(graph.get<OkHttpClient>(), graph.get<Call.Factory>())
     }
 
     /**
      * OkHttp follows a redirect from https to plaintext http unless told not to,
      * and the Ktor client on top refuses that downgrade only when the redirect
-     * reaches it. The direct channel fetches what a pack manifest names.
+     * reaches it. This client fetches what a pack manifest names.
      */
     @Test
-    fun `the direct channel leaves redirects to the client that refuses a downgrade`() {
-        val engine = graph.get<DirectChannel>().provider.current.engine as OkHttpEngine
+    fun `redirects are left to the client that refuses a downgrade`() {
+        val engine = graph.get<HttpClientProvider>().current.engine as OkHttpEngine
         val okHttp = assertNotNull(engine.config.preconfigured)
         assertFalse(okHttp.followRedirects)
         assertFalse(okHttp.followSslRedirects)
-    }
-
-    @Test
-    fun `the default channel follows the bypass state per request`() {
-        val provider = graph.get<HttpClientProvider>()
-        // The site's host, which is what the question about a certificate is keyed by: the bridge
-        // carries one that validates, and the site is what is still read directly.
-        val host = SmartyCraftSite.HOST
-
-        val bypasses = graph.get<SslBypassStore>()
-        val strict = provider.current
-        bypasses.grant(host, Instant.now().plusSeconds(60))
-        val bypassed = provider.current
-        bypasses.revoke(host)
-
-        // The provider is a singleton, so a grant that arrives mid-session only
-        // reaches the next call if the selector re-reads the bypass set rather
-        // than capturing a client at construction.
-        assertNotSame(strict, bypassed)
-        assertSame(strict, provider.current)
     }
 }

@@ -11,11 +11,7 @@ import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.security.SslBypassEntry
-import dev.hivens.core.security.SslBypassStore
-import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hivens.services.Declarations
-import java.time.Instant
 
 /** An account store holding [saved] as its one account, or nothing. */
 internal class MemoryAccounts(private val saved: SessionData? = null) : AccountStore {
@@ -51,13 +47,6 @@ internal class MemorySettings(initial: SettingsData = SettingsData()) : ISetting
     }
 }
 
-internal class NoGrants : SslBypassStore {
-    override val bypasses = MutableStateFlow<List<SslBypassEntry>>(emptyList())
-    override fun isBypassed(host: String): Boolean = false
-    override fun grant(host: String, until: Instant) = Unit
-    override fun revoke(host: String) = Unit
-}
-
 /**
  * The engine services the accounts module reads from the host, as stand-ins with
  * nobody stored, for a test that brings the module in and is not about signing in.
@@ -68,5 +57,4 @@ internal fun Declarations.accountsEngineStandIns(accounts: AccountStore = Memory
     single<AuthProvider> { NameOnly() }
     single<NameAuthProvider> { NameOnly() }
     single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
-    single<SslBypassStore> { NoGrants() }
 }

@@ -11,9 +11,6 @@ package dev.hivens.auth.smartycraft
 object SmartyCraftSite {
     const val BASE: String = "https://www.smartycraft.ru"
 
-    /** The host the certificate a person let through is keyed by, for the direct path to it. */
-    const val HOST: String = "www.smartycraft.ru"
-
     /** Where somebody makes an account. */
     val REGISTER: String get() = "$BASE/register"
 }

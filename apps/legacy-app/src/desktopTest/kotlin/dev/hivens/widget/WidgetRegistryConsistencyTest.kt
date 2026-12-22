@@ -79,7 +79,6 @@ class WidgetRegistryConsistencyTest {
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "account.signout.prompt",
             "account.twofactor.prompt",
-            "net.certificate.prompt",
             "update.manager",
             "legacy.retired.clients",
             // the launcher's update on the about page, which reads the channel colours of the pack kit

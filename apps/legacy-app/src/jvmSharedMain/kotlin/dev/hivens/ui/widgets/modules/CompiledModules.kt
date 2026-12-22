@@ -90,7 +90,6 @@ import dev.hivens.sky.SkyModule
 import dev.hivens.packs.place.PacksPlaceModule
 import dev.hivens.ui.layers.UiLayersModule
 import dev.hivens.ui.nx.NxUiModule
-import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.notices.api.NoticesApi
@@ -165,7 +164,6 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 /** The domain APIs the host answers. */
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
-    HostDomainApi(NetApi.ID, NetApi.VERSION, NetApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NewsApi.ID, NewsApi.VERSION, NewsApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NoticesApi.ID, NoticesApi.VERSION, NoticesApi::class.java.name.substringBeforeLast('.')),

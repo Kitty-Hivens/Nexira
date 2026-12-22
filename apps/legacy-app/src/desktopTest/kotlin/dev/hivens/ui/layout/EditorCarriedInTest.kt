@@ -7,6 +7,7 @@ import dev.hivens.update.api.UpdateApi
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.DocumentCodec
 import dev.hivens.widget.model.StandardDocument
+import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
@@ -123,6 +124,17 @@ class EditorCarriedInTest {
         val _ = store.update { it.withoutThem() }
         carryResidentsIn(store, steps)
         kinds.forEach { assertFalse(store.document.value.stands(it), "the person's own choice after the step is kept") }
+    }
+
+    @Test
+    fun `a widget the launcher no longer brings leaves an own document once, and the rest stays`() {
+        val retired = RetiredSteps.map { it.second }
+        val start = standard.compositions.getValue(standard.start)
+        retired.forEach { kind -> assertTrue(standard.compositions.values.none { c -> c.widgets().any { it.kind == kind } }, "the standard document has no $kind") }
+        val held = start.residents.copy(widgets = start.residents.widgets + retired.mapIndexed { i, kind -> WidgetInstance(kind = kind, instanceId = "retired-$i") })
+        val store = store(standard.copy(compositions = standard.compositions + (standard.start to start.copy(residents = held))))
+        carryRetiredOut(store, dir.resolve(INTERFACE_STEPS_FILE))
+        assertEquals(standard, store.document.value)
     }
 
     private companion object {

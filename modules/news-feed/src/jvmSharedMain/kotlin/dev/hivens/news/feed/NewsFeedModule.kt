@@ -7,7 +7,6 @@ import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
-import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -18,7 +17,7 @@ import dev.hivens.module.ApiVersion
 /**
  * The news feed drawn with the kit, as the application carries it: compiled in, and brought in by a document that names
  * [ID]. It brings the widget `appshell.rightrail.compactnews`, the rows of a news channel for a rail, read from the news
- * API whatever answers it, and asked for again once the network lets a certificate through.
+ * API whatever answers it.
  */
 object NewsFeedModule : CompiledModule {
     const val ID: String = "nexira.news.feed"
@@ -27,9 +26,9 @@ object NewsFeedModule : CompiledModule {
     override val name: String = "news.feed.name"
     override val strings: ModuleStrings = ModuleStrings.resources(NewsFeedModule::class.java, ID)
 
-    // The channels it lists are the news API's, and the network's says whether a certificate was let through.
+    // The channels it lists are the news API's.
     override val requires: Map<String, ApiVersion> = mapOf(
-        NxUi.ID to NxUi.VERSION,NewsApi.ID to NewsApi.VERSION, NetApi.ID to NetApi.VERSION)
+        NxUi.ID to NxUi.VERSION, NewsApi.ID to NewsApi.VERSION)
 
     // The words by the language module and the look the kit reads, each read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(

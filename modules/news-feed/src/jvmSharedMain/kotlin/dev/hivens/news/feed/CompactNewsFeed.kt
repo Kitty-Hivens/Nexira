@@ -70,7 +70,6 @@ import dev.hivens.ui.theme.NxColor
  */
 @Composable
 fun CompactNewsFeed(
-    sslBypass: Boolean = false,
     maxItems: Int = 0,
     showTitle: Boolean = true,
     imageSource: NewsImageSource = NewsImageSource.Thumbnail,
@@ -81,13 +80,12 @@ fun CompactNewsFeed(
     modifier: Modifier = Modifier,
 ) {
     key(feed) {
-        CompactNewsFeedOf(sslBypass, maxItems, showTitle, imageSource, feed, baseUrl, unavailable, modifier)
+        CompactNewsFeedOf(maxItems, showTitle, imageSource, feed, baseUrl, unavailable, modifier)
     }
 }
 
 @Composable
 private fun CompactNewsFeedOf(
-    sslBypass: Boolean,
     maxItems: Int,
     showTitle: Boolean,
     imageSource: NewsImageSource,
@@ -118,9 +116,8 @@ private fun CompactNewsFeedOf(
     // and offer no way back to the archive.
     var onFloor by remember { mutableStateOf(false) }
     // Bumped by the retry button to re-trigger the fetch effect. The effect
-    // re-runs on (a) initial composition, (b) an SSL bypass grant for the
-    // host, (c) an explicit retry click, so a first-call failure doesn't
-    // strand the strip at "no news" forever.
+    // re-runs on (a) initial composition, (b) an explicit retry click, so a
+    // first-call failure doesn't strand the strip at "no news" forever.
     var retryTick by remember { mutableIntStateOf(0) }
 
     // Both loaders latch a flag before suspending, so both release it in a
@@ -162,19 +159,12 @@ private fun CompactNewsFeedOf(
         }
     }
 
-    LaunchedEffect(retryTick, sslBypass, feed) {
-        // Initial composition + bypass changes: use the cache-aware path,
-        // since the first call has nothing cached and bypass-driven retries
-        // only make sense when news is empty anyway (working strips
-        // shouldn't flicker on Settings flips). Explicit retry skips the
-        // cache so a user clicking Retry after network recovery actually
-        // hits upstream, even if a successful fetch had already cached an
-        // empty news list earlier in the session. A feed sitting on the
-        // dashboard floor counts as empty here: granting the bypass is exactly
-        // the act that can put the archive back within reach.
-        val explicit = retryTick > 0
-        if (explicit) loadFirst(forceRefresh = true)
-        else if (news.isEmpty() || onFloor) loadFirst(forceRefresh = false)
+    LaunchedEffect(retryTick, feed) {
+        // The first composition takes the cache-aware path, since it has nothing
+        // loaded yet. An explicit retry skips the cache so a user clicking Retry
+        // after network recovery actually hits upstream, even if a successful
+        // fetch had already cached an empty news list earlier in the session.
+        loadFirst(forceRefresh = retryTick > 0)
     }
 
     LaunchedEffect(query) {
@@ -275,10 +265,8 @@ private fun CompactNewsFeedOf(
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
-                        // Explicit retry covers the "network came back but no
-                        // setting was touched" path -- the LaunchedEffect above
-                        // only re-runs on bypass changes. Withheld when the channel
-                        // is not merely empty but unconfigured: nothing to retry.
+                        // Withheld when the channel is not merely empty but
+                        // unconfigured: nothing to retry.
                         if (unavailable == null) {
                             TextButton(onClick = { retryTick++ }) {
                                 NxText(s.text("updateRetry"), style = NxType.bodySmall)

@@ -14,7 +14,6 @@ import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
@@ -87,7 +86,6 @@ object AccountKeysContribution : KeyContribution {
                 // sessions, so the startup sign-in refreshes such an account exactly then.
                 refreshable       = services.get<AuthProviderRegistry>().all.filterIsInstance<RefreshableAuthProvider>().firstOrNull(),
                 byName            = services.get<AuthProviderRegistry>().byName,
-                certificateGrants = services.get<SslBypassStore>().bypasses,
                 host              = services.accountsHost(),
                 parent            = context.coroutineScope,
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
@@ -101,7 +99,6 @@ object AccountKeysContribution : KeyContribution {
                 password     = services.get<AuthProvider>(),
                 accounts     = services.get<AccountStore>(),
                 settings     = services.get<ISettingsService>(),
-                host         = services.accountsHost(),
                 session      = services.get<SessionStore>(),
                 directory    = services.get<AccountDirectory>(),
                 scope        = context.coroutineScope,

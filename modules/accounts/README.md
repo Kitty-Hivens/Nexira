@@ -13,7 +13,7 @@ Bring `AccountsModule` in like any other compiled module. It needs `nexira.host.
 | `AuthProviderRegistry`               | Required. Every provider of the build. One that refreshes its sessions is refreshed at the start. |
 | `NameAuthProvider`                   | Optional, in the registry. Playing under a name.                                                  |
 | `SkinUploaders`                      | Required for skins. What dresses the accounts of each provider.                                   |
-| `ISettingsService`, `SslBypassStore` | Required. The person's choices, and the certificates they let through.                            |
+| `ISettingsService`                   | Required. The person's choices.                                                                   |
 | `AccountsHost`                       | Optional. Says out loud what went wrong. Without it that goes to the log only.                    |
 | `TwoFactorLaunchGate`                | Optional. Without it a launch never asks for a code.                                              |
 

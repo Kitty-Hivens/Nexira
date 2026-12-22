@@ -15,19 +15,16 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.update.ApplyRecovery
 import dev.hivens.launcher.update.PackAutoUpdateService
-import dev.hivens.net.api.NetKeys
 import dev.hivens.news.api.NewsKeys
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
@@ -71,6 +68,7 @@ import dev.hivens.ui.layout.carryEditorIn
 import dev.hivens.ui.layout.carryEffectsIn
 import dev.hivens.ui.layout.carryModulesIn
 import dev.hivens.ui.layout.carryResidentsIn
+import dev.hivens.ui.layout.carryRetiredOut
 import dev.hivens.ui.logic.TwoFactorMarks
 import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.navigation.MainWindowRequests
@@ -152,12 +150,10 @@ import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Config
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.StandardDocument
-import dev.hivens.scope.DataSource
 import dev.hivens.widget.model.instanceIdsIn
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Instant
 import kotlin.coroutines.CoroutineContext
 import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.seconds
@@ -229,6 +225,7 @@ fun Declarations.uiCore(
             carryModulesIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryEffectsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryResidentsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryRetiredOut(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.
@@ -426,23 +423,14 @@ fun Declarations.uiCore(
     }
 
     // What the accounts module needs from the application around it: where a failed
-    // sign-in or sign-out is said, the writer for the person's choices, and the
-    // certificate question about the launcher's own server.
-    single<AccountsHost> {
-        ClientAccountsHost(
-            problems        = get(),
-            preferences     = get(),
-            certificates    = get(),
-            certificateHost = get<UpstreamSite>().certificateHost,
-        )
-    }
+    // sign-in or sign-out is said, and the writer for the person's choices.
+    single<AccountsHost> { ClientAccountsHost(problems = get(), preferences = get()) }
 
     // The app's keys: the host's own, those of every compiled module the document
     // names, and those of every jar module that is switched on. Made together and
     // complete before the first widget composes, so nothing reads a registry that a
     // module has not reached yet.
     single {
-        val appScope: CoroutineScope = get()
         val archive: NotificationArchiveStore = get()
         val center: NotificationCenter = get()
         val backgrounds: BackgroundManager = get()
@@ -451,7 +439,6 @@ fun Declarations.uiCore(
             sources = uiDataRegistry(
                 notifications    = archive.log,
                 doNotDisturb     = center.doNotDisturb,
-                sslBypass        = sslBypassSource(get(), get<UpstreamSite>().certificateHost, appScope),
                 background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
             ).apply(platformSources),
@@ -695,7 +682,6 @@ private val CORE_PARTS: Map<String, CorePart> = buildMap {
 internal fun uiDataRegistry(
     notifications: StateFlow<List<PersistedNotification>>,
     doNotDisturb: StateFlow<Boolean>,
-    sslBypass: DataSource<Boolean>,
     background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): SourceRegistry = SourceRegistry().apply {
@@ -711,7 +697,6 @@ internal fun uiDataRegistry(
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
     declare(CompositionKeys.ContentPane)
-    register(NetKeys.SslBypass, sslBypass)
     register(BackgroundKeys.Settings, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
@@ -736,10 +721,6 @@ internal fun uiDataRegistry(
         flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<UpstreamSite>().baseUrl)))
     }
     registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
-    registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->
-        val pending = app.hostServices.get<CertificateTrustGate>().pending
-        flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
-    }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
@@ -805,11 +786,6 @@ internal fun uiCommandRegistry(
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
     registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
-    registerFactory(NetKeys.TrustCertificate) { app ->
-        val gate = app.hostServices.get<CertificateTrustGate>()
-        command { until: Long -> gate.accept(Instant.ofEpochMilli(until)) }
-    }
-    registerFactory(NetKeys.DeclineCertificate) { app -> command { app.hostServices.get<CertificateTrustGate>().dismiss() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
@@ -823,15 +799,6 @@ internal fun uiCommandRegistry(
     declare(WindowKeys.Frame)
     declare(WindowKeys.PickFiles)
 }
-
-/**
- * Whether the launcher's own server is reached past its certificate. The store
- * keeps every grant and answers per host, so its grants are read through the one
- * host the protocol names, and a grant expiring is heard on the next change to them,
- * the way the rail heard it before it read this.
- */
-private fun sslBypassSource(store: SslBypassStore, host: String, scope: CoroutineScope): DataSource<Boolean> =
-    flowSource(store.bypasses.map { store.isBypassed(host) }.stateIn(scope, SharingStarted.Eagerly, store.isBypassed(host)))
 
 /** A module that brought keys: its id, and its name in the person's language as it is when asked. */
 internal class ModuleOwner(val moduleId: String, val name: () -> String)

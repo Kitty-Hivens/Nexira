@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The news feed drawn with the kit: the rows of a news channel for a rail, over the news and the network APIs only.
+// The news feed drawn with the kit: the rows of a news channel for a rail, over the news API only.
 // Whatever fetches the channels is another module's or the host's.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
@@ -44,7 +44,6 @@ kotlin {
             dependencies {
                 api(project(":modules:news-api"))
                 api(project(":kernel:widget-api"))
-                implementation(project(":modules:net-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)

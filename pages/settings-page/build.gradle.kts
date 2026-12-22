@@ -9,11 +9,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The launcher's settings: the page with its categories, the appearance, console, network, SmartyCraft, advanced and
+// The launcher's settings: the page with its categories, the appearance, console, SmartyCraft, advanced and
 // diagnostics sections, and the screen widget screen.settings the pages draw it with. It answers the settings page's
-// API and contributes the screen. It knows the engine (the launcher's settings, where its files are, the certificates
-// let through, the diagnostic bundle, all offered by the host or the engine's own), its configuration and the kernel,
-// never the host.
+// API and contributes the screen. It knows the engine (the launcher's settings, where its files are, the diagnostic
+// bundle, all offered by the host or the engine's own), its configuration and the kernel, never the host.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.

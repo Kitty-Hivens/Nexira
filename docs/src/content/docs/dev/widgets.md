@@ -133,7 +133,6 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.system`        | `:modules:system-api`     | `dev.hivens.system.api`        | What the host can do for the launcher, a restart included, the machine's facts, and the main screen                |
 | `nexira.console`       | `:modules:console-api`    | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws                                    |
 | `nexira.sessions`      | `:modules:sessions-api`   | `dev.hivens.sessions.api`      | The games running now                                                                                              |
-| `nexira.net`           | `:modules:net-api`        | `dev.hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one                          |
 | `nexira.news`          | `:modules:news-api`       | `dev.hivens.news.api`          | The news channels, each a feed read a page at a time                                                               |
 | `nexira.background`    | `:modules:background-api` | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
 | `nexira.notices`       | `:modules:notices-api`    | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |

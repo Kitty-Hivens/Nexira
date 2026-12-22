@@ -1,11 +1,6 @@
 package dev.hivens.ui.widgets.residents
 
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.scope.ScopedSource
-import dev.hivens.net.api.NetKeys
 import androidx.compose.runtime.Composable
-import dev.hivens.ui.components.CertificatePromptHost
 import dev.hivens.ui.components.SignOutPrompt
 import dev.hivens.ui.components.TwoFactorPromptHost
 import dev.hivens.widget.model.Widget
@@ -23,13 +18,3 @@ fun SignOutPromptWidget() = SignOutPrompt()
 @Widget(id = "account.twofactor.prompt", displayName = "widget.account.twofactor.prompt", enter = "none")
 @Composable
 fun TwoFactorPromptWidget() = TwoFactorPromptHost()
-
-/** The certificate a server was refused for, for the person to answer once. */
-@Widget(id = "net.certificate.prompt", displayName = "widget.net.certificate.prompt", enter = "none")
-@Composable
-fun CertificatePromptWidget() {
-    val question = rememberScopedSource(NetKeys.CertificateQuestion) as? ScopedSource.Present ?: return
-    val trust = rememberScopedCommand(NetKeys.TrustCertificate) ?: return
-    val decline = rememberScopedCommand(NetKeys.DeclineCertificate) ?: return
-    CertificatePromptHost(question.value, { until -> trust(until.toEpochMilli()) }, { decline(Unit) })
-}

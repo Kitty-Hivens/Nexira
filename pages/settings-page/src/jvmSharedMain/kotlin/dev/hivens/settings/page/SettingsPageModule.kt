@@ -7,7 +7,6 @@ import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.i18n.api.I18nApi
-import dev.hivens.module.api.HostGates
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -39,12 +38,10 @@ object SettingsPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SettingsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION)
 
-    // The pages it is one of, and the certificates the person let through, which are behind the gate over what acts
-    // with a person's credentials.
+    // The pages it is one of.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostGates.SECRETS to ApiVersion(1, 0),
         AppInformationApi.ID to AppInformationApi.VERSION,
     )
 

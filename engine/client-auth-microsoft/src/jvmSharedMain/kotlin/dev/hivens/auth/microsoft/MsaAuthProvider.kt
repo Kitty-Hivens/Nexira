@@ -28,11 +28,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * Microsoft (MSA) auth via the OAuth 2.0 device-code grant, then the Xbox Live
  * -> XSTS -> Minecraft-services token exchange + profile fetch.
  *
- * Runs on the direct [HttpClientProvider] (login.microsoftonline.com /
- * *.xboxlive.com / api.minecraftservices.com must be reached under strict TLS,
- * never over the SmartyCraft channel, whose client honours a user-granted SSL
- * bypass -- a Microsoft token must not travel over a connection the user told
- * the launcher to trust unconditionally). Implements [AuthProvider] so the
+ * login.microsoftonline.com, *.xboxlive.com and api.minecraftservices.com must be
+ * reached under strict TLS, whatever [HttpClientProvider] is handed. Implements [AuthProvider] so the
  * registry/gate see it as a provider, and [DeviceCodeAuthProvider] as the
  * interactive entry point; [login] and [completeTwoFactor] are unsupported --
  * there is no username/password path.

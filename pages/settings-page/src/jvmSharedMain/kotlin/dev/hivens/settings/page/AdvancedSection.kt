@@ -302,7 +302,7 @@ internal fun AdvancedSection(
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { pendingTarget = null }, shape = NxShapes.control) {
-                        NxText(s.text("sslWarningCancel"))
+                        NxText(s.text("settingsDataDirCancel"))
                     }
                 },
                 containerColor    = container,

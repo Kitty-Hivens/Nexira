@@ -19,14 +19,6 @@ interface AccountsHost {
 
     /** Saves a choice the person made, [what] naming it for the log, the way the host saves its own. */
     fun persist(what: String, write: () -> Unit)
-
-    /**
-     * A sign-in by hand was refused by a certificate the launcher does not trust.
-     * Asks the person whether to trust it, the host's question since every read of a
-     * server can meet it, and runs [retry] once they do. False where the host asks
-     * nothing, and the sign-in then fails as any refusal does.
-     */
-    fun certificateRefused(retry: () -> Unit): Boolean
 }
 
 /** What can go wrong with the session that the person is told about. */
@@ -53,7 +45,6 @@ internal object LoggingAccountsHost : AccountsHost {
             log.warn("Could not save {}", what, e)
         }
     }
-    override fun certificateRefused(retry: () -> Unit): Boolean = false
 }
 
 /** Who a launch runs as. */

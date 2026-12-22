@@ -43,8 +43,8 @@ import java.util.concurrent.ConcurrentHashMap
  * signs in as the face the stored accounts give, the person's own choice among them.
  * The password stays in here and is never handed out: a flow says where it stands and
  * why it failed, and nothing more. It is let go of as soon as the sign-in ends, done
- * or failed, and kept past that only while the provider waits for a second factor or
- * the person is asked about a certificate, until they answer, give up, or sign in again.
+ * or failed, and kept past that only while the provider waits for a second factor,
+ * until the person answers, gives up, or signs in again.
  *
  * One sign-in per provider at a time: a second one asked for while the first is with
  * the provider is dropped, since on SmartyCraft each login retires what the one
@@ -56,7 +56,6 @@ class SignIns(
     private val password: AuthProvider,
     private val accounts: AccountStore,
     private val settings: ISettingsService,
-    private val host: AccountsHost,
     private val session: SessionStore,
     private val directory: AccountDirectory,
     private val scope: CoroutineScope,
@@ -70,9 +69,6 @@ class SignIns(
     private class Pending(val continuation: String, val login: String, val password: String, val serverId: String, val remember: Boolean)
 
     private val pending = ConcurrentHashMap<String, Pending>()
-
-    /** A sign-in waiting on the person's answer about a certificate, to run again once they trust it. */
-    private val retries = ConcurrentHashMap<String, PasswordSignIn>()
 
     private val jobs = ConcurrentHashMap<String, Job>()
 
@@ -103,7 +99,6 @@ class SignIns(
             return
         }
         pending.remove(providerKey)
-        retries.remove(providerKey)
         put(providerKey, SignInFlow.Working)
         // No account name in any of these: the ring pre-fills a crash report and is
         // copied into the diagnostic bundle, and what it is for is what happened.
@@ -130,18 +125,9 @@ class SignIns(
                     put(providerKey, SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_UNSUPPORTED)))
                 }
             } catch (e: AuthException) {
-                ActionRing.record("Login failed (auth): ssl=${e.isSslError} msg=${e.message?.take(80)}")
-                // The certificate question is the host's to ask, and the retry rides
-                // along: accepting it means the person wanted to sign in. The request
-                // waits in here, and the host is handed only the provider to retry.
-                retries[providerKey] = request
-                if (e.isSslError && host.certificateRefused { retry(providerKey) }) {
-                    put(providerKey, null)
-                } else {
-                    retries.remove(providerKey)
-                    val said = e.message?.replace("java.lang.Exception: ", "")?.substringAfter("API: ")
-                    put(providerKey, SignInFlow.Failed(SignInError(SignInError.REJECTED, said)))
-                }
+                ActionRing.record("Login failed (auth): network=${e.isNetworkError} msg=${e.message?.take(80)}")
+                val said = e.message?.replace("java.lang.Exception: ", "")?.substringAfter("API: ")
+                put(providerKey, SignInFlow.Failed(SignInError(SignInError.REJECTED, said)))
             } catch (e: Exception) {
                 ActionRing.record("Login failed (generic): msg=${e.message?.take(80)}")
                 put(providerKey, SignInFlow.Failed(SignInError(SignInError.FAILED, e.message)))
@@ -149,12 +135,6 @@ class SignIns(
                 jobs.remove(providerKey)
             }
         }
-    }
-
-    /** Runs again the sign-in a certificate question held, once the person trusts it. */
-    private fun retry(providerKey: String) {
-        val request = retries.remove(providerKey) ?: return
-        password(providerKey, request)
     }
 
     /** Answers the second factor the sign-in with [SignInCode.providerKey] stopped for. */
@@ -278,7 +258,6 @@ class SignIns(
     fun cancel(provider: String) {
         jobs.remove(provider)?.cancel()
         pending.remove(provider)
-        retries.remove(provider)
         put(provider, null)
     }
 

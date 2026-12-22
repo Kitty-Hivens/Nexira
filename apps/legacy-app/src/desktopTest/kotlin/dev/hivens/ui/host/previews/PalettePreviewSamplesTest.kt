@@ -74,7 +74,6 @@ class PalettePreviewSamplesTest {
     private val sampled = uiDataRegistry(
         notifications    = MutableStateFlow(emptyList()),
         doNotDisturb     = MutableStateFlow(false),
-        sslBypass        = flowSource(MutableStateFlow(false)),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 

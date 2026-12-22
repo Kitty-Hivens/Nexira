@@ -2,7 +2,6 @@ package dev.hivens.news.feed
 
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.widget.api.widgets
-import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
@@ -10,17 +9,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** What the module brings: the news feed for a rail, over the news and the network APIs, and its words. */
+/** What the module brings: the news feed for a rail, over the news API, and its words. */
 class NewsFeedModuleTest {
 
     private val feed = WidgetKind("appshell.rightrail.compactnews")
 
     @Test
-    fun `the module brings the feed for a rail, which reads the channels and the certificates let through`() {
+    fun `the module brings the feed for a rail, which reads the channels`() {
         assertEquals(setOf(feed), NewsFeedModule.widgets.all().keys)
         val widget = assertNotNull(NewsFeedModule.widgets[feed])
-        assertEquals(listOf("ssl.bypass", "news.channels"), widget.needs)
-        assertEquals(setOf(NewsApi.ID, NetApi.ID, NxUi.ID), NewsFeedModule.requires.keys)
+        assertEquals(listOf("news.channels"), widget.needs)
+        assertEquals(setOf(NewsApi.ID, NxUi.ID), NewsFeedModule.requires.keys)
     }
 
     @Test

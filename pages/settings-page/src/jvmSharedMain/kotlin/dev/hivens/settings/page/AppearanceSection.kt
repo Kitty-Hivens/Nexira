@@ -58,8 +58,7 @@ import dev.hivens.widget.model.WidgetInstance
  * slots of [instance], the settings screen, for them, and nothing at all where
  * they are absent or their provider does not draw.
  *
- * Network bypasses live separately in [NetworkSection]; update, content,
- * launch and protocol knobs in [AdvancedSection].
+ * Update, content, launch and protocol knobs live in [AdvancedSection].
  */
 // Public for the host's tests that draw the section in the host's own harness.
 @Composable

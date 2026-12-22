@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.i18n.api.strings
-import dev.hivens.net.api.NetKeys
 import dev.hivens.news.api.NewsChannel
 import dev.hivens.news.api.NewsKeys
 import dev.hivens.widget.api.rememberProps
@@ -44,16 +43,14 @@ data class CompactNewsProps(
     id = "appshell.rightrail.compactnews",
     displayName = "widget.appshell.rightrail.compactnews",
     propsClass = CompactNewsProps::class,
-    needs = ["ssl.bypass", "news.channels"],
+    needs = ["news.channels"],
 )
 @Composable
 fun RightRailCompactNews(instance: WidgetInstance) {
-    val sslBypass = rememberScopedSource(NetKeys.SslBypass).valueOrNull() ?: return
     val props = instance.rememberProps<CompactNewsProps>()
     val s = strings(NewsFeedModule.ID)
     val news = rememberScopedSource(NewsKeys.Channels).valueOrNull() ?: return
     CompactNewsFeed(
-        sslBypass   = sslBypass,
         maxItems    = props.maxItems,
         showTitle   = props.showTitle,
         imageSource = props.imageSource,
