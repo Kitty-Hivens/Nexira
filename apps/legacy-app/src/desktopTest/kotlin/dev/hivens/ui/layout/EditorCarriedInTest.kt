@@ -12,6 +12,8 @@ import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
 import dev.hivens.widget.model.widgets
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -162,5 +164,37 @@ class EditorCarriedInTest {
         val _ = store.update { older }
         carryEffectsIn(store, steps)
         assertFalse(effects in store.document.value.page().children, "the person's own choice after the step is kept")
+    }
+
+    private fun Document.home() = compositions.values.flatMap { it.widgets().toList() }.single { it.kind == WidgetKind("screen.home") }
+
+    private fun withHome(change: (List<WidgetInstance>) -> List<WidgetInstance>): Document = standard.compositions.keys.fold(standard) { doc, name ->
+        doc.flatMapWidgets(name) { w ->
+            listOf(if (w.kind.value != "screen.home") w else w.copy(children = w.children.mapValues { (_, slot) -> slot.copy(widgets = change(slot.widgets)) }))
+        }
+    }
+
+    private val shippedBefore = HomeBeforeTheStage.map { WidgetInstance(kind = it, instanceId = it.value) }
+
+    @Test
+    fun `a home as it was shipped gets the stage once, and one put back after stays`() {
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val older = withHome { shippedBefore }
+        val store = store(older)
+        carryStageIn(store, steps)
+        assertEquals(standard.home().children, store.document.value.home().children)
+
+        val _ = store.update { older }
+        carryStageIn(store, steps)
+        assertEquals(older, store.document.value)
+    }
+
+    @Test
+    fun `a home somebody arranged stays theirs`() {
+        val adjusted = shippedBefore.map { if (it.kind.value == "home.new.packlist") it.copy(props = JsonObject(mapOf("maxRows" to JsonPrimitive(5)))) else it }
+        for (home in listOf(shippedBefore.dropLast(1), shippedBefore.reversed(), adjusted)) {
+            val own = withHome { home }
+            assertEquals(own, withStage(own, standard))
+        }
     }
 }

@@ -57,4 +57,8 @@ data class NewsItem(
     val imageUrl: String? = null,
     val thumbnailUrl: String? = null,
     val url: String? = null,
+    /** What it says in a line or two, plain text, or null. */
+    val text: String? = null,
+    /** The id of the installed pack the entry is about, whose page a surface opens rather than [url], or null. */
+    val packId: String? = null,
 )

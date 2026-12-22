@@ -128,5 +128,5 @@ internal fun packNews(
         }
 
 /** Whether the launcher has a newer version worth a line in [phase]: waiting for the word, coming, or ready. */
-private fun isNews(phase: UpdatePhase): Boolean =
+internal fun isNews(phase: UpdatePhase): Boolean =
     phase == UpdatePhase.Available || phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.Ready

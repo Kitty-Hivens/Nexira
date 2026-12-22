@@ -131,6 +131,8 @@
 :modules:media
 :modules:news
 :modules:news-curated
+:modules:news-minecraft
+:modules:news-packs
 :modules:news-syndication
 :modules:news-feed
 :modules:notices-api

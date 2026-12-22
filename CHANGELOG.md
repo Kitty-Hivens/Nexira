@@ -25,6 +25,19 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The news are of the packs and of the game
+
+- `modules/news-packs` is a channel of the packs a person has: the newest build of each, asked of the source it came from, with the first line of its changelog. `modules/news-minecraft` is one of the game: the releases of the Java edition and its news, out of the two public files Mojang's launcher reads. It is a host the launcher did not ask before, `launchercontent.mojang.com`, on by default.
+- `news-api` 4.0: an entry says what it is about in a line (`NewsItem.text`) and which installed pack it is of (`NewsItem.packId`).
+- The band of the home merges the channels by date. A channel that says the same thing every month, with another month's name at the end of the title, says it once.
+
+### The home is a stage for the pack played last, with bands under it
+
+- `home.stage` puts the last played packs on a shelf. The one picked stands wide among the narrow ones, its colours fill the ground behind and run down into the page, and under it are its launch as the largest control there is, its page, its folder and its facts. The colours are the pack's banner asked for at a few dozen pixels, so nothing is blurred on the GPU. A pack with no banner has a cover of its name.
+- `home.places` shows the worlds and the servers of the pack picked, `home.updates` a new launcher and the builds waiting for packs, `home.news` the news of every channel as one band by date. They follow the pick through `HomeKeys.Picked`, a key of the window.
+- The home takes the whole window: the right region is not shown on it, since the news of its rail is on the page now. It scrolls.
+- The name set in type and the table of packs (`home.new.continue`, `home.new.packlist`) leave the shipped home and stay in the palette. A home saved as it was shipped takes the new one once (`carryStageIn`), and one somebody arranged stays.
+
 ### A wait, an empty list and a failure keep the shape of what is not there
 
 - `NxStandIn` in the kit stands where content would: `NxGhost`s in the shape of a tile, a result, a row, a changelog entry or a text, with what happened written on a plate over the first of them. The search, the project, build and catalogue pack pages, their versions and changelog tabs, a pack's content tab and the home page with no packs draw all three states with it. They drew a spinner, a line of quiet text in the middle of the pane, and a red heading over a filled button.

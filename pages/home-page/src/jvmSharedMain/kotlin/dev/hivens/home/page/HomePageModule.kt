@@ -19,6 +19,8 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.update.api.UpdateApi
+import dev.hivens.news.api.NewsApi
+import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
@@ -48,7 +50,7 @@ object HomePageModule : CompiledModule {
     )
 
     // Each read where it is brought in: the packs it lists and launches with their builds waiting, the session a launch
-    // runs as and the greeting names, the launcher's own update, the pages it opens, the words by the language module
+    // runs as and the greeting names, the launcher's own update, the news, the worlds of the pack on stage, the pages it opens, the words by the language module
     // and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
@@ -57,6 +59,8 @@ object HomePageModule : CompiledModule {
         PackPageApi.ID to PackPageApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
+        NewsApi.ID to NewsApi.VERSION,
+        WorldsApi.ID to WorldsApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
@@ -68,5 +72,6 @@ object HomePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(HomePage.Screen.value, "screen.${HomePage.Screen.value}", WidgetKind("screen.${HomePage.Screen.value}")),
         widgetsOf(homePageWidgets),
+        HomeKeysContribution,
     )
 }

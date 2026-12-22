@@ -52,6 +52,8 @@ kotlin {
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:update-api"))
+                implementation(project(":modules:news-api"))
+                implementation(project(":modules:worlds-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":pages:browse-page-api"))

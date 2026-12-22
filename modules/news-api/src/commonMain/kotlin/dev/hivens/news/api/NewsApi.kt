@@ -17,8 +17,11 @@ object NewsApi {
      * 3.0: a channel is a `NewsSource` a module brings, where there were three by name. [NewsKeys.Channels] is plain data
      * and [NewsKeys.Ask] loads it, where the key handed out feeds with methods. An entry's id is a string and carries its
      * own address, so a surface builds none, and its views, which nothing drew, are gone.
+     *
+     * 4.0: [NewsItem.text], what an entry says in a line, and [NewsItem.packId], the pack it is about. Its constructor
+     * changed.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(4, 0)
 }
 
 /** The news keys, at app level. */

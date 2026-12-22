@@ -35,6 +35,8 @@ import dev.hivens.console.api.ConsoleApi
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.players.PlayersModule
 import dev.hivens.news.curated.CuratedModule
+import dev.hivens.news.minecraft.MinecraftNewsModule
+import dev.hivens.news.packs.PacksNewsModule
 import dev.hivens.news.feed.NewsFeedModule
 import dev.hivens.news.syndication.SyndicationModule
 import dev.hivens.smartycraft.api.SmartyCraftApi
@@ -105,6 +107,8 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "news-feed" to NewsFeedModule.ID,
     "news-smartycraft" to SmartyCraftApi.ID,
     "news-curated" to CuratedModule.ID,
+    "news-minecraft" to MinecraftNewsModule.ID,
+    "news-packs" to PacksNewsModule.ID,
     "news-syndication" to SyndicationModule.ID,
     "browse-page" to BrowsePageApi.ID,
     "catalogue-pack-page" to CataloguePackPageApi.ID,
@@ -183,6 +187,26 @@ internal fun withEffects(document: Document, standard: Document): Document {
     }
 }
 
+/**
+ * Puts the stage and its bands on the home of the person's own document once, where that home is still the one the launcher
+ * shipped before it, a name and a list. A home somebody arranged is theirs and stays. Done and recorded the way
+ * [carryEditorIn] is.
+ */
+internal fun carryStageIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, STAGE_STEP) { withStage(it, document.standard) }
+
+/** [document] with every home that holds the widgets of [HomeBeforeTheStage], none of them adjusted, holding what [standard]'s holds. */
+internal fun withStage(document: Document, standard: Document): Document {
+    val held = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == HOME_SCREEN }?.children?.get(HOME_SLOT) ?: return document
+    return document.compositions.keys.fold(document) { changed, name ->
+        changed.flatMapWidgets(name) { widget ->
+            val home = widget.children[HOME_SLOT]?.widgets.orEmpty()
+            val shipped = widget.kind == HOME_SCREEN && home.map { it.kind } == HomeBeforeTheStage && home.all { it.props.isEmpty() }
+            listOf(if (shipped) widget.copy(children = widget.children + (HOME_SLOT to held)) else widget)
+        }
+    }
+}
+
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
     if (!document.writable) return
@@ -237,6 +261,12 @@ private data class Steps(val done: Set<String> = emptySet()) {
 
 private const val EDITOR_STEP = "editor"
 private const val EFFECTS_STEP = "background-effects"
+private const val STAGE_STEP = "home-stage"
+private val HOME_SCREEN = WidgetKind("screen.home")
+private val HOME_SLOT = SlotId("main")
+
+/** What the home was made of before the stage. */
+internal val HomeBeforeTheStage: List<WidgetKind> = listOf("home.new.empty", "home.new.continue", "home.new.whatsnew", "home.new.packlist").map(::WidgetKind)
 private val BACKGROUND_SCREEN = WidgetKind("screen.background")
 private val EFFECTS_SLOT = SlotId("effects")
 

@@ -42,11 +42,11 @@ object ForumNews : NewsSource {
 - **Nothing is loaded until somebody asks.** `Open` as the channel comes on show, `More` at the end of what is loaded, `Reload` for a retry. `Open` does nothing while what is loaded is recent.
 - **A channel is one for the application.** Two widgets on it show the same entries and load them once.
 - **A failed page keeps what was loaded before it.** `state` says it failed, and asking the same again is safe.
-- **An entry with no `url` opens nowhere.** Draw it as text.
+- **An entry with a `packId` is about an installed pack**: open its page rather than `url`. One with neither opens nowhere, draw it as text.
 - **A channel with an `address` waits for the person to name one.** `configured` tells it from an empty channel.
 - **`page` throws when it cannot be read.** The log names the channel. An empty page means the channel has nothing.
 - **`open` asks the network for nothing**, so a channel nobody opens costs nothing.
 
 ## What answers it
 
-The [`news`](../news/README.md) module. A module outside this tree names the API in its manifest as `nexira.news=3.0`.
+The [`news`](../news/README.md) module. A module outside this tree names the API in its manifest as `nexira.news=4.0`.

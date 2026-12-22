@@ -311,6 +311,8 @@ include(":modules:news-api")
 // What keeps the news channels every module brings, and two of them: a pool of lines, and an address the person names.
 include(":modules:news")
 include(":modules:news-curated")
+include(":modules:news-minecraft")
+include(":modules:news-packs")
 include(":modules:news-syndication")
 include(":modules:background-api")
 include(":modules:backgrounds")

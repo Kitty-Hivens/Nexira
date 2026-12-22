@@ -54,6 +54,8 @@
         "nexira.players",
         "nexira.smartycraft",
         "nexira.news.curated",
+        "nexira.news.minecraft",
+        "nexira.news.packs",
         "nexira.news.syndication",
         "nexira.news.feed",
         "nexira.media",
@@ -141,38 +143,30 @@
                                                                                                                                         }
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.continue",
-                                                                                                                                        "instance_id": "home-new-continue-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "top": 20.0,
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "start": 24.0
-                                                                                                                                            }
-                                                                                                                                        }
+                                                                                                                                        "kind": "home.stage",
+                                                                                                                                        "instance_id": "home-stage-default"
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.whatsnew",
-                                                                                                                                        "instance_id": "home-new-whatsnew-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "start": 24.0
-                                                                                                                                            }
-                                                                                                                                        }
+                                                                                                                                        "kind": "home.places",
+                                                                                                                                        "instance_id": "home-places-default"
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.packlist",
-                                                                                                                                        "instance_id": "home-new-packlist-default",
+                                                                                                                                        "kind": "home.updates",
+                                                                                                                                        "instance_id": "home-updates-default"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "kind": "home.news",
+                                                                                                                                        "instance_id": "home-news-default",
                                                                                                                                         "placement": {
                                                                                                                                             "padding": {
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "bottom": 20.0,
-                                                                                                                                                "start": 24.0
+                                                                                                                                                "bottom": 32.0
                                                                                                                                             }
                                                                                                                                         }
                                                                                                                                     }
-                                                                                                                                ]
+                                                                                                                                ],
+                                                                                                                                "viewport": {
+                                                                                                                                    "kind": "scroll"
+                                                                                                                                }
                                                                                                                             }
                                                                                                                         }
                                                                                                                     }
@@ -766,6 +760,9 @@
                 "appshell.region.right": {
                     "kind": "appshell.region.right",
                     "instance_id": "appshell-region-right-default",
+                    "hidden_on": [
+                        "home"
+                    ],
                     "props": {
                         "widthDp": 265
                     },

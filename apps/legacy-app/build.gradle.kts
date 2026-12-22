@@ -276,6 +276,8 @@ kotlin {
                 // The news: what keeps the channels, and the two that are of no service.
                 implementation(project(":modules:news"))
                 implementation(project(":modules:news-curated"))
+                implementation(project(":modules:news-minecraft"))
+                implementation(project(":modules:news-packs"))
                 implementation(project(":modules:news-syndication"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":modules:background-api"))
