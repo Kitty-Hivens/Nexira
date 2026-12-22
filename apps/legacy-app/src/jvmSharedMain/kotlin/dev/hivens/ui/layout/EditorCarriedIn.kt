@@ -34,7 +34,10 @@ import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.players.PlayersModule
+import dev.hivens.news.curated.CuratedModule
 import dev.hivens.news.feed.NewsFeedModule
+import dev.hivens.news.syndication.SyndicationModule
+import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.settings.page.api.SettingsPageApi
 import dev.hivens.profile.page.api.ProfilePageApi
@@ -99,6 +102,9 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "home-page" to HomePageApi.ID,
     "players" to PlayersModule.ID,
     "news-feed" to NewsFeedModule.ID,
+    "news-smartycraft" to SmartyCraftApi.ID,
+    "news-curated" to CuratedModule.ID,
+    "news-syndication" to SyndicationModule.ID,
     "browse-page" to BrowsePageApi.ID,
     "catalogue-pack-page" to CataloguePackPageApi.ID,
     "project-page" to ProjectPageApi.ID,

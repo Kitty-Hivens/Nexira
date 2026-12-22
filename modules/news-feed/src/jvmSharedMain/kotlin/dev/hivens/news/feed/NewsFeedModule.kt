@@ -1,5 +1,6 @@
 package dev.hivens.news.feed
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -28,7 +29,10 @@ object NewsFeedModule : CompiledModule {
 
     // The channels it lists are the news API's.
     override val requires: Map<String, ApiVersion> = mapOf(
-        NxUi.ID to NxUi.VERSION, NewsApi.ID to NewsApi.VERSION)
+        NewsApi.ID to NewsApi.VERSION,
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
+    )
 
     // The words by the language module and the look the kit reads, each read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(

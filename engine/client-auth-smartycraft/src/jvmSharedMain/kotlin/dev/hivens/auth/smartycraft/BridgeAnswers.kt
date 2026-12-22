@@ -103,7 +103,6 @@ internal data class PlayerAnswer(
 internal data class BridgeNews(
     val id: Int = 0,
     val title: String = "",
-    val views: Int = 0,
     /** Unix seconds, or 0 where upstream sent nothing usable, which reads as no date. */
     val postedAt: Long = 0,
     val image: String? = null,

@@ -7,7 +7,7 @@ import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import org.slf4j.LoggerFactory
 
 /**

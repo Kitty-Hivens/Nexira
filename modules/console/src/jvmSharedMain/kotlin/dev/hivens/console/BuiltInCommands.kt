@@ -3,7 +3,7 @@ package dev.hivens.console
 import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.GameConsole
 import dev.hivens.console.api.LogType
-import dev.hivens.core.diag.MemoryReport
+import dev.hivens.memory.MemoryReport
 import dev.hivens.i18n.api.Strings
 import org.slf4j.LoggerFactory
 

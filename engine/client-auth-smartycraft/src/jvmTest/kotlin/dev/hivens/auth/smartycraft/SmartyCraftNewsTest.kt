@@ -10,6 +10,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -42,13 +43,12 @@ class SmartyCraftNewsTest {
         ).page(3)
 
         assertTrue(askedFor!!.endsWith("/v1/news?page=3"), "the page is asked for by number: $askedFor")
-        assertEquals(3, page.page)
-        assertEquals(45, page.totalPages)
+        assertTrue(page.hasMore)
         assertFalse(page.fallback)
         val entry = page.items.single()
-        assertEquals(482, entry.id)
+        assertEquals("482", entry.id)
+        assertEquals("https://www.smartycraft.ru/news482", entry.url, "an entry opens on their site")
         assertEquals("Entry", entry.title)
-        assertEquals(10, entry.views)
         assertEquals(1785532500, entry.dateEpochSeconds)
         assertEquals("https://bridge/images/news/n482.jpg", entry.imageUrl)
         assertEquals("https://bridge/images/news/mini/n482.jpg", entry.thumbnailUrl)
@@ -61,19 +61,14 @@ class SmartyCraftNewsTest {
     }
 
     @Test
-    fun `a page below one is still the first page`() = runTest {
-        news(body = """{"page":1,"totalPages":1,"entries":[]}""").page(0)
-        assertTrue(askedFor!!.endsWith("page=1"), askedFor!!)
+    fun `the last page has none after it`() = runTest {
+        assertFalse(news(body = """{"page":45,"totalPages":45,"entries":[]}""").page(45).hasMore)
     }
 
     @Test
-    fun `a page that could not be read is empty rather than thrown`() = runTest {
-        // The contract is explicit about it: a rail that cannot load its feed shows its empty state
-        // rather than taking the surface down with it.
-        val page = news(HttpStatusCode.ServiceUnavailable, """{"state":"upstream-unreadable","detail":"the news"}""")
-            .page(2)
-        assertTrue(page.items.isEmpty())
-        assertEquals(2, page.page)
-        assertFalse(page.hasMore, "and it does not claim there is more to ask for")
+    fun `a page that could not be read is thrown, for whoever keeps the channel to say`() = runTest {
+        assertFailsWith<UpstreamUnreadableException> {
+            news(HttpStatusCode.ServiceUnavailable, """{"state":"upstream-unreadable","detail":"the news"}""").page(2)
+        }
     }
 }

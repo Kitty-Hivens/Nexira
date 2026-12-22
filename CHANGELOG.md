@@ -25,6 +25,22 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Diagnostics are a module, and a crash needs no services to be written down
+
+- `modules/diagnostics` writes crash reports and makes the diagnostic bundle, moved from `client-launcher`. `diagnostics-api` 1.0 is what they are to everybody else: `CrashReports.found` for an application that fell over, and keys for a page with a button. The settings page, Andromeda and Mottie name neither `CrashReporter`, `DiagnosticBundle` nor `IssueReporter` any more.
+- The crash writer finds its folder itself, so the boot carries no `CrashReporter` through `PreBoot`, `Core` and `Result` and swaps none after a move of the data folder.
+- The bundle being made is the module's state and not a page's object. Every entry of it and both parts of an issue's address go through one `Scrub`: the crash file on disk, which was redacted only, has the home folder's name taken out as well.
+- `artifacts/action-ring` is `ActionRing`, and `artifacts/process-memory` is `MemoryReport`, both out of `client-core`. What only a desktop's JVM says of itself comes from `artifacts/process-memory-hotspot`, found on the class path, where it was an `expect` with an Android copy.
+
+### A news channel is a module's
+
+- `modules/news` keeps every news channel with the pages loaded of it and answers `news-api`, which the host answered over a second copy of its types in `client-core`. It has no channel of its own: a module contributes a `NewsSource`. SmartyCraft's module brings its site, `modules/news-curated` the pool of lines, `modules/news-syndication` the RSS or Atom address, where the three were an enum.
+- `news-api` 3.0. `NewsKeys.Channels` is plain data and `NewsKeys.Ask` loads it, where the key handed out feeds with methods. An entry carries its own address, so nothing builds one from the site's, and `UpstreamSite` is gone.
+- What is loaded of a channel is one for the application, so two widgets on it load it once. A page that fails leaves what was loaded before it and says so, where a network that was down read as "no news yet".
+- The person picks the channel on the widget, under its title, from every channel the modules bring. An arrangement saved with `Upstream`, `Curated` or `Custom` opens on the same channel.
+- The address of the feed is `news-syndication`'s own setting, carried over once from `altNewsFeedUrl` and written back there for a build from before it. The settings page draws a field for every channel that takes an address and knows none of them.
+- `HttpClientProvider` is offered to every module and is no longer behind `nexira.host.auth`: it is the one strict client and carries nothing of the person's.
+
 ### The launcher asks about no certificate
 
 - The question about a refused certificate is gone with what stood behind it: `SslBypassStore`, `CertificateTrustGate` and its interceptor, the second `OkHttpClient` that skipped verification for a granted host, `net-api` with its four keys, the resident `net.certificate.prompt` and the Network category of the settings, which listed the grants and nothing else. All of it was for one host, SmartyCraft's site, and nothing in the launcher asks that site any more: the bridge answers for it, pictures included.

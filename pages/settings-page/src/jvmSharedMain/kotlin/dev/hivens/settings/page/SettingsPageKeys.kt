@@ -14,19 +14,16 @@ import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.scope.SourceKey
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the settings page is made from: the launcher's settings, the host's files of this module, whose [HostFiles.write]
- * runs a save where the host runs its own, where the launcher keeps its files, and the app's scope, which a diagnostic
- * bundle outlives the page on.
+ * runs a save where the host runs its own, and where the launcher keeps its files.
  */
 class SettingsParts internal constructor(
     val settings: ISettingsService,
     val files: HostFiles,
     val paths: PlatformPaths,
-    val appScope: CoroutineScope,
 )
 
 /** The settings page's own key to what it is made from. This module declares and answers it, and no API names it. */
@@ -54,7 +51,6 @@ internal object SettingsPageKeys : KeyContribution {
                         settings = services.get(),
                         files    = services.get(),
                         paths    = services.get(),
-                        appScope = app.coroutineScope,
                     ),
                 ),
             )

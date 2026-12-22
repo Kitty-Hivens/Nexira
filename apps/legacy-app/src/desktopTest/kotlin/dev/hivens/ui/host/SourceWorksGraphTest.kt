@@ -6,7 +6,6 @@ import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.EngineSources
@@ -43,7 +42,7 @@ class SourceWorksGraphTest {
         dir = Files.createTempDirectory("nexira-sources-graph")
         val paths = PlatformPaths(dir)
         graph = LauncherBootstrap.finishBoot(
-            LauncherBootstrap.Core(paths, CrashReporter(paths)),
+            LauncherBootstrap.Core(paths),
             { graph ->
                 // The real declarations resolve the per-user paths of the machine the
                 // test runs on, and these stand in for them.

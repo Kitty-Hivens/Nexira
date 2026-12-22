@@ -14,7 +14,8 @@ import dev.hivens.editor.EditorSession
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
  * that claims each ([dev.hivens.scope.ModuleKeys.files]): what a build from before the module still reads, the theme
- * file, a person's own translations, the presets, and the skins with what is kept of the network. Data history, so it names files and no module.
+ * file, a person's own translations, the presets, the skins with what is kept of the network, and their own pool of news
+ * lines. Data history, so it names files and no module.
  */
 // The translations folder is written out rather than read off the language module: this is the name a launcher
 // from before the modules wrote on disk, which is data history, and the host may not name a module's own class.
@@ -22,7 +23,7 @@ import dev.hivens.editor.EditorSession
 // it this name.
 // The launcher's sets are under `app` for the same reason: the folder the installed launcher reads them from, and a
 // launcher from before the update module kept them there.
-internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app")
+internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app", "news-curated.txt")
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

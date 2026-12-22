@@ -9,6 +9,7 @@ import dev.hivens.auth.NameAuthProvider
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.auth.AccountAppearances
 import dev.hivens.auth.SkinUploaders
+import dev.hivens.auth.smartycraft.SmartyCraftNews
 import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
@@ -136,7 +137,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     IJavaManager::class,
     CacheFactory::class,
     SmrtPackClient::class,
-    // The public channel's downloads, which the media module fetches what it plays with.
+    // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
+    HttpClientProvider::class,
     TransferEngine::class,
 
     // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
@@ -144,6 +146,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     NameAuthProvider::class,
     // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
     SmartyCraftStandings::class,
+    // The news of its site, which its own module brings as a channel.
+    SmartyCraftNews::class,
 )
 
 /**
@@ -159,8 +163,6 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         AccountStore::class,
         AuthProvider::class,
         AuthProviderRegistry::class,
-        // The client a module asks the network with, which the wardrobe reads the skins over.
-        HttpClientProvider::class,
         SkinUploaders::class,
         AccountAppearances::class,
         AccountsHost::class,

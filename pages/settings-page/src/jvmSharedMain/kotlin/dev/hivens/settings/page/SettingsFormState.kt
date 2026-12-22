@@ -30,7 +30,6 @@ class SettingsFormState(initial: SettingsData) {
     var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
     var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
     var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
-    var altNewsFeedUrl         by mutableStateOf(initial.altNewsFeedUrl ?: "")
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -47,10 +46,6 @@ class SettingsFormState(initial: SettingsData) {
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
             useNetworkAgent             = useNetworkAgent,
             experimentalReuseSession    = experimentalReuseSession,
-            // Blank is the off state for this one, and null is how the field
-            // stores it: an empty string would read as a configured address that
-            // fails every validation downstream.
-            altNewsFeedUrl              = altNewsFeedUrl.trim().ifBlank { null },
         )
     }
 }

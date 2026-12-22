@@ -30,7 +30,8 @@ import dev.hivens.window.useFrameRegions
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.launcher.CrashReporter
+import dev.hivens.diagnostics.api.CrashReport
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.legacy.RetiredDataSweeper
@@ -384,10 +385,7 @@ fun runLauncher(args: Array<String>) {
             }
         }.onFailure { e ->
             LoggerFactory.getLogger("Main").error("Boot failed before the shell could start", e)
-            val _ = runCatching {
-                val reporter = pre.crashReporter.get()
-                reporter.saveToDisk(reporter.generate(e, Thread.currentThread()))
-            }
+            val _ = runCatching { CrashReports.found?.write(e) }
             bootOutcome.value = BootOutcome.Failed(e)
         }
     }
@@ -480,14 +478,10 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
  */
 private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Throwable) {
     LoggerFactory.getLogger("Main").error(what, failure)
-    val saved = runCatching {
-        val reporter = pre.crashReporter.get()
-        val report = reporter.generate(failure, Thread.currentThread())
-        report to reporter.saveToDisk(report)
-    }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
+    val saved = runCatching { CrashReports.found?.write(failure) }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
     if (System.getProperty(SetHandOff.HEALTH_PROPERTY).isNullOrBlank()) {
-        saved?.let { (report, file) ->
-            runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+        saved?.let { report ->
+            runCatching { CrashNotice.show(report, pre.core.initialPaths.dataDir) }
                 .onFailure { LoggerFactory.getLogger("Main").error("The crash could not be told to the desktop either", it) }
         }
     }
@@ -549,7 +543,7 @@ private fun runShellWithRecovery(
     var lastCrash: Throwable? = null
     // Set where safe mode itself crashed: the interface is given up on, and this is shown after the loop ends, off
     // the thread the windowing system owns.
-    var fatal: Pair<CrashReporter.CrashReport, java.io.File>? = null
+    var fatal: CrashReport? = null
     // Whether the interface was given up on, as opposed to the person having closed the launcher. The two end the
     // loop the same way and must not leave the process saying the same thing, because the installed launcher reads a
     // clean exit before the set reported up as a quit at the threshold and leaves the update in place.
@@ -638,11 +632,7 @@ private fun runShellWithRecovery(
                 .onFailure { log.warn("Could not close the windows opened beside the main one", it) }
         }
 
-        val saved = runCatching {
-            val reporter = pre.crashReporter.get()
-            val report = reporter.generate(crash, Thread.currentThread())
-            report to reporter.saveToDisk(report)
-        }.getOrNull()
+        val saved = runCatching { CrashReports.found?.write(crash) }.getOrNull()
 
         /**
          * Puts a fresh interface in the window that stayed, and gives up where even that will not compose.
@@ -706,8 +696,8 @@ private fun runShellWithRecovery(
     }
 
     // Off the loop: a dialog opened inside it would be drawn by a toolkit the thread no longer belongs to.
-    fatal?.let { (report, file) ->
-        runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+    fatal?.let { report ->
+        runCatching { CrashNotice.show(report, pre.core.initialPaths.dataDir) }
             .onFailure { log.error("The crash could not be told to the desktop either", it) }
     }
     return gaveUp

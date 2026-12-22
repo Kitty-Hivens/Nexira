@@ -9,7 +9,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
@@ -45,7 +44,7 @@ class LauncherGraphTest {
         dir = Files.createTempDirectory("nexira-graph")
         val paths = PlatformPaths(dir)
         val boot = LauncherBootstrap.finishBoot(
-            LauncherBootstrap.Core(paths, CrashReporter(paths)),
+            LauncherBootstrap.Core(paths),
             { graph ->
                 // The real declarations resolve the per-user paths of the machine
                 // the test runs on; these stand in for them.

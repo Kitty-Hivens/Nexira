@@ -20,12 +20,10 @@ import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.update.ApplyRecovery
 import dev.hivens.launcher.update.PackAutoUpdateService
-import dev.hivens.news.api.NewsKeys
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.packs.PacksHost
@@ -73,7 +71,6 @@ import dev.hivens.ui.logic.TwoFactorMarks
 import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.navigation.MainWindowRequests
 import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.news.hostNewsChannels
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
@@ -716,10 +713,6 @@ internal fun uiDataRegistry(
     // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
     // gallery draws one on a player that is idle and does nothing.
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
-    registerFactory(NewsKeys.Channels) { app ->
-        val host = app.hostServices
-        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<UpstreamSite>().baseUrl)))
-    }
     registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }

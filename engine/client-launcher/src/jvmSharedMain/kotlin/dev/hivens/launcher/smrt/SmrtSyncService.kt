@@ -9,7 +9,7 @@ import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.fileOpRetry

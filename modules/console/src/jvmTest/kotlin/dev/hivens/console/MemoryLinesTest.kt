@@ -1,7 +1,7 @@
 package dev.hivens.console
 
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.core.diag.MemoryReport
+import dev.hivens.memory.MemoryReport
 import dev.hivens.i18n.api.Translator
 import kotlin.test.Test
 import kotlin.test.assertEquals

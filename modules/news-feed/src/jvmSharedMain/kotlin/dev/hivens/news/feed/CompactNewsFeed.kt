@@ -14,26 +14,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.mutableIntStateOf
 import dev.hivens.i18n.api.strings
+import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxBasicTextField
+import dev.hivens.ui.nx.NxChoiceItem
+import dev.hivens.ui.nx.NxChoiceMenu
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.hivens.news.api.NewsFeed
+import dev.hivens.news.api.NewsChannel
 import dev.hivens.news.api.NewsItem
 import dev.hivens.news.api.NewsOrder
+import dev.hivens.news.api.NewsRequest
+import dev.hivens.news.api.NewsState
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxVerticalScrollbar
@@ -54,155 +60,130 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 
 /**
- * The news rail, over whichever channel it is handed.
- *
- * The channel is a parameter rather than a service lookup because there is more than
- * one now, and what the reader may do with the rows is the channel's call and not
- * this renderer's: [NewsFeed.policy] decides whether a row opens at its source
- * and in what order the entries are presented. [unavailable] replaces the empty
- * state and its retry for a channel that cannot work as configured -- a retry that
- * can never succeed is worse than a sentence saying what is missing.
- *
- * Everything loaded is the channel's, so a new [feed] starts over from nothing,
- * the way the browse screen keys its state on the source it asks. The widget
- * swaps channels in place, and kept, the old channel's rows stayed up under the
- * new one's policy and its pages went on arriving at the end of the list.
+ * [channel] as rows for a rail, under its name, where another of [channels] is picked. [ask] loads it as it is shown and
+ * as the reader goes on, and [channel] is null where no module brings one.
  */
 @Composable
 fun CompactNewsFeed(
+    channel: NewsChannel?,
+    ask: (NewsRequest) -> Unit,
+    modifier: Modifier = Modifier,
+    channels: List<NewsChannel> = listOfNotNull(channel),
+    onPick: (NewsChannel) -> Unit = {},
     maxItems: Int = 0,
     showTitle: Boolean = true,
     imageSource: NewsImageSource = NewsImageSource.Thumbnail,
-    feed: NewsFeed,
-    /** The address upstream's pictures are resolved against. */
-    baseUrl: String,
-    unavailable: String? = null,
-    modifier: Modifier = Modifier,
 ) {
-    key(feed) {
-        CompactNewsFeedOf(maxItems, showTitle, imageSource, feed, baseUrl, unavailable, modifier)
+    Column(modifier = modifier) {
+        // Optional: a tight rail may prefer to drop it.
+        if (showTitle && channel != null) {
+            ChannelTitle(channel, channels, onPick)
+            NxDivider(color = NxInk.line)
+        }
+        if (channel == null) {
+            Notice(strings(NewsFeedModule.ID).text("newsEmpty"))
+        } else {
+            // The filter and the scroll belong to the channel they were made on.
+            key(channel.id) { Entries(channel, ask, maxItems, imageSource) }
+        }
+    }
+}
+
+/** The channel's name, and a list of the others where there are any. */
+@Composable
+private fun ChannelTitle(channel: NewsChannel, channels: List<NewsChannel>, onPick: (NewsChannel) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val several = channels.size > 1
+    val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.tap.of(), label = "channelChevron")
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (several) Modifier.layerTrigger().clickable { open = true } else Modifier)
+                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NxText(
+                text       = channel.name(),
+                style      = NxType.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color      = NxInk.quiet,
+                maxLines   = 1,
+                overflow   = TextOverflow.Ellipsis,
+                modifier   = Modifier.weight(1f),
+            )
+            if (several) {
+                Symbol(
+                    NxIcon.ExpandMore,
+                    contentDescription = strings(NewsFeedModule.ID).text("newsPickChannel"),
+                    tint               = NxInk.quiet,
+                    size               = 18.dp,
+                    modifier           = Modifier.rotate(turn),
+                )
+            }
+        }
+        NxChoiceMenu(expanded = open, onDismissRequest = { open = false }) {
+            channels.forEach { each ->
+                NxChoiceItem(label = each.name(), selected = each.id == channel.id) {
+                    onPick(each)
+                    open = false
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun CompactNewsFeedOf(
-    maxItems: Int,
-    showTitle: Boolean,
-    imageSource: NewsImageSource,
-    feed: NewsFeed,
-    baseUrl: String,
-    unavailable: String?,
-    modifier: Modifier,
-) {
-    val s       = strings(NewsFeedModule.ID)
-    val policy  = feed.policy
-    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+private fun NewsChannel.name(): String = strings(module).text(label)
 
-    var news    by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var loadingMore by remember { mutableStateOf(false) }
+@Composable
+private fun ColumnScope.Entries(channel: NewsChannel, ask: (NewsRequest) -> Unit, maxItems: Int, imageSource: NewsImageSource) {
+    val s       = strings(NewsFeedModule.ID)
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    val news    = channel.items
+
     var query   by remember { mutableStateOf("") }
     // The query the list is actually filtered by, settled after the typing
     // stops. Filtering hundreds of loaded rows on every keystroke is work the
     // reader pays for mid-word (the mod browser's search settles the same way).
     var settled by remember { mutableStateOf("") }
-    // The page to ask for next, and whether the archive has one. The feed is
-    // walked a page at a time: the rail opens on one page and the rest arrive as
-    // the reader reaches the end of what is loaded.
-    var nextPage by remember { mutableIntStateOf(2) }
-    var exhausted by remember { mutableStateOf(false) }
-    // The feed fell back to the dashboard's three. It looks complete -- one page,
-    // nothing after it -- so without this the rail would settle for the floor
-    // and offer no way back to the archive.
-    var onFloor by remember { mutableStateOf(false) }
-    // Bumped by the retry button to re-trigger the fetch effect. The effect
-    // re-runs on (a) initial composition, (b) an explicit retry click, so a
-    // first-call failure doesn't strand the strip at "no news" forever.
-    var retryTick by remember { mutableIntStateOf(0) }
-
-    // Both loaders latch a flag before suspending, so both release it in a
-    // finally: a cancelled load that left `loadingMore` set would end paging for
-    // good and leave the tail spinning on work nobody is doing.
-    suspend fun loadFirst(forceRefresh: Boolean) {
-        loading = true
-        try {
-            val page = feed.page(1, forceRefresh)
-            news = page.items.distinctBy { it.id }
-            nextPage = 2
-            exhausted = !page.hasMore
-            onFloor = page.fallback
-        } finally {
-            loading = false
-        }
-    }
-
-    suspend fun loadNext() {
-        if (loadingMore || exhausted) return
-        loadingMore = true
-        try {
-            val page = feed.page(nextPage)
-            // Keyed by id rather than appended blind: an entry published while
-            // the reader is walking the archive shifts every later page down by
-            // one, and the row it pushes over would otherwise arrive twice.
-            val known = news.mapTo(HashSet()) { it.id }
-            val fresh = page.items.filter { known.add(it.id) }
-            news = news + fresh
-            // A page that added no row ends the walk -- the end of the archive, a
-            // page that failed, or one that repeated what is already loaded. It
-            // has to be judged on what arrived rather than on the page being
-            // non-empty: a page of rows already held would otherwise leave the
-            // walk running with nothing to show for each pass.
-            exhausted = !page.hasMore || fresh.isEmpty()
-            nextPage += 1
-        } finally {
-            loadingMore = false
-        }
-    }
-
-    LaunchedEffect(retryTick, feed) {
-        // The first composition takes the cache-aware path, since it has nothing
-        // loaded yet. An explicit retry skips the cache so a user clicking Retry
-        // after network recovery actually hits upstream, even if a successful
-        // fetch had already cached an empty news list earlier in the session.
-        loadFirst(forceRefresh = retryTick > 0)
-    }
-
     LaunchedEffect(query) {
         delay(FILTER_DEBOUNCE_MS.milliseconds)
         settled = query
     }
 
-    val listState = rememberLazyListState()
-    // The count is read through a snapshot rather than keyed on: it is edited
-    // with a slider, so an effect keyed on it restarts on every frame of a drag
-    // -- and a restart mid-fetch cancels the page it is waiting for.
-    val cap by rememberUpdatedState(maxItems)
+    // Once as the channel comes on show, and again when it starts over under a new address or a module loaded again.
+    var opened by remember { mutableStateOf(false) }
+    val unread = channel.state == NewsState.Unread
+    LaunchedEffect(unread, channel.address) {
+        if (opened && !unread) return@LaunchedEffect
+        opened = true
+        ask(NewsRequest.Open(channel.id))
+    }
 
     // A widget that was told to show twenty fills up to twenty without being
     // scrolled: the count is what it promises, not what it stops at.
-    LaunchedEffect(Unit) {
-        snapshotFlow { Triple(cap, loading, news.size) }.collect { (target, busy, loaded) ->
-            if (target > 0 && !busy && loaded < target) loadNext()
-        }
+    val ready = channel.state == NewsState.Ready && channel.hasMore
+    LaunchedEffect(ready, news.size, maxItems) {
+        if (ready && maxItems > news.size) ask(NewsRequest.More(channel.id))
     }
 
     // An uncapped rail pages as it is read instead. The tail row is excluded
     // from the index it watches -- it appears and disappears with the load it
     // reports, and counting it would make the load its own trigger. A first
     // emission arrives before the list has ever been measured, which is why an
-    // unlaid-out list (-1) is not a reader at the end of one.
+    // unlaid-out list (-1) is not a reader at the end of one. Paging follows the
+    // loaded feed, so it pauses while a filter is narrowing it: the reader reaches
+    // the end of four matches in a second, and chasing that would walk the whole
+    // archive to satisfy a search of what is already here.
+    val listState = rememberLazyListState()
+    val pages by rememberUpdatedState(ready && maxItems == 0 && settled.isBlank())
+    val loaded by rememberUpdatedState(news.size)
     LaunchedEffect(listState) {
         snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo.lastOrNull { it.key != FEED_TAIL_KEY }?.index ?: -1
-        }.collect { last ->
-            // Paging follows the loaded feed, so it pauses while a filter is
-            // narrowing it: the reader reaches the end of four matches in a
-            // second, and chasing that would walk the whole archive to satisfy
-            // a search of what is already here.
-            if (cap == 0 && settled.isBlank() && last >= 0 && last >= news.size - PREFETCH_ROWS) {
-                loadNext()
-            }
-        }
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull { it.key != FEED_TAIL_KEY }?.index ?: -1
+            pages && last >= 0 && last >= loaded - PREFETCH_ROWS
+        }.collect { atEnd -> if (atEnd) ask(NewsRequest.More(channel.id)) }
     }
 
     // What the rail shows out of what is loaded. A feed-ordered channel takes the
@@ -211,11 +192,11 @@ private fun CompactNewsFeedOf(
     // lines at the top of the rail for weeks. The draw is inside remember, so it
     // holds still while the rail is open and is re-made when it is reopened or
     // when another page arrives.
-    val shown = remember(news, settled, maxItems, policy.order) {
+    val shown = remember(news, settled, maxItems, channel.order) {
         val matching = news.filter { settled.isBlank() || it.title.contains(settled, ignoreCase = true) }
         when {
             maxItems <= 0 -> matching
-            policy.order == NewsOrder.Sample -> matching.shuffled().take(maxItems)
+            channel.order == NewsOrder.Sample -> matching.shuffled().take(maxItems)
             else -> matching.take(maxItems)
         }
     }
@@ -226,111 +207,79 @@ private fun CompactNewsFeedOf(
         DateTimeFormatter.ofPattern("d MMM yyyy", s.locale).withZone(ZoneId.systemDefault())
     }
 
-    Column(modifier = modifier) {
-        // Section header (optional -- a tight rail may prefer to drop it).
-        if (showTitle) {
-            NxText(
-                text       = s.text("newsTitle"),
-                style      = NxType.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color      = NxInk.quiet,
-                modifier   = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-            NxDivider(color = NxInk.line)
-        }
+    // Filter field -- only once a loaded, non-empty feed gives something to
+    // filter; the search narrows by title.
+    if (news.isNotEmpty()) {
+        NewsFilterField(query = query, onQueryChange = { query = it })
+        NxDivider(color = NxInk.line)
+    }
 
-        // Filter field -- only once a loaded, non-empty feed gives something to
-        // filter; the search narrows by title.
-        if (!loading && news.isNotEmpty()) {
-            NewsFilterField(query = query, onQueryChange = { query = it })
-            NxDivider(color = NxInk.line)
-        }
+    // Weighted so the list owns the remaining height and scrolls within it,
+    // instead of overflowing the rail and fighting its neighbours.
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        when {
+            // Nothing to retry: the channel waits for an address, which the settings take.
+            !channel.configured -> Notice(s.text("newsAltNoAddress"))
 
-        // Weighted so the list owns the remaining height and scrolls within it,
-        // instead of overflowing the rail and fighting its neighbours.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                loading -> NewsSkeleton()
+            news.isEmpty() && (unread || channel.state == NewsState.Loading) -> NewsSkeleton()
 
-                news.isEmpty() -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+            news.isEmpty() -> Notice(s.text(if (channel.state == NewsState.Failed) "newsFailed" else "newsEmpty")) {
+                ask(NewsRequest.Reload(channel.id))
+            }
+
+            shown.isEmpty() -> Notice(s.text("newsNoMatch"))
+
+            else -> {
+                val hover = remember { MutableInteractionSource() }
+                val hovered by hover.collectIsHoveredAsState()
+                Box(Modifier.fillMaxSize().hoverable(hover)) {
+                    LazyColumn(
+                        state          = listState,
+                        modifier       = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 4.dp),
                     ) {
-                        NxText(
-                            text  = unavailable ?: s.text("newsEmpty"),
-                            style = NxType.bodySmall,
-                            color = NxInk.quiet,
-                        )
-                        // Withheld when the channel is not merely empty but
-                        // unconfigured: nothing to retry.
-                        if (unavailable == null) {
-                            TextButton(onClick = { retryTick++ }) {
-                                NxText(s.text("updateRetry"), style = NxType.bodySmall)
+                        // Under a prefix, so no entry's id can be the tail's key.
+                        items(shown, key = { "entry/${it.id}" }, contentType = { "news" }) { item ->
+                            CompactNewsItem(item = item, imageSource = imageSource, dateFormat = dateFormat, openUrl = openUrl)
+                            NxDivider(
+                                color    = NxInk.line,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                        // Always emitted, so what it says changes without the
+                        // list gaining and losing a row.
+                        item(key = FEED_TAIL_KEY, contentType = "tail") {
+                            when {
+                                channel.state == NewsState.Loading && (maxItems == 0 || shown.size < maxItems) -> FeedTail()
+                                // The next page did not come, so it is the one asked for again.
+                                channel.state == NewsState.Failed && channel.hasMore -> FeedRetry { ask(NewsRequest.More(channel.id)) }
+                                // The archive was out of reach and these few came from
+                                // elsewhere. Say so where the feed ends, which is where
+                                // the reader finds out it was shorter than expected.
+                                channel.state == NewsState.Failed || channel.fallback -> FeedRetry { ask(NewsRequest.Reload(channel.id)) }
+                                else -> Unit
                             }
                         }
                     }
-                }
-
-                shown.isEmpty() -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    NxText(
-                        text  = s.text("newsEmpty"),
-                        style = NxType.bodySmall,
-                        color = NxInk.quiet,
+                    NxVerticalScrollbar(
+                        state    = listState,
+                        revealed = hovered || listState.isScrollInProgress,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                     )
                 }
+            }
+        }
+    }
+}
 
-                else -> {
-                    val hover = remember { MutableInteractionSource() }
-                    val hovered by hover.collectIsHoveredAsState()
-                    Box(Modifier.fillMaxSize().hoverable(hover)) {
-                        LazyColumn(
-                            state          = listState,
-                            modifier       = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 4.dp),
-                        ) {
-                            items(shown, key = { it.id }, contentType = { "news" }) { item ->
-                                CompactNewsItem(
-                                    item        = item,
-                                    baseUrl     = baseUrl,
-                                    imageSource = imageSource,
-                                    dateFormat  = dateFormat,
-                                    opensSource = policy.opensSource,
-                                    openUrl     = openUrl,
-                                )
-                                NxDivider(
-                                    color    = NxInk.line,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                )
-                            }
-                            // Always emitted, so what it says changes without the
-                            // list gaining and losing a row -- and so the state it
-                            // reads recomposes this row rather than the whole feed.
-                            item(key = FEED_TAIL_KEY, contentType = "tail") {
-                                when {
-                                    loadingMore -> FeedTail()
-                                    // The archive was out of reach and these three
-                                    // came from the dashboard. Say so where the feed
-                                    // ends, which is where the reader finds out it
-                                    // was shorter than expected.
-                                    onFloor -> FeedRetry(onRetry = { retryTick++ })
-                                    else -> Unit
-                                }
-                            }
-                        }
-                        NxVerticalScrollbar(
-                            state    = listState,
-                            revealed = hovered || listState.isScrollInProgress,
-                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                        )
-                    }
-                }
+/** [text] in the middle of the rail, over a retry where there is something to try again. */
+@Composable
+private fun Notice(text: String, onRetry: (() -> Unit)? = null) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxText(text = text, style = NxType.bodySmall, color = NxInk.quiet, textAlign = TextAlign.Center)
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) { NxText(strings(NewsFeedModule.ID).text("updateRetry"), style = NxType.bodySmall) }
             }
         }
     }
@@ -360,7 +309,7 @@ private fun FeedTail() {
     }
 }
 
-/** The way back to the archive when the feed is sitting on the dashboard's three. */
+/** The way on when the last page asked for did not come, or a fallback answered. */
 @Composable
 private fun FeedRetry(onRetry: () -> Unit) {
     val s = strings(NewsFeedModule.ID)
@@ -520,15 +469,10 @@ private fun SkeletonNewsItem(brush: Brush) {
 @Composable
 private fun CompactNewsItem(
     item: NewsItem,
-    baseUrl: String,
     imageSource: NewsImageSource,
     dateFormat: DateTimeFormatter,
-    opensSource: Boolean = true,
-    openUrl: ((String) -> Unit)? = null,
+    openUrl: ((String) -> Unit)?,
 ) {
-    // The entry's page is addressed by its id, so every row opens -- which the
-    // arrow hint says. It used to be gated on the row having an image, from when
-    // that was the only field standing in for a link.
     val date = remember(item.dateEpochSeconds, dateFormat) {
         if (item.dateEpochSeconds <= 0L) null
         else runCatching { dateFormat.format(Instant.ofEpochSecond(item.dateEpochSeconds)) }.getOrNull()
@@ -544,21 +488,15 @@ private fun CompactNewsItem(
         NewsImageSource.Thumbnail -> item.imageUrl
         NewsImageSource.Full      -> item.thumbnailUrl
     }?.takeIf { it != wanted }
-    val opens = opensSource && openUrl != null
+    val url = item.url?.takeIf { openUrl != null }
 
     Row(
-        // Not clickable when the channel says its rows do not open, or when the host
-        // cannot open a link: the row is text then, and the arrow below is withheld
-        // with it rather than pointing at something that does nothing.
+        // Not clickable where the entry opens nowhere, or the host cannot open a
+        // link: the row is text then, and the arrow below is withheld with it
+        // rather than pointing at something that does nothing.
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (opensSource && openUrl != null) {
-                    Modifier.clickable { openUrl("$baseUrl/news${item.id}") }
-                } else {
-                    Modifier
-                },
-            )
+            .then(if (url != null && openUrl != null) Modifier.clickable { openUrl(url) } else Modifier)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment     = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -617,7 +555,7 @@ private fun CompactNewsItem(
         }
 
         // Subtle arrow hint that item is clickable
-        if (opens) {
+        if (url != null) {
             NxText(
                 text  = "›",
                 style = NxType.bodyMedium,
@@ -626,5 +564,3 @@ private fun CompactNewsItem(
         }
     }
 }
-
-// ─── Auth loading slot ────────────────────────────────────────────────────────

@@ -8,7 +8,6 @@ import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.look.motion.api.Motion
@@ -54,7 +53,7 @@ class ThresholdOverlayRenderTest {
     private fun readyOutcome(tmp: Path): BootOutcome.Ready {
         val paths = PlatformPaths(tmp)
         // The screen reads only whether the boot is ready, so an empty graph stands in for the launcher's.
-        return BootOutcome.Ready(LauncherBootstrap.Result(paths, CrashReporter(paths), testGraph()))
+        return BootOutcome.Ready(LauncherBootstrap.Result(paths, testGraph()))
     }
 
     /** A frame and the page colour of the look it was drawn in. */

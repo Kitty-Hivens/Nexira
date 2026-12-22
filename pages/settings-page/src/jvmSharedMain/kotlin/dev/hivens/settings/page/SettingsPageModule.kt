@@ -23,6 +23,8 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
+import dev.hivens.diagnostics.api.DiagnosticsApi
+import dev.hivens.news.api.NewsApi
 import dev.hivens.widget.model.WidgetKind
 
 /**
@@ -38,14 +40,15 @@ object SettingsPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SettingsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION)
 
-    // The pages it is one of.
+    // The pages it is one of, and what the diagnostics section shows and asks for.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         AppInformationApi.ID to AppInformationApi.VERSION,
+        DiagnosticsApi.ID to DiagnosticsApi.VERSION,
     )
 
-    // The pages it leads to, the console's settings, the language, what the host can do and the look of the kit, read
+    // The pages it leads to, the console's settings, the language, the addresses of the news, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
         AboutPageApi.ID to AboutPageApi.VERSION,
@@ -54,6 +57,7 @@ object SettingsPageModule : CompiledModule {
         SystemApi.ID to SystemApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         UpdateApi.ID to UpdateApi.VERSION,
+        NewsApi.ID to NewsApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.core.data.AmberUpdatePolicy
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -32,6 +32,8 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.services.SettingsChange
+import dev.hivens.news.api.NewsKeys
+import dev.hivens.news.api.NewsRequest
 import dev.hivens.update.api.LauncherUpdateMode
 import dev.hivens.update.api.LauncherUpdateSettings
 import dev.hivens.update.api.ReleaseChannel
@@ -83,21 +85,6 @@ internal fun AdvancedSection(
     var desktopDone   by remember { mutableStateOf(false) }
     val moveScope     = rememberCoroutineScope()
     val pick = rememberScopedCommand(WindowKeys.PickFiles)
-    // What each debounced field below last saved, so its effect saves a change and
-    // nothing else. Compared with the settings as the screen opened, a field cleared
-    // after a save matched them again and the clear was never written.
-    var savedNewsFeed by remember { mutableStateOf(form.altNewsFeedUrl) }
-    // Leaving the category, or Settings, cancels those two effects with whatever
-    // they had not written yet, and coming back found nothing to save because the
-    // field already held the text. Written on the way out instead, as the pack
-    // settings sheet does with its own settling edit.
-    val currentSave by rememberUpdatedState(save)
-    DisposableEffect(Unit) {
-        onDispose {
-            if (form.altNewsFeedUrl != savedNewsFeed) currentSave()
-        }
-    }
-
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
     val update = rememberScopedSource(UpdateKeys.Settings).valueOrNull()
     val changeUpdate = rememberScopedCommand(UpdateKeys.UpdateSettings)
@@ -187,32 +174,7 @@ internal fun AdvancedSection(
 
     Spacer(Modifier.height(16.dp))
 
-    // The news widget's second channel. There is no toggle beside it because the
-    // field IS the switch: blank means the channel is not configured and nothing is
-    // fetched for it. Debounced like the mimic field, so the file is not written
-    // once per keystroke.
-    NxSection(s.text("settingsSectionNews")) {
-        NxText(s.text("settingsAltNewsFeed"), color = NxInk.main, fontWeight = FontWeight.Medium)
-        NxText(
-            text  = s.text("settingsAltNewsFeedDesc"),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-        )
-        NxField(
-            value         = form.altNewsFeedUrl,
-            onValueChange = { form.altNewsFeedUrl = it },
-            placeholder   = ALT_NEWS_FEED_PLACEHOLDER,
-            modifier      = Modifier.fillMaxWidth(),
-        )
-        LaunchedEffect(form.altNewsFeedUrl) {
-            if (form.altNewsFeedUrl == savedNewsFeed) return@LaunchedEffect
-            delay(400.milliseconds)
-            save()
-            savedNewsFeed = form.altNewsFeedUrl
-        }
-    }
-
-    Spacer(Modifier.height(16.dp))
+    NewsAddresses()
 
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
         NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
@@ -313,5 +275,40 @@ internal fun AdvancedSection(
     }
 }
 
-/** What the alternate-feed field shows while empty. A URL needs no translation. */
-private const val ALT_NEWS_FEED_PLACEHOLDER = "https://example.com/rss.xml"
+/** A field for the address of each news channel that takes one, nothing where no channel does. A blank address is a channel switched off. */
+@Composable
+private fun NewsAddresses() {
+    val s = strings(SettingsPageModule.ID)
+    val channels = rememberScopedSource(NewsKeys.Channels).valueOrNull().orEmpty().filter { it.address != null }
+    val ask = rememberScopedCommand(NewsKeys.Ask)
+    if (channels.isEmpty() || ask == null) return
+    NxSection(s.text("settingsSectionNews")) {
+        channels.forEach { channel ->
+            key(channel.id) {
+                var typed by remember { mutableStateOf(channel.address.orEmpty()) }
+                // Read as the page is left too, with whatever was typed and not settled yet.
+                val kept by rememberUpdatedState(channel.address.orEmpty())
+                fun save() {
+                    if (typed.trim() != kept) ask(NewsRequest.SetAddress(channel.id, typed))
+                }
+                DisposableEffect(Unit) { onDispose { save() } }
+                LaunchedEffect(typed) {
+                    delay(400.milliseconds)
+                    save()
+                }
+                NxText(strings(channel.module).text(channel.label), color = NxInk.main, fontWeight = FontWeight.Medium)
+                NxText(s.text("settingsNewsAddressDesc"), style = NxType.bodySmall, color = NxInk.quiet)
+                NxField(
+                    value         = typed,
+                    onValueChange = { typed = it },
+                    placeholder   = ADDRESS_PLACEHOLDER,
+                    modifier      = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** A URL needs no translation. */
+private const val ADDRESS_PLACEHOLDER = "https://example.com/rss.xml"

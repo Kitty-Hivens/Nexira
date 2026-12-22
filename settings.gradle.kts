@@ -111,6 +111,11 @@ include(":artifacts:redaction")
 // the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
 // download, the diagnostics and the pages that show a RAM slider all ask.
 include(":artifacts:machine")
+// The last things that happened in the process, for a report to say what led up to it.
+include(":artifacts:action-ring")
+// What the process costs, and what only a desktop's JVM can add to that.
+include(":artifacts:process-memory")
+include(":artifacts:process-memory-hotspot")
 // What the game's JVM is started with: the flag set as a model rather than a string, the presets, and the
 // heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
 // the arguments and a pack's settings page edits them.
@@ -297,7 +302,14 @@ include(":modules:decor")
 include(":modules:input-bindings")
 // The games running now as a strip for a title bar.
 include(":modules:sessions-strip")
+// The report of a crash and the bundle a person sends with one.
+include(":modules:diagnostics-api")
+include(":modules:diagnostics")
 include(":modules:news-api")
+// What keeps the news channels every module brings, and two of them: a pool of lines, and an address the person names.
+include(":modules:news")
+include(":modules:news-curated")
+include(":modules:news-syndication")
 include(":modules:background-api")
 include(":modules:backgrounds")
 include(":modules:village")

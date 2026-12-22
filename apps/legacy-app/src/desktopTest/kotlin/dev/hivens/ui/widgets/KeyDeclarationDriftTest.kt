@@ -6,7 +6,10 @@ import dev.hivens.widget.api.widgets
 import dev.hivens.notices.nx.NoticesNxModule
 import dev.hivens.players.PlayersModule
 import dev.hivens.media.api.MediaApi
+import dev.hivens.news.curated.CuratedModule
 import dev.hivens.news.feed.NewsFeedModule
+import dev.hivens.news.syndication.SyndicationModule
+import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.console.page.ConsolePageModule
 import dev.hivens.layout.containers.LayoutContainersModule
 import dev.hivens.decor.DecorModule
@@ -49,6 +52,7 @@ import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.screens.LauncherScreensModule
 import dev.hivens.ui.widgets.modules.CompiledModules
+import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.scope.KeyDeclaration
 import dev.hivens.scope.KeyKind
@@ -105,7 +109,7 @@ class KeyDeclarationDriftTest {
     init {
         moduleKeys(
             keys     = HostKeys(data, commands, launcherServices(CompiledModules)),
-            named    = StandardDocument.load().modules.toSet(),
+            named    = broughtIn(StandardDocument.load().modules.toSet(), CompiledModules),
             compiled = CompiledModules,
             jars     = emptyList(),
         )
@@ -138,7 +142,7 @@ class KeyDeclarationDriftTest {
     @Test
     fun `the standard document names every module a fresh install is made of`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, ActivityApi.ID, ActivityNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, ActivityApi.ID, ActivityNxModule.ID, PlayersModule.ID, SmartyCraftApi.ID, CuratedModule.ID, SyndicationModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")

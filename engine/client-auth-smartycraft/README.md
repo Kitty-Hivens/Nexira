@@ -7,7 +7,7 @@ SmartyCraft accounts behind the contracts of [`client-auth`](../client-auth/READ
 | `SmartyCraftAuthProvider` | Signs in with a name and a password, and carries a second factor through. |
 | `SmartyCraftAppearances`  | Says where a player's skin is and whether the account may wear a cape.    |
 | `SmartyCraftSkinUpload`   | Puts a skin or a cape on.                                                 |
-| `SmartyCraftNews`         | The news of the site.                                                     |
+| `SmartyCraftNews`         | The news of the site, which the module brings as a channel.               |
 | `SmartyCraftModule`       | Answers [`smartycraft-api`](../../modules/smartycraft-api/README.md).     |
 | `BridgeConfig`            | Where the bridge is.                                                      |
 

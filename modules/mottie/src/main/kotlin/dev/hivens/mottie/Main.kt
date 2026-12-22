@@ -3,6 +3,7 @@ package dev.hivens.mottie
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import coil3.SingletonImageLoader
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
@@ -47,7 +48,7 @@ fun main(args: Array<String>) {
     // One launcher over one data folder, whichever of them it is: the one that runs comes to the front, and this one goes.
     Files.createDirectories(paths.dataDir)
     if (!SingleInstance.acquire(paths.dataDir)) return
-    val falls = Falls.of(paths).apply { watch() }
+    val falls = Falls(CrashReports.found).apply { watch() }
     val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }

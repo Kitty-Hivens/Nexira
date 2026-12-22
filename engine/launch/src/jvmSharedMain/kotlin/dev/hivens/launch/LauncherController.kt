@@ -24,7 +24,7 @@ import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.SessionData
 import dev.hivens.manifest.flatten
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.InstanceWorkRegistry

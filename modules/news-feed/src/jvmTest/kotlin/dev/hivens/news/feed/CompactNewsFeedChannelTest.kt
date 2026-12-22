@@ -3,67 +3,78 @@ package dev.hivens.news.feed
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.news.api.NewsFeed
-import dev.hivens.news.api.NewsPolicy
+import dev.hivens.news.api.NewsChannel
 import dev.hivens.news.api.NewsItem
-import dev.hivens.news.api.NewsPage
+import dev.hivens.news.api.NewsRequest
+import dev.hivens.news.api.NewsState
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.themes.Themes
+import dev.hivens.toolkit.compose.TestScene
 import dev.hivens.ui.FRAME_NANOS
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.scope.LocalCommandRegistry
-import dev.hivens.scope.CommandRegistry
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-/**
- * The rail swaps its channel in place. What was loaded belongs to the channel it
- * came from, so the new one is asked for its own first page rather than shown
- * under the old one's rows.
- */
+/** What the rail asks for as a channel is shown, replaced, filled up to what it promises and starts over. */
 @Tag("integration")
 class CompactNewsFeedChannelTest {
 
-    private val commands = CommandRegistry()
+    private val asked = CopyOnWriteArrayList<NewsRequest>()
 
-    private class CountingFeed(private val title: String) : NewsFeed {
-        val firstPages = AtomicInteger()
-        override val policy = NewsPolicy()
-        override suspend fun page(page: Int, forceRefresh: Boolean): NewsPage {
-            if (page == 1) firstPages.incrementAndGet()
-            return NewsPage(items = listOf(NewsItem(id = 1, title = title)), page = page, totalPages = 1)
-        }
-    }
+    private fun channel(id: String, items: Int = 0, state: NewsState = NewsState.Unread, more: Boolean = false, address: String? = null) =
+        NewsChannel(id, "test", id, address = address, items = List(items) { NewsItem("$it", "entry $it") }, state = state, hasMore = more)
 
     @OptIn(ExperimentalComposeUiApi::class)
-    @Test
-    fun `a new channel loads its own first page`() {
-        val upstream = CountingFeed("upstream")
-        val curated = CountingFeed("curated")
-        val feed = mutableStateOf<NewsFeed>(upstream)
-        val scene = run {
-            TestScene(320, 300, density = Density(1f)) {
-                CompositionLocalProvider(LocalCommandRegistry provides commands) {
-                    NxThemed(Themes.default, dark = true) { CompactNewsFeed(baseUrl = "https://example.invalid", maxItems = 4, feed = feed.value) }
-                }
+    private fun shown(first: NewsChannel, maxItems: Int = 4, body: (show: (NewsChannel) -> Unit) -> Unit) {
+        val channel = mutableStateOf(first)
+        val scene = TestScene(320, 300, density = Density(1f)) {
+            CompositionLocalProvider(LocalCommandRegistry provides CommandRegistry()) {
+                NxThemed(Themes.default, dark = true) { CompactNewsFeed(channel.value, ask = { asked += it }, maxItems = maxItems) }
             }
         }
         var t = 0L
         fun pump() = repeat(20) {
-            run { scene.render(t).close() }
+            scene.render(t).close()
             t += FRAME_NANOS
             Thread.sleep(5)
         }
-
         pump()
-        assertTrue(upstream.firstPages.get() > 0, "the first channel never loaded")
-        run { feed.value = curated }
-        pump()
-        run { scene.close() }
+        body { next ->
+            channel.value = next
+            pump()
+        }
+        scene.close()
+    }
 
-        assertTrue(curated.firstPages.get() > 0, "the old channel's rows stayed up under the new one")
+    @Test
+    fun `a channel is opened once as it comes on show, and the one that replaces it too`() {
+        shown(channel("site")) { show ->
+            show(channel("site", state = NewsState.Loading))
+            show(channel("site", items = 4, state = NewsState.Ready))
+            show(channel("pool", items = 4, state = NewsState.Ready))
+        }
+        assertEquals(listOf<NewsRequest>(NewsRequest.Open("site"), NewsRequest.Open("pool")), asked.toList())
+    }
+
+    @Test
+    fun `a channel that starts over under a new address is opened again`() {
+        shown(channel("feed", items = 4, state = NewsState.Ready, address = "https://a.invalid")) { show ->
+            show(channel("feed", address = "https://b.invalid"))
+        }
+        assertEquals(listOf<NewsRequest>(NewsRequest.Open("feed"), NewsRequest.Open("feed")), asked.toList())
+    }
+
+    @Test
+    fun `pages are asked for until the count is full, and not past a page that failed`() {
+        shown(channel("site", items = 2, state = NewsState.Ready, more = true), maxItems = 6) { show ->
+            show(channel("site", items = 4, state = NewsState.Ready, more = true))
+            show(channel("site", items = 4, state = NewsState.Failed, more = true))
+            show(channel("site", items = 6, state = NewsState.Ready, more = true))
+        }
+        assertEquals(2, asked.count { it == NewsRequest.More("site") }, "$asked")
     }
 }

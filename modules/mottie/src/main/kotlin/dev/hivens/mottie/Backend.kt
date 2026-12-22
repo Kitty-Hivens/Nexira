@@ -66,12 +66,12 @@ fun backend(): BroughtUp {
             ISettingsService::class, NameAuthProvider::class, WardrobeHost::class,
             // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
             PlatformPaths::class, CacheFactory::class, PackRepository::class, SmrtPackClient::class, ModrinthClient::class,
-            PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
+            HttpClientProvider::class, PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(
                 AccountStore::class, AuthProvider::class, AuthProviderRegistry::class,
-                HttpClientProvider::class, SkinUploaders::class, AccountAppearances::class, AccountsHost::class,
+                SkinUploaders::class, AccountAppearances::class, AccountsHost::class,
             ),
         ),
     ) { scope ->

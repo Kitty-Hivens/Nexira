@@ -129,7 +129,9 @@
 :look:type-nx
 :artifacts:machine
 :modules:media
-:modules:news-api
+:modules:news
+:modules:news-curated
+:modules:news-syndication
 :modules:news-feed
 :modules:notices-api
 :modules:notices-nx
@@ -211,3 +213,6 @@
 # The store of the records of installed packs, a provider of the packs API found on the class path. Added with the
 # move of the registry out of the engine, which no longer makes it.
 :modules:pack-store-xodus
+:artifacts:action-ring
+:artifacts:process-memory-hotspot
+:modules:diagnostics

@@ -24,7 +24,7 @@ package dev.hivens.module.api
 object HostGates {
     /**
      * Everything that acts with a person's credentials: the account store, the sign-in providers and their registry,
-     * the client a module asks the network with, and the skin upload that signs with the session.
+     * and the skin upload that signs with the session.
      */
     const val SECRETS: String = "nexira.host.auth"
 }

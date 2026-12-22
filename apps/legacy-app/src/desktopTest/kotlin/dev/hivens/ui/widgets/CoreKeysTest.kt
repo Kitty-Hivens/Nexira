@@ -50,7 +50,7 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.packs.api.CompatChange

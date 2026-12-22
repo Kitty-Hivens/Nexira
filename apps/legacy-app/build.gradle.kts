@@ -263,14 +263,20 @@ kotlin {
                 implementation(project(":modules:sessions"))
                 // The containers a document lays its widgets out with.
                 implementation(project(":modules:layout-containers"))
+                // The report of a crash, which the launcher asks for before it has a service, and the bundle sent with one.
+                implementation(project(":modules:diagnostics"))
+                // The last things that happened, for both.
+                implementation(project(":artifacts:action-ring"))
                 // The decor a person places, the particle field.
                 implementation(project(":modules:decor"))
                 // What the document binds the person's keys, buttons and the system's back to.
                 implementation(project(":modules:input-bindings"))
                 // The running games' strip a title bar carries.
                 implementation(project(":modules:sessions-strip"))
-                // The news' API, which the host answers.
-                implementation(project(":modules:news-api"))
+                // The news: what keeps the channels, and the two that are of no service.
+                implementation(project(":modules:news"))
+                implementation(project(":modules:news-curated"))
+                implementation(project(":modules:news-syndication"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":modules:background-api"))
                 // Reached by reflection, never named in code, and on the class path only when the build asks for
@@ -455,6 +461,8 @@ kotlin {
                 // Where the files are, and the desktop's answer to it.
                 implementation(project(":modules:app-files-api"))
                 implementation(project(":modules:app-files"))
+                // What only a desktop's JVM says of the memory it takes.
+                runtimeOnly(project(":artifacts:process-memory-hotspot"))
                 // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.

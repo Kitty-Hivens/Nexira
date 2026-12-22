@@ -51,6 +51,9 @@
         "nexira.activity",
         "nexira.activity.nx",
         "nexira.players",
+        "nexira.smartycraft",
+        "nexira.news.curated",
+        "nexira.news.syndication",
         "nexira.news.feed",
         "nexira.media",
         "nexira.backgrounds"

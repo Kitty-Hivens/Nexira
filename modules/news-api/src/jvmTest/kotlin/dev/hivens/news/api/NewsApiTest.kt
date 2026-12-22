@@ -5,7 +5,6 @@ import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NewsApiTest {
@@ -17,27 +16,17 @@ class NewsApiTest {
     }
 
     @Test
-    fun `the key carries the id its constant names, at the app level`() {
+    fun `every key carries the id its constant names, at the app level`() {
         assertEquals(NewsKeys.CHANNELS_ID, NewsKeys.Channels.id)
-        assertEquals(ScopeLevel.App, NewsKeys.Channels.level)
+        assertEquals(NewsKeys.ASK_ID, NewsKeys.Ask.id)
+        listOf(NewsKeys.Channels.level, NewsKeys.Ask.level).forEach { assertEquals(ScopeLevel.App, it) }
     }
 
     @Test
-    fun `each channel answers its own feed`() {
-        val feeds = List(3) { Empty() }
-        val channels = NewsChannels(feeds[0], feeds[1], feeds[2], "https://example.org")
-        assertSame(feeds[0], channels.of(NewsChannel.Upstream))
-        assertSame(feeds[1], channels.of(NewsChannel.Curated))
-        assertSame(feeds[2], channels.of(NewsChannel.Custom))
-    }
-
-    @Test
-    fun `a page knows whether another follows it`() {
-        assertTrue(NewsPage(page = 1, totalPages = 2).hasMore)
-        assertFalse(NewsPage(page = 2, totalPages = 2).hasMore)
-    }
-
-    private class Empty : NewsFeed {
-        override suspend fun page(page: Int, forceRefresh: Boolean) = NewsPage()
+    fun `only a channel that takes an address and has none waits for one`() {
+        fun channel(address: String?) = NewsChannel("one", "test", "one.name", address = address)
+        assertTrue(channel(null).configured)
+        assertFalse(channel("").configured)
+        assertTrue(channel("https://example.invalid/rss").configured)
     }
 }

@@ -1,9 +1,8 @@
 package dev.hivens.ui.diag
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.launcher.CrashReporter
+import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.launcher.SettingsService
-import dev.hivens.launcher.diag.IssueReporter
 import dev.hivens.libnotify.Notification
 import dev.hivens.libnotify.NotificationAction
 import dev.hivens.libnotify.NotificationEvent
@@ -18,7 +17,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import org.slf4j.LoggerFactory
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
@@ -71,7 +69,8 @@ object CrashNotice {
     private const val OPEN_FOLDER = "folder"
     private const val REPORT = "report"
 
-    fun show(report: CrashReporter.CrashReport, reportFile: File, dataDir: Path? = null) {
+    fun show(report: CrashReport, dataDir: Path? = null) {
+        val reportFile = report.file.toAbsolutePath()
         val words = runCatching {
             NexiraStrings.translator(language(dataDir)).strings(NexiraStrings.NAMESPACE)
         }.getOrNull()
@@ -88,7 +87,7 @@ object CrashNotice {
         }.onFailure { log.info("The desktop could not be told the launcher crashed: {}", it.toString()) }.getOrNull()
 
         if (notifier == null) {
-            log.warn("No notification service, so nothing told the person. The report is at {}", reportFile.absolutePath)
+            log.warn("No notification service, so nothing told the person. The report is at {}", reportFile)
             return
         }
 
@@ -98,8 +97,8 @@ object CrashNotice {
                 when (event) {
                     is NotificationEvent.ActionInvoked -> {
                         when (event.actionId) {
-                            OPEN_FOLDER -> Opener.found?.open(reportFile.parentFile.toPath())
-                            REPORT -> Opener.found?.open(IssueReporter.crashIssueUrl(report))
+                            OPEN_FOLDER -> Opener.found?.open(reportFile.parent)
+                            REPORT -> Opener.found?.open(report.issueUrl)
                         }
                         pressed.countDown()
                     }
@@ -113,7 +112,7 @@ object CrashNotice {
             notifier.notify(
                 Notification(
                     title = text("crashNoticeTitle", "The launcher stopped"),
-                    body = text("crashNoticeBody", "The report is here: ${reportFile.absolutePath}", reportFile.absolutePath),
+                    body = text("crashNoticeBody", "The report is here: $reportFile", reportFile.toString()),
                     urgency = Urgency.CRITICAL,
                     actions = listOf(
                         NotificationAction(id = OPEN_FOLDER, label = text("crashNoticeOpenFolder", "Open the folder")),
@@ -125,7 +124,7 @@ object CrashNotice {
         }.getOrNull()
 
         if (posted == null) {
-            log.warn("The notification was refused, so nothing told the person. The report is at {}", reportFile.absolutePath)
+            log.warn("The notification was refused, so nothing told the person. The report is at {}", reportFile)
         } else {
             // Waited for on purpose: a press opens something, and opening it needs this process to still be here.
             val _ = runCatching { pressed.await(WAIT_SECONDS, TimeUnit.SECONDS) }

@@ -11,7 +11,6 @@ plugins {
 }
 
 // The news feed drawn with the kit: the rows of a news channel for a rail, over the news API only.
-// Whatever fetches the channels is another module's or the host's.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -46,6 +45,7 @@ kotlin {
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
+                implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
@@ -61,6 +61,8 @@ kotlin {
                 // A feed drawn in one theme, on the event thread.
                 implementation(project(":ui:nx-ui-testing"))
                 implementation(project(":look:colour-nx"))
+                // The language module, which serves the module's own words to what the tests draw.
+                implementation(project(":modules:i18n"))
                 implementation(compose.desktop.currentOs)
             }
         }

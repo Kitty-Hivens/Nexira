@@ -1,19 +1,16 @@
 package dev.hivens.console
 
-import dev.hivens.core.diag.MemoryReport
+import dev.hivens.actions.ActionRing
 import dev.hivens.i18n.api.Strings
+import dev.hivens.memory.MemoryReport
+import java.time.Duration
+import java.time.Instant
 
 /**
  * What `mem` and `mem full` print, named from the console's own words.
  *
- * The report used to be written where it was measured, in the core, which is the
- * loader and carries no table of words and cannot carry one. So `mem gc`, whose
- * lines were already the console's, answered a reader in their language while the
- * two commands beside it answered in English. Two commands of one family in two
- * languages is worse than either choice made whole.
- *
- * What the core answers now is the measurement, a mapping bucket named by an id,
- * and the one thing here that is a format rather than prose, the uptime.
+ * [MemoryReport] is the measurement, with a mapping bucket named by an id, and
+ * the one thing in it that is a format rather than prose, the uptime.
  *
  * Two vocabularies are deliberately left as they arrive. The jvm's own native
  * categories are its words for its own insides, and what ergonomics chose is a
@@ -40,7 +37,7 @@ internal object MemoryLines {
             s.rssMb?.let { w.text("console.mem.rss", it) } ?: w.text("console.mem.rss.unknown"),
             s.pssMb?.let { w.text("console.mem.pss", it) },
             w.text("console.mem.threads", s.threads),
-            w.text("console.mem.uptime", MemoryReport.formatDuration(s.uptimeMs)),
+            w.text("console.mem.uptime", MemoryReport.formatDuration(s.uptimeMs ?: Duration.between(ActionRing.since, Instant.now()).toMillis())),
         )))
 
         add(row(w, "heap", listOfNotNull(
@@ -115,9 +112,8 @@ internal object MemoryLines {
     private fun labelWidth(w: Strings): Int = LABELS.maxOf { w.text("console.mem.label.$it").length }
 
     /**
-     * What a mapping bucket is called, by the id the core groups it under. An id
-     * with no word is shown as itself, so a bucket added to the core without a
-     * word here reads as its id instead of vanishing.
+     * What a mapping bucket is called, by the id the report groups it under. An id
+     * with no word is shown as itself, so a bucket added there without a word here reads as its id instead of vanishing.
      */
     private fun mapName(w: Strings, id: String): String =
         w.text("console.mem.map.$id").takeIf { it != "console.mem.map.$id" } ?: id

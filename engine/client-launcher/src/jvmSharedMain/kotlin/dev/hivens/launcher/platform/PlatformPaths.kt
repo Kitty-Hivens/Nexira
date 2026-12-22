@@ -9,7 +9,6 @@ import java.nio.file.Path
  */
 class PlatformPaths(val dataDir: Path) {
     val logsDir: Path get() = dataDir.resolve("logs")
-    val crashDir: Path get() = dataDir.resolve("crash-reports")
     val skinCacheDir: Path get() = dataDir.resolve("skin-cache")
 
     /**

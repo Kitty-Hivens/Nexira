@@ -49,8 +49,8 @@ kotlin {
                 implementation(project(":artifacts:http"))
                 // The launcher-hash cache writes whole or not at all, and the config is read as strict UTF-8.
                 implementation(project(":artifacts:files"))
-                // What a page of the news is kept in between reads.
-                implementation(project(":artifacts:cache"))
+                // The channel its news are.
+                api(project(":modules:news-api"))
                 // What a standing's age is measured against.
                 implementation(project(":artifacts:clock"))
 

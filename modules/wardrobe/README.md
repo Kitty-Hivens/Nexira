@@ -8,7 +8,7 @@ Bring `WardrobeModule` in like any other compiled module. It depends on:
 
 | Name               | Why                                                                                                                                                                        |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `nexira.host.auth` | Required. The channel skins are read over, and what the account's service says of a player.                                                                                |
+| `nexira.host.auth` | Required. What the account's service says of a player.                                                                                                                     |
 | `nexira.accounts`  | Used where it is there. Without it the skins can be looked at and nobody can be dressed.                                                                                   |
 | `WardrobeHost`     | Where the game's clients are. The standard skins are read out of them, and Steve and Alex are fetched from Mojang where there is no client yet. Without it there are none. |
 

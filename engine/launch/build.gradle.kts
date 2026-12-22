@@ -56,6 +56,7 @@ kotlin {
                 api(project(":engine:launch-api"))
                 implementation(project(":kernel:scope"))
 
+                implementation(project(":artifacts:action-ring"))
                 api(project(":engine:client-core"))
                 // The rule `mods/` is held to before a bound launch. api: the controller takes it in its constructor.
                 api(project(":engine:pack-content"))

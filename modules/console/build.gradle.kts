@@ -44,6 +44,9 @@ kotlin {
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
+                // What `mem` prints, and since when the process runs where its runtime does not say.
+                implementation(project(":artifacts:process-memory"))
+                implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-launcher"))
                 implementation(libs.slf4j.api)
             }
@@ -51,6 +54,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                runtimeOnly(project(":artifacts:process-memory-hotspot"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
             }

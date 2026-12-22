@@ -52,7 +52,6 @@ kotlin {
                 implementation(project(":artifacts:cache"))
                 // The one Xodus configuration the caches open their databases from, the same one the pack store uses.
                 implementation(project(":artifacts:xodus"))
-                implementation(project(":artifacts:redaction"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:launch"))
                 // The snapshot, the journal and the rollback every change to an installed pack runs inside. api: the
@@ -62,15 +61,12 @@ kotlin {
                 // updates name what they work on with their types.
                 api(project(":engine:pack-content"))
                 api(project(":engine:pack-scan"))
+                implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
                 implementation(project(":engine:client-auth-smartycraft"))
                 implementation(project(":engine:client-auth-microsoft"))
 
-                // XML for the syndication news channel. jsoup's XML parser resolves no DTD and
-                // no external entity, which is what parsing a document from a user-supplied
-                // address requires.
-                implementation(libs.jsoup)
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --
                 // fits the no-native-in-launcher policy below.
                 implementation(libs.xodus.environment)

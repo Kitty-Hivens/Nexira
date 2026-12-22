@@ -45,6 +45,8 @@ dependencies {
     implementation(project(":engine:client-launcher"))
     implementation(project(":engine:pack-content"))
     implementation(project(":modules:app-instance"))
+    // What writes a crash down, found on the class path.
+    implementation(project(":modules:diagnostics-api"))
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))

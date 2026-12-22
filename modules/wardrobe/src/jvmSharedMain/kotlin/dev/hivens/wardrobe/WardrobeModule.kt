@@ -33,7 +33,7 @@ object WardrobeModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(WardrobeModule::class.java, WardrobeApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(WardrobeApi.ID to WardrobeApi.VERSION)
 
-    // The client the skins are read over, and what the account's own service says of a player.
+    // What the account's own service says of a player, which is how a skin is found.
     override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
 
     // Whom it dresses. Without the accounts the skins are there to look at.

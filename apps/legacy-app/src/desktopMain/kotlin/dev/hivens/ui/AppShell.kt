@@ -28,7 +28,7 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.stores.ReadOnlyReason
 import dev.hivens.stores.ReadOnlyStore
 import dev.hivens.auth.SessionData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings

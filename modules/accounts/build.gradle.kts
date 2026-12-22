@@ -48,6 +48,7 @@ kotlin {
                 api(project(":kernel:services"))
                 // The session with its tokens is what the host and the modules that use this
                 // module's API are handed, so the types it is made of are part of its face.
+                implementation(project(":artifacts:action-ring"))
                 api(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
                 implementation(libs.slf4j.api)

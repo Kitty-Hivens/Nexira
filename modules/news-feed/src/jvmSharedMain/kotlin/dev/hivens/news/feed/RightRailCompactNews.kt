@@ -2,13 +2,17 @@ package dev.hivens.news.feed
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import dev.hivens.i18n.api.strings
 import dev.hivens.news.api.NewsChannel
 import dev.hivens.news.api.NewsKeys
-import dev.hivens.widget.api.rememberProps
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.widget.api.rememberProps
+import dev.hivens.widget.api.rememberWidgetState
+import dev.hivens.widget.model.PropHidden
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget
@@ -35,34 +39,43 @@ data class CompactNewsProps(
     @PropLabel("widget.appshell.rightrail.compactnews.showTitle") val showTitle: Boolean = true,
     @PropLabel("widget.appshell.rightrail.compactnews.imageSource")
     val imageSource: NewsImageSource = NewsImageSource.Thumbnail,
-    @PropLabel("widget.appshell.rightrail.compactnews.channel")
-    val channel: NewsChannel = NewsChannel.Upstream,
+    // The channel an arrangement starts on, by its id. A person picks theirs on the widget, whose list has every channel
+    // there is, which the editor's form cannot know.
+    @PropHidden
+    val channel: String = "",
 )
+
+/** The channel the person picked on this widget, empty while they picked none. */
+@Serializable
+data class CompactNewsState(val channel: String = "")
 
 @Widget(
     id = "appshell.rightrail.compactnews",
     displayName = "widget.appshell.rightrail.compactnews",
     propsClass = CompactNewsProps::class,
-    needs = ["news.channels"],
+    needs = [NewsKeys.CHANNELS_ID, NewsKeys.ASK_ID],
 )
 @Composable
 fun RightRailCompactNews(instance: WidgetInstance) {
+    val channels = rememberScopedSource(NewsKeys.Channels).valueOrNull() ?: return
+    val ask = rememberScopedCommand(NewsKeys.Ask) ?: return
     val props = instance.rememberProps<CompactNewsProps>()
-    val s = strings(NewsFeedModule.ID)
-    val news = rememberScopedSource(NewsKeys.Channels).valueOrNull() ?: return
+    var state by instance.rememberWidgetState { CompactNewsState() }
     CompactNewsFeed(
+        channel     = channels.shown(state.channel, props.channel),
+        channels    = channels,
+        onPick      = { state = CompactNewsState(it.id) },
+        ask         = ask,
         maxItems    = props.maxItems,
         showTitle   = props.showTitle,
         imageSource = props.imageSource,
-        feed        = news.of(props.channel),
-        baseUrl     = news.baseUrl,
-        // A custom channel with no address in settings is not an empty feed, it is
-        // one that was never pointed anywhere: say that instead of offering a retry
-        // that cannot succeed. The curated pool needs no address, so it never lands
-        // here unless the pool itself is missing from the build.
-        unavailable = s.text("newsAltNoAddress").takeIf {
-            props.channel == NewsChannel.Custom && !news.custom.configured
-        },
         modifier    = Modifier.fillMaxSize(),
     )
 }
+
+/** The channel of the first of [wanted] that is there, or the first there is. Null where no module brings one. */
+internal fun List<NewsChannel>.shown(vararg wanted: String): NewsChannel? =
+    wanted.firstNotNullOfOrNull { id -> firstOrNull { it.id == (Former[id] ?: id) } } ?: firstOrNull()
+
+/** What an arrangement saved before the channels were modules calls them. */
+private val Former = mapOf("Upstream" to "smartycraft", "Curated" to "curated", "Custom" to "syndication")

@@ -19,7 +19,6 @@ import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.launcher.network.MsaConfig
 import dev.hivens.launcher.network.MsaConfigLoader
-import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.auth.smartycraft.BridgeConfig
 import dev.hivens.auth.smartycraft.BridgeConfigLoader
 import dev.hivens.auth.smartycraft.SmartyCraftNews
@@ -61,7 +60,6 @@ import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
-import dev.hivens.core.data.NewsPage
 import dev.hivens.core.data.ModuleId
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
@@ -90,8 +88,6 @@ import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.news.CuratedNewsFeed
-import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
@@ -228,8 +224,6 @@ fun Declarations.network() {
         MsaConfigLoader(get()).load(get<Path>())
     }
 
-    // Where a person reads, which is the site and not where the launcher asks.
-    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -638,36 +632,8 @@ fun Declarations.app(scope: CoroutineScope) {
         )
     }
 
-    // The news archive, read from the site's paginated index rather than from the
-    // dashboard payload -- which carries three entries and is why a widget asked
-    // for twenty showed three. The dashboard stays the floor when the site cannot be read.
-    // The news, a page at a time, read by the bridge off whichever of their two sources answers.
-    // The launcher used to fetch a page of their site and scan its markup for this, which a player
-    // whose provider does not route to them could never do at all.
-    // Declared here rather than beside the channels, because a page is kept between reads and the
-    // cache factory lives at this level: the channel graph on its own has none, and the test that
-    // resolves every binding in it is what said so.
-    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>(), newsCache()) }
-    single<INewsFeed> { get<SmartyCraftNews>() }
-
-    // The second channel: any RSS or Atom address the user names, or nothing at
-    // all while the field is empty -- no default feed ships and no request is made
-    // for this until one is set. Registered under its own concrete type rather
-    // than as a second INewsFeed so nothing resolves it by accident: a surface
-    // asking for "the news feed" still gets the launcher's own.
-    // The channel that needs nothing configured: a pool of lines bundled with the
-    // launcher, overridable at <dataDir>/news-curated.txt so it can grow without a
-    // rebuild. No request, ever.
-    single { CuratedNewsFeed(dataDir = get()) }
-
-    single {
-        val settings: ISettingsService = get()
-        SyndicationNewsFeed(
-            clientProvider = get<HttpClientProvider>(),
-            url = { settings.getSettings().altNewsFeedUrl },
-            cache = altNewsCache(),
-        )
-    }
+    // SmartyCraft's news, which its module brings as a channel.
+    single { SmartyCraftNews(get(), get()) }
 
     // The records of installed packs, kept by whichever store the assembly brings.
     single<PackRepository> { PackRepository.found }
@@ -759,40 +725,6 @@ private fun Maker.modIconCaches(): ModIconCaches {
         fileHash = f.create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * day, maxEntries = 4096)),
     )
 }
-
-/**
- * In-memory news-page cache (single-flight + 10-min SWR), keyed by page number.
- * Scrolling back up a rail, or reopening it, reads what was already fetched
- * instead of asking upstream for a page it just had; a page that came back empty
- * is not stored, so a failed read retries rather than sticking.
- */
-private fun Maker.newsCache() =
-    get<CacheFactory>().createInMemory<NewsPage>(
-        "news",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 64,
-            shouldStore = { it.items.isNotEmpty() },
-        ),
-    )
-
-/**
- * The alternate channel's own cache, under its own name: the key inside is the
- * feed address, and two channels sharing one namespace would be one channel
- * answering for the other. Fewer entries because there is one document per
- * address rather than a page per scroll.
- */
-private fun Maker.altNewsCache() =
-    get<CacheFactory>().createInMemory<NewsPage>(
-        "news-alt",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 8,
-            shouldStore = { it.items.isNotEmpty() },
-        ),
-    )
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

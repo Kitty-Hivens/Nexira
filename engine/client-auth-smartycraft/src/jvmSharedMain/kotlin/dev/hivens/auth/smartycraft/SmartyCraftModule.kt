@@ -5,6 +5,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.news.api.NewsApi
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.flowSource
@@ -24,10 +25,10 @@ object SmartyCraftModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SmartyCraftModule::class.java, SmartyCraftApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(SmartyCraftApi.ID to SmartyCraftApi.VERSION)
 
-    // How a skin or a cape put on an account ended is said in the accounts' words.
-    override val uses: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
+    // How a skin or a cape put on an account ended is said in the accounts' words, and the site's news is a channel.
+    override val uses: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION, NewsApi.ID to NewsApi.VERSION)
 
-    override val contributions: List<ModuleContribution> = listOf(SmartyCraftKeysContribution)
+    override val contributions: List<ModuleContribution> = listOf(SmartyCraftKeysContribution, SmartyCraftNewsSource)
 }
 
 /**

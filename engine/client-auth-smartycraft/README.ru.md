@@ -7,7 +7,7 @@
 | `SmartyCraftAuthProvider` | Входит по имени и паролю и проводит через второй фактор.                     |
 | `SmartyCraftAppearances`  | Говорит, где лежит скин игрока и можно ли аккаунту носить плащ.              |
 | `SmartyCraftSkinUpload`   | Надевает скин или плащ.                                                      |
-| `SmartyCraftNews`         | Новости сайта.                                                               |
+| `SmartyCraftNews`         | Новости сайта, которые модуль приносит каналом.                              |
 | `SmartyCraftModule`       | Отвечает за [`smartycraft-api`](../../modules/smartycraft-api/README.ru.md). |
 | `BridgeConfig`            | Где находится мост.                                                          |
 
