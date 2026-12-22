@@ -1,6 +1,5 @@
 package dev.hivens.update.sets
 import kotlinx.coroutines.runBlocking
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
@@ -10,7 +9,6 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeBytes
-import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,15 +39,12 @@ class SetHandOffTest {
         signWith: java.security.PrivateKey = keys.private,
         extra: Map<String, String> = emptyMap(),
     ) {
-        val src = Files.createDirectories(dir.resolve("src-$version"))
         val files = mapOf("runtime/bin/java" to java, "lib/nexira.jar" to version, "launch.args" to "-Xmx64m\n") + extra
-        files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
         val entries = files.mapValues { (path, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray()), executable = path == "runtime/bin/java") }
-        val probe = Layer("app", "app-$version.layer", 0, "0".repeat(64), entries)
-        val blob = ByteArrayOutputStream().also { LayerBlob.write(probe, src, it) }.toByteArray()
-        val index = ReleaseIndex(version = version, platform = "linux-x64", layers = listOf(probe.copy(size = blob.size.toLong(), sha256 = sha(blob))))
+        val blob = files.keys.sorted().joinToString("") { files.getValue(it) }.toByteArray()
+        val index = ReleaseIndex(version = version, platform = "linux-x64", layers = listOf(Layer("app", "app-$version.layer", blob.size.toLong(), sha(blob), entries)))
         val bytes = index.encode()
-        val set = runBlocking { store.assemble(index, bytes, SignedIndex.sign(bytes, "test", signWith), fetch = { _, _, into -> into.writeBytes(blob) }) }
+        val set = runBlocking { store.assemble(index, bytes, SignedIndex.sign(bytes, "test", signWith), fetch = { _, into -> into.writeBytes(blob) }) }
         store.switchTo(set.name)
     }
 

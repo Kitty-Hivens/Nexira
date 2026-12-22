@@ -50,7 +50,7 @@ class SetStoreTest {
     private val fetched = ArrayList<String>()
 
     private fun assemble(release: Release, fail: String? = null): InstalledSet = runBlocking {
-        store.assemble(release.index, release.bytes, "sig".toByteArray(), fetch = { layer, _, into ->
+        store.assemble(release.index, release.bytes, "sig".toByteArray(), fetch = { layer, into ->
             fetched += layer.id
             if (layer.id == fail) throw IOException("the network went away")
             into.writeBytes(release.blobs.getValue(layer.id))
@@ -129,12 +129,25 @@ class SetStoreTest {
     }
 
     @Test
-    fun `a set's archive is made again from its files byte for byte`() {
+    fun `the files a set holds of another release's layer are found by content, wherever they are in it`() {
+        val before = layer("app", mapOf("lib/a.jar" to "same", "lib/b.jar" to "old", "lib/z.jar" to "moved"))
+        val (next, blob) = layer("app", mapOf("lib/a.jar" to "same", "lib/b.jar" to "newer", "lib/c.jar" to "moved", "lib/vm" to "jvm"))
+        val set = assemble(release("2.5.0", runtime, before))
+
+        val held = LayerBlob.held(next, set)
+
+        assertEquals(listOf("same", "moved", "jvm"), held.map { it.file.readText() })
+        held.forEach { assertEquals(it.file.readText(), blob.decodeToString(it.offset.toInt(), (it.offset + it.size).toInt())) }
+    }
+
+    @Test
+    fun `a file missing from the set or a packed layer is not held`() {
+        val (layer, _) = runtime
         val set = assemble(release("2.5.0", runtime, app1))
-        val out = ByteArrayOutputStream()
-        LayerBlob.write(runtime.first, set.files, out)
-        assertTrue(out.toByteArray().contentEquals(runtime.second))
-        assertEquals(runtime.first.sha256, LayerBlob.sha256(runtime.first, set.files))
+        assertEquals(2, LayerBlob.held(layer, set).size)
+        assertTrue(LayerBlob.held(layer.copy(packed = Packed(Packed.GZIP, 1, layer.sha256)), set).isEmpty())
+        Files.delete(set.files.resolve("lib/modules"))
+        assertEquals(1, LayerBlob.held(layer, set).size)
     }
 
     @Test

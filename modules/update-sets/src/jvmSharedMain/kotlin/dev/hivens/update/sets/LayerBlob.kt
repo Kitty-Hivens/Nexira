@@ -3,21 +3,21 @@ package dev.hivens.update.sets
 import dev.hivens.files.resolveWithinRoot
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
-import java.io.SequenceInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
-import java.util.Enumeration
 import java.util.zip.GZIPInputStream
+
+/** The [size] bytes of a layer's archive from [offset] on, which are the contents of [file]. */
+class HeldFile(val offset: Long, val size: Long, val file: Path)
 
 /**
  * The archive of a [Layer]: the contents of its files one after another, in the order of their paths, with no header,
  * no name and no padding. What a file is called, how long it is and whether it is run are all in the index.
  *
- * So the archive of a layer a set already holds is made again from the set's files, byte for byte, which is what a
- * patch to the next release applies to, and unpacking is cutting the stream at the sizes the index gives.
+ * So where each file starts in it is known from the index alone. Unpacking is cutting the stream at the sizes the index
+ * gives, and an update fetches only the ranges of the files the running set lacks ([held]).
  */
 object LayerBlob {
 
@@ -37,18 +37,23 @@ object LayerBlob {
     /** The paths of [layer] in the order their contents follow each other in its archive. */
     fun order(layer: Layer): List<String> = layer.files.keys.sorted()
 
-    /** The archive of [layer] made from its files under [root], each opened only when the stream reaches it. The caller closes it. */
-    fun read(layer: Layer, root: Path): InputStream {
-        val files = order(layer).iterator()
-        return SequenceInputStream(object : Enumeration<InputStream> {
-            override fun hasMoreElements(): Boolean = files.hasNext()
-            override fun nextElement(): InputStream = Files.newInputStream(resolveWithinRoot(root, files.next()))
-        })
-    }
-
-    /** Writes the archive of [layer], made from its files under [root], to [out]. For the release build and for tests. */
-    fun write(layer: Layer, root: Path, out: OutputStream) {
-        read(layer, root).use { it.copyTo(out) }
+    /**
+     * The files of [layer] that [set] holds, whichever layer and path they are at there, each with where its contents
+     * start in the archive of [layer]. Empty for a packed layer, whose asset is not its archive.
+     */
+    fun held(layer: Layer, set: InstalledSet): List<HeldFile> {
+        if (layer.packed != null || layer.files.values.sumOf { it.size } != layer.size) return emptyList()
+        val there = HashMap<String, Path>()
+        for (other in set.index.layers) for ((path, file) in other.files) there.putIfAbsent(file.sha256, resolveWithinRoot(set.files, path))
+        val held = ArrayList<HeldFile>()
+        var offset = 0L
+        for (path in order(layer)) {
+            val file = layer.files.getValue(path)
+            val source = there[file.sha256]?.takeIf { runCatching { Files.size(it) == file.size }.getOrDefault(false) }
+            if (source != null && file.size > 0L) held += HeldFile(offset, file.size, source)
+            offset += file.size
+        }
+        return held
     }
 
     /**
@@ -78,20 +83,6 @@ object LayerBlob {
             if (file.executable) target.toFile().setExecutable(true, false)
         }
         if (archive.read() >= 0) throw IOException("the archive of '${layer.id}' is longer than its files")
-    }
-
-    /** The SHA-256 of the archive of [layer] made from its files under [root]. */
-    fun sha256(layer: Layer, root: Path): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        read(layer, root).use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        return digest.digest().toHex()
     }
 }
 

@@ -203,7 +203,7 @@ def make_layers(args):
     if left:
         fail(f"files no layer names: {left[:10]}{' ...' if len(left) > 10 else ''}")
 
-    index = {"schema": SCHEMA, "version": args.version, "platform": args.platform, "layers": layers, "patches": []}
+    index = {"schema": SCHEMA, "version": args.version, "platform": args.platform, "layers": layers}
     index_path = out / f"release-index-{args.platform}.json"
     index_path.write_bytes(json.dumps(index, separators=(",", ":"), ensure_ascii=True).encode("ascii"))
     print(f"index: {index_path}")

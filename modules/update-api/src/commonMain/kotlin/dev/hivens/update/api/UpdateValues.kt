@@ -86,11 +86,11 @@ data class LayerView(
     /** The layer's id, `runtime`, `libraries`, `app`, `modules`. */
     val id: String,
     val state: LayerState,
-    /** How many bytes come over the network for it: the patch where one is used, the whole archive otherwise, zero where it is kept. */
+    /** How many bytes come over the network for it, zero where it is kept. */
     val size: Long,
     /** How many of [size] have arrived. */
     val done: Long,
-    /** Whether it comes as a patch to the layer the running set holds, rather than whole. */
+    /** Whether only the files the running set lacks come, rather than the whole layer. */
     val patch: Boolean,
     /** The host it comes from, null while it fetches nothing. */
     val source: String? = null,

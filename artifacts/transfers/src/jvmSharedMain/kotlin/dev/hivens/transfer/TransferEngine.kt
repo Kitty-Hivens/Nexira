@@ -55,6 +55,9 @@ import kotlin.time.Duration.Companion.milliseconds
  *  - **Parallel blocks** above [parallelThreshold], because a resource pack, a
  *    shader pack or a JDK is one object, and per-file concurrency does nothing
  *    for one object.
+ *  - **Only what is missing** of an object whose other parts are on disk already
+ *    ([Transfer.held]), whole where the host serves no ranges or a part turns out
+ *    not to be what it was said to be.
  *  - **Mirror fallback** after the retries, not instead of them.
  *  - **Verification** against whatever digest the caller pinned, dropping bad
  *    bytes instead of committing them.
@@ -323,7 +326,8 @@ class TransferEngine(
      * request gets the real thing, but a manifest pinning the wrong hash would
      * otherwise cost a full re-download per attempt -- so once is the allowance.
      */
-    private suspend fun fetchFromAnySource(t: Transfer, onProgress: (Long, Long) -> Unit): Long {
+    private suspend fun fetchFromAnySource(asked: Transfer, onProgress: (Long, Long) -> Unit): Long {
+        var t = asked
         val partial = partialOf(t.dest)
         var lastError: Throwable? = null
         var fetched = 0L
@@ -353,6 +357,11 @@ class TransferEngine(
                                     "expected ${expect.value}, got $actual"
                             )
                             lastError = mismatch
+                            if (t.held.isNotEmpty()) {
+                                log.warn("transfer: {}; a part held on disk may be damaged, fetching the whole", mismatch.message)
+                                t = t.copy(held = emptyList())
+                                continue
+                            }
                             if (mismatchRetried) break
                             mismatchRetried = true
                             log.warn("transfer: {}; refetching once from the same source", mismatch.message)
@@ -400,16 +409,16 @@ class TransferEngine(
         var lastError: Throwable? = null
         var rangesIgnored = false
         fun blockedNow(): Boolean = !rangesIgnored && (
-            t.size >= parallelThreshold ||
+            t.held.isNotEmpty() || t.size >= parallelThreshold ||
                 (t.size <= 0L && (journals.read(partial)?.size ?: 0L) >= parallelThreshold)
             )
         var blocked = blockedNow()
         val landed = ConcurrentHashMap<Int, Long>()
         // What is on disk for the next attempt to resume from.
+        // With a journal the length of the partial says nothing: a block that lands ahead of the others makes it long.
         fun kept(): Long {
-            val blocks = journals.read(partial)?.let { it.done.size.toLong() * it.blockSize } ?: 0L
-            val prefix = if (t.expect != null) runCatching { Files.size(partial) }.getOrDefault(0L) else 0L
-            return maxOf(blocks + landed.values.sum(), prefix)
+            journals.read(partial)?.let { return it.fetched + landed.values.sum() }
+            return if (t.expect != null) runCatching { Files.size(partial) }.getOrDefault(0L) else 0L
         }
         var barren = 0
         while (true) {
@@ -542,7 +551,7 @@ class TransferEngine(
         val journal = openJournal(t, url, partial) { landed.clear() }
         val done = journal.done.toMutableSet()
         val bookkeeping = Mutex()
-        val progress = BlockProgress(done.size.toLong() * journal.blockSize + landed.values.sum(), journal.size, onProgress)
+        val progress = BlockProgress(journal.fetched + landed.values.sum(), journal.owed, onProgress)
         progress.report()
 
         var moved = 0L
@@ -655,7 +664,8 @@ class TransferEngine(
         val applies = stored != null && appliesTo(stored, t)
         if (applies && t.expect != null) return stored
 
-        val probe = probe(t, url)
+        // With every part on disk there is nothing to ask the host for, its length included.
+        val probe = if (t.held.isNotEmpty() && rangesOwed(t.size, t.held).isEmpty()) Probe(t.size, null) else probe(t, url)
         if (applies && stored.size == probe.size && validatorHolds(stored.etag, probe.etag)) return stored
 
         if (stored != null) {
@@ -673,7 +683,37 @@ class TransferEngine(
             blockSize = blockSize,
             expect = t.expect?.value,
             etag = probe.etag,
+            pieces = if (t.held.isNotEmpty() && probe.size == t.size) fillHeld(t, partial) else null,
         ).also { journals.write(partial, it) }
+    }
+
+    /**
+     * Copies what is held of [t] into [partial] and answers the blocks that are left to fetch, or null, for the whole
+     * object, where a held part cannot be read.
+     */
+    private fun fillHeld(t: Transfer, partial: Path): List<TransferJournal.Piece>? {
+        try {
+            FileChannel.open(partial, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { out ->
+                for (part in t.held) {
+                    out.position(part.offset)
+                    FileChannel.open(part.file, StandardOpenOption.READ).use { source ->
+                        var copied = 0L
+                        while (copied < part.size) {
+                            val n = source.transferTo(copied, part.size - copied, out)
+                            if (n <= 0L) throw EOFException("${part.file} ends at $copied of ${part.size} bytes")
+                            copied += n
+                        }
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            log.warn("transfer: a held part of {} cannot be read, fetching the whole", t.dest.fileName, e)
+            dropPartial(partial)
+            return null
+        }
+        return rangesOwed(t.size, t.held).flatMap { range ->
+            (range.first..range.last step blockSize.toLong()).map { TransferJournal.Piece(it, minOf(it + blockSize - 1, range.last)) }
+        }
     }
 
     /**

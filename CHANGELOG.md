@@ -25,6 +25,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### An update fetches the files that changed and not their whole layer
+
+- A layer whose digest changed was fetched from its first byte to its last: 2.5.1 to 2.5.2 took 34 MB for 1.2 MB of changed jars, and a nightly that dropped one library took the 121 MB of the libraries again. `LayerBlob.held` finds the files of a layer the running set has, by content, and the rest comes by range requests into the asset that is published already, so every release out so far can be fetched this way. The runtime is gzipped and still comes whole.
+- `Transfer.held` is that in `artifacts/transfers`: parts of an object that are on disk are copied into the partial, `rangesOwed` plans the rest, and `TransferJournal.pieces` remembers the plan for a resume. A held part of 64 KiB or less between two missing ones is fetched with them. The whole object's digest is checked as before, and a damaged part or a host without ranges costs a whole fetch rather than the update.
+- A block that keeps gaining bytes behind others that have landed no longer counts as an attempt that brought nothing. The engine measured progress by the length of the partial, which the furthest block sets.
+- The progress of an update counts what comes over the network, and a layer finished before a restart counts as done.
+- `LayerPatch` and `ReleaseIndex.patches` are gone. Nothing made a patch or read one.
+
 ### Diagnostics are a module, and a crash needs no services to be written down
 
 - `modules/diagnostics` writes crash reports and makes the diagnostic bundle, moved from `client-launcher`. `diagnostics-api` 1.0 is what they are to everybody else: `CrashReports.found` for an application that fell over, and keys for a page with a button. The settings page, Andromeda and Mottie name neither `CrashReporter`, `DiagnosticBundle` nor `IssueReporter` any more.

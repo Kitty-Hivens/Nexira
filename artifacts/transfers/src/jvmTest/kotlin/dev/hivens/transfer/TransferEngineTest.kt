@@ -63,6 +63,9 @@ class TransferEngineTest {
         var truncateNext = 0
         var cutRangeAt: Long? = null
         var maxPerResponse: Int? = null
+
+        /** Where [maxPerResponse] stops applying: ranges from here on are served whole. */
+        var cutBelow: Long = Long.MAX_VALUE
         var dark = false
         /** Response validator, as a static host sends for a file it may republish. */
         var etag: String? = null
@@ -89,7 +92,7 @@ class TransferEngineTest {
         }
         if (range == null || host.ignoreRanges) {
             // No range in play, so the offset form of the cut never matches.
-            return@MockEngine serve(host, host.body, HttpStatusCode.OK, null, host.takeTruncation(-1L, host.body.size))
+            return@MockEngine serve(host, host.body, HttpStatusCode.OK, null, host.takeTruncation(-1L, host.body.size), 0L)
         }
         if (range.first >= host.body.size) {
             return@MockEngine respond("", HttpStatusCode.RequestedRangeNotSatisfiable)
@@ -102,6 +105,7 @@ class TransferEngineTest {
             HttpStatusCode.PartialContent,
             "bytes ${range.first}-$last/${host.body.size}",
             host.takeTruncation(range.first, slice.size),
+            range.first,
         )
     }
 
@@ -135,9 +139,10 @@ class TransferEngineTest {
         status: HttpStatusCode,
         contentRange: String?,
         cut: Boolean,
+        from: Long,
     ): HttpResponseData {
         synchronized(host) { host.bodies++ }
-        val cutTo = host.maxPerResponse?.takeIf { bytes.size > 1 && it < bytes.size }
+        val cutTo = host.maxPerResponse?.takeIf { bytes.size > 1 && it < bytes.size && from < host.cutBelow }
         val sent = when {
             cut && bytes.size > 1 -> bytes.copyOfRange(0, bytes.size / 2)
             cutTo != null -> bytes.copyOfRange(0, cutTo)
@@ -513,6 +518,137 @@ class TransferEngineTest {
             4, blockRanges.size,
             "an unchanged object should still cost only its missing blocks, asked for ${same.ranges}",
         )
+    }
+
+    /**
+     * Three blocks land at once and the first is cut every time. The partial is as long as its last block from the
+     * first attempt on, so its length says nothing of the bytes the first one still gains.
+     */
+    @Test
+    fun `a block that comes in crumbs behind the others that landed is not given up on`() = runTest {
+        val dest = tempDir("xfer-crumbs").resolve("big.bin")
+        val host = Host(payload).apply { maxPerResponse = 2; cutBelow = 16L }
+
+        engine(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+    }
+
+    // ── objects held in part ──────────────────────────────────────────────────
+
+    /** 300 KB whose middle 100 KB, and 1000 bytes at the start, are on disk: two ranges are missing. */
+    private val large = ByteArray(300_000) { (it * 31 % 253).toByte() }
+    private val largeSha1 = Digest(DigestAlgorithm.SHA1, DigestAlgorithm.SHA1.of(large))
+
+    private fun heldOf(dir: Path): List<HeldPart> = listOf(0 to 1_000, 100_000 to 100_000).map { (offset, size) ->
+        val file = dir.resolve("held-$offset")
+        Files.write(file, large.copyOfRange(offset, offset + size))
+        HeldPart(offset.toLong(), size.toLong(), file)
+    }
+
+    private fun coarse(hosts: Map<String, Host>) = engine(hosts, blockSize = 1 shl 20, threshold = 1L shl 30)
+
+    @Test
+    fun `only the parts that are not on disk are fetched`() = runTest {
+        val dir = tempDir("xfer-held")
+        val dest = dir.resolve("big.bin")
+        val host = Host(large)
+        var last = 0L to 0L
+
+        val moved = coarse(mapOf(URL to host)).fetch(Transfer(URL, dest, largeSha1, large.size.toLong(), held = heldOf(dir))) { done, total -> last = done to total }
+
+        assertContentEquals(large, Files.readAllBytes(dest))
+        assertEquals(setOf<String?>("bytes=0-0", "bytes=1000-99999", "bytes=200000-299999"), host.ranges.toSet())
+        assertEquals(199_000L, moved)
+        assertEquals(199_000L to 199_000L, last, "the progress counts what comes over the network")
+    }
+
+    @Test
+    fun `a range longer than a block is fetched in blocks`() = runTest {
+        val dir = tempDir("xfer-held-blocks")
+        val dest = dir.resolve("big.bin")
+        val host = Host(large)
+
+        engine(mapOf(URL to host), blockSize = 60_000, threshold = 1L shl 30).fetch(Transfer(URL, dest, largeSha1, large.size.toLong(), held = heldOf(dir)))
+
+        assertContentEquals(large, Files.readAllBytes(dest))
+        assertEquals(setOf<String?>("bytes=0-0", "bytes=1000-60999", "bytes=61000-99999", "bytes=200000-259999", "bytes=260000-299999"), host.ranges.toSet())
+    }
+
+    @Test
+    fun `an object held whole asks the host for nothing`() = runTest {
+        val dir = tempDir("xfer-held-whole")
+        val dest = dir.resolve("a.bin")
+        val file = dir.resolve("held").also { Files.write(it, payload) }
+        val host = Host(payload)
+
+        val moved = coarse(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, 100L, held = listOf(HeldPart(0L, 100L, file))))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertEquals(0L, moved)
+        assertTrue(host.ranges.isEmpty(), "asked for ${host.ranges}")
+    }
+
+    @Test
+    fun `a held part that is damaged or gone costs the whole object and not the transfer`() = runTest {
+        for (gone in listOf(false, true)) {
+            val dir = tempDir("xfer-held-damaged")
+            val dest = dir.resolve("big.bin")
+            val held = heldOf(dir)
+            if (gone) Files.delete(held[1].file) else Files.write(held[1].file, ByteArray(100_000))
+            val host = Host(large)
+
+            coarse(mapOf(URL to host)).fetch(Transfer(URL, dest, largeSha1, large.size.toLong(), held = held))
+
+            assertContentEquals(large, Files.readAllBytes(dest))
+        }
+    }
+
+    @Test
+    fun `a host without ranges sends the whole object, and the progress says so`() = runTest {
+        val dir = tempDir("xfer-held-norange")
+        val dest = dir.resolve("big.bin")
+        val host = Host(large).apply { ignoreRanges = true }
+        var last = 0L to 0L
+
+        coarse(mapOf(URL to host)).fetch(Transfer(URL, dest, largeSha1, large.size.toLong(), held = heldOf(dir))) { done, total -> last = done to total }
+
+        assertContentEquals(large, Files.readAllBytes(dest))
+        assertEquals(300_000L to 300_000L, last)
+    }
+
+    @Test
+    fun `a transfer of missing parts that died asks the next time only for what did not land`() = runTest {
+        val dir = tempDir("xfer-held-resume")
+        val dest = dir.resolve("big.bin")
+        val transfer = Transfer(URL, dest, largeSha1, large.size.toLong(), held = heldOf(dir))
+        val dying = Host(large).apply { cutRangeAt = 200_000L }
+        val oneByOne = { host: Host -> engine(mapOf(URL to host), blockSize = 1 shl 20, threshold = 1L shl 30, blocksInFlight = 1) }
+        assertTrue(runCatching { oneByOne(dying).fetch(transfer) }.isFailure)
+
+        val healthy = Host(large)
+        oneByOne(healthy).fetch(transfer)
+
+        assertContentEquals(large, Files.readAllBytes(dest))
+        assertEquals(listOf<String?>("bytes=200000-299999"), healthy.ranges)
+    }
+
+    @Test
+    fun `a short held part between two missing ones is fetched with them`() {
+        val file = Path.of("held")
+        val kib = 1024L
+        assertEquals(listOf(0L until 1000 * kib), rangesOwed(1000 * kib, emptyList()))
+        assertEquals(listOf(0L until 1000 * kib), rangesOwed(1000 * kib, listOf(HeldPart(100 * kib, 64 * kib, file))))
+        assertEquals(
+            listOf(0L until 100 * kib, 165 * kib until 1000 * kib),
+            rangesOwed(1000 * kib, listOf(HeldPart(100 * kib, 65 * kib, file))),
+        )
+        assertEquals(
+            listOf(10 * kib until 990 * kib),
+            rangesOwed(1000 * kib, listOf(HeldPart(990 * kib, 10 * kib, file), HeldPart(0L, 10 * kib, file))),
+            "a short part at either end is never fetched",
+        )
+        assertEquals(emptyList(), rangesOwed(20L, listOf(HeldPart(0L, 10L, file), HeldPart(10L, 10L, file))))
     }
 
     // ── failure handling ──────────────────────────────────────────────────────

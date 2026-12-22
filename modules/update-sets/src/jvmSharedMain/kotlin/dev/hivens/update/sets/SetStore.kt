@@ -80,7 +80,7 @@ class SetStore(val root: Path) {
         index: ReleaseIndex,
         indexBytes: ByteArray,
         signature: ByteArray,
-        fetch: suspend (layer: Layer, from: InstalledSet?, into: Path) -> Unit,
+        fetch: suspend (layer: Layer, into: Path) -> Unit,
         onLayer: (layer: Layer, reused: Boolean) -> Unit = { _, _ -> },
     ): InstalledSet {
         val name = nameOf(index, indexBytes)
@@ -104,7 +104,7 @@ class SetStore(val root: Path) {
                 onLayer(layer, true)
             } else {
                 val archive = downloads.resolve("${layer.sha256}.layer")
-                fetch(layer, running, archive)
+                fetch(layer, archive)
                 val sha = sha256Of(archive)
                 if (sha != layer.assetSha256) {
                     Files.deleteIfExists(archive)

@@ -13,6 +13,7 @@ The launcher as a set on disk. A release of one platform is a signed index and t
 `SetStore(dataDir.resolve(SetStore.DIR))` holds them.
 
 - `assemble(index, indexBytes, signature, fetch)` makes a set beside the running one. A layer the running set holds unchanged is linked from it, every other is fetched by `fetch` and checked file by file. It resumes after an interruption.
+- `LayerBlob.held(layer, set)` answers which files of a layer a set has already and where each lies in the layer's archive, so a fetcher asks only for the rest.
 - `switchTo(name)` makes it run from the next start, `rollback()` goes back to the one before, `prune(index)` drops what neither needs.
 
 ## Starting the newest set

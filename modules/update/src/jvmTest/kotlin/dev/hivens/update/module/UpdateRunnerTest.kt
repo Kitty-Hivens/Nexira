@@ -2,10 +2,10 @@ package dev.hivens.update.module
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.AdaptiveGate
+import dev.hivens.transfer.HELD_GAP
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.update.sets.KEY_ALGORITHM
 import dev.hivens.update.sets.Layer
-import dev.hivens.update.sets.LayerBlob
 import dev.hivens.update.sets.LayerFile
 import dev.hivens.update.sets.ReleaseIndex
 import dev.hivens.update.sets.SetStore
@@ -23,9 +23,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.runBlocking
-import java.io.ByteArrayOutputStream
 import java.net.UnknownHostException
-import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
@@ -33,7 +31,6 @@ import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,13 +54,10 @@ class UpdateRunnerTest {
 
     /** The assets of a release made from [layers], each a layer id to its files, served under one base. */
     private fun release(version: String, layers: Map<String, Map<String, String>>): Map<String, ByteArray> {
-        val src = Files.createDirectories(dir.resolve("src-$version"))
         val built = layers.map { (id, files) ->
-            files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
             val entries = files.mapValues { (_, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray())) }
-            val probe = Layer(id, "$id-$version.layer", 0, "0".repeat(64), entries)
-            val blob = ByteArrayOutputStream().also { LayerBlob.write(probe, src, it) }.toByteArray()
-            probe.copy(size = blob.size.toLong(), sha256 = sha(blob)) to blob
+            val blob = files.keys.sorted().joinToString("") { files.getValue(it) }.toByteArray()
+            Layer(id, "$id-$version.layer", blob.size.toLong(), sha(blob), entries) to blob
         }
         val index = ReleaseIndex(version = version, platform = "linux-x64", layers = built.map { it.first })
         val bytes = index.encode()
@@ -75,13 +69,25 @@ class UpdateRunnerTest {
 
     private val served = ArrayList<String>()
 
+    /** The bytes of layers that went over the wire. */
+    private var layerBytes = 0L
+    private var ranges = true
+
     private fun engine(assets: () -> Map<String, ByteArray>): TransferEngine {
         val client = HttpClient(MockEngine { req ->
             val name = req.url.encodedPath.substringAfterLast('/')
             if (req.url.host == "down.test") return@MockEngine respond("down", HttpStatusCode.ServiceUnavailable)
             synchronized(served) { served += name }
             val body = assets()[name] ?: return@MockEngine respond("no", HttpStatusCode.NotFound)
-            respond(ByteReadChannel(body), HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, body.size.toString()))
+            val range = req.headers[HttpHeaders.Range]?.takeIf { ranges }?.removePrefix("bytes=")?.split('-')
+            val sent = if (range == null) body else body.copyOfRange(range[0].toInt(), range[1].toInt() + 1)
+            if (name.endsWith(".layer")) synchronized(served) { layerBytes += sent.size }
+            val length = HttpHeaders.ContentLength to listOf(sent.size.toString())
+            if (range == null) {
+                respond(ByteReadChannel(sent), HttpStatusCode.OK, headersOf(length))
+            } else {
+                respond(ByteReadChannel(sent), HttpStatusCode.PartialContent, headersOf(length, HttpHeaders.ContentRange to listOf("bytes ${range[0]}-${range[1]}/${body.size}")))
+            }
         })
         return TransferEngine(HttpClientProvider { client }, gate = AdaptiveGate(initial = 2, min = 1, max = 2), backoffMs = listOf(0L, 0L, 0L))
     }
@@ -125,6 +131,31 @@ class UpdateRunnerTest {
         val layers = runner.state.value.layers.associate { it.id to it.state }
         assertEquals(LayerState.Kept, layers["runtime"])
         assertEquals(LayerState.Done, layers["app"])
+    }
+
+    @Test
+    fun `of a layer that changed only the changed files come, from a host that serves ranges, and all of it from one that does not`() {
+        val big = "x".repeat(HELD_GAP.toInt() + 1)
+        val before = release("2.5.0", mapOf("app" to mapOf("lib/a.jar" to "one", "lib/b.jar" to big, "lib/c.jar" to "c")))
+        val after = release("2.5.1", mapOf("app" to mapOf("lib/a.jar" to "three", "lib/b.jar" to big, "lib/c.jar" to "changed")))
+        val whole = after.getValue("app-2.5.1.layer").size.toLong()
+        for ((served, owed) in listOf(true to 12L, false to whole)) runBlocking {
+            store.root.toFile().deleteRecursively()
+            ranges = true
+            runner("2.4.8", { ReleaseLocation("2.5.0", listOf("https://example.test/r")) }, { before }).once()
+            ranges = served
+            layerBytes = 0L
+            val runner = runner("2.5.0", { ReleaseLocation("2.5.1", listOf("https://example.test/r")) }, { after })
+
+            assertEquals(UpdateRunner.Outcome.Done, runner.once())
+
+            val layer = runner.state.value.layers.single()
+            assertEquals(owed, layer.size)
+            assertEquals(owed, layer.done)
+            assertTrue(layer.patch)
+            assertTrue(layerBytes <= if (served) owed + 1 else 2 * whole, "$layerBytes bytes came")
+            assertEquals(listOf("three", big, "changed"), listOf("a", "b", "c").map { store.current()!!.files.resolve("lib/$it.jar").readText() })
+        }
     }
 
     @Test

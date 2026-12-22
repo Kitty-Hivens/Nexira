@@ -109,7 +109,6 @@ class ReleaseSetScriptTest {
             val asset = out.resolve(layer.asset)
             assertEquals(layer.assetSize, Files.size(asset))
             LayerBlob.open(layer, asset).use { LayerBlob.unpack(layer, it, unpacked) }
-            assertEquals(layer.sha256, LayerBlob.sha256(layer, unpacked), "the archive made again from the unpacked files is the published one")
         }
         assertEquals(set.resolve("files/runtime/lib/modules").readText(), unpacked.resolve("runtime/lib/modules").readText())
     }

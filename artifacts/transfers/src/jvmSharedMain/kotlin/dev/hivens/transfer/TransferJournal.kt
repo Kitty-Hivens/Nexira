@@ -36,13 +36,27 @@ data class TransferJournal(
     val etag: String? = null,
     /** Indices of blocks fully written to the partial file. */
     val done: List<Int> = emptyList(),
+    /**
+     * The blocks, where they are not the whole file cut every [blockSize] bytes: the rest of the partial was
+     * filled in from files on disk before this journal was written.
+     */
+    val pieces: List<Piece>? = null,
 ) {
-    val blockCount: Int get() = blockCountFor(size, blockSize)
+    /** A block of a file that is not fetched whole, from its byte [first] to its byte [last]. */
+    @Serializable
+    data class Piece(val first: Long, val last: Long)
 
-    fun isComplete(): Boolean = done.size >= blockCount
+    val blockCount: Int get() = pieces?.size ?: blockCountFor(size, blockSize)
+
+    /** How many bytes come over the network in all. */
+    val owed: Long get() = pieces?.sumOf { it.last - it.first + 1 } ?: size
+
+    /** How many of [owed] are in the blocks that are [done]. */
+    val fetched: Long get() = done.sumOf { index -> rangeOf(index).let { it.last - it.first + 1 } }
 
     /** Byte range of block [index], clamped to the file's end. */
     fun rangeOf(index: Int): LongRange {
+        pieces?.let { return it[index].first..it[index].last }
         val start = index.toLong() * blockSize
         val end = minOf(start + blockSize, size) - 1
         return start..end
@@ -80,16 +94,6 @@ class JournalStore(private val json: Json = DEFAULT_JSON) {
     fun delete(partial: Path) {
         val _ = runCatching { Files.deleteIfExists(pathFor(partial)) }
     }
-
-    /**
-     * True when [journal] describes the same object [transfer] is asking for.
-     * A disagreement on either key means the remote bytes are not the ones the
-     * partial holds.
-     */
-    fun applies(journal: TransferJournal, transfer: Transfer, blockSize: Int): Boolean =
-        journal.blockSize == blockSize &&
-            journal.size == transfer.size &&
-            journal.expect == transfer.expect?.value
 
     private fun pathFor(partial: Path): Path = TransferStaging.journalOf(partial)
 

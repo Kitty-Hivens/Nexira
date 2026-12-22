@@ -3,10 +3,13 @@ package dev.hivens.update.module
 import dev.hivens.files.AtomicFiles
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.HeldPart
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.transfer.rangesOwed
 import dev.hivens.update.sets.Layer
+import dev.hivens.update.sets.LayerBlob
 import dev.hivens.update.sets.SetStore
 import dev.hivens.update.sets.SignedIndex
 import dev.hivens.update.sets.TrustedKey
@@ -58,7 +61,7 @@ fun interface NetworkWatch {
 }
 
 /**
- * The launcher's own update: asks where the newest release is, makes its set beside the running one from the layers
+ * The launcher's own update: asks where the newest release is, makes its set beside the running one from the files
  * that changed, and switches the pointer so it runs from the next start, all the while publishing what it does as
  * [state], which it also keeps in [stateFile] so a launcher started in the middle of one says where it is.
  *
@@ -189,14 +192,25 @@ class UpdateRunner(
 
         val kept = index.layers.filter { layer -> current?.layer(layer.id)?.sha256 == layer.sha256 }.map { it.id }.toSet()
         val owed = index.layers.filter { it.id !in kept }
-        val total = owed.sumOf { it.assetSize }
-        val doneByLayer = HashMap<String, Long>()
+        val held = owed.associate { layer -> layer.id to current?.let { LayerBlob.held(layer, it) }.orEmpty().map { HeldPart(it.offset, it.size, it.file) } }
+        val tally = Tally(
+            owed.associate { layer ->
+                val parts = held.getValue(layer.id)
+                layer.id to if (parts.isEmpty()) layer.assetSize else rangesOwed(layer.size, parts).sumOf { it.last - it.first + 1 }
+            },
+        )
         val meter = LinkMeter(clock)
         publish {
             it.copy(
-                phase = UpdatePhase.Fetching(0L, total),
+                phase = tally.phase(),
                 layers = index.layers.map { layer ->
-                    LayerView(layer.id, if (layer.id in kept) LayerState.Kept else LayerState.Waiting, if (layer.id in kept) 0L else layer.assetSize, 0L, patch = false)
+                    LayerView(
+                        id = layer.id,
+                        state = if (layer.id in kept) LayerState.Kept else LayerState.Waiting,
+                        size = tally.size(layer.id),
+                        done = 0L,
+                        patch = !held[layer.id].isNullOrEmpty(),
+                    )
                 },
             )
         }
@@ -205,8 +219,9 @@ class UpdateRunner(
             index = index,
             indexBytes = indexBytes,
             signature = signature,
-            fetch = { layer, _, into -> fetchLayer(location, layer, into, total, doneByLayer, meter) },
+            fetch = { layer, into -> fetchLayer(location, layer, held.getValue(layer.id), into, tally, meter) },
             onLayer = { layer, _ ->
+                tally.finish(layer.id)
                 publish { view -> view.copy(layers = view.layers.map { if (it.id == layer.id && it.state != LayerState.Kept) it.copy(state = LayerState.Done, done = it.size) else it }) }
             },
         )
@@ -218,7 +233,7 @@ class UpdateRunner(
         return Outcome.Done
     }
 
-    private suspend fun fetchLayer(location: ReleaseLocation, layer: Layer, into: Path, total: Long, doneByLayer: HashMap<String, Long>, meter: LinkMeter) {
+    private suspend fun fetchLayer(location: ReleaseLocation, layer: Layer, held: List<HeldPart>, into: Path, tally: Tally, meter: LinkMeter) {
         publish { view -> view.copy(layers = view.layers.map { if (it.id == layer.id) it.copy(state = LayerState.Fetching, source = host(location.bases.first())) else it }) }
         engine.fetch(
             Transfer(
@@ -228,22 +243,46 @@ class UpdateRunner(
                 size = layer.assetSize,
                 mirrors = location.bases.drop(1).map { "$it/${layer.asset}" },
                 skip = SkipIfPresent.ByDigest,
+                held = held,
             ),
-        ) { done, _ ->
-            val sum = synchronized(doneByLayer) {
-                doneByLayer[layer.id] = done
-                doneByLayer.values.sum()
-            }
-            meter.at(sum)
+        ) { done, size ->
+            val phase = tally.at(layer.id, done, size)
+            meter.at(phase.done)
             publish { view ->
                 view.copy(
-                    phase = UpdatePhase.Fetching(sum, total),
-                    layers = view.layers.map { if (it.id == layer.id) it.copy(done = done) else it },
-                    link = meter.view(total - sum),
+                    phase = phase,
+                    layers = view.layers.map { if (it.id == layer.id) it.copy(size = size, done = done) else it },
+                    link = meter.view(phase.total - phase.done),
                 )
             }
         }
         publish { view -> view.copy(layers = view.layers.map { if (it.id == layer.id) it.copy(state = LayerState.Unpacking) else it }) }
+    }
+
+    /**
+     * How much of each layer has to come over the network and how much has. A size can change on the way: a layer
+     * planned by its missing files comes whole from a host that serves no ranges.
+     */
+    private class Tally(private val sizes: Map<String, Long>) {
+        private val owed = HashMap(sizes)
+        private val done = HashMap<String, Long>()
+
+        fun size(layer: String): Long = sizes[layer] ?: 0L
+
+        @Synchronized
+        fun at(layer: String, arrived: Long, size: Long): UpdatePhase.Fetching {
+            owed[layer] = size
+            done[layer] = arrived
+            return phase()
+        }
+
+        @Synchronized
+        fun finish(layer: String) {
+            owed[layer]?.let { done[layer] = it }
+        }
+
+        @Synchronized
+        fun phase(): UpdatePhase.Fetching = UpdatePhase.Fetching(done.values.sum(), owed.values.sum())
     }
 
     /** A small file of the release, its index or the index's signature, from the first source that has it. */
