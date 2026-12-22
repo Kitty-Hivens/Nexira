@@ -15,7 +15,6 @@ import dev.hivens.about.page.api.AboutPage
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show

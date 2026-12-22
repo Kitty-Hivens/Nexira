@@ -49,12 +49,6 @@ data class CustomizationSettings(
      */
     val navSelectionAccent: String? = null,
     /**
-     * When true, unselected nav entries render the outlined icon variant and
-     * only the active entry stays filled -- a lighter rail. Off keeps every
-     * icon filled (the original look).
-     */
-    val navSelectionOutlineIcons: Boolean = false,
-    /**
      * Whether nav entries show the interaction highlight (the hover/press state
      * layer). On (default) keeps the Material feedback; off renders a clean rail
      * where the active item is marked only by [navSelectionStyle] -- a natural

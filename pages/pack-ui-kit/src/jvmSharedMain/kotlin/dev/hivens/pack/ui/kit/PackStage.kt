@@ -1,6 +1,5 @@
 package dev.hivens.pack.ui.kit
 
-import dev.hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,12 +47,17 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
+import dev.hivens.ui.theme.NxShapes
+import dev.hivens.ui.theme.familyForText
 
 // What a pack is staged with, on the home and on its own page: its colours behind, its launch as the largest control,
 // and what is known of it as a row of facts.
 
 /** How much of the ink a control that is second, or cannot be pressed, is filled with. */
 private const val RESTING = 0.13f
+
+/** The side margin of what stands on a stage and of the bands under it. */
+val StageEdge = 40.dp
 
 /** How tall a stage's controls are where there is room, and where there is not. */
 val StageControl = 68.dp
@@ -131,6 +136,27 @@ fun PackFacts(
     }
     packVersion?.let { Fact(s.text("packFactBuild"), it, small) }
     origin?.let { Fact(s.text("packFactSource"), sourceName(it), small) }
+}
+
+/** The cover of a pack nobody drew one for: its name, set as one, on its two colours. [tall] is the height it is drawn at. */
+@Composable
+fun NameCover(packId: String, name: String, tall: Dp) {
+    val (a, b) = decorativePair(packId)
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(a, Color.Black, 0.25f), lerp(b, Color.Black, 0.6f)))), contentAlignment = Alignment.Center) {
+        NxText(
+            name.uppercase(),
+            Modifier.padding(18.dp),
+            fontFamily = familyForText(name),
+            fontSize = (tall.value / 13f).sp,
+            lineHeight = (tall.value / 11.5f).sp,
+            letterSpacing = 1.sp,
+            fontWeight = FontWeight.Black,
+            color = NxMedia.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 5,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /**

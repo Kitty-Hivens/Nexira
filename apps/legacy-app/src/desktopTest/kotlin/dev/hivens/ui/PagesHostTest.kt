@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.history.api.History
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.PagesHostWidget
@@ -118,7 +118,7 @@ class PagesHostTest {
         "host",
         children = mapOf(
             SlotId(HomePage.Screen.value) to leaf("on-home"),
-            SlotId(LibraryPage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-library"), WidgetInstance(tracked, "library-saving"))),
+            SlotId(ProfilePage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-profile"), WidgetInstance(tracked, "profile-saving"))),
             SlotId(PackPage.Screen.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
             SlotId(PackVersionsPage.Screen.value) to leaf("on-versions"),
         ),
@@ -142,7 +142,7 @@ class PagesHostTest {
                                             children = mapOf(
                                                 body to SlotContent(listOf(host)),
                                                 side to SlotContent(listOf(WidgetInstance(leaf, "block"), WidgetInstance(tracked, "frame-saving"))),
-                                                bottom to leaf("only-on-library", shownOn = listOf(LibraryPage.Screen.value)),
+                                                bottom to leaf("only-on-profile", shownOn = listOf(ProfilePage.Screen.value)),
                                             ),
                                         ),
                                     ),
@@ -155,7 +155,7 @@ class PagesHostTest {
         ),
     )
 
-    private val screens = listOf(HomePage.Screen, LibraryPage.Screen, PackPage.Screen, PackVersionsPage.Screen)
+    private val screens = listOf(HomePage.Screen, ProfilePage.Screen, PackPage.Screen, PackVersionsPage.Screen)
         .map { ScreenView(it, it.value, owner = "test") } +
         ScreenView(brought, "brought", owner = "test", kind = leaf)
 
@@ -309,29 +309,29 @@ class PagesHostTest {
 
     @Test
     fun `a widget of the frame is one node whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(ProfilePage.Screen)) }, { back() }))
         assertEquals(1, made["block"], "made once: $made")
     }
 
     @Test
     fun `a widget of the frame shown on another screen is not drawn`() {
         visit()
-        assertEquals(null, made["only-on-library"], "$made")
+        assertEquals(null, made["only-on-profile"], "$made")
     }
 
     @Test
     fun `a widget of the frame shown on one screen is drawn there only`() {
-        visit({ show(Show(LibraryPage.Screen)) }, { back() }, { show(PackPage.show("a")) })
-        assertEquals(1, made["only-on-library"], "made on the library and nowhere else: $made")
-        assertEquals(listOf(HomePage.Screen, LibraryPage.Screen, HomePage.Screen, PackPage.Screen), settled.map { it.first })
+        visit({ show(Show(ProfilePage.Screen)) }, { back() }, { show(PackPage.show("a")) })
+        assertEquals(1, made["only-on-profile"], "made on the library and nowhere else: $made")
+        assertEquals(listOf(HomePage.Screen, ProfilePage.Screen, HomePage.Screen, PackPage.Screen), settled.map { it.first })
         settled.forEach { (screen, drawn) ->
-            assertEquals(screen == LibraryPage.Screen, "only-on-library" in drawn, "on ${screen.value}: $drawn")
+            assertEquals(screen == ProfilePage.Screen, "only-on-profile" in drawn, "on ${screen.value}: $drawn")
         }
     }
 
     @Test
     fun `a widget of the frame keeps its saved state whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { show(PackPage.show("a")) }, { back() }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(ProfilePage.Screen)) }, { show(PackPage.show("a")) }, { back() }, { back() }))
         assertEquals(1, states["frame-saving"]?.distinct()?.size, "${states["frame-saving"]}")
     }
 
@@ -339,33 +339,33 @@ class PagesHostTest {
 
     @Test
     fun `a screen's content is made for its page, and on its page's level`() {
-        visit({ show(Show(LibraryPage.Screen)) })
+        visit({ show(Show(ProfilePage.Screen)) })
         assertEquals(1, made["on-home"], "$made")
-        assertEquals(1, made["on-library"], "$made")
-        assertEquals<Set<Boolean>?>(setOf(true), onPage["on-library"], "a screen's content is on its page")
+        assertEquals(1, made["on-profile"], "$made")
+        assertEquals<Set<Boolean>?>(setOf(true), onPage["on-profile"], "a screen's content is on its page")
         assertEquals<Set<Boolean>?>(setOf(false), onPage["block"], "the frame is on no page")
     }
 
     @Test
     fun `a page's saved state outlives a visit elsewhere while the history can bring it back`() {
-        val errors = visit(History(HomePage.Screen).show(Show(LibraryPage.Screen)), { show(Show(HomePage.Screen)) }, { back() }, kept = ::reachable)
+        val errors = visit(History(HomePage.Screen).show(Show(ProfilePage.Screen)), { show(Show(HomePage.Screen)) }, { back() }, kept = ::reachable)
         assertEquals(emptyList(), errors)
-        assertEquals(2, made["on-library"], "the page left the composition and came back: $made")
-        assertEquals(1, states["library-saving"]?.distinct()?.size, "${states["library-saving"]}")
+        assertEquals(2, made["on-profile"], "the page left the composition and came back: $made")
+        assertEquals(1, states["profile-saving"]?.distinct()?.size, "${states["profile-saving"]}")
     }
 
     @Test
     fun `a page the history can no longer bring back starts over`() {
         val errors = visit(
-            History(HomePage.Screen).show(Show(LibraryPage.Screen)),
+            History(HomePage.Screen).show(Show(ProfilePage.Screen)),
             { back() },
             { show(PackPage.show("a")) },
-            { show(Show(LibraryPage.Screen)) },
+            { show(Show(ProfilePage.Screen)) },
             kept = ::reachable,
         )
         assertEquals(emptyList(), errors)
-        assertEquals(2, made["on-library"], "$made")
-        assertEquals(2, states["library-saving"]?.distinct()?.size, "made anew on the second visit: ${states["library-saving"]}")
+        assertEquals(2, made["on-profile"], "$made")
+        assertEquals(2, states["profile-saving"]?.distinct()?.size, "made anew on the second visit: ${states["profile-saving"]}")
     }
 
     /** The pages [history] can bring back, the way the history module answers [PagesKeys.Kept]. */

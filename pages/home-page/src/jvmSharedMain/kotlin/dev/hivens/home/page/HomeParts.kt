@@ -1,6 +1,5 @@
 package dev.hivens.home.page
 
-import dev.hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,23 +40,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.familyForText
 import kotlinx.coroutines.launch
-
-/** The side margin every band of the home keeps, which its shelves scroll out through. */
-internal val HOME_EDGE = 40.dp
 
 /** The heading of a band: large, with how many there are and the arrows of its shelf at the far end. [ink] is for one over a picture. */
 @Composable
 internal fun BandTitle(text: String, count: Int? = null, shelf: LazyListState? = null, ink: Color = NxInk.main) {
     val scope = rememberCoroutineScope()
-    Row(Modifier.fillMaxWidth().padding(horizontal = HOME_EDGE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = StageEdge), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NxText(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink)
         if (count != null) NxText(count.toString(), fontSize = 18.sp, color = NxInk.quiet)
         Box(Modifier.weight(1f))
@@ -81,7 +79,7 @@ internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp
     LaunchedEffect(first) { if (!moved) shelf.requestScrollToItem(0) }
     Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         BandTitle(title, count, shelf)
-        LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = HOME_EDGE), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
+        LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
     }
 }
 

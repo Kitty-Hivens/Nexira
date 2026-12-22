@@ -167,7 +167,7 @@ data class ShellLeftRegionProps(
     @PropLabel("widget.appshell.region.blurDp") @PropRange(0.0, 40.0) val blurDp: Int = 0,
     @PropLabel("widget.appshell.region.navSelectionStyle") val navSelectionStyle: NavSelectionStyle = NavSelectionStyle.Pill,
     @PropLabel("widget.appshell.region.navSelectionAccent") @PropColor val navSelectionAccent: String = "",
-    @PropLabel("widget.appshell.region.navSelectionOutlineIcons") val navSelectionOutlineIcons: Boolean = false,
+    @PropLabel("widget.appshell.region.navSelectionOutlineIcons") val navSelectionOutlineIcons: Boolean = true,
     @PropLabel("widget.appshell.region.navHoverHighlight") val navHoverHighlight: Boolean = true,
 )
 

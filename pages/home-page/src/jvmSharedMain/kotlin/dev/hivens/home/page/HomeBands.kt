@@ -18,6 +18,7 @@ import dev.hivens.news.api.NewsKeys
 import dev.hivens.news.api.NewsOrder
 import dev.hivens.news.api.NewsRequest
 import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pack.ui.kit.NameCover
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
@@ -103,7 +104,7 @@ fun HomeNews(instance: WidgetInstance) {
                 text = entry.text,
                 foot = "${s.day(entry.dateEpochSeconds)}  ·  ${strings(channel.module).text(channel.label)}",
                 onClick = if (pack != null) show?.let { open -> { open(PackVersionsPage.show(pack.id)) } } else entry.url?.let { url -> openUrl?.let { open -> { open(url) } } },
-                stand = { if (pack != null) NameCover(pack, 220.dp) },
+                stand = { if (pack != null) NameCover(pack.id, pack.name, 220.dp) },
             )
         }
     }

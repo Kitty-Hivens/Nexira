@@ -20,18 +20,18 @@ import kotlin.test.assertSame
  */
 class NavSelectionTest {
 
-    private val dotted = CustomizationSettings(navSelectionStyleWire = "Dot", navSelectionOutlineIcons = true)
+    private val dotted = CustomizationSettings(navSelectionStyleWire = "Dot", navHoverHighlight = false)
 
     private fun rail(vararg own: Pair<String, JsonPrimitive>) = WidgetInstance(LEFT_RAIL, "rail", props = JsonObject(own.toMap()))
 
     @Test
     fun `a rail with nothing of its own draws the carried selection, and its own fields win field by field`() {
         assertEquals(
-            NavSelection(style = NavSelectionStyle.Dot, outlineIcons = true),
+            NavSelection(style = NavSelectionStyle.Dot, hoverHighlight = false),
             rail().withCarriedLook(dotted).decodeProps<ShellLeftRegionProps>().navSelection(),
         )
         assertEquals(
-            NavSelection(style = NavSelectionStyle.Circle, outlineIcons = true),
+            NavSelection(style = NavSelectionStyle.Circle, hoverHighlight = false),
             rail("navSelectionStyle" to JsonPrimitive("Circle")).withCarriedLook(dotted).decodeProps<ShellLeftRegionProps>().navSelection(),
         )
     }

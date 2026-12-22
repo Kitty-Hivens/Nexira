@@ -9,6 +9,7 @@ import dev.hivens.widget.model.DocumentCodec
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
+import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
 import dev.hivens.widget.model.widgets
@@ -137,6 +138,36 @@ class EditorCarriedInTest {
         val store = store(standard.copy(compositions = standard.compositions + (standard.start to start.copy(residents = held))))
         carryRetiredOut(store, dir.resolve(INTERFACE_STEPS_FILE))
         assertEquals(standard, store.document.value)
+    }
+
+    @Test
+    fun `the library moves onto the home of an own document once, whatever stands on it, and its page and its way go`() {
+        val packs = WidgetKind("library.packs")
+        val clock = WidgetInstance(kind = WidgetKind("home.new.clock"), instanceId = "mine")
+        val older = standard.copy(compositions = standard.compositions.mapValues { (_, c) -> c }).let { document ->
+            document.flatMapWidgets(document.start) { widget ->
+                when (widget.kind.value) {
+                    "screen.home" -> listOf(
+                        widget.copy(children = mapOf(SlotId("main") to SlotContent(listOf(clock)))),
+                        WidgetInstance(kind = WidgetKind("screen.library"), instanceId = "screen.library", children = mapOf(SlotId("body") to SlotContent(listOf(WidgetInstance(kind = WidgetKind("library.body"), instanceId = "body"))))),
+                    )
+                    "nav.entry" -> if (widget.props["target"] == JsonPrimitive("Home")) listOf(widget, widget.copy(instanceId = "to-library", props = JsonObject(mapOf("target" to JsonPrimitive("Library"))))) else listOf(widget)
+                    else -> listOf(widget)
+                }
+            }
+        }
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(older)
+        carryLibraryIn(store, steps)
+        fun home() = store.document.value.compositions.getValue(standard.start).widgets().single { it.kind.value == "screen.home" }.children.getValue(SlotId("main")).widgets
+        assertEquals(listOf(clock.kind, packs), home().map { it.kind })
+        val left = store.document.value.compositions.getValue(standard.start).widgets().toList()
+        assertTrue(left.none { it.kind.value in setOf("screen.library", "library.body") || it.instanceId == "to-library" })
+        assertTrue(left.any { it.kind.value == "nav.entry" && it.props["target"] == JsonPrimitive("Home") })
+
+        val _ = store.update { it.flatMapWidgets(it.start) { widget -> if (widget.kind == packs) emptyList() else listOf(widget) } }
+        carryLibraryIn(store, steps)
+        assertEquals(listOf(clock.kind), home().map { it.kind }, "taken off afterwards it stays off")
     }
 
     private companion object {

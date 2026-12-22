@@ -25,7 +25,6 @@ import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.api.PagesKeys
@@ -70,15 +69,16 @@ import kotlinx.serialization.Serializable
 // enum: it reads composition locals and keys, and the enum must stay a plain
 // serializable value.
 @Serializable
-enum class NavTarget { Home, Library, Browse, Profile, Wardrobe, Settings, About, Console, Logout }
+enum class NavTarget { Home, Browse, Profile, Wardrobe, Settings, About, Console, Logout }
 
 @Serializable
 data class NavEntryProps(
     val target: NavTarget = NavTarget.Home,
 )
 
-private val LIBRARY_CONFIGS = setOf(
-    LibraryPage.Screen, PackPage.Screen, PackVersionsPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
+/** The home and what is reached from a pack on it, which a project page and a build's page are too: both open from a pack's content. */
+private val HOME_SCREENS = setOf(
+    HomePage.Screen, PackPage.Screen, PackVersionsPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
 )
 
 private val SETTINGS_CONFIGS = setOf(SettingsPage.Screen, ThemePickerPage.Screen, BackgroundPage.Screen)
@@ -104,17 +104,8 @@ fun NavEntry(instance: WidgetInstance) {
         NavTarget.Home -> NavSlot(
             icon         = NxIcon.Home,
             outlineSwap  = true,
-            active       = config == HomePage.Screen,
+            active       = config in HOME_SCREENS,
             onClick      = { section(HomePage.Screen) },
-        )
-        NavTarget.Library -> NavSlot(
-            icon         = NxIcon.Star,
-            outlineSwap  = true,
-            // A project page and a build's page belong here too: both are opened
-            // from a pack's content tab, so the rail went dark the moment a reader
-            // followed a mod out of the pack they were standing in.
-            active       = config in LIBRARY_CONFIGS,
-            onClick      = { section(LibraryPage.Screen) },
         )
         NavTarget.Browse -> NavSlot(
             icon         = NxIcon.Search,
@@ -131,7 +122,7 @@ fun NavEntry(instance: WidgetInstance) {
             onClick      = { section(ProfilePage.Screen) },
         )
         NavTarget.Wardrobe -> NavSlot(
-            icon         = NxIcon.Palette,
+            icon         = IconKey.named("checkroom"),
             outlineSwap  = true,
             active       = config == WardrobePage.Screen,
             onClick      = { section(WardrobePage.Screen) },
@@ -152,7 +143,8 @@ fun NavEntry(instance: WidgetInstance) {
             val visible = rememberScopedSource(ConsoleKeys.Visible).valueOrNull() ?: return
             val setVisible = rememberScopedCommand(ConsoleKeys.SetVisible) ?: return
             NavSlot(
-                icon    = NxIcon.Build,
+                icon    = IconKey.named("terminal"),
+                outlineSwap = true,
                 active  = visible,
                 onClick = { setVisible(!visible) },
             )
@@ -184,9 +176,8 @@ fun NavEntry(instance: WidgetInstance) {
 // original Material capsule). The decoration is drawn behind / around the icon,
 // and the icon and decoration share the selection accent (the rail's, else the
 // theme primary).
-// [outlineSwap] marks a screen-nav entry whose idle icon switches to the
-// outlined FILL-axis form when the user enables the swap; service entries
-// stay filled in both states.
+// [outlineSwap] marks an entry whose idle icon is the outline of the one it
+// fills when it is active, unless the person set the rail to filled ones.
 @Composable
 internal fun NavSlot(
     icon: IconKey,
@@ -204,7 +195,7 @@ internal fun NavSlot(
     val iconColor = when {
         iconTint != null -> iconTint
         active           -> accent
-        else             -> NxInk.quiet.copy(alpha = if (enabled) 0.70f else 0.20f)
+        else             -> NxInk.main.copy(alpha = if (enabled) 0.72f else 0.20f)
     }
     val iconFill = if (outlineSwap && !active && selection.outlineIcons) 0f else 1f
 

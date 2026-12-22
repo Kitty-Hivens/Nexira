@@ -73,7 +73,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // The window's browse a tag's search is asked of, and the library a search leaves behind.
                 implementation(project(":modules:catalogue"))
-                implementation(project(":pages:library-page-api"))
             }
         }
     }

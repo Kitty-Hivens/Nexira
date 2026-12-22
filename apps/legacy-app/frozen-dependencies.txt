@@ -86,7 +86,6 @@
 :engine:launch-api
 :modules:layout-containers
 :pages:library-page
-:pages:library-page-api
 :look:colour
 :look:colour-api
 :look:colour-nx

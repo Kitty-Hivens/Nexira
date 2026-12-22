@@ -156,43 +156,16 @@
                                                                                                                                     },
                                                                                                                                     {
                                                                                                                                         "kind": "home.news",
-                                                                                                                                        "instance_id": "home-news-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "bottom": 32.0
-                                                                                                                                            }
-                                                                                                                                        }
+                                                                                                                                        "instance_id": "home-news-default"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "kind": "library.packs",
+                                                                                                                                        "instance_id": "library-packs-default"
                                                                                                                                     }
                                                                                                                                 ],
                                                                                                                                 "viewport": {
                                                                                                                                     "kind": "scroll"
                                                                                                                                 }
-                                                                                                                            }
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                                ]
-                                                                                                            },
-                                                                                                            "library": {
-                                                                                                                "widgets": [
-                                                                                                                    {
-                                                                                                                        "kind": "screen.library",
-                                                                                                                        "instance_id": "screen.library",
-                                                                                                                        "children": {
-                                                                                                                            "header": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "library.header",
-                                                                                                                                        "instance_id": "library-header-default"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            },
-                                                                                                                            "body": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "library.body",
-                                                                                                                                        "instance_id": "library-body-default"
-                                                                                                                                    }
-                                                                                                                                ]
                                                                                                                             }
                                                                                                                         }
                                                                                                                     }
@@ -675,13 +648,6 @@
                                     "instance_id": "appshell-leftrail-nav-home",
                                     "props": {
                                         "target": "Home"
-                                    }
-                                },
-                                {
-                                    "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-library",
-                                    "props": {
-                                        "target": "Library"
                                     }
                                 },
                                 {

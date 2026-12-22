@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The library is on the home
+
+- `library.packs` is every pack as a grid of covers, last on the home, with a search by name and Minecraft version, a source, a loader and an order. Each tile has its launch, its build, its source and its menu, and the first tile adds a pack from the catalogue, from nothing or from a file. The library was a page of its own that listed the packs of the home's shelf again, with nothing to find one by.
+- The page, its rail entry and `library-page-api` are removed. A document somebody arranged gets the list on its home once (`carryLibraryIn`), whatever else stands there, since there is no other list. The rail marks the home entry as active on the pages opened from a pack.
+- The rail draws the icons of the pages not open as outlines, in the ink of the text. They were filled and dimmed twice. `navSelectionOutlineIcons` is on by default and is not read from the old customization file, which wrote the old default down for everybody. The wardrobe is a hanger and the console a terminal, where they were a palette and a wrench.
+
 ### The nx corners are nearly square
 
 - `shape-nx` answers 4 dp for a control, a card, a menu and a widget's plate, 2 for a tooltip and a scrollbar, 6 for a sheet and 8 for a dialog. They were 8, 12, 12, 12, 4, 8, 16 and 24. What is round by nature stays round.
@@ -46,7 +52,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The packs module, the notices of a launch and of an update and the activity pill take a pack's icon from the resolver. They read the record alone, and `LaunchTarget.iconUrl` was always null.
 - The limit of 50 000 files refused the export of a played pack after all of its downloads. `UnpackLimits.packContent` holds an archive to ten times its own size, 4 GiB at least, and the count is a million.
 - The files an archive carries are counted as they are written, and a cancel stops between two of them. The count stood at the last download, and a cancel waited for the whole archive.
-- A file cut short or without a pack in it is refused with `PackArchiveRefused`, and the library and the notice say so in the interface's language. The notice said `zip END header not found`.
+- A file cut short or without a pack in it is refused with `PackArchiveRefused`, and the library and the notification show a localized reason. The strings are in `pack-ui-kit`, and the notification reads them from its namespace in place of a copy in `client-i18n`. The notice said `zip END header not found`.
 
 ### The news are of the packs and of the game
 

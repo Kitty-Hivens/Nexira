@@ -14,7 +14,6 @@ import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
@@ -156,7 +155,7 @@ class CatalogueSearchTest {
 
         searchFromTag(
             "mod", ProjectTag.Category("optimization"), packId = null,
-            known = { entry = HistoryEntry(LibraryPage.Screen); tags },
+            known = { entry = HistoryEntry(BrowsePage.Screen); tags },
             current = { entry },
             show = { opened += it },
             search = { asked += it },

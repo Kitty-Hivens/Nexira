@@ -8,7 +8,7 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.history.api.History
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.api.HistoryEntry
@@ -60,7 +60,7 @@ class LauncherConfigsTest {
     @Test
     fun `no two screens share an id`() {
         val ids = LauncherScreens.all.map { it.value }
-        assertEquals(14, ids.toSet().size)
+        assertEquals(13, ids.toSet().size)
     }
 
     @Test
@@ -138,8 +138,8 @@ class LauncherConfigsTest {
     fun `a section stands over the screen the composition starts on`() {
         val history = History(HomePage.Screen).show(PackPage.show("a")).show(LauncherScreens.section(SettingsPage.Screen, HomePage.Screen))
         assertEquals(listOf(HomePage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
-        val library = History(LibraryPage.Screen).show(LauncherScreens.section(SettingsPage.Screen, LibraryPage.Screen))
-        assertEquals(listOf(LibraryPage.Screen, AboutPage.Screen), library.show(LauncherScreens.section(AboutPage.Screen, LibraryPage.Screen)).entries.map { it.screen }, "sections do not pile up")
+        val profile = History(ProfilePage.Screen).show(LauncherScreens.section(SettingsPage.Screen, ProfilePage.Screen))
+        assertEquals(listOf(ProfilePage.Screen, AboutPage.Screen), profile.show(LauncherScreens.section(AboutPage.Screen, ProfilePage.Screen)).entries.map { it.screen }, "sections do not pile up")
     }
 
     @Test

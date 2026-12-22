@@ -11,6 +11,7 @@ import dev.hivens.background.api.IdleWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
+import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
@@ -65,6 +66,7 @@ import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
 import dev.hivens.ui.layout.carryEditorIn
 import dev.hivens.ui.layout.carryEffectsIn
+import dev.hivens.ui.layout.carryLibraryIn
 import dev.hivens.ui.layout.carryStageIn
 import dev.hivens.ui.layout.carryModulesIn
 import dev.hivens.ui.layout.carryResidentsIn
@@ -224,6 +226,7 @@ fun Declarations.uiCore(
             carryModulesIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryEffectsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryStageIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryLibraryIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryResidentsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryRetiredOut(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
@@ -617,6 +620,7 @@ fun Declarations.uiCore(
             service         = get(),
             notifications   = get(),
             appScope        = get(),
+            packStrings     = { words.strings(PackUiKitModule.ID) },
             stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
         ).also { it.start() }
     }

@@ -5,7 +5,6 @@ import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.api.ScreenId
@@ -38,7 +37,7 @@ object LauncherConfigs {
  */
 object LauncherScreens {
     val all: Set<ScreenId> = setOf(
-        HomePage.Screen, LibraryPage.Screen, BrowsePage.Screen, ProfilePage.Screen, WardrobePage.Screen, SettingsPage.Screen,
+        HomePage.Screen, BrowsePage.Screen, ProfilePage.Screen, WardrobePage.Screen, SettingsPage.Screen,
         ThemePickerPage.Screen, AboutPage.Screen, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
         CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
     )

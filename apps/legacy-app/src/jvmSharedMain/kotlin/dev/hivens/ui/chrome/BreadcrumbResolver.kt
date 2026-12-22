@@ -13,7 +13,6 @@ import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.home.page.api.HomePage
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
@@ -36,7 +35,6 @@ import dev.hivens.scope.valueOrNull
  */
 fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.screen) {
     HomePage.Screen         -> s.text("crumbHome")
-    LibraryPage.Screen      -> s.text("libraryHeaderTitle")
     BrowsePage.Screen       -> s.text(if (BrowsePage.Into.read(entry.opened) == null) "browseTitle" else "contentFindProjects")
     ProfilePage.Screen      -> s.text("profileTitle")
     WardrobePage.Screen     -> s.text("wardrobeTitle")

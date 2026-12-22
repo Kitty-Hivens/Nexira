@@ -1,7 +1,8 @@
 package dev.hivens.ui.screens.library
 
 import dev.hivens.ui.testGraph
-import dev.hivens.library.page.PackCard
+import dev.hivens.library.page.PackTile
+import dev.hivens.library.page.tileHeight
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
 import dev.hivens.ui.screens.packScreensFrom
@@ -9,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +29,10 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.launch.LaunchControlMode
+import dev.hivens.pack.ui.kit.LaunchControl
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.PlayTone
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.PackArtResolver
@@ -185,16 +191,22 @@ class PackCardRenderTest {
         assertTrue(bytes.size > 20_000, "$name drew almost nothing (${bytes.size} bytes)")
     }
 
+    private val play = LaunchControl(LaunchControlMode.Play, block = null, label = "Play", icon = NxIcon.PlayArrow, tone = PlayTone.Ready, progress = null, onClick = {})
+
+    @Composable
+    private fun Tile(pack: PackInstance) = PackTile(pack.toPackView(), play, width = 238.dp, height = tileHeight(238.dp), onOpen = {}, onOpenFolder = {}, onDelete = {})
+
     @Test
     fun `pack cards hold their chips under both styles`() {
         val graph = graph()
         listOf(true, false).forEach { dark ->
             sheet("pack-cards-${if (dark) "dark" else "light"}", graph, dark) {
-                // Library: a plain pack carrying the update badge in its corner, and
-                // a fork whose version string is long enough to crowd the row.
-                PackCard(instance.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
-                PackCard(forked.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
-                PackCard(orphan.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
+                // Library: a plain pack carrying the update badge on its cover, a fork whose
+                // version string is long enough to crowd its line, and one whose source is gone.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(instance, forked).forEach { Tile(it) }
+                }
+                Tile(orphan)
                 // Browse: a title, a tagline and four chips in the same height.
                 BrowsePackCard(catalogue, onClick = {})
             }

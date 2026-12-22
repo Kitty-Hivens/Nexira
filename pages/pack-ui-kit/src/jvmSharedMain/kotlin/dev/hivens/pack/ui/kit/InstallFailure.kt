@@ -17,7 +17,8 @@ fun installFailureText(refusedLoader: String?): String = strings(PackUiKitModule
 fun importFailureText(refusedLoader: String?, archive: ArchiveFault?): String =
     strings(PackUiKitModule.ID).installFailure(refusedLoader, archive)
 
-internal fun Strings.installFailure(refusedLoader: String?, archive: ArchiveFault? = null): String = when {
+/** [importFailureText] outside a composition, for a notification. The receiver is the localized strings of this module. */
+fun Strings.installFailure(refusedLoader: String?, archive: ArchiveFault? = null): String = when {
     refusedLoader != null -> text("packInstallLoaderRefused", loaderLabel(refusedLoader))
     archive == ArchiveFault.Damaged -> text("packInstallArchiveDamaged")
     archive == ArchiveFault.NotAPack -> text("packInstallNotAPack")

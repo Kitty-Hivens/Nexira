@@ -57,6 +57,7 @@ import dev.hivens.pack.page.content.ContentVersionsOverlay
 import dev.hivens.pack.page.content.rememberContentTabState
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.pack.page.settings.PackSettingsSheet
+import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.scope.rememberCommand
@@ -163,7 +164,7 @@ fun PackDetailScreen(
     val low = maxHeight < LOW_WINDOW
     val narrow = maxWidth < NARROW
     val short = maxHeight < SHORT_WINDOW
-    val edge = if (narrow || low) 12.dp else 40.dp
+    val edge = if (narrow || low) 12.dp else StageEdge
     val tall = if (low) FOLDED_HEADER else (maxHeight * if (short) 0.36f else 0.42f).coerceIn(170.dp, 620.dp)
     fold.range = with(LocalDensity.current) { (tall - FOLDED_HEADER).toPx() }
     Column(Modifier.fillMaxSize().nestedScroll(fold)) {

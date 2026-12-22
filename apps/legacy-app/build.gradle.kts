@@ -205,7 +205,6 @@ kotlin {
                 implementation(project(":modules:media"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":pages:home-page-api"))
-                implementation(project(":pages:library-page-api"))
                 implementation(project(":pages:browse-page-api"))
                 implementation(project(":pages:profile-page-api"))
                 // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.

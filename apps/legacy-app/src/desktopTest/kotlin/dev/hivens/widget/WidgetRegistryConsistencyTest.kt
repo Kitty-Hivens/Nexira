@@ -21,7 +21,6 @@ class WidgetRegistryConsistencyTest {
     // which keeps a whole screen out of the palette.
     private val SCREENS = setOf(
         "screen.home",
-        "screen.library",
         "screen.browse",
         "screen.profile",
         "screen.wardrobe",
@@ -230,8 +229,6 @@ class WidgetRegistryConsistencyTest {
             "about.links.card",
             "about.update.panel",
             // Library
-            "library.header",
-            "library.body",
             // right-rail compact news (show-title prop)
             "appshell.rightrail.compactnews",
             "worlds.pack",

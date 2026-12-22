@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
 data class NavSelection(
     val style: NavSelectionStyle = NavSelectionStyle.Pill,
     val accent: String = "",
-    val outlineIcons: Boolean = false,
+    val outlineIcons: Boolean = true,
     val hoverHighlight: Boolean = true,
 )
 
@@ -32,13 +32,13 @@ internal fun ShellLeftRegionProps.navSelection(): NavSelection =
  * The left rail's props of its selection as [this], what a build before the rail kept them left in its customization
  * file, has them. They are the rail's defaults, which its own props replace field by field, so a person who chose a
  * selection before keeps it whether their document is their own or the standard one, and a field put back to it drops
- * out of the record like any other.
+ * out of the record like any other. Whether the idle icons are outlines is not carried: the file wrote down the filled
+ * ones for everybody, chosen or not.
  */
 fun CustomizationSettings.railProps(): JsonObject = JsonObject(
     mapOf(
         "navSelectionStyle" to JsonPrimitive(navSelectionStyle.name),
         "navSelectionAccent" to JsonPrimitive(navSelectionAccent.orEmpty()),
-        "navSelectionOutlineIcons" to JsonPrimitive(navSelectionOutlineIcons),
         "navHoverHighlight" to JsonPrimitive(navHoverHighlight),
     ),
 )

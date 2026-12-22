@@ -43,11 +43,11 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":pages:library-page-api"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":pages:pack-ui-kit"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:packs-api"))
+                implementation(project(":modules:accounts-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":pages:browse-page-api"))

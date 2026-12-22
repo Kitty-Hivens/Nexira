@@ -30,7 +30,7 @@ internal class LibraryEngine(private val services: LevelServices) {
     val provisioner: RuntimeProvisioner by lazy { services.get<RuntimeProvisioner>() }
 }
 
-/** The library's own key: what it is made from, read by its screen alone. In no API. */
+/** The library's own key: what it is made from, read by its widget alone. In no API. */
 internal val LibraryEngineSource: SourceKey<LibraryEngine> = SourceKey("library.page.engine", ScopeLevel.App)
 
 /** Declares [LibraryEngineSource], made over the engine's services the host offers this module. */

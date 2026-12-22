@@ -1,13 +1,12 @@
 package dev.hivens.ui.notifications.drivers
 
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.ArchiveFault
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
-import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.installFailure
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +29,8 @@ class InstallDriver(
     private val service: PackInstallService,
     private val notifications: NotificationCenter,
     private val appScope: CoroutineScope,
+    /** The localized strings of `pack-ui-kit`, which hold the reasons an install fails. */
+    private val packStrings: () -> Strings,
     private val stringsProvider: () -> Strings,
 ) {
     private val lastPhase = HashMap<String, InstallPhase>()
@@ -74,9 +75,11 @@ class InstallDriver(
                 severity  = Severity.Critical,
                 kind      = Kind.Sticky,
                 title     = s.text("notifInstallFailed", snapshot.title),
-                body      = phase.refusedLoader?.let { s.text("notifInstallLoaderRefused", loaderLabel(it)) }
-                    ?: phase.archive?.let { s.text(if (it == ArchiveFault.Damaged) "notifInstallArchiveDamaged" else "notifInstallNotAPack") }
-                    ?: phase.message.ifBlank { null },
+                body      = if (phase.refusedLoader != null || phase.archive != null) {
+                    packStrings().installFailure(phase.refusedLoader, phase.archive)
+                } else {
+                    phase.message.ifBlank { null }
+                },
             )
             InstallPhase.Cancelled -> notifications.push(
                 sourceKey = sourceKey,

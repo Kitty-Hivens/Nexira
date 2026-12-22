@@ -16,7 +16,7 @@ import dev.hivens.loader.fabric.FabricModule
 import dev.hivens.loader.forge.ForgeModule
 import dev.hivens.loader.liteloader.LiteLoaderModule
 import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
-import dev.hivens.library.page.api.LibraryPageApi
+import dev.hivens.library.page.LibraryPageModule
 import dev.hivens.home.page.api.HomePageApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
@@ -47,6 +47,7 @@ import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.model.Document
+import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
 import dev.hivens.widget.model.WidgetKind
@@ -54,6 +55,8 @@ import dev.hivens.widget.model.widgets
 import dev.hivens.worlds.nx.WorldsNxModule
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -100,7 +103,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "profile-page" to ProfilePageApi.ID,
     "settings-page" to SettingsPageApi.ID,
     "theme-picker-page" to ThemePickerPageApi.ID,
-    "library-page" to LibraryPageApi.ID,
+    "library-page" to LibraryPageModule.ID,
     "pack-versions-page" to PackVersionsPageApi.ID,
     "home-page" to HomePageApi.ID,
     "players" to PlayersModule.ID,
@@ -207,6 +210,32 @@ internal fun withStage(document: Document, standard: Document): Document {
     }
 }
 
+/**
+ * Puts every pack there is on the home of the person's own document once, and takes out the page they were on with the
+ * rail's way to it. Every home gets it, one somebody arranged too: there is no other list of the packs any more. Done and
+ * recorded the way [carryEditorIn] is.
+ */
+internal fun carryLibraryIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, LIBRARY_STEP) { withLibraryAtHome(it, document.standard) }
+
+/** [document] without the library's page and the rail's entry for it, and with [standard]'s list of packs last on every home that has none. */
+internal fun withLibraryAtHome(document: Document, standard: Document): Document {
+    val packs = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == LIBRARY_PACKS } ?: return document
+    return document.compositions.keys.fold(document) { changed, name ->
+        changed.flatMapWidgets(name) { widget ->
+            when {
+                widget.kind in LibraryPageWidgets -> emptyList()
+                widget.kind == NAV_ENTRY && (widget.props["target"] as? JsonPrimitive)?.contentOrNull == "Library" -> emptyList()
+                widget.kind == HOME_SCREEN -> {
+                    val held = widget.children[HOME_SLOT] ?: SlotContent()
+                    listOf(if (held.widgets.any { it.kind == LIBRARY_PACKS }) widget else widget.copy(children = widget.children + (HOME_SLOT to held.copy(widgets = held.widgets + packs))))
+                }
+                else -> listOf(widget)
+            }
+        }
+    }
+}
+
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
     if (!document.writable) return
@@ -262,6 +291,12 @@ private data class Steps(val done: Set<String> = emptySet()) {
 private const val EDITOR_STEP = "editor"
 private const val EFFECTS_STEP = "background-effects"
 private const val STAGE_STEP = "home-stage"
+private const val LIBRARY_STEP = "library-at-home"
+private val LIBRARY_PACKS = WidgetKind("library.packs")
+private val NAV_ENTRY = WidgetKind("nav.entry")
+
+/** What the library's page was drawn by. */
+private val LibraryPageWidgets = setOf("screen.library", "library.header", "library.body").map(::WidgetKind)
 private val HOME_SCREEN = WidgetKind("screen.home")
 private val HOME_SLOT = SlotId("main")
 

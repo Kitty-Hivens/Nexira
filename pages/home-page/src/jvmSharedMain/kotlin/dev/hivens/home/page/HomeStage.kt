@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,13 +43,14 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.ui.kit.BigLaunch
+import dev.hivens.pack.ui.kit.NameCover
 import dev.hivens.pack.ui.kit.PackColours
 import dev.hivens.pack.ui.kit.PackFacts
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
-import dev.hivens.pack.ui.kit.decorativePair
+import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.packs.api.PackKeys
@@ -59,6 +59,7 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
@@ -104,13 +105,13 @@ fun HomeStage(instance: WidgetInstance) {
             val shelf = rememberLazyListState()
             LaunchedEffect(picked.id) { shelf.animateScrollToItem(packs.indexOf(picked).coerceAtLeast(0)) }
             BandTitle(s.text("homeStageTitle"), shelf = shelf, ink = NxMedia.ink)
-            LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = HOME_EDGE), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.id }) { _, pack ->
                     val here = pack.id == picked.id
                     Cover(pack, tall, here) { if (here) show(PackPage.show(pack.id)) else pick(pack.id) }
                 }
             }
-            Column(Modifier.padding(horizontal = HOME_EDGE), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.padding(horizontal = StageEdge), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NxText(
                         picked.name,
@@ -135,7 +136,7 @@ fun HomeStage(instance: WidgetInstance) {
                     val side = if (narrow) StageControlSmall else StageControl
                     Row(if (narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BigLaunch(rememberLaunchControl(picked, session), if (narrow) Modifier.weight(1f) else Modifier, side)
-                        SquareAction(NxIcon.Tune, s.text("homeStageOpen"), { show(PackPage.show(picked.id)) }, size = side)
+                        SquareAction(IconKey.named("arrow_forward"), s.text("homeStageOpen"), { show(PackPage.show(picked.id)) }, size = side)
                         if (openFolder != null) SquareAction(NxIcon.FolderOpen, s.text("homeStageFolder"), { openFolder(picked.id) }, size = side)
                     }
                     PackFacts(picked.lastPlayedEpochSecond, picked.playtimeSeconds, picked.gameVersion, picked.loader, picked.loaderVersion, picked.packVersion, small = narrow)
@@ -146,7 +147,7 @@ fun HomeStage(instance: WidgetInstance) {
 }
 
 /**
- * What stands behind the stage: the colours of the picked pack under a dark the words are read on. On a dark page they run
+ * What stands behind the stage: the colours of the picked pack under a dark layer that keeps the text readable. On a dark page they run
  * down into it, and on a light one they end where the stage does, since what is written there is light.
  */
 @Composable
@@ -178,7 +179,7 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
-        if (art.bannerUrl == null) NameCover(pack, tall) else Picture(art.bannerUrl, Modifier.fillMaxSize()) { NameCover(pack, tall) }
+        if (art.bannerUrl == null) NameCover(pack.id, pack.name, tall) else Picture(art.bannerUrl, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, tall) }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = light)))
         if (!picked) {
             if (art.bannerUrl != null) {
@@ -189,27 +190,6 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
                 }
             }
         }
-    }
-}
-
-/** The cover of a pack nobody drew one for: its name, set as one, on its two colours. */
-@Composable
-internal fun NameCover(pack: PackView, tall: Dp) {
-    val (a, b) = decorativePair(pack.id)
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(a, Color.Black, 0.25f), lerp(b, Color.Black, 0.6f)))), contentAlignment = Alignment.Center) {
-        NxText(
-            pack.name.uppercase(),
-            Modifier.padding(18.dp),
-            fontFamily = familyForText(pack.name),
-            fontSize = (tall.value / 13f).sp,
-            lineHeight = (tall.value / 11.5f).sp,
-            letterSpacing = 1.sp,
-            fontWeight = FontWeight.Black,
-            color = NxMedia.ink,
-            textAlign = TextAlign.Center,
-            maxLines = 5,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

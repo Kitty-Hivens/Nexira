@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.history.api.History
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.themes.Themes
@@ -144,7 +144,7 @@ class ScopedKeysTest {
         val fire = HashMap<String, (() -> Unit)?>()
         val fired = ArrayList<String>()
         draw {
-            listOf("a" to HomePage.Screen, "b" to LibraryPage.Screen).forEach { (name, config) ->
+            listOf("a" to HomePage.Screen, "b" to ProfilePage.Screen).forEach { (name, config) ->
                 ChildLevel(ScopeLevel.Window) {
                     ChildLevel(ScopeLevel.Composition) {
                         val back = rememberLatestCommand<Unit> { fired += name }
@@ -161,7 +161,7 @@ class ScopedKeysTest {
             }
         }
         assertEquals(HomePage.Screen, read["a"]?.current?.screen)
-        assertEquals(LibraryPage.Screen, read["b"]?.current?.screen)
+        assertEquals(ProfilePage.Screen, read["b"]?.current?.screen)
         assertNotNull(fire["a"]).invoke()
         assertEquals(listOf("a"), fired, "the other window's history was left alone")
         assertNotNull(fire["b"]).invoke()
