@@ -1,9 +1,10 @@
 package dev.hivens.source.mirror
 
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -23,8 +24,8 @@ import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.sources.RoutingPackUpdater
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.test.testTransferEngine
@@ -70,7 +71,7 @@ class MirrorPackWorkTest {
     private fun tempDir(prefix: String): Path = Files.createTempDirectory(prefix).also { temps.add(it) }
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class Repo : IPackRepository {
+    private class Repo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -149,7 +150,7 @@ class MirrorPackWorkTest {
         private val sync = SmrtSyncService(ModrinthClient(provider, transfers, json), transfers)
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
-        val work = MirrorPackWork(mirror, PackInstaller(sync, provisioner, repo, dataDir), PackUpdateService(mirror, sync, repo, snapshots, journal, dataDir))
+        val work = MirrorPackWork(mirror, PackInstaller(sync, provisioner, repo, dataDir), PackUpdateService(mirror, sync, repo, snapshots, journal, dataDir, ModRoster()))
         val sources = SourceWorks.of(PackOrigin(MirrorPackSource.ID) to work)
         val installs = PackInstallCoordinator(sources)
         val updater = RoutingPackUpdater(sources)

@@ -18,7 +18,7 @@ import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.core.update.PackUpdater
@@ -61,7 +61,7 @@ class PackSettingsSheetRenderTest {
 
     @AfterTest fun tearDown() { services?.close() }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = emptyList()
@@ -110,7 +110,7 @@ class PackSettingsSheetRenderTest {
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
-            single<IPackRepository> { FakeRepo() }
+            single<PackRepository> { FakeRepo() }
             single<IMirrorPackClient> { OfflineMirror }
             single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
             // The sheet persists an edit on the app scope, so the graph has

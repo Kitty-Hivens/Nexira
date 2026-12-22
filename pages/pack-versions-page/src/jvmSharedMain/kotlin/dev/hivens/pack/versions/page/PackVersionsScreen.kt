@@ -148,7 +148,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
         CenteredProgress(Modifier.fillMaxSize())
         return
     }
-    val installedVersion = pack.pinnedPackVersion ?: pack.packRef.version
+    val installedVersion = pack.installedVersion
     val operation = inFlight[instanceId]
     val busy = operation?.isRunning == true
 
@@ -189,7 +189,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
             val restored = updater.rollback(fresh, snapshotId)
             hub.report(pack.id, PackUpdateStatus.UpToDate)
             PackOperationPhase.Updated(
-                restored.pinnedPackVersion ?: restored.packRef.version ?: snapshotId,
+                restored.installedVersion ?: snapshotId,
             )
         }
     }

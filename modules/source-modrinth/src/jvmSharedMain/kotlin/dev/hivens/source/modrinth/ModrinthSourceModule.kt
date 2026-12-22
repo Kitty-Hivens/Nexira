@@ -9,19 +9,19 @@ import dev.hivens.catalogue.api.ProjectSearchContribution
 import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceIcon
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.StaleMode
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
@@ -98,11 +98,11 @@ object ModrinthSourceKeys : KeyContribution {
             val archives = ArchivePackUpdater(
                 feed = ModrinthArchiveFeed(client),
                 installer = mrpack,
-                repository = host.get<IPackRepository>(),
+                repository = host.get<PackRepository>(),
                 snapshotService = host.get<PackSnapshotService>(),
                 journal = host.get<ApplyJournal>(),
                 dataDir = host.get<PlatformPaths>().dataDir,
-                sweep = host.get<ModStraySweep>(),
+                roster = host.get<ModRoster>(),
             )
             ModrinthAnswers(
                 ModrinthPacks(CachedPackListing(ModrinthListing(client), ModrinthPackSource.ID, searches), ModrinthPackWork(client, mrpack, archives)),

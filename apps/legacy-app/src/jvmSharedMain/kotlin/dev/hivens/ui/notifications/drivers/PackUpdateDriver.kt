@@ -1,6 +1,6 @@
 package dev.hivens.ui.notifications.drivers
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.i18n.api.Strings
@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  */
 class PackUpdateDriver(
     private val hub: PackUpdateStatusHub,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val notifications: NotificationCenter,
     private val nav: MainWindowRequests,
     private val appScope: CoroutineScope,

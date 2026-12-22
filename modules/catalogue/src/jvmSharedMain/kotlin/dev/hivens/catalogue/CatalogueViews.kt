@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.DisclosureSource
@@ -14,7 +15,6 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDisclosure
 import dev.hivens.core.api.dto.modrinth.ModrinthGalleryImage
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.launcher.instance.ModInstaller
 

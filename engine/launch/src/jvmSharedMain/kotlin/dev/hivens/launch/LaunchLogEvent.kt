@@ -44,9 +44,6 @@ sealed class LaunchLogEvent {
 
     data class AuthSucceeded(val uuid: String) : LaunchLogEvent()
 
-    /** Cached credentials missing or blank; auth attempted with offline fallback. */
-    data object NoPassword : LaunchLogEvent()
-
     /**
      * Non-2FA auth failure; flow continues with stale session if any. [cause]
      * separates the cases the UI has to phrase differently -- see
@@ -79,8 +76,6 @@ sealed class LaunchLogEvent {
      * stop logging in -- every login invalidates the session the user unlocked.
      */
     data object TwoFactorDetected : LaunchLogEvent()
-
-    data object OfflineSkipSync : LaunchLogEvent()
 
     data object Launching : LaunchLogEvent()
 

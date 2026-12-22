@@ -1,11 +1,16 @@
 package dev.hivens.launch
 
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.PendingVariants
+import dev.hivens.pack.content.RosterVerdict
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthStatus
 import dev.hivens.core.api.interfaces.*
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toDomain
@@ -68,14 +73,18 @@ class LauncherController(
     private val credentialsManager: ICredentialStore,
     private val settingsService: ISettingsService,
     private val launcherService: ILauncherService,
-    private val packRepository: IPackRepository,
+    private val packRepository: PackRepository,
     private val smrtPackClient: IMirrorPackClient,
     private val smrtSyncService: IPackSyncService,
+    /** What `mods/` of a bound pack is held to, whichever source it came from. */
+    private val roster: ModRoster,
     private val dataDirectory: Path,
     private val appScope: CoroutineScope,
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
+    /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
+    private val settlePending: suspend (Path) -> List<String> = PendingVariants::settleLocked,
     /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
     private val playTick: Duration = 30.seconds,
     /** The clock time played is read off, one that does not jump. */
@@ -103,7 +112,7 @@ class LauncherController(
         // writers in this file do the same for the same reason.
         val updated = packRepository.update(instance.id) { it.copy(optionalContent = toggles) }
             ?: instance.copy(optionalContent = toggles)
-        val clientDir = dataDirectory.resolve("instances").resolve(updated.instanceDirName)
+        val clientDir = updated.folderIn(dataDirectory)
         val deferred = withContext(Dispatchers.IO) {
             DirectoryLock.withLock(clientDir) {
                 smrtSyncService.relabel(
@@ -171,7 +180,7 @@ class LauncherController(
      * a toggle does not read as tampering.
      *
      * Null when the instance predates the baseline. The caller then falls back to
-     * the roster file, which is weaker -- see [dev.hivens.core.api.interfaces.IPackSyncService.enforceRoster].
+     * the roster file, which is weaker, see [ModRoster.enforce].
      */
     private fun modBaseline(instance: PackInstance): Map<String, String>? {
         val flattened = instance.installedManifest?.flatten() ?: return null
@@ -183,7 +192,7 @@ class LauncherController(
                 val name = path.removePrefix("mods/")
                 val sha1 = data.sha1
                 put(name, sha1)
-                put("$name.disabled", sha1)
+                put(OffName.of(name), sha1)
             }
         }
     }
@@ -610,7 +619,7 @@ class LauncherController(
      * and already on disk after install:
      * - Resolves the [CachedManifestSnapshot]; when [PackInstance.cachedManifest]
      *   is null (instance predates the field) a one-time mirror fetch fills it
-     *   and writes it back via [IPackRepository.update].
+     *   and writes it back via [PackRepository.update].
      * - Refreshes the SC session right before spawn for SC-bound packs so a cold
      *   mod-load (server-side SC tokens age out in ~minutes) does not invalidate
      *   the join. Packs that declare no requirement pass through untouched.
@@ -646,9 +655,7 @@ class LauncherController(
         // 2. Local sanity: instance directory must exist before we run a network
         // auth round. A broken instance would otherwise burn an SC login (and on
         // 2FA accounts a prompt) only to bail right after with the same error.
-        val clientDir = dataDirectory
-            .resolve("instances")
-            .resolve(refreshedInstance.instanceDirName)
+        val clientDir = refreshedInstance.folderIn(dataDirectory)
         if (!Files.exists(clientDir)) {
             attempt.fail(LaunchError.OfflineNoClient)
             return Prepared.Bail
@@ -658,7 +665,7 @@ class LauncherController(
         // game had them open. That game has exited, and nothing but a launch comes
         // round again: left alone, a mod the player switched off went on loading.
         // Before the roster check, which reads the result.
-        val owed = runCatchingUnlessStopped { smrtSyncService.settlePending(clientDir) }
+        val owed = runCatchingUnlessStopped { settlePending(clientDir) }
             .onFailure { logger.warn("Pack launch {}: pending content changes not applied", refreshedInstance.displayName, it) }
             .getOrDefault(emptyList())
         if (owed.isNotEmpty()) {
@@ -694,7 +701,7 @@ class LauncherController(
         // and would put every instance under the strict rule again.
         val serverBound = manifestSnapshot.authRequirement != null
         val firstLook = if (serverBound) {
-            smrtSyncService.enforceRoster(clientDir, modBaseline(refreshedInstance))
+            roster.enforce(clientDir, modBaseline(refreshedInstance))
         } else {
             RosterVerdict(verified = true)
         }
@@ -794,7 +801,7 @@ class LauncherController(
                     // thing it removed is precisely what arrived after the gate.
                     seal = if (!serverBound || !verdict.verified) null else {
                         {
-                            val again = smrtSyncService.enforceRoster(clientDir, modBaseline(refreshedInstance))
+                            val again = roster.enforce(clientDir, modBaseline(refreshedInstance))
                             val agrees = again.verified && again.removed.isEmpty() && again.blocked.isEmpty()
                             if (!agrees) {
                                 ActionRing.record(
@@ -901,7 +908,7 @@ class LauncherController(
         instance: PackInstance,
         firstLook: RosterVerdict,
     ): RosterVerdict {
-        val version = instance.pinnedPackVersion ?: instance.packRef.version
+        val version = instance.installedVersion
         attempt.setStage(PrepareStage.SYNC, 0.25f)
         ActionRing.record(
             "Pack launch ${instance.displayName}: instance does not match the pack, fetching what is missing",
@@ -929,7 +936,7 @@ class LauncherController(
                 "Pack launch ${instance.displayName}: ${repaired.failed.size} file(s) still missing after fetching (${repaired.failed.keys.joinToString()})",
             )
         }
-        val second = smrtSyncService.enforceRoster(clientDir, modBaseline(instance))
+        val second = roster.enforce(clientDir, modBaseline(instance))
         if (second.verified) {
             ActionRing.record(
                 "Pack launch ${instance.displayName}: brought in line with the pack, ${repaired.repaired.size} file(s) restored",
@@ -963,11 +970,11 @@ class LauncherController(
         contentFailed: AtomicBoolean,
         guardFailed: AtomicBoolean,
     ): Job = appScope.launch {
+        val baseline = modBaseline(instance)
         val findings = try {
             LaunchContentWatchdog(
-                sync = smrtSyncService,
                 clientDir = clientDir,
-                expected = modBaseline(instance),
+                read = { roster.inspect(clientDir, baseline) },
             ).run()
         } catch (e: CancellationException) {
             throw e
@@ -1028,7 +1035,7 @@ class LauncherController(
     ): Pair<CachedManifestSnapshot, PackInstance> {
         instance.cachedManifest?.let { return it to instance }
 
-        val pin = instance.pinnedPackVersion ?: instance.packRef.version
+        val pin = instance.installedVersion
         logger.info(
             "Pack {} has no cached manifest; fetching {} (pin={}) from mirror once.",
             instance.id, instance.packRef.id, pin ?: "latest",

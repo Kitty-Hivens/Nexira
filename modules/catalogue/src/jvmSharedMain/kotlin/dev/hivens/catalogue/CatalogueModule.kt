@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseView
@@ -21,14 +22,14 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
@@ -137,7 +138,7 @@ object CatalogueKeysContribution : KeyContribution {
             val host = context.services
             BrowseState(
                 sources = context.services.get<SourceShelf>().views,
-                packs = host.get<IPackRepository>(),
+                packs = host.get<PackRepository>(),
                 instancesDir = host.instancesDir(),
                 scope = context.coroutineScope,
             )
@@ -164,7 +165,7 @@ object CatalogueKeysContribution : KeyContribution {
         // ── Page ────────────────────────────────────────────────────────
         keys.service(ScopeLevel.Page) { context ->
             val host = context.services
-            val packs = host.get<IPackRepository>()
+            val packs = host.get<PackRepository>()
             ProjectPageModel(
                 modrinth = host.get<ModrinthClient>(),
                 packOf = { id -> packs.get(id) },
@@ -305,9 +306,7 @@ object CatalogueKeysContribution : KeyContribution {
 private fun LevelContext.browse(): BrowseState = services.get<BrowseState>()
 
 /** The folder every pack's folder sits in. */
-private fun LevelServices.instancesDir(): Path = get<PlatformPaths>().dataDir.resolve(INSTANCES_DIR)
-
-private const val INSTANCES_DIR = "instances"
+private fun LevelServices.instancesDir(): Path = InstanceFolders.under(get<PlatformPaths>().dataDir)
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Module")
 
@@ -368,7 +367,7 @@ internal class EngineInstallWork(private val host: LevelServices) : InstallWork 
 
     override fun dismiss(key: String) = installService.dismiss(key)
 
-    override suspend fun packOf(id: String): PackInstance? = host.get<IPackRepository>().get(id)
+    override suspend fun packOf(id: String): PackInstance? = host.get<PackRepository>().get(id)
 
     override val instancesDir: Path get() = host.instancesDir()
 

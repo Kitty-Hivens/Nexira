@@ -1,9 +1,9 @@
 package dev.hivens.launcher.modrinth
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

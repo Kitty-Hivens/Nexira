@@ -1,5 +1,9 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
+import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.page.packPageEngine
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,19 +27,15 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.DependencyIssue
-import dev.hivens.launcher.instance.dependencyIssues
-import dev.hivens.launcher.instance.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentManager
-import dev.hivens.launcher.instance.ContentFolderWatch
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.DependencyIssue
+import dev.hivens.pack.scan.dependencyIssues
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.content.ContentFolderWatch
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
-import dev.hivens.launcher.instance.PackPlacedContent
-import dev.hivens.launcher.content.folderName
-import dev.hivens.launcher.instance.pathIn
+import dev.hivens.pack.scan.pathIn
 import dev.hivens.launcher.instance.swapFor
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -444,7 +444,7 @@ internal class ContentTabState(
         if (updated == instance) return
         instance = updated
         if (!isMirror) return
-        if (manifest == null || manifestVersion != updated.installedVersion()) loadManifest()
+        if (manifest == null || manifestVersion != updated.installedVersion) loadManifest()
         else manifest?.let { seedChoice(it, updated) }
     }
 
@@ -453,18 +453,16 @@ internal class ContentTabState(
         assetState = OptionalContentRules.assetState(m.assets, from.optionalContent, OptionalContentRules.placedIn(instanceDir))
     }
 
-    private fun PackInstance.installedVersion(): String? = pinnedPackVersion ?: packRef.version
-
     private suspend fun loadManifest() {
         val m = runCatching {
             withContext(Dispatchers.IO) {
-                val v = instance.installedVersion()
+                val v = instance.installedVersion
                 if (!v.isNullOrBlank()) mirrorClient.fetchManifestVersion(instance.packRef.id, v)
                 else mirrorClient.fetchManifest(instance.packRef.id)
             }
         }.getOrNull()
         manifest = m
-        manifestVersion = if (m != null) instance.installedVersion() else null
+        manifestVersion = if (m != null) instance.installedVersion else null
         if (m != null) seedChoice(m, instance)
     }
 
@@ -488,7 +486,7 @@ internal class ContentTabState(
         // Re-read alongside the scan rather than once at open: an update rewrites
         // the record and the folder together, and the rows would otherwise keep
         // classifying against the file set of the build that was replaced.
-        val placedKeys = withContext(Dispatchers.IO) { placedKeysFrom(PackPlacedContent.paths(instanceDir)) }
+        val placedKeys = withContext(Dispatchers.IO) { placedKeysFrom(PackFileRecord.placedIn(instanceDir)) }
         // Written on the composition's thread, for the reason the icon prefetch
         // gives below. A rescan that follows a change to the disk runs on the app's
         // scope, and these fields used to be assigned from whichever IO thread that
@@ -1003,7 +1001,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
     val state = remember(instance.id) {
         ContentTabState(
             initialInstance = instance,
-            instanceDir  = paths.dataDir.resolve("instances").resolve(instance.instanceDirName),
+            instanceDir  = instance.folderIn(paths.dataDir),
             scanner      = scanner,
             manager      = InstanceContentManager(),
             mirrorClient = mirrorClient,

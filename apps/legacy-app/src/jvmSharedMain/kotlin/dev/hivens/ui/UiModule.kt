@@ -14,7 +14,7 @@ import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
@@ -329,7 +329,7 @@ fun Declarations.uiCore(
         val words: HostWords = get()
         NotifiedCoreProblems(notifications = get(), scope = get()) {
             words.strings(NexiraStrings.NAMESPACE)
-        }.also { problems -> withdrawNoticesOfInstalledPacks(get<IPackRepository>().observe(), problems, get()) }
+        }.also { problems -> withdrawNoticesOfInstalledPacks(get<PackRepository>().observe(), problems, get()) }
     }
 
 

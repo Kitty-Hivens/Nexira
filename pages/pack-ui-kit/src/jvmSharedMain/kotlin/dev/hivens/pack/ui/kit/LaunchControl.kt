@@ -1,5 +1,6 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.packs.api.InstanceFolders
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -135,7 +136,7 @@ fun rememberLaunchControl(
     // moments the folder can have appeared or gone.
     val present by produceState(true, folder, work) {
         value = withContext(Dispatchers.IO) {
-            Files.isDirectory(paths.dataDir.resolve("instances").resolve(folder))
+            Files.isDirectory(InstanceFolders.of(paths.dataDir, folder))
         }
     }
 
@@ -166,7 +167,7 @@ fun rememberLaunchControl(
             (runningOperations[packId]?.phase as? PackOperationPhase.Running)
                 ?.takeIf { it.total > 0 }?.let { it.current.toFloat() / it.total }
         InstanceWork.ContentUpdate ->
-            contentRuns[contentUpdater.keyOf(paths.dataDir.resolve("instances").resolve(folder))]
+            contentRuns[contentUpdater.keyOf(InstanceFolders.of(paths.dataDir, folder))]
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         else -> null
     }

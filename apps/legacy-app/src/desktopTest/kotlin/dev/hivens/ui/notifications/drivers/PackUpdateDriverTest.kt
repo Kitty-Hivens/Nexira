@@ -1,6 +1,6 @@
 package dev.hivens.ui.notifications.drivers
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.packs.api.CompatChange
@@ -40,7 +40,7 @@ class PackUpdateDriverTest {
         override fun report(id: String, status: PackUpdateStatus) { state.value = state.value + (id to status) }
     }
 
-    private class FakeRepo(private val instance: PackInstance) : IPackRepository {
+    private class FakeRepo(private val instance: PackInstance) : PackRepository {
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(listOf(instance)).asStateFlow()
         override suspend fun list() = listOf(instance)
         override suspend fun get(id: String) = instance.takeIf { it.id == id }

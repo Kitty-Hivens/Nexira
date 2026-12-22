@@ -4,7 +4,7 @@ Modrinth как источник [каталога](../catalogue-api/README.ru.m
 
 ## Как добавить в сборку
 
-Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Из сервисов ему для списка нужны `ModrinthClient` и `CacheFactory`, а для установки и обновления `MrpackInstaller`, `IPackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` и `ModStraySweep`. Нужны все сразу, потому что обе половины делает один сервис.
+Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Из сервисов ему для списка нужны `ModrinthClient` и `CacheFactory`, а для установки и обновления `MrpackInstaller`, `PackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` и `ModStraySweep`. Нужны все сразу, потому что обе половины делает один сервис.
 
 ## Что важно знать
 

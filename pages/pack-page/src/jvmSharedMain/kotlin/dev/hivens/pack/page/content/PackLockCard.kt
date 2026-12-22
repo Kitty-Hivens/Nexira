@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol

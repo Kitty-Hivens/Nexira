@@ -1,8 +1,16 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.OffName
+import dev.hivens.pack.apply.SnapshotRollback
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.apply.ApplyGuard
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.pack.apply.requireSameProvenance
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
@@ -17,9 +25,7 @@ import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.api.classifyCompat
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.mrpack.MrpackSource
-import dev.hivens.launcher.record.PackFileRecord
-import dev.hivens.launcher.record.withBuildOf
-import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.pack.content.ModRoster
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -103,27 +109,17 @@ interface ArchiveFeed {
 class ArchivePackUpdater(
     private val feed: ArchiveFeed,
     private val installer: MrpackInstaller,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val snapshotService: PackSnapshotService,
     journal: ApplyJournal,
     private val dataDir: Path,
-    /**
-     * Whose rule says which files in `mods/` a build does not account for. Asked
-     * only by a reattach, which hands `mods/` back to the build: the same rule the
-     * sync engine sweeps by, so a reattach means the same whichever source the
-     * pack came from.
-     */
-    private val sweep: ModStraySweep,
+    /** The rule for `mods/`. Asked only by a reattach, which hands `mods/` back to the build. */
+    private val roster: ModRoster,
 ) : PackUpdater, PackReattacher {
 
     private val log = LoggerFactory.getLogger(ArchivePackUpdater::class.java)
     private val guard = ApplyGuard(snapshotService, journal, repository)
-
-    private fun clientDirOf(instance: PackInstance): Path =
-        dataDir.resolve("instances").resolve(instance.instanceDirName)
-
-    private fun currentVersionOf(instance: PackInstance): String? =
-        instance.pinnedPackVersion ?: instance.packRef.version
+    private val snapshots = SnapshotRollback(snapshotService, repository, dataDir)
 
     override fun handles(instance: PackInstance): Boolean = true
 
@@ -149,19 +145,19 @@ class ArchivePackUpdater(
     override suspend fun checkForUpdate(instance: PackInstance, forceRefresh: Boolean): UpdateCheck =
         withContext(Dispatchers.IO) {
             val newest = versionsNewestFirst(instance).firstOrNull() ?: return@withContext UpdateCheck.UpToDate
-            if (currentVersionOf(instance) == newest.versionNumber) UpdateCheck.UpToDate
+            if (instance.installedVersion == newest.versionNumber) UpdateCheck.UpToDate
             else available(instance, newest, UpdateDirection.Newer)
         }
 
     override suspend fun previewSwitch(instance: PackInstance, targetVersion: String): UpdateCheck =
         withContext(Dispatchers.IO) {
-            if (currentVersionOf(instance) == targetVersion) return@withContext UpdateCheck.UpToDate
+            if (instance.installedVersion == targetVersion) return@withContext UpdateCheck.UpToDate
             val ordered = versionsNewestFirst(instance)
             val target = ordered.resolve(targetVersion) ?: return@withContext UpdateCheck.UpToDate
             // Direction by the listing's own order, never by comparing version
             // strings: a pack numbering its builds by date, or by anything else
             // that does not tuple-compare, would rank backwards.
-            val here = ordered.indexOfFirst { it.versionNumber == currentVersionOf(instance) }
+            val here = ordered.indexOfFirst { it.versionNumber == instance.installedVersion }
             val there = ordered.indexOf(target)
             val direction = when {
                 here < 0 -> UpdateDirection.Unknown
@@ -183,9 +179,9 @@ class ArchivePackUpdater(
         } else {
             ordered.firstOrNull() ?: throw IOException("${feed.sourceName} lists no versions of pack ${instance.packRef.id}")
         }
-        if (currentVersionOf(instance) == target.versionNumber) return UpdateOutcome.AlreadyCurrent
+        if (instance.installedVersion == target.versionNumber) return UpdateOutcome.AlreadyCurrent
 
-        val clientDir = clientDirOf(instance)
+        val clientDir = instance.folderIn(dataDir)
         val compat = compatOf(instance, target)
 
         return DirectoryLock.withLock(clientDir) {
@@ -207,7 +203,7 @@ class ArchivePackUpdater(
                     // not start. The old version's own archive is the baseline, and
                     // fetching it happens once, since the update writes a record.
                     val installedArchive = if (record.isEmpty()) {
-                        val installed = currentVersionOf(current)
+                        val installed = current.installedVersion
                         val previous = ordered.firstOrNull { it.versionNumber == installed }
                             ?: throw IOException(
                                 "cannot update ${instance.packRef.id}: it has no record of what the pack " +
@@ -239,7 +235,7 @@ class ArchivePackUpdater(
                         installedArchive?.let { runCatching { installer.archivePaths(it) }.getOrDefault(emptySet()) }.orEmpty() +
                         installer.archivePaths(archive) +
                         PackFileRecord.FILE_NAME
-                    guard.apply(clientDir, current, managed, currentVersionOf(current), target.versionNumber) {
+                    guard.apply(clientDir, current, managed, current.installedVersion, target.versionNumber) {
                         installer.update(
                             instance = current,
                             mrpack = archive,
@@ -288,7 +284,7 @@ class ArchivePackUpdater(
             previewing.add(dir)
             try {
                 val archive = fetchArchive(dir, target)
-                val preview = measure(clientDirOf(instance), instance, archive, target).preview
+                val preview = measure(instance.folderIn(dataDir), instance, archive, target).preview
                 // This one answers for the pack now: earlier previews' archives go.
                 previewFolders(home).filter { it != dir && it !in previewing }.forEach(::dropArchives)
                 preview
@@ -329,7 +325,7 @@ class ArchivePackUpdater(
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): PackInstance {
         val target = feed.builds(source.id).resolve(confirmed.build) ?: throw ReattachPreviewStaleException(instance.id)
-        val clientDir = clientDirOf(instance)
+        val clientDir = instance.folderIn(dataDir)
         val home = reattachArchiveDir(dataDir, instance.instanceDirName)
         val dir = home.resolve("$APPLY_PREFIX${UUID.randomUUID()}")
         try {
@@ -342,9 +338,9 @@ class ArchivePackUpdater(
                     val measured = measure(clientDir, current, archive, target)
                     measured.preview.requireConfirmed(confirmed, instance.id)
                     val managed = PackFileRecord.read(clientDir).keys + installer.archivePaths(archive) +
-                        filesUnder(clientDir, measured.preview.removed) + measured.preview.turnedOn.map { "$it.disabled" } +
+                        filesUnder(clientDir, measured.preview.removed) + measured.preview.turnedOn.map(OffName::of) +
                         PackFileRecord.FILE_NAME
-                    guard.apply(clientDir, current, managed, currentVersionOf(current), target.versionNumber, reattach = true) {
+                    guard.apply(clientDir, current, managed, current.installedVersion, target.versionNumber, reattach = true) {
                         installer.update(
                             instance = current,
                             mrpack = archive,
@@ -352,7 +348,7 @@ class ArchivePackUpdater(
                             progress = progress ?: { _, _, _ -> },
                             strictMods = true,
                         )
-                        val drop = sweep.dropStrays(clientDir, measured.strays)
+                        val drop = roster.dropStrays(clientDir, measured.strays)
                         if (drop.blocked.isNotEmpty()) throw IOException("could not remove ${drop.blocked.joinToString()} from mods/")
                         log.info("{} reattach: {} back on {} {}, {} stray(s) removed", feed.sourceName, instance.instanceDirName, source.id, target.versionNumber, drop.removed.size)
                         repository.update(current.id) { it.backOn(source, target.versionNumber) }
@@ -381,7 +377,7 @@ class ArchivePackUpdater(
         val divergence = installer.divergence(archive, clientDir)
         // Held to every path the build places under `mods/`, its versioned folders
         // included: a jar the build itself puts in `mods/<mcversion>/` is its own.
-        val scan = sweep.strays(clientDir, divergence.mods, divergence.modPaths)
+        val scan = roster.strays(clientDir, divergence.mods, divergence.modPaths)
         val preview = ReattachPreview(
             build = target.id,
             toVersion = target.versionNumber,
@@ -466,26 +462,8 @@ class ArchivePackUpdater(
     override fun listSnapshots(instance: PackInstance): List<PackSnapshot> =
         snapshotService.list(instance.instanceDirName)
 
-    override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
-        val clientDir = clientDirOf(instance)
-        return DirectoryLock.withLock(clientDir) {
-            withContext(Dispatchers.IO) {
-                val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
-                // The record goes with the files. A snapshot that holds it puts back
-                // the one describing the restored build, and one taken before records
-                // were captured drops the current one, which describes the build being
-                // undone: no record is read as "retire nothing", a wrong one as
-                // "retire the wrong things".
-                val managed = PackFileRecord.read(clientDir).keys + PackFileRecord.FILE_NAME
-                val reattach = snapshotService.takenByReattach(current.instanceDirName, snapshotId)
-                val restored = snapshotService.restore(clientDir, current.instanceDirName, snapshotId, managed)
-                // A rollback is a deliberate pin: stop following latest, or the
-                // update just undone comes back on the next pass.
-                repository.update(current.id) { it.withBuildOf(restored, provenance = reattach).copy(followLatest = false) }
-                    ?: current.withBuildOf(restored, provenance = reattach).copy(followLatest = false)
-            }
-        }
-    }
+    override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance =
+        snapshots.rollback(instance, snapshotId)
 
     /**
      * By id first, by version number second. The id is what the screen hands back
@@ -500,7 +478,7 @@ class ArchivePackUpdater(
 
     private fun available(instance: PackInstance, target: ArchiveBuild, direction: UpdateDirection) =
         UpdateCheck.Available(
-            fromVersion = currentVersionOf(instance),
+            fromVersion = instance.installedVersion,
             toVersion = target.versionNumber,
             direction = direction,
             compat = compatOf(instance, target),

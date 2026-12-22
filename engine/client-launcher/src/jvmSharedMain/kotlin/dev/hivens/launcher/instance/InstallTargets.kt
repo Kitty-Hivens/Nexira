@@ -1,7 +1,9 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.modrinth.Placement
@@ -35,7 +37,7 @@ import java.nio.file.Path
 class InstallTargets(
     private val modrinth: ModrinthClient,
     private val index: InstalledIndex,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
 ) {
@@ -76,7 +78,7 @@ class InstallTargets(
      */
     suspend fun forProject(projectId: String, knownListing: List<ModrinthVersion>? = null): List<Candidate> = withContext(Dispatchers.IO) {
         val listing = knownListing ?: modrinth.listVersions(projectId)
-        val instancesDir = dataDir.resolve(INSTANCES_DIR)
+        val instancesDir = InstanceFolders.under(dataDir)
         val packs = repository.list()
         val gate = Semaphore(READ_CONCURRENCY)
         coroutineScope {
@@ -109,7 +111,7 @@ class InstallTargets(
         val build = chooseBuild(listing, destination.mcVersion, destination.loader)
             ?: return Verdict.NotFit(Unfit.NoBuild)
         val kind = (build.placementIn(destination.loader, destination.mcVersion) as Placement.Into).kind
-        val keepsRecord = PackPlacedContent.paths(destination.dir) != null
+        val keepsRecord = PackFileRecord.placedIn(destination.dir) != null
         if (!takesFromPlayer(destination.origin, kind, keepsRecord)) return Verdict.NotFit(Unfit.NotTaken)
         return Verdict.Fits(build)
     }
@@ -122,8 +124,6 @@ class InstallTargets(
     }
 
     private companion object {
-        const val INSTANCES_DIR = "instances"
-
         /** Packs read at once. Each reading lists a folder and hashes what the hash cache has not seen. */
         const val READ_CONCURRENCY = 4
     }

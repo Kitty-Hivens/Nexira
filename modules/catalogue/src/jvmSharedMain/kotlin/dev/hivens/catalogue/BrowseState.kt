@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.catalogue.api.BROWSE_KINDS
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseTarget
@@ -14,10 +15,9 @@ import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.PackPlacedContent
 import dev.hivens.launcher.instance.takesFromPlayer
 import dev.hivens.launcher.modrinth.acceptedLoaders
 import kotlinx.coroutines.CancellationException
@@ -62,7 +62,7 @@ class BrowseState(
     /** Where the pack is read off disk. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    constructor(sources: StateFlow<List<SourceView>>, packs: IPackRepository, instancesDir: Path, scope: CoroutineScope) :
+    constructor(sources: StateFlow<List<SourceView>>, packs: PackRepository, instancesDir: Path, scope: CoroutineScope) :
         this(sources, { id -> packs.get(id) }, instancesDir, scope)
 
     private data class State(
@@ -305,7 +305,7 @@ class BrowseState(
          * cannot happen.
          */
         fun kindsFor(target: ContentDestination.Pack): List<ProjectKind> {
-            val keepsRecord = Files.isDirectory(target.dir) && PackPlacedContent.paths(target.dir) != null
+            val keepsRecord = Files.isDirectory(target.dir) && PackFileRecord.placedIn(target.dir) != null
             return BROWSE_KINDS.filterNotNull().filter { kind ->
                 takesFromPlayer(target.origin, kind.toContentKind(), keepsRecord) &&
                     (kind != ProjectKind.Mod || acceptedLoaders(target.loader, target.mcVersion).isNotEmpty())

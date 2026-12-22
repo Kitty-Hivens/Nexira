@@ -42,7 +42,7 @@ import dev.hivens.catalogue.api.SourceView
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -289,7 +289,7 @@ class CoreKeysTest {
         override fun revoke(host: String) = Unit
     }
 
-    private class Packs(list: List<PackInstance>) : IPackRepository {
+    private class Packs(list: List<PackInstance>) : PackRepository {
         private val all = MutableStateFlow(list)
         override fun observe(): StateFlow<List<PackInstance>> = all
         override suspend fun list(): List<PackInstance> = all.value
@@ -536,7 +536,7 @@ class CoreKeysTest {
             single<SslBypassStore> { Grants() }
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
-            single<IPackRepository> { packs }
+            single<PackRepository> { packs }
             single<PackUpdateStatusHub> { hub }
             single<TakenContributions> { Shelf.taken }
             single { paths }

@@ -5,7 +5,7 @@ import android.util.Log
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.XodusPackRepository
+import dev.hivens.pack.store.xodus.XodusPackRepository
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.io.File

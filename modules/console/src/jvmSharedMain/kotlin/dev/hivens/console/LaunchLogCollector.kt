@@ -49,7 +49,6 @@ internal class LaunchLogCollector(
             is LaunchLogEvent.OfflineSkipAuth -> gameConsole.print(s.text("console.offline.skip.auth"), LogType.WARN)
             is LaunchLogEvent.UnboundOffline -> gameConsole.print(s.text("console.unbound.offline"), LogType.INFO)
             is LaunchLogEvent.AuthSucceeded -> gameConsole.print(s.text("console.auth.success", event.uuid), LogType.INFO)
-            is LaunchLogEvent.NoPassword -> gameConsole.print(s.text("console.no.password"), LogType.WARN)
             is LaunchLogEvent.AuthFailed -> gameConsole.print(
                 "${s.text("console.auth.fail")}: ${event.message ?: ""}",
                 LogType.WARN,
@@ -63,7 +62,6 @@ internal class LaunchLogCollector(
                 LogType.WARN,
             )
             is LaunchLogEvent.TwoFactorDetected -> Unit  // marked by TwoFactorMarks, nothing to print
-            is LaunchLogEvent.OfflineSkipSync -> gameConsole.print(s.text("console.offline.skip.sync"), LogType.INFO)
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {
                 val uiType = when (event.severity) {

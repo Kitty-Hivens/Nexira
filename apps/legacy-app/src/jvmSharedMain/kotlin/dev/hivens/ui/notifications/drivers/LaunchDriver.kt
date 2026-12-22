@@ -403,8 +403,5 @@ internal fun staleSessionWarning(event: LaunchLogEvent, s: Strings): Pair<Severi
         AuthRefreshFailure.Unreachable -> Severity.Warn to s.text("notifSessionStaleUnreachable")
         AuthRefreshFailure.Unknown     -> Severity.Warn to s.text("notifSessionStaleUnknown")
     }
-    // No saved password means no refresh ever happens, so this one is not a
-    // transient miss -- it is the state the account is in.
-    is LaunchLogEvent.NoPassword -> Severity.Critical to s.text("notifSessionStaleNoPassword")
     else -> null
 }

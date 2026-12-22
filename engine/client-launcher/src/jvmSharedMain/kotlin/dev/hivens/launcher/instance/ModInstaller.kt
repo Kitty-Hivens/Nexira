@@ -1,7 +1,8 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -25,7 +26,7 @@ import java.nio.file.Path
 class ModInstaller(
     private val core: ContentInstaller,
     private val index: InstalledIndex,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
 ) {
@@ -91,20 +92,6 @@ class ModInstaller(
         }
     }
 
-    /** One project the instance carries: the row it is, the build it is, and whether it is on. */
-    data class Installed(val ref: ContentRef, val version: ModrinthVersion, val enabled: Boolean)
-
-    /**
-     * The content the instance carries that Modrinth knows, by project id, from
-     * every content folder.
-     *
-     * A file Modrinth has never indexed is absent, see [presentProjects].
-     */
-    suspend fun installedProjects(instanceDir: Path): Map<String, Installed> =
-        index.read(instanceDir).entries
-            .mapNotNull { e -> e.version?.let { v -> v.projectId to Installed(e.ref, v, e.enabled) } }
-            .toMap()
-
     /**
      * Project ids the instance already carries, resolved by file hash.
      *
@@ -122,7 +109,7 @@ class ModInstaller(
 
     /** The pack whose folder is [instanceDir], with the runtime the caller read off it. */
     private suspend fun destinationOf(instanceDir: Path, mcVersion: String, loader: String): ContentDestination.Pack? {
-        val instancesDir = dataDir.resolve(INSTANCES_DIR)
+        val instancesDir = InstanceFolders.under(dataDir)
         val wanted = instanceDir.toAbsolutePath().normalize()
         val instance = withContext(Dispatchers.IO) {
             repository.list().firstOrNull { instancesDir.resolve(it.instanceDirName).toAbsolutePath().normalize() == wanted }
@@ -153,9 +140,5 @@ class ModInstaller(
                 }
             },
         )
-    }
-
-    private companion object {
-        const val INSTANCES_DIR = "instances"
     }
 }

@@ -1,6 +1,7 @@
 package dev.hivens.packs
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.launcher.smrt.SmrtSyncService
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -26,9 +27,9 @@ import dev.hivens.launcher.sources.RoutingPackUpdater
 import dev.hivens.launcher.sources.SourceOperation
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.launcher.update.ReattachPreviewStaleException
@@ -79,7 +80,7 @@ class PackOperationsTest {
 
     private val confirmed = ReattachConfirmation("5", "fingerprint")
 
-    private class Packs(list: List<PackInstance>) : IPackRepository {
+    private class Packs(list: List<PackInstance>) : PackRepository {
         private val all = MutableStateFlow(list)
         override fun observe(): StateFlow<List<PackInstance>> = all
         override suspend fun list(): List<PackInstance> = all.value

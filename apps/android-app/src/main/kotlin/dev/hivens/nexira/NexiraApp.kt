@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
+import dev.hivens.nexira.host.PhoneFiles
 import dev.hivens.nexira.host.androidHost
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.di.launcherGraph
@@ -34,6 +35,7 @@ class NexiraApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        PhoneFiles.install(this)
         // Every process of the application starts this class, and the game's has no use
         // for the launcher's graph: it would only pay for the databases it opens.
         if (Application.getProcessName() == packageName) {

@@ -1,5 +1,8 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
+import dev.hivens.pack.content.OffName
 import dev.hivens.catalogue.api.BuildPageView
 import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.Disclosure
@@ -20,12 +23,9 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.DISABLED_SUFFIX
-import dev.hivens.launcher.instance.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -510,7 +510,7 @@ class ProjectPageModel(
     private fun locate(instanceDir: Path, kind: ContentKind, fileName: String): Path? {
         val folder = instanceDir.resolve(kind.folderName())
         val enabled = folder.resolve(fileName)
-        val disabled = folder.resolve(fileName + DISABLED_SUFFIX)
+        val disabled = folder.resolve(OffName.of(fileName))
         return when {
             Files.exists(enabled) -> enabled
             Files.exists(disabled) -> disabled

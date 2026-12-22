@@ -83,7 +83,7 @@ internal fun PackVersionSection(
     var check by remember(pack.id) { mutableStateOf<UpdateCheck?>(null) }
     val busy = checking || operation?.isRunning == true
 
-    val current = pack.pinnedPackVersion ?: pack.packRef.version ?: "?"
+    val current = pack.installedVersion ?: "?"
 
     // The banner offers a build that is now installed. The instance record itself
     // is refreshed a level up, by whoever holds it -- see PackDetailScreen.

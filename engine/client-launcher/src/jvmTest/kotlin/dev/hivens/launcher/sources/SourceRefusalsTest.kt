@@ -1,8 +1,9 @@
 package dev.hivens.launcher.sources
 
+import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -14,10 +15,10 @@ import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.ReattachConfirmation
-import dev.hivens.launcher.update.SnapshotRollback
+import dev.hivens.pack.apply.SnapshotRollback
 import dev.hivens.test.stopThenDelete
 import java.nio.file.Files
 import java.nio.file.Path
@@ -53,7 +54,7 @@ class SourceRefusalsTest {
     @AfterTest
     fun tearDown() = stopThenDelete(scope, dir)
 
-    private class Packs(list: List<PackInstance>) : IPackRepository {
+    private class Packs(list: List<PackInstance>) : PackRepository {
         private val all = MutableStateFlow(list)
         override fun observe(): StateFlow<List<PackInstance>> = all
         override suspend fun list(): List<PackInstance> = all.value
@@ -83,7 +84,7 @@ class SourceRefusalsTest {
 
     private fun detachedFrom(origin: PackOrigin) = pack(PackOrigin.Local, "d-$origin").copy(forkedFrom = PackReference(origin, "industrial", "5"))
 
-    private fun instances(packs: IPackRepository = Packs(emptyList())) = PackInstanceService(
+    private fun instances(packs: PackRepository = Packs(emptyList())) = PackInstanceService(
         repository = packs,
         dataDir = dir,
         running = object : RunningPackSource {

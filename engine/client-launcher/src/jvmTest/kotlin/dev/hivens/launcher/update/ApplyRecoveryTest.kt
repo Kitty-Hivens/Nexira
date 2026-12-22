@@ -1,6 +1,10 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.launcher.smrt.SmrtSyncService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PendingApply
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
@@ -27,7 +31,7 @@ import kotlin.test.assertTrue
 class ApplyRecoveryTest {
     private val json = Json { ignoreUnknownKeys = true }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -38,7 +42,7 @@ class ApplyRecoveryTest {
     }
 
     /** A repository whose write is interrupted, as a shutdown mid-rollback interrupts it. */
-    private class CancellingRepo(private val held: PackInstance) : IPackRepository {
+    private class CancellingRepo(private val held: PackInstance) : PackRepository {
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = listOf(held)

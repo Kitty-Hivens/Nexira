@@ -3,7 +3,7 @@
 Installed packs: the library, launching one, installing, updating, repairing, reattaching and deleting. It has two parts, and a module needs only the one it is for.
 
 - **The keys**, in `PackKeys`, with the plain values they carry. A widget reads `PackView` and fires commands. No Compose and no launcher type.
-- **The record and the update values**, `PackInstance` and what a move between builds is told in. A module that brings a source works on these.
+- **The record, its store and the update values**: `PackInstance`, `PackRepository` where the records are kept, and what a move between builds is told in. A module that brings a source works on these.
 
 ## Using it
 
@@ -49,10 +49,11 @@ What a check, a switch and a rollback answer with, whichever source the pack cam
 ## What to know
 
 - **A widget reads `PackView`, never `PackInstance`.** The record is the shape kept on disk and changes for its own reasons.
+- **`PackInstance.installedVersion` is the build a pack is on**, and `folderIn(dataDir)` is where its files are. Neither is put together by hand from the fields.
 - **A null field is one the source does not publish.** `PackBuild.modsCount` null is not known, zero is none.
 - **A build's channel is the catalogue's word**: `VersionChannel.of(build.versionType, build.versionNumber)` in `catalogue-api`.
 - **`UpdateCheck.Available.plan` is null where the source cannot list a build's files** without the build being fetched. That is not an empty plan.
 
 ## What answers it
 
-The `packs` module. A module outside this tree names the API in its manifest as `nexira.packs=7.1`.
+The `packs` module answers the keys. `PackRepository.found` is the store the assembly carries, [`pack-store-xodus`](../pack-store-xodus/README.md) in the launcher, and it throws where the assembly brings none. A module outside this tree names the API in its manifest as `nexira.packs=7.3`.

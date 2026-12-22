@@ -62,6 +62,8 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-content"))
+                implementation(project(":engine:pack-scan"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)

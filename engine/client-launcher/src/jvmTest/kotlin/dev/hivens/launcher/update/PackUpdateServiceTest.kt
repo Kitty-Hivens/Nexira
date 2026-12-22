@@ -1,8 +1,15 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PendingApply
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.apply.ApplyGuard
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.pack.apply.InstanceChangedException
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackAuthRequirement
@@ -70,7 +77,7 @@ class PackUpdateServiceTest {
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
     private fun readText(p: Path) = Files.readString(p)
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         /** How many of the next record updates fail, the way a full disk fails the registry write. */
         var failingUpdates = 0
         override suspend fun update(id: String, transform: (PackInstance) -> PackInstance): PackInstance? {
@@ -183,7 +190,7 @@ class PackUpdateServiceTest {
         val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider))
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
-        val service = PackUpdateService(client, sync, repo, snapshots, journal, dataDir)
+        val service = PackUpdateService(client, sync, repo, snapshots, journal, dataDir, ModRoster())
 
         /** Detach and reattach as the launcher runs them, with this mirror as the only source that takes a pack back. */
         val instances = PackInstanceService(

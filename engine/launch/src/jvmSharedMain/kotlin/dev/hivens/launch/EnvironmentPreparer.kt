@@ -6,7 +6,6 @@ import dev.hivens.files.deleteTree
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
 import dev.hivens.files.unzip
-import dev.hivens.launch.ClientFileHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -79,7 +78,7 @@ class EnvironmentPreparer {
         // survived the clear, and the flatten below then moved it over what had
         // just been unpacked, into the folder the JVM loads from.
         deleteTree(nativesDir)
-        ClientFileHelper.ensureDirectoryExists(nativesDir)
+        Files.createDirectories(nativesDir)
 
         if (nativeJars.isEmpty()) {
             log.error("No native libraries resolved from the manifest for $osSuffix -- natives directory will be empty")

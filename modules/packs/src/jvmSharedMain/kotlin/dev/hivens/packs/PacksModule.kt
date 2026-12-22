@@ -1,5 +1,6 @@
 package dev.hivens.packs
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.LaunchSessions
 import dev.hivens.auth.NameAuthProvider
@@ -10,7 +11,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatusHub
@@ -99,7 +100,7 @@ object PackKeysContribution : KeyContribution {
         }
         keys.service(ScopeLevel.App) { context ->
             val instances = context.services.get<PackInstanceService>()
-            val packs = context.services.get<IPackRepository>()
+            val packs = context.services.get<PackRepository>()
             ReattachPreviews(
                 // The record as it is when measured, not as it was asked about: a
                 // preview measured again after work on the pack reads what that work left.
@@ -114,7 +115,7 @@ object PackKeysContribution : KeyContribution {
         }
 
         keys.source(PackKeys.Library, sample = { emptyList() }) { app ->
-            mapped(app.services.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.map { it.toPackView() } }
+            mapped(app.services.get<PackRepository>().observe(), app.coroutineScope) { all -> all.map { it.toPackView() } }
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
             flowSource(app.services.get<PacksHost>().launches)
@@ -138,7 +139,7 @@ object PackKeysContribution : KeyContribution {
         keys.command(PackKeys.LaunchPack) { app ->
             val services = app.services
             val host = services.get<PacksHost>()
-            val packs = services.get<IPackRepository>()
+            val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
             val settings = services.get<ISettingsService>()
             val byName = services.find<NameAuthProvider>()
@@ -155,31 +156,31 @@ object PackKeysContribution : KeyContribution {
         keys.command(PackKeys.DismissInstall) { app -> command(app.services.get<PackActions>()::dismissInstall) }
         keys.command(PackKeys.CancelInstall) { app -> command(app.services.get<PackActions>()::cancelInstall) }
         keys.command(PackKeys.UpdatePack) { app ->
-            val packs = app.services.get<IPackRepository>()
+            val packs = app.services.get<PackRepository>()
             val actions = app.services.get<PackActions>()
             command { id -> updatePack(id, packs, actions) }
         }
         keys.command(PackKeys.DeletePack) { app ->
-            val packs = app.services.get<IPackRepository>()
+            val packs = app.services.get<PackRepository>()
             val actions = app.services.get<PackActions>()
             val outcomes = app.services.get<PackOutcomes>()
             command { id -> deletePack(id, packs, actions, outcomes, app.coroutineScope) }
         }
         keys.command(PackKeys.PreviewReattach) { app ->
-            val packs = app.services.get<IPackRepository>()
+            val packs = app.services.get<PackRepository>()
             val previews = app.services.get<ReattachPreviews>()
             command { id -> previewReattach(id, packs, previews) }
         }
         keys.command(PackKeys.ForgetReattachPreview) { app -> command(app.services.get<ReattachPreviews>()::forget) }
         keys.command(PackKeys.ReattachPack) { app ->
-            val packs = app.services.get<IPackRepository>()
+            val packs = app.services.get<PackRepository>()
             val actions = app.services.get<PackActions>()
             command { request -> reattachPack(request.packId, request.confirmation.toEngine(), packs, actions) }
         }
         // Opened by the system the launcher runs on, which the host answers for every module.
         keys.command(PackKeys.OpenFolder) { app ->
-            val packs = app.services.get<IPackRepository>()
-            val instances = app.services.get<PlatformPaths>().dataDir.resolve("instances")
+            val packs = app.services.get<PackRepository>()
+            val instances = InstanceFolders.under(app.services.get<PlatformPaths>().dataDir)
             command { id ->
                 val pack = packs.observe().value.firstOrNull { it.id == id } ?: return@command
                 app.findCommand(SystemKeys.OpenFolder)?.run(instances.resolve(pack.instanceDirName).toString())

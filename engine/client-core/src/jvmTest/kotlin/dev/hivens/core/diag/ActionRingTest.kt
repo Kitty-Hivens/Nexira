@@ -7,7 +7,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActionRingTest {
@@ -34,15 +33,6 @@ class ActionRingTest {
         // Oldest visible entry should be the one at index 10 (first 10 fell off).
         assertEquals("e10", snap.first().text)
         assertEquals("e${ActionRing.CAPACITY + 9}", snap.last().text)
-    }
-
-    @Test
-    fun `mostRecent returns the latest entry`() {
-        assertNull(ActionRing.mostRecent())
-        ActionRing.record("only")
-        assertEquals("only", ActionRing.mostRecent()?.text)
-        ActionRing.record("newer")
-        assertEquals("newer", ActionRing.mostRecent()?.text)
     }
 
     @Test

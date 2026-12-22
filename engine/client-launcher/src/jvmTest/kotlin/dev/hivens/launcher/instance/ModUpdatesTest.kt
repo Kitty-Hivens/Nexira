@@ -1,5 +1,8 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
@@ -14,7 +17,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.ModUpdateChannel
 
 /**

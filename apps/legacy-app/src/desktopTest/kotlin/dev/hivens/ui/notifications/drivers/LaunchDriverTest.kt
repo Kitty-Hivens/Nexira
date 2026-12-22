@@ -107,12 +107,8 @@ class LaunchDriverTest {
     }
 
     @Test
-    fun `a missing password warns critically and other events say nothing`() {
+    fun `events other than a failed refresh say nothing about the session`() {
         val s = NexiraStrings.shipped("en")
-
-        val noPassword = staleSessionWarning(LaunchLogEvent.NoPassword, s)
-        assertEquals(Severity.Critical, noPassword?.first, "no password means the session is never refreshed at all")
-        assertEquals(s.text("notifSessionStaleNoPassword"), noPassword?.second)
 
         // Everything else on the launch channel is unrelated to the session and
         // must not raise a warning about it.

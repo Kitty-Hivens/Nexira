@@ -1,15 +1,16 @@
 package dev.hivens.launcher.smrt
 
+import dev.hivens.pack.content.PendingVariants
+import dev.hivens.pack.content.InstanceState
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.OffName
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.core.api.interfaces.RosterInspection
-import dev.hivens.core.api.interfaces.RosterVerdict
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.files.AtomicFiles
-import dev.hivens.files.deleteTree
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.fileOpRetry
 import dev.hivens.files.resolveWithinRoot
@@ -20,22 +21,15 @@ import dev.hivens.transfer.of
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.packs.api.UpdatePlan
-import dev.hivens.launcher.util.ModArchives
 import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.io.InputStream
 import java.net.URI
 import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.attribute.BasicFileAttributes
-import java.security.MessageDigest
 import java.nio.file.StandardCopyOption
-import java.util.Comparator
-import java.util.Locale
 
 /**
  * v2-manifest sync. Speaks the smrt mirror's flat `mods[] + assets[]` shape with
@@ -48,13 +42,8 @@ import java.util.Locale
 class SmrtSyncService(
     private val modrinth: ModrinthClient,
     private val transfers: TransferEngine,
-    /**
-     * How a mod is opened to be hashed. A seam for the case that matters most and
-     * is hardest to arrange: a jar that cannot be read. Mode bits do not bind root
-     * or some filesystems, so a test that made the file unreadable switched itself
-     * off in exactly the containers CI runs in.
-     */
-    private val openForDigest: (Path) -> InputStream = { Files.newInputStream(it) },
+    /** What `mods/` is held to once a pack is placed. */
+    private val roster: ModRoster = ModRoster(),
 ) : IPackSyncService {
     private val log = LoggerFactory.getLogger(SmrtSyncService::class.java)
 
@@ -109,7 +98,7 @@ class SmrtSyncService(
             // since a duplicate coremod from the old layout is a stack overflow rather
             // than a visible error. The sweep below needs no special case for it: it
             // removes archives the manifest does not name wherever they sit.
-            val marker = clientDir.resolve(SOURCE_MARKER_FILE)
+            val marker = clientDir.resolve(InstanceState.SYNC_SOURCE)
             val previousSource = readSourceMarker(marker)
             if (previousSource != SOURCE_MIRROR) {
                 log.info("smrt sync: source is now {} (was {})", SOURCE_MIRROR, previousSource ?: "<none>")
@@ -122,7 +111,7 @@ class SmrtSyncService(
             val sink = PlanSink()
             val stuck = mutableListOf<Path>()
             for (mod in manifest.mods) {
-                val enabled = enabledState[mod.filename] ?: (mod.required || mod.defaultEnabled)
+                val enabled = mod.isOn(enabledState)
                 sink.accept("$MODS_PREFIX${mod.filename}", planMod(mod, clientDir, enabled, stuck))
             }
             val assetStuck = mutableListOf<Path>()
@@ -141,80 +130,25 @@ class SmrtSyncService(
             // Drop manifest-removed mods and any other archive the manifest
             // does not name. Only top-level mods/{expected_filename} entries
             // survive.
-            val expected = rosterOf(manifest)
             // One rule for both cases. The old split -- wipe everything on a source
             // change, drop stray jars otherwise -- dates from the clients era, where
             // SC laid mods out under mods/<mcversion>/ and a duplicate coremod loaded
             // twice. Since the sweep only ever removes archives the manifest does not
             // name, the migration case needs nothing extra.
-            pruneForeignEntries(clientDir, expected, digestsOf(manifest))
+            roster.prune(clientDir, digestsOf(manifest))
 
             writeSourceMarker(marker, SOURCE_MIRROR)
-            writeRoster(clientDir, expected)
+            roster.write(clientDir, digestsOf(manifest).keys)
         }
     }
 
-    /**
-     * What `mods/` holds that a build of [manifest] does not account for, as paths
-     * relative to [clientDir], read the strict way a reattach reads it (see
-     * [foreignEntries]): the archives a [sync] would sweep, the unpacked mod folders
-     * it reports and leaves, and whatever sits in the version folder under a name a
-     * jar declares. Reads and touches nothing, so a reattach can say before it runs
-     * what it will take away, and then take exactly that with [dropStrays].
-     *
-     * Files that would not open to be judged are answered apart and never as strays:
-     * a reattach refuses while any are left rather than delete one it could not read.
-     */
-    fun strays(clientDir: Path, manifest: SmrtPackManifest): StrayScan =
-        strays(clientDir, rosterOf(manifest), digestsOf(manifest), manifest.assets.map { it.dest }.filter { it.startsWith(MODS_PREFIX) }.toSet())
-
-    /**
-     * [strays] for a build that is not a mirror manifest. [expected] names each file
-     * the build places at the top of `mods/`, with its sha1 where known, and
-     * [ownPaths] every path under `mods/` it places at all, versioned folders
-     * included, relative to [clientDir].
-     */
-    fun strays(clientDir: Path, expected: Map<String, String>, ownPaths: Set<String> = emptySet()): StrayScan =
-        strays(clientDir, expected.keys, expected, ownPaths)
-
-    private fun strays(clientDir: Path, roster: Set<String>, digests: Map<String, String>, ownPaths: Set<String>): StrayScan {
-        val walk = foreignEntries(clientDir, roster, digests, strict = true, ownPaths = ownPaths)
-        return StrayScan(
-            strays = walk.foreign.map { (_, rel) -> "$MODS_PREFIX$rel" }.sorted(),
-            unreadable = walk.unreadable.map { "$MODS_PREFIX$it" }.sorted(),
-        )
-    }
-
-    /**
-     * Removes the [paths] a [strays] measured, folders and links included, and
-     * nothing else. Measured once and removed as measured, so what goes is what the
-     * reattach listed and captured, whatever the jars it has written since declare.
-     * The caller holds [DirectoryLock] for [clientDir].
-     */
-    internal fun dropStrays(clientDir: Path, paths: Collection<String>): StrayDrop {
-        val root = clientDir.normalize()
-        val removed = mutableListOf<String>()
-        val blocked = mutableListOf<String>()
-        for (rel in paths) {
-            val path = root.resolve(rel).normalize()
-            if (!path.startsWith(root.resolve("mods")) || !Files.exists(path, LinkOption.NOFOLLOW_LINKS)) continue
-            runCatching {
-                fileOpRetry("reattach drop $rel") {
-                    if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) deleteTree(path, clearReadOnly = false) else Files.delete(path)
-                }
-            }.onSuccess { removed += rel }.onFailure { blocked += rel }
-        }
-        if (removed.isNotEmpty()) log.info("smrt sync: dropped {} stray entr(ies) from mods/: {}", removed.size, removed)
-        if (blocked.isNotEmpty()) log.warn("smrt sync: {} stray entr(ies) could not be removed from mods/: {}", blocked.size, blocked)
-        return StrayDrop(removed.sorted(), blocked.sorted())
-    }
-
-    /** The names `mods/` may hold after a sync of [manifest]: each mod, under its own name and its off name. */
-    private fun rosterOf(manifest: SmrtPackManifest): Set<String> =
-        manifest.mods.flatMap { listOf(it.filename, "${it.filename}.disabled") }.toSet()
-
+    /** The build's own files in `mods/`, each name with its digest: the roster it is held to. */
     private fun digestsOf(manifest: SmrtPackManifest): Map<String, String> =
         manifest.mods.associate { it.filename to it.sha1 }
+
+    /** Whether the player's choice in [enabledState] has this mod on. One it does not name is as the manifest says. */
+    private fun SmrtModEntry.isOn(enabledState: Map<String, Boolean>): Boolean =
+        enabledState[filename] ?: (required || defaultEnabled)
 
     /**
      * Checks an installed pack against [manifest] and puts right whatever does not
@@ -251,8 +185,8 @@ class SmrtSyncService(
             val sink = PlanSink()
             val stuck = mutableListOf<Path>()
             for (mod in manifest.mods) {
-                val enabled = enabledState[mod.filename] ?: (mod.required || mod.defaultEnabled)
-                val name = if (enabled) mod.filename else "${mod.filename}.disabled"
+                val enabled = mod.isOn(enabledState)
+                val name = if (enabled) mod.filename else OffName.of(mod.filename)
                 sink.accept(name, planMod(mod, clientDir, enabled, stuck))
             }
             val assetStuck = mutableListOf<Path>()
@@ -284,7 +218,7 @@ class SmrtSyncService(
             // was fine while a mod was missing from it.
             val failed = report.failed + sink.unfetchable
             if (failed.isEmpty()) {
-                writeRoster(clientDir, manifest.mods.flatMap { listOf(it.filename, "${it.filename}.disabled") }.toSet())
+                roster.write(clientDir, digestsOf(manifest).keys)
             } else {
                 log.warn("repair: {} entr(ies) still unresolved -- instance stays unverified: {}", failed.size, failed.keys)
             }
@@ -330,6 +264,7 @@ class SmrtSyncService(
         assetState: Map<String, Boolean> = emptyMap(),
     ) = withContext(Dispatchers.IO) {
         val index = buildEntryIndex(manifest)
+        val mods = manifest.mods.associateBy { it.filename }
         val offNamed = manifest.assets.filter { it.hasOffName }.associateBy { it.dest }
         val assetStuck = mutableListOf<Path>()
         val total = plan.toAdd.size + plan.toUpdate.size + plan.conflicts.size + plan.toDelete.size
@@ -343,9 +278,10 @@ class SmrtSyncService(
             val entry = index[path] ?: continue
             if (path.startsWith(MODS_PREFIX)) {
                 val filename = path.removePrefix(MODS_PREFIX)
-                val enabled = enabledState[filename] ?: true
+                // An asset the pack places under mods/ is no mod and has no switch.
+                val enabled = mods[filename]?.isOn(enabledState) ?: true
                 val active = resolveSafe(clientDir, path, "mod $filename")
-                val disabled = resolveSafe(clientDir, "$path.disabled", "mod $filename")
+                val disabled = resolveSafe(clientDir, OffName.of(path), "mod $filename")
                 val dest = if (enabled) active else disabled
                 val stale = if (enabled) disabled else active
                 // Kept, not dropped: see planMod. An update of a mod the player
@@ -358,7 +294,7 @@ class SmrtSyncService(
             } else if (path in offNamed) {
                 val enabled = offNamed.getValue(path).let { !it.toggleable || (assetState[path] ?: true) }
                 val active = resolveSafe(clientDir, path, "asset $path")
-                val disabled = resolveSafe(clientDir, "$path$DISABLED", "asset $path")
+                val disabled = resolveSafe(clientDir, OffName.of(path), "asset $path")
                 runCatching { fileOpRetry("update drop stale $path") { Files.deleteIfExists(if (enabled) disabled else active) } }
                     .onFailure { assetStuck.add(if (enabled) disabled else active) }
                 sink.accept(path, plan(if (enabled) active else disabled, entry.sha1, entry.size, entry.source, "asset $path"))
@@ -395,8 +331,8 @@ class SmrtSyncService(
             val target = resolveSafe(clientDir, path, "prune $path")
             val _ = runCatching { fileOpRetry("update prune $path") { Files.deleteIfExists(target) } }
             // A retired mod or switchable asset may be sitting under its off name.
-            if (path.startsWith(MODS_PREFIX) || SmrtAssetEntry.isPackArchive(path)) {
-                val disabled = resolveSafe(clientDir, "$path.disabled", "prune $path")
+            if (OffName.appliesTo(path)) {
+                val disabled = resolveSafe(clientDir, OffName.of(path), "prune $path")
                 val _ = runCatching { fileOpRetry("update prune $path disabled") { Files.deleteIfExists(disabled) } }
             }
         }
@@ -408,158 +344,8 @@ class SmrtSyncService(
         relabel(clientDir, manifest.mods, enabledState)
         relabelAssets(clientDir, manifest.assets, assetState)
 
-        writeRoster(clientDir, manifest.mods.flatMap { listOf(it.filename, "${it.filename}.disabled") }.toSet())
+        roster.write(clientDir, digestsOf(manifest).keys)
     }
-
-    /**
-     * See [IPackSyncService.enforceRoster].
-     *
-     * The roster comes off disk rather than from the mirror, so this holds with no
-     * network -- including an offline launch, which is exactly when a hand-placed jar
-     * would otherwise go unchallenged. [sync] and [applyUpdate] write it.
-     *
-     * Only loadable archives are touched. A jar or zip outside the roster is the
-     * whole problem -- it is what a loader would execute -- while everything else
-     * under `mods/` is data: mod caches, Connector's remapped-jar store, our own
-     * block maps. Deleting those protects nothing and costs a rebuild at best.
-     */
-    override suspend fun enforceRoster(clientDir: Path, expected: Map<String, String>?): RosterVerdict = withContext(Dispatchers.IO) {
-        // The baseline outranks the roster file wherever it exists. Both answer
-        // "which names belong here", but only one of them also answers "and with
-        // which bytes", and only one of them lives somewhere its subject cannot
-        // simply edit.
-        val roster = expected?.keys ?: readRoster(clientDir)
-        if (roster.isEmpty()) {
-            log.warn("mods enforce: no roster for {}, mods/ left alone and the launch stays unverified", clientDir.fileName)
-            return@withContext RosterVerdict(verified = false)
-        }
-        val sweep = DirectoryLock.withLock(clientDir) {
-            pruneForeignEntries(clientDir, roster, expected.orEmpty())
-        }
-        if (sweep.blocked.isNotEmpty()) {
-            log.warn(
-                "mods enforce: {} entr(ies) could not be removed from {}: {}",
-                sweep.blocked.size, clientDir.fileName, sweep.blocked,
-            )
-        }
-        // The sweep answers by name. With a baseline there is a second question --
-        // whether what kept its name kept its bytes -- and that is where a jar
-        // overwritten in place gets caught, which no name comparison can see.
-        val digests = if (expected == null) DigestScan() else digestScan(clientDir, expected)
-        if (digests.mismatched.isNotEmpty()) {
-            log.warn(
-                "mods enforce: {} file(s) in {} do not match the pack's baseline: {}",
-                digests.mismatched.size, clientDir.fileName, digests.mismatched,
-            )
-        }
-        val unreadable = (digests.unreadable + sweep.unreadable).sorted()
-        if (unreadable.isNotEmpty()) {
-            log.warn(
-                "mods enforce: {} file(s) in {} could not be read to check them: {}",
-                unreadable.size, clientDir.fileName, unreadable,
-            )
-        }
-        RosterVerdict(
-            // Anything left behind means the instance was not brought in line, and a
-            // file that resists deletion is the likeliest thing to have been left on
-            // purpose.
-            verified = sweep.blocked.isEmpty() && digests.mismatched.isEmpty() && unreadable.isEmpty(),
-            removed = sweep.removed,
-            blocked = sweep.blocked,
-            mismatched = digests.mismatched,
-            unreadable = unreadable,
-        )
-    }
-
-    /**
-     * See [IPackSyncService.inspectRoster]. Same roster resolution and the same rule
-     * for what counts as foreign as [enforceRoster] -- shared through
-     * [foreignEntries] and [digestScan] rather than restated, so the two can only
-     * ever agree.
-     */
-    override suspend fun inspectRoster(clientDir: Path, expected: Map<String, String>?): RosterInspection =
-        withContext(Dispatchers.IO) {
-            val roster = expected?.keys ?: readRoster(clientDir)
-            if (roster.isEmpty()) {
-                log.warn("mods inspect: no roster for {}, nothing to hold it to", clientDir.fileName)
-                return@withContext RosterInspection(checkable = false)
-            }
-            val walk = foreignEntries(clientDir, roster, expected.orEmpty(), loaderAtWork = true)
-            val digests = if (expected == null) DigestScan() else digestScan(clientDir, expected)
-            RosterInspection(
-                foreign = walk.foreign.map { (_, relText) -> relText }.sorted(),
-                mismatched = digests.mismatched,
-                unreadable = (digests.unreadable + walk.unreadable).sorted(),
-            )
-        }
-
-    /** What comparing the pack's declared digests against disk could establish. */
-    private data class DigestScan(
-        val mismatched: List<String> = emptyList(),
-        val unreadable: List<String> = emptyList(),
-    )
-
-    /**
-     * Compares the bytes on disk against the digests the pack declared. A missing
-     * file is neither answer -- that is an incomplete install, which the sync and
-     * repair paths own; this asks only about what is there.
-     *
-     * "Could not read it" is kept apart from "it does not match". They are not the
-     * same claim and the difference is not cosmetic: a read failure is what an
-     * antivirus scanning a jar, or a handle the previous session has not dropped
-     * yet, looks like from here, and folding it into the mismatch list accuses the
-     * player of swapping a mod on the strength of a locked file. The read is
-     * retried on the transient shapes first ([fileOpRetry]), so only a lock that
-     * outlives the backoff is reported at all.
-     */
-    private fun digestScan(clientDir: Path, expected: Map<String, String>): DigestScan {
-        val modsDir = clientDir.resolve("mods")
-        if (!Files.isDirectory(modsDir)) return DigestScan()
-        val mismatched = mutableListOf<String>()
-        val unreadable = mutableListOf<String>()
-        for ((name, sha1) in expected) {
-            if (sha1.isBlank()) continue
-            val file = modsDir.resolve(name)
-            if (!Files.isRegularFile(file)) continue
-            val actual = runCatching { fileOpRetry("roster digest $name") { sha1Of(file) } }
-                .onFailure { log.warn("mods roster: cannot read {}, it stays unchecked: {}", name, it.toString()) }
-                .getOrNull()
-            when {
-                actual == null -> unreadable += name
-                !actual.equals(sha1, ignoreCase = true) -> mismatched += name
-            }
-        }
-        return DigestScan(mismatched.sorted(), unreadable.sorted())
-    }
-
-    private fun sha1Of(file: Path): String {
-        val digest = MessageDigest.getInstance("SHA-1")
-        openForDigest(file).use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                val read = input.read(buffer)
-                if (read <= 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    /**
-     * What one sweep of `mods/` managed to remove, what refused to go, and what it
-     * left because the file would not open to be identified.
-     */
-    private data class Sweep(val removed: List<String>, val blocked: List<String>, val unreadable: List<String>)
-
-    /**
-     * What [foreignEntries] found: the archives the pack does not account for, and
-     * the files it could not read to decide, kept apart for the reason [digestScan]
-     * keeps them apart.
-     */
-    private data class ForeignWalk(val foreign: List<Pair<Path, String>>, val unreadable: List<String>)
-
-    /** What reading a file beside the mods established about it. */
-    private enum class Relocation { PACK_MOD, NOT_PACK_MOD, UNREADABLE }
 
     private data class ResolvableEntry(val source: SmrtSource, val sha1: String, val size: Long)
 
@@ -626,9 +412,9 @@ class SmrtSyncService(
         val failed = mutableListOf<PendingVariants.Op>()
         val settled = mutableListOf<String>()
         for (mod in mods) {
-            val enabled = enabledState[mod.filename] ?: (mod.required || mod.defaultEnabled)
+            val enabled = mod.isOn(enabledState)
             val active = resolveSafe(modsDir, mod.filename, "mod ${mod.filename}")
-            val disabled = resolveSafe(modsDir, "${mod.filename}.disabled", "mod ${mod.filename}")
+            val disabled = resolveSafe(modsDir, OffName.of(mod.filename), "mod ${mod.filename}")
             val from = if (enabled) disabled else active
             val to = if (enabled) active else disabled
             when {
@@ -675,7 +461,7 @@ class SmrtSyncService(
             // [SmrtAssetEntry.hasOffName]: nothing else would ever move it.
             val enabled = !asset.toggleable || (assetState[asset.dest] ?: true)
             val active = resolveSafe(clientDir, asset.dest, "asset ${asset.dest}")
-            val disabled = resolveSafe(clientDir, "${asset.dest}$DISABLED", "asset ${asset.dest}")
+            val disabled = resolveSafe(clientDir, OffName.of(asset.dest), "asset ${asset.dest}")
             val from = if (enabled) disabled else active
             val to = if (enabled) active else disabled
             when {
@@ -697,373 +483,6 @@ class SmrtSyncService(
         return failed.map { it.key }
     }
 
-    override suspend fun settlePending(clientDir: Path): List<String> = withContext(Dispatchers.IO) {
-        DirectoryLock.withLock(clientDir) { PendingVariants.settle(clientDir) }
-    }
-
-
-    /**
-     * Every loadable archive under `mods/` that [expected] does not name, deepest
-     * first, paired with the '/'-joined relative path a person reads in a report,
-     * and apart from them the files that would not open to be identified.
-     *
-     * Pure: it walks and decides, and touches nothing. [pruneForeignEntries] is this
-     * plus a delete, [inspectRoster] is this without one -- the rule for what counts
-     * as foreign has to be the same in both, or a launch would be held to one
-     * standard and the session that follows it to another.
-     *
-     * A top-level file is the build's when the build's name opens it, as the scan
-     * that measured it opened it: on a filesystem that ignores case, `jei.jar` is
-     * what `JEI.jar` opens, and taking it for a stranger deleted the mod the pack
-     * had just placed. A file whose standing cannot be read is answered as
-     * unreadable and kept.
-     *
-     * In the version folder a file under a name a rostered jar declares as a
-     * `ContainedDeps` is the pack's when its bytes are the copy that jar carries,
-     * see [unpackedFrom]. The name alone vouched for any bytes put under it.
-     * [loaderAtWork] is the reading of a running game, whose loader may be writing
-     * such a file at that moment: what it has written so far is the start of the
-     * carried copy, and it is not foreign while it is. Before a launch the same
-     * start is a write that never finished, and removing it is what makes the
-     * loader write the whole copy, since it unpacks only where no file of that
-     * name exists yet.
-     *
-     * [strict] is a reattach's reading, which hands `mods/` to the build whole and
-     * runs no game in between, so a declared name keeps nothing in the version
-     * folder there: the next start unpacks it again. The version folder itself is
-     * never one, only what is in it, and a path the build places itself,
-     * [ownPaths], at any depth, is the build's.
-     */
-    private fun foreignEntries(
-        clientDir: Path,
-        expected: Set<String>,
-        digests: Map<String, String> = emptyMap(),
-        strict: Boolean = false,
-        ownPaths: Set<String> = emptySet(),
-        loaderAtWork: Boolean = false,
-    ): ForeignWalk {
-        val modsDir = clientDir.resolve("mods")
-        if (!Files.isDirectory(modsDir)) return ForeignWalk(emptyList(), emptyList())
-        val found = mutableListOf<Pair<Path, String>>()
-        val unreadable = mutableListOf<String>()
-        // Computed on first use and only when something nested is actually being
-        // judged, because building it opens every rostered jar to read one
-        // manifest. An instance with nothing under a subdirectory, which is
-        // almost all of them, never pays for it.
-        val unpacked by lazy { if (strict) emptyMap() else unpackedDepCarriers(modsDir, expected) }
-        val byCase by lazy { expected.groupBy { it.lowercase(Locale.ROOT) } }
-        Files.walk(modsDir).use { stream ->
-            stream.sorted(Comparator.reverseOrder()).forEach { p ->
-                if (p == modsDir) return@forEach
-                // Dot-directories are tooling state, not content: Connector keeps its
-                // remapped jars in `.connector`, we keep block maps in
-                // `.nexira-blocks`. Emptying them makes the next launch rebuild
-                // everything and defends against nothing -- no loader reads them as
-                // mods. Directories are never removed, for the same reason.
-                val rel = modsDir.relativize(p)
-                // Inside a dot-DIRECTORY, not merely dot-named: `.connector/x.jar` is
-                // tooling state, while `.cheat.jar` sitting in mods/ is a mod the
-                // loader will happily read (its discovery matches `.+\.jar`, leading
-                // dot and all). Testing the first segment alone let that one through.
-                if (rel.nameCount > 1 && rel.getName(0).toString().startsWith(".")) return@forEach
-                if (strict && "$MODS_PREFIX${rel.joinToString("/")}" in ownPaths) return@forEach
-                if (Files.isDirectory(p)) {
-                    // The folder the loader reads beside `mods/` is not a mod for
-                    // holding one, however its first entries look.
-                    if (strict && p.parent == modsDir && isVersionDir(p.fileName.toString())) return@forEach
-                    // A directory is a mod candidate in its own right: FML adds one it
-                    // finds beside the mods as a ContainerType.DIR and reads it as an
-                    // unpacked mod. Archives get all the attention and this shape got
-                    // none, so a mod dropped in unpacked was the one way past the sweep
-                    // that nothing here looked at. Reported, never deleted, for the
-                    // same reason the rest of the directories are not.
-                    if (!p.fileName.toString().startsWith(".") && loaderReads(p, modsDir) && looksLikeMod(p)) {
-                        found += p to rel.joinToString("/")
-                    }
-                    return@forEach
-                }
-                if (!Files.isRegularFile(p)) return@forEach
-                // Only what a loader would execute. A config, or a leftover .tmp
-                // beside the mods, is not a way to run code.
-                if (!ModArchives.isLoadable(p.fileName.toString())) return@forEach
-                // Where the loader actually looks. FML reads `mods/` and, if it
-                // exists, `mods/<mcversion>/`, and neither read recurses: Loader
-                // calls findModDirMods on exactly those two. An archive anywhere
-                // else under `mods/` is a mod's own storage, opened by that mod if
-                // at all, and guarding it means meeting a new mechanism every time
-                // one of them writes something. IndustrialCraft 2 unpacks a library
-                // into `mods/ic2/`, Carpenter's Blocks caches generated textures in
-                // `mods/carpentersblocks/`, and neither is a way to run code that
-                // the pack did not ship.
-                val keep = when {
-                    p.parent == modsDir -> p.fileName.toString() in expected || when (
-                        opensAs(p, modsDir, byCase[p.fileName.toString().lowercase(Locale.ROOT)].orEmpty())
-                    ) {
-                        Opens.YES -> true
-                        Opens.NO -> false
-                        Opens.UNREADABLE -> {
-                            unreadable += rel.joinToString("/")
-                            true
-                        }
-                    }
-                    p.parent.parent == modsDir && isVersionDir(p.parent.fileName.toString()) -> {
-                        // The version directory is read by the loader, so the same
-                        // standard as the top level applies, answered by the pack's
-                        // own contents. Either it is the copy a jar the roster vouches
-                        // for carries under a name it declares, which is how FML lays
-                        // out a `ContainedDeps`, and that jar's own bytes are held to
-                        // the pack's digests. Or the file IS one of the pack's mods,
-                        // moved down here by something that runs at startup:
-                        // CodeChickenCore's dependency loader relocates what it
-                        // finds, leaving nothing at the top level. Both are matched
-                        // on bytes, so the loader's work is recognised and a
-                        // substitution under a familiar name is not. A file that
-                        // will not open is neither: it stays, and the instance
-                        // stays unchecked, the way an unreadable top-level jar does.
-                        val name = p.fileName.toString()
-                        val carried = unpacked[name].orEmpty()
-                            .map { carrier -> unpackedFrom(carrier, p, rel, name, loaderAtWork) }
-                            .let { found -> found.firstOrNull { it == Relocation.PACK_MOD } ?: found.firstOrNull { it == Relocation.UNREADABLE } }
-                        when (carried ?: relocation(p, rel, name, digests)) {
-                            Relocation.PACK_MOD -> true
-                            Relocation.NOT_PACK_MOD -> false
-                            Relocation.UNREADABLE -> {
-                                unreadable += rel.joinToString("/")
-                                true
-                            }
-                        }
-                    }
-                    else -> true
-                }
-                if (keep) return@forEach
-                // Joined over the path's own segments rather than toString(): the
-                // report is read by a person and matched against manifest paths, both
-                // of which use '/' whatever the host separator is.
-                found += p to rel.joinToString("/")
-            }
-        }
-        return ForeignWalk(found, unreadable)
-    }
-
-    /** Whether a name the build gives opens a file in `mods/`. */
-    private enum class Opens { YES, NO, UNREADABLE }
-
-    /**
-     * Whether one of the [names] opens [file] on this filesystem, the way the scan
-     * that measured the instance opened it: the directory entry the name lands on is
-     * this one. Compared without following links, by the entry itself, so a link the
-     * build's name lands on is that entry and no link borrows the standing of what it
-     * points at. A name with nothing under it is a plain no. Anything that will not
-     * answer is [Opens.UNREADABLE], never a no: a no is a delete.
-     */
-    private fun opensAs(file: Path, modsDir: Path, names: List<String>): Opens {
-        if (names.isEmpty()) return Opens.NO
-        for (name in names) {
-            val named = modsDir.resolve(name)
-            if (!Files.exists(named, LinkOption.NOFOLLOW_LINKS)) continue
-            val same = try {
-                sameEntry(file, named)
-            } catch (e: IOException) {
-                log.warn("mods roster: cannot tell whether {} is {}, it stays: {}", file.fileName, name, e.toString())
-                return Opens.UNREADABLE
-            }
-            if (same) return Opens.YES
-        }
-        return Opens.NO
-    }
-
-    /** Whether [a] and [b] name one directory entry, links taken as themselves. */
-    private fun sameEntry(a: Path, b: Path): Boolean {
-        val keyA = Files.readAttributes(a, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).fileKey()
-        val keyB = Files.readAttributes(b, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).fileKey()
-        if (keyA != null && keyB != null) return keyA == keyB
-        return a.toRealPath(LinkOption.NOFOLLOW_LINKS) == b.toRealPath(LinkOption.NOFOLLOW_LINKS)
-    }
-
-    /**
-     * The file names the rostered jars in `mods/` declare they carry inside
-     * themselves, which FML unpacks a level down once the game is running, each
-     * with the jars that declare it.
-     *
-     * Only jars the roster names are asked. A jar that is itself foreign has no
-     * say in what else may stay, or planting one jar would launder every name it
-     * cared to list. An optional the player turned off is not asked either: it
-     * sits there as `.disabled`, no loader opens it, so nothing of it is unpacked
-     * and anything left under its name is a leftover to sweep.
-     *
-     * Nothing about which names these are is written down here. They are read from
-     * whatever jar is on disk under the rostered name, so a pack that moves to a
-     * different build of the carrier gets that build's names, and the previous
-     * build's unpacked files stop being declared and are swept on the next pass.
-     */
-    private fun unpackedDepCarriers(modsDir: Path, expected: Set<String>): Map<String, List<Path>> {
-        val carriers = mutableMapOf<String, MutableList<Path>>()
-        Files.newDirectoryStream(modsDir).use { entries ->
-            for (entry in entries) {
-                if (!Files.isRegularFile(entry)) continue
-                val name = entry.fileName.toString()
-                if (name !in expected || !ModArchives.isLoadable(name)) continue
-                ModArchives.containedDeps(entry).forEach { carriers.getOrPut(it) { mutableListOf() }.add(entry) }
-            }
-        }
-        return carriers
-    }
-
-    /**
-     * Whether [file], unpacked under [name] beside the mods, is the copy [carrier] carries: the bytes are
-     * compared with the jar's own entry. With [loaderAtWork] a file that is the start of that copy counts as
-     * the copy, since the loader may be writing it out right now. A file or a carrier that will not open is
-     * answered as unreadable, never as foreign, for the reason [relocation] gives.
-     */
-    private fun unpackedFrom(carrier: Path, file: Path, rel: Path, name: String, loaderAtWork: Boolean): Relocation {
-        val match = runCatching {
-            fileOpRetry("roster unpacked $name") {
-                openForDigest(file).use { written -> ModArchives.readContained(carrier, name) { packed -> compareCopy(written, packed) } }
-            }
-        }.onFailure {
-            log.warn("mods roster: {} would not open to be compared with {}, kept and left unchecked: {}", rel.joinToString("/"), carrier.fileName, it.toString())
-        }.getOrElse { return Relocation.UNREADABLE }
-        return when (match) {
-            CopyMatch.SAME -> Relocation.PACK_MOD
-            CopyMatch.START -> if (loaderAtWork) Relocation.PACK_MOD else Relocation.NOT_PACK_MOD
-            CopyMatch.DIFFERENT, null -> Relocation.NOT_PACK_MOD
-        }
-    }
-
-    /** How a file on disk stands to the copy a jar carries. */
-    private enum class CopyMatch { SAME, START, DIFFERENT }
-
-    /** Compares [written] with [packed] byte for byte: the same, the start of it and shorter, or different. */
-    private fun compareCopy(written: InputStream, packed: InputStream): CopyMatch {
-        val a = ByteArray(1 shl 16)
-        val b = ByteArray(1 shl 16)
-        while (true) {
-            val n = written.fill(a, a.size)
-            if (packed.fill(b, n) != n || !a.copyOf(n).contentEquals(b.copyOf(n))) return CopyMatch.DIFFERENT
-            if (n < a.size) return if (packed.read() == -1) CopyMatch.SAME else CopyMatch.START
-        }
-    }
-
-    /** Reads up to [count] bytes into the start of [into], fewer only at the end of the stream. `readNBytes` is Android 33. */
-    private fun InputStream.fill(into: ByteArray, count: Int): Int {
-        var got = 0
-        while (got < count) {
-            val read = read(into, got, count - got)
-            if (read < 0) break
-            got += read
-        }
-        return got
-    }
-
-    /** Whether the loader reads this directory's contents as mod candidates. */
-    private fun loaderReads(dir: Path, modsDir: Path): Boolean {
-        val parent = dir.parent ?: return false
-        return parent == modsDir ||
-            (parent.parent == modsDir && isVersionDir(parent.fileName.toString()))
-    }
-
-    /**
-     * Whether a directory holds a mod rather than a mod's belongings.
-     *
-     * Metadata first, since that is what a mod is identified by, and then classes,
-     * since Forge will take an `@Mod` annotation without any metadata file at all.
-     * The walk is bounded: this runs on directories a mod fills with its own data,
-     * and reading all of one to answer a question the first few entries settle
-     * would be paid on every launch.
-     */
-    private fun looksLikeMod(dir: Path): Boolean {
-        if (MOD_METADATA.any { Files.isRegularFile(dir.resolve(it)) }) return true
-        return runCatching {
-            Files.walk(dir).use { stream ->
-                stream.limit(MOD_SCAN_LIMIT).anyMatch { it.fileName?.toString()?.endsWith(".class") == true }
-            }
-        }.getOrDefault(false)
-    }
-
-    /**
-     * Whether a directory under `mods/` is the one the loader also reads.
-     *
-     * Named after the Minecraft version and nothing else, so it is recognised by
-     * shape rather than by being told: the callers that hold the manifest and the
-     * callers that hold only a roster have to answer this the same way, and a mod
-     * does not name its own storage directory `1.7.10`.
-     */
-    private fun isVersionDir(name: String): Boolean =
-        name.isNotEmpty() && name.all { it.isDigit() || it == '.' } && name.any { it.isDigit() }
-
-    /**
-     * Whether the file beside the mods is one of the pack's own, put there by
-     * something that moved it rather than by someone adding it.
-     *
-     * Held to the bytes the pack declared, not to the name alone: the name is what
-     * a substitution would copy, and the digest is what it cannot. Not one of the
-     * pack's when the pack shipped no digest for that name, which is the case for
-     * an instance old enough to predate the baseline, so those keep the older and
-     * stricter reading.
-     *
-     * A file that will not open is answered as such and not as a stranger. Whatever
-     * holds it (an antivirus scanning it, a handle the last session has not dropped)
-     * says nothing about its bytes, and the loader that moved the pack's own jar here
-     * is exactly when something else is likely to be reading it.
-     */
-    private fun relocation(file: Path, rel: Path, name: String, digests: Map<String, String>): Relocation {
-        val want = digests[name]?.takeIf { it.isNotBlank() } ?: return Relocation.NOT_PACK_MOD
-        val actual = runCatching { fileOpRetry("roster relocated $name") { sha1Of(file) } }
-            .onFailure {
-                log.warn(
-                    "mods roster: {} in the version directory would not open to be hashed, kept and left unchecked: {}",
-                    rel.joinToString("/"), it.toString(),
-                )
-            }
-            .getOrNull()
-            ?: return Relocation.UNREADABLE
-        return if (actual.equals(want, ignoreCase = true)) Relocation.PACK_MOD else Relocation.NOT_PACK_MOD
-    }
-
-    /**
-     * Removes everything under `mods/` that the manifest does not name, keeping the
-     * files just downloaded. Replaces the old wipe-then-download order: the same end
-     * state, reached without a window in which the instance holds neither the old
-     * content nor the new one.
-     *
-     * Walked deepest-first so a directory is considered after its children; one that
-     * still holds a kept file refuses to delete and is left alone.
-     */
-    private fun pruneForeignEntries(
-        clientDir: Path,
-        expected: Set<String>,
-        digests: Map<String, String> = emptyMap(),
-    ): Sweep {
-        val removed = mutableListOf<String>()
-        val blocked = mutableListOf<String>()
-        val walk = foreignEntries(clientDir, expected, digests)
-        for ((path, relText) in walk.foreign) {
-            // An unpacked mod is reported and left where it is. Deleting a tree the
-            // launcher did not create is a different kind of act from dropping a
-            // stray jar, and the instance is held unverified either way, which is
-            // what actually keeps it from being played.
-            if (Files.isDirectory(path)) {
-                blocked += relText
-                continue
-            }
-            runCatching { fileOpRetry("smrt drop foreign $path") { Files.delete(path) } }
-                .onSuccess { removed += relText }
-                // Only regular files reach this point, so a refusal is always an
-                // obstruction: something is holding the file or denying the delete.
-                .onFailure { blocked += relText }
-        }
-        if (removed.isNotEmpty()) log.info("smrt sync: dropped {} foreign entr(ies) from mods/: {}", removed.size, removed)
-        return Sweep(removed, blocked, walk.unreadable)
-    }
-
-    /**
-     * Says, once per pass, what the pack asked for and nobody could supply.
-     *
-     * The log line is for whoever reads a log. The action ring is the one a player
-     * reaches without being told to look: an install that quietly places less than
-     * the pack describes ends at a loader or a server refusing it, and neither of
-     * those names the mod or says the launcher already knew.
-     */
     /**
      * Asks a second time for the variants something was holding while the plan was
      * built, and answers with whatever still will not go.
@@ -1104,7 +523,7 @@ class SmrtSyncService(
      * recorded and takes effect once whatever holds the file lets go.
      */
     private fun reportStuckVariants(packId: String, stuck: List<String>) {
-        val loadable = stuck.filterNot { it.endsWith(".disabled") }
+        val loadable = stuck.filterNot { OffName.isOff(it) }
         if (loadable.isEmpty()) return
         log.warn(
             "smrt sync: pack={} could not drop {} active variant(s) of switched-off mods: {}",
@@ -1124,6 +543,14 @@ class SmrtSyncService(
         if (left.isNotEmpty()) log.warn("smrt sync: pack={} could not drop {} stale asset variant(s): {}", packId, left.size, left)
     }
 
+    /**
+     * Says, once per pass, what the pack asked for and nobody could supply.
+     *
+     * The log line is for whoever reads a log. The action ring is the one a player
+     * reaches without being told to look: an install that quietly places less than
+     * the pack describes ends at a loader or a server refusing it, and neither of
+     * those names the mod or says the launcher already knew.
+     */
     private fun reportUnfetchable(packId: String, unfetchable: Map<String, String>) {
         if (unfetchable.isEmpty()) return
         log.warn(
@@ -1133,34 +560,6 @@ class SmrtSyncService(
         ActionRing.record(
             "$packId: ${unfetchable.size} file(s) the pack names could not be fetched (${unfetchable.keys.joinToString()})",
         )
-    }
-
-    /**
-     * The set of `mods/` names the installed pack consists of, one per line. Written
-     * on every sync and update so a launch can hold the instance to it without asking
-     * the mirror; read back as a set, blank lines dropped.
-     */
-    private fun readRoster(clientDir: Path): Set<String> =
-        clientDir.resolve(ROSTER_FILE).toFile()
-            .takeIf { it.isFile }
-            ?.runCatching { readLines().map(String::trim).filter { line -> line.isNotEmpty() }.toSet() }
-            ?.onFailure { log.warn("mods enforce: unreadable roster, treating as absent", it) }
-            ?.getOrNull()
-            .orEmpty()
-
-    /**
-     * Published whole or not at all, because this file is the next launch's delete
-     * list. A truncating write leaves a window where the roster is a prefix of
-     * itself, and a prefix is indistinguishable from a shorter pack: nothing in it
-     * carries a count or a digest to disagree with. What the sweep then reads is a
-     * list that does not name the rest of the pack's own mods, and it removes them.
-     *
-     * The failure mode this trades for is keeping the PREVIOUS roster, which names
-     * a build that was on disk and is the safe end of the two.
-     */
-    private fun writeRoster(clientDir: Path, expected: Set<String>) {
-        runCatching { AtomicFiles.writeString(clientDir.resolve(ROSTER_FILE), expected.sorted().joinToString("\n")) }
-            .onFailure { log.warn("smrt sync: failed to write mods roster", it) }
     }
 
     private fun readSourceMarker(marker: Path): String? =
@@ -1192,7 +591,7 @@ class SmrtSyncService(
     ): Planned = withContext(Dispatchers.IO) {
         val modsDir = clientDir.resolve("mods")
         val activeDest = resolveSafe(modsDir, mod.filename, "mod ${mod.filename}")
-        val disabledDest = resolveSafe(modsDir, "${mod.filename}.disabled", "mod ${mod.filename}")
+        val disabledDest = resolveSafe(modsDir, OffName.of(mod.filename), "mod ${mod.filename}")
         val dest = if (enabled) activeDest else disabledDest
         val stale = if (enabled) disabledDest else activeDest
 
@@ -1244,7 +643,7 @@ class SmrtSyncService(
         // when they are already under the other name rather than fetched again, and
         // that other name gone. A required one has no off, so it lands on, which is
         // what moves one switched off before the curator made it required.
-        val disabled = resolveSafe(clientDir, "${asset.dest}$DISABLED", "asset ${asset.dest}")
+        val disabled = resolveSafe(clientDir, OffName.of(asset.dest), "asset ${asset.dest}")
         val dest = if (enabled || !asset.toggleable) active else disabled
         val stale = if (dest == active) disabled else active
         if (!isUpToDate(dest, asset.sha1, asset.sizeBytes) && isUpToDate(stale, asset.sha1, asset.sizeBytes)) {
@@ -1390,7 +789,6 @@ class SmrtSyncService(
         return DigestAlgorithm.SHA1.of(dest).equals(expectedSha1, ignoreCase = true)
     }
 
-
     companion object {
         /**
          * The wire-format generation this client understands. Mirror
@@ -1399,46 +797,7 @@ class SmrtSyncService(
          */
         const val EXPECTED_SCHEMA = 2
 
-        internal const val SOURCE_MARKER_FILE = ".nexira-sync-source"
-
-        /** Names `mods/` may hold, written by sync/update and enforced on launch. */
-        internal const val ROSTER_FILE = ".nexira-mods"
         private const val SOURCE_MIRROR = "mirror"
         private const val MODS_PREFIX = "mods/"
-
-        /** The name a switched-off file sits under, beside its own. */
-        private const val DISABLED = ".disabled"
-
-        /**
-         * What the instance says about ITSELF rather than about its content, kept
-         * beside the files instead of in the registry.
-         *
-         * Neither is a manifest path, so an instance scan never sees them and
-         * nothing that works from the manifest can put them back. A snapshot has to
-         * carry them by name or a rollback restores the files of one build under
-         * the roster of another, and where the registry holds no baseline to
-         * outrank it that roster is the next launch's delete list.
-         *
-         * That capture is hardlinked, which is why both of them are published by
-         * replacing the file rather than by truncating it in place: a writer that
-         * reuses the inode rewrites the snapshot's copy along with the live one, and
-         * the rollback then restores the bytes it was supposed to undo.
-         */
-        internal val INSTANCE_STATE_FILES = listOf(ROSTER_FILE, SOURCE_MARKER_FILE, PendingVariants.FILE_NAME)
-
-        /** What a mod is identified by when it sits unpacked in a directory. */
-        private val MOD_METADATA = listOf("mcmod.info", "META-INF/mods.toml", "fabric.mod.json")
-
-        /** How far into such a directory to look for a class before giving up. */
-        private const val MOD_SCAN_LIMIT = 400L
     }
 }
-
-/** What [SmrtSyncService.dropStrays] removed from `mods/`, and what would not go. Paths relative to the instance. */
-data class StrayDrop(val removed: List<String>, val blocked: List<String>)
-
-/**
- * What a strict reading of `mods/` found: the [strays] a reattach removes, and the
- * files it could not judge, which it refuses over. Paths relative to the instance.
- */
-data class StrayScan(val strays: List<String>, val unreadable: List<String>)

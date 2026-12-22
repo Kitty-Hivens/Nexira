@@ -1,11 +1,12 @@
 package dev.hivens.launcher
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.dto.smrt.toDomain
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.core.data.OptionalContentRules
@@ -22,7 +23,7 @@ import java.util.UUID
 /**
  * Composes a mirror-hosted pack install: download via
  * [SmrtSyncService], record the resulting [PackInstance] in the
- * launcher's [IPackRepository]. Each call creates a NEW instance
+ * launcher's [PackRepository]. Each call creates a NEW instance
  * (own UUID, own instance directory), so installing the same pack
  * twice yields two independent installs the way Modrinth /
  * Prism do -- the user can fork-style experiment without touching
@@ -43,7 +44,7 @@ import java.util.UUID
 class PackInstaller(
     private val syncService: SmrtSyncService,
     private val runtimeProvisioner: RuntimeProvisioner,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(PackInstaller::class.java)
@@ -57,7 +58,7 @@ class PackInstaller(
     ): PackInstance {
         val instanceId  = UUID.randomUUID().toString()
         val instanceDir = instanceDirName(packId, instanceId)
-        val clientDir   = dataDir.resolve("instances").resolve(instanceDir)
+        val clientDir   = InstanceFolders.of(dataDir, instanceDir)
 
         // Reserve before any bytes land, so a cancel that fires inside sync
         // still knows which partial dir to remove.

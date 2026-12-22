@@ -5,7 +5,8 @@ import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.CrashReporter
@@ -50,6 +51,7 @@ class LauncherGraphTest {
                 // the test runs on; these stand in for them.
                 graph.services.standIn(PlatformPaths::class, paths)
                 graph.services.standIn(Path::class, paths.dataDir)
+                graph.services.standIn(PackRepository::class, XodusPackRepository(paths.dataDir))
             },
         )
         graph = boot.graph
@@ -57,7 +59,7 @@ class LauncherGraphTest {
 
     @AfterTest
     fun stop() {
-        val _ = runCatching { graph.get<IPackRepository>().let { (it as? AutoCloseable)?.close() } }
+        val _ = runCatching { graph.get<PackRepository>().let { (it as? AutoCloseable)?.close() } }
         graph.close()
         dir.toFile().deleteRecursively()
     }

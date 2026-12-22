@@ -14,7 +14,7 @@ import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
@@ -29,7 +29,7 @@ import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.ModInstaller
@@ -42,12 +42,12 @@ import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
-import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.packs.PacksHost
 import dev.hivens.module.api.BringIn
@@ -106,7 +106,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
     LaunchStates::class,
     // What a mod loader a module brings is opened with, which the launch hands each of them.
     LoaderSetups::class,
-    IPackRepository::class,
+    PackRepository::class,
     PackInstanceService::class,
     PackInstallService::class,
     PackImportService::class,
@@ -118,7 +118,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
     PackSnapshotService::class,
     ApplyJournal::class,
     MrpackInstaller::class,
-    ModStraySweep::class,
+    ModRoster::class,
     ModInstaller::class,
     InstallTargets::class,
     InstanceContentScanner::class,

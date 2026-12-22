@@ -2,7 +2,7 @@ package dev.hivens.pack.versions.page
 
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * engine the first time the page reads it.
  */
 internal class PackVersionsEngine(private val services: LevelServices) {
-    val repo: IPackRepository by lazy { services.get<IPackRepository>() }
+    val repo: PackRepository by lazy { services.get<PackRepository>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
     val mirror: IMirrorPackClient by lazy { services.get<IMirrorPackClient>() }
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }

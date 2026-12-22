@@ -1,11 +1,11 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.pack.scan.InstalledContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

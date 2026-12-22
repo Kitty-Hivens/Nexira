@@ -1,6 +1,7 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.data.SettingsData
@@ -34,7 +35,7 @@ import org.slf4j.LoggerFactory
  * A per-instance failure is recorded and never aborts the rest of the pass.
  */
 class PackAutoUpdateService(
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val updater: PackUpdater,
     private val settingsProvider: () -> SettingsData,
     private val work: InstanceWorkRegistry,

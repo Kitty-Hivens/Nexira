@@ -75,7 +75,7 @@ class InstanceSizeService(
         lateinit var job: Job
         job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                val bytes = withContext(ioDispatcher) { walk(instanceDirOf(instance)) }
+                val bytes = withContext(ioDispatcher) { walk(instance.folderIn(dataDir)) }
                 _sizes.update { it + (id to InstanceSize(bytes, clock.nowMillis())) }
             } catch (e: IOException) {
                 // An unreadable instance dir leaves whatever was published before:
@@ -103,9 +103,6 @@ class InstanceSizeService(
 
     private fun isFresh(size: InstanceSize?): Boolean =
         size != null && clock.nowMillis() - size.measuredAtMillis < freshForMs
-
-    private fun instanceDirOf(instance: PackInstance): Path =
-        dataDir.resolve("instances").resolve(instance.instanceDirName)
 
     /**
      * Sums the regular files under [dir] that belong to the pack. Block-map

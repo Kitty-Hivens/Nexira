@@ -1,5 +1,7 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.page.PackPageHost
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
@@ -77,11 +79,9 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.DependencyIssue
-import dev.hivens.launcher.instance.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.DependencyIssue
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.launcher.instance.loadersFor

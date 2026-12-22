@@ -1,5 +1,9 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.PackFileEntry
+import dev.hivens.pack.content.OffName
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
@@ -10,16 +14,14 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launcher.record.PackFileEntry
-import dev.hivens.launcher.record.PackFileRecord
-import dev.hivens.launcher.record.withBuildOf
+import dev.hivens.pack.apply.withBuildOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -59,7 +61,7 @@ class MrpackInstaller(
     private val json: Json,
     private val javaManager: IJavaManager,
     private val runtimeProvisioner: RuntimeProvisioner,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(MrpackInstaller::class.java)
@@ -81,7 +83,7 @@ class MrpackInstaller(
 
             val instanceId = UUID.randomUUID().toString()
             val instanceDirName = instanceDirName(displayName, instanceId)
-            val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+            val clientDir = InstanceFolders.of(dataDir, instanceDirName)
             // Reserve before createDirectories, so a cancel mid-download can
             // delete exactly this partial dir.
             onReserveDir(clientDir)
@@ -191,7 +193,7 @@ class MrpackInstaller(
         progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
         strictMods: Boolean = false,
     ): PackInstance = withContext(Dispatchers.IO) {
-        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        val clientDir = instance.folderIn(dataDir)
         if (!Files.isDirectory(clientDir)) throw IOException("instance dir is gone: $clientDir")
 
         ZipFile(mrpack.toFile()).use { zip ->
@@ -484,7 +486,7 @@ class MrpackInstaller(
      */
     private fun switchedBackOn(clientDir: Path, file: MrpackFile): Path? {
         if (!file.path.startsWith(MODS_DIR) || stateOf(clientDir, file) != OnDisk.Missing) return null
-        val off = safeResolve(clientDir, "${file.path}$DISABLED_SUFFIX")
+        val off = safeResolve(clientDir, OffName.of(file.path))
         if (!Files.isRegularFile(off)) return null
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
@@ -665,7 +667,6 @@ class MrpackInstaller(
         const val DOWNLOADS_DIR = "downloads"
         const val STAGING_SUFFIX = ".nexira-staged"
         const val MODS_DIR = "mods/"
-        const val DISABLED_SUFFIX = ".disabled"
 
         /** Modrinth dependency key -> LoaderRegistry id, checked in this order. */
         val LOADER_KEYS = linkedMapOf(

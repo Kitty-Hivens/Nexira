@@ -3,7 +3,7 @@ package dev.hivens.pack.page
 import androidx.compose.runtime.Composable
 import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.smrt.ModIconResolver
@@ -11,7 +11,7 @@ import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launch.ProfilerProfileStore
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
@@ -35,7 +35,7 @@ import kotlinx.coroutines.CoroutineScope
  * draws takes.
  */
 internal class PackPageEngine(private val services: LevelServices, val appScope: CoroutineScope) {
-    val repo: IPackRepository by lazy { services.get<IPackRepository>() }
+    val repo: PackRepository by lazy { services.get<PackRepository>() }
     val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }

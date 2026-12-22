@@ -27,7 +27,7 @@ import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.core.smrt.ModIconResolver
@@ -86,7 +86,7 @@ class PackVersionsScreenRenderTest {
         pinnedPackVersion = "0.1.1",
     )
 
-    private class FakeRepo(private val pack: PackInstance) : IPackRepository {
+    private class FakeRepo(private val pack: PackInstance) : PackRepository {
         private val flow = MutableStateFlow(listOf(pack))
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = listOf(pack)
@@ -188,7 +188,7 @@ class PackVersionsScreenRenderTest {
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
-            single<IPackRepository> { FakeRepo(pack) }
+            single<PackRepository> { FakeRepo(pack) }
             single<PackUpdater> { FakeUpdater }
             single<IMirrorPackClient> { FakeMirror }
             single<PackUpdateStatusHub> { FakeHub }

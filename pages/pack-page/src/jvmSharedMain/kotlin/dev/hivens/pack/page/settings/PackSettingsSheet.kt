@@ -42,7 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -117,7 +117,7 @@ private const val EDIT_SETTLE_MS = 250L
  * rewritten record arrives back through [pack] because the screen that hosts this
  * sheet follows the registry. There is no separate form-state blob, and the write
  * lives here rather than in each section: one write per settled edit, applied
- * through [IPackRepository.update] to the record as it is at that moment. Writing
+ * through [PackRepository.update] to the record as it is at that moment. Writing
  * the copy this sheet was showing put back whatever had changed underneath it
  * during the edit: playtime recorded at exit, a build an update had committed.
  */
@@ -298,7 +298,7 @@ private fun SheetHeader(
 ) {
     val s = strings(PackPageModule.ID)
     val mirror = packPageEngine().mirror
-    val installed = pack.pinnedPackVersion ?: pack.packRef.version
+    val installed = pack.installedVersion
 
     // Best-effort: offline (or a faked client) just means no channel chip.
     val installedChannel by produceState<VersionChannel?>(null, pack.id, installed) {

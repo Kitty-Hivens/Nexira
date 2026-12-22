@@ -3,7 +3,7 @@ package dev.hivens.launcher
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.manifest.flatten
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -100,7 +100,7 @@ class PackInstallerTest {
     private val provider = HttpClientProvider { HttpClient(engine) }
     private val client = SmrtPackClient(provider, MIRROR, json)
 
-    private class FakeRepository : IPackRepository {
+    private class FakeRepository : PackRepository {
         private val state = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = state
         override suspend fun list() = state.value
@@ -113,7 +113,7 @@ class PackInstallerTest {
         }
     }
 
-    private fun installer(dataDir: Path, repository: IPackRepository): PackInstaller {
+    private fun installer(dataDir: Path, repository: PackRepository): PackInstaller {
         val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider))
         // The runtime is Mojang's CDN and a shared directory, neither of which this
         // is about. Stubbed so the test stays about which build reached the instance.
@@ -122,7 +122,7 @@ class PackInstallerTest {
         return PackInstaller(sync, provisioner, repository, dataDir)
     }
 
-    private suspend fun install(dataDir: Path, repository: IPackRepository, version: String): PackInstance =
+    private suspend fun install(dataDir: Path, repository: PackRepository, version: String): PackInstance =
         installer(dataDir, repository).install(
             packId = "test",
             summary = json.decodeFromString(SmrtPackSummary.serializer(), summaryBody),

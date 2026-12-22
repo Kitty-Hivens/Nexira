@@ -1,17 +1,11 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.ModUpdateChannel
 import dev.hivens.launcher.modrinth.acceptedLoaders
-
-/**
- * One installed file, named the way every layer here refers to it: what folder
- * it lives in and what it is called. The scan, the update check and the replace
- * all speak this, so a file cannot be matched to the wrong row by a bare string.
- */
-data class ContentRef(val kind: ContentKind, val fileName: String)
 
 /** An available newer file for something already installed. */
 data class ModUpdate(

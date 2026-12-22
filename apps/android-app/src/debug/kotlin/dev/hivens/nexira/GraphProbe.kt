@@ -6,7 +6,7 @@ import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackInstallService
@@ -41,7 +41,7 @@ object GraphProbe {
         probe("game host") { graph.get<GameHost>() }
         probe("java manager") { graph.get<IJavaManager>() }
         probe("library") { graph.get<dev.hivens.launcher.PackImportService>() }
-        val repo = graph.get<IPackRepository>()
+        val repo = graph.get<PackRepository>()
         Log.i(TAG, "graph pack registry lists ${repo.list().size} instance(s)")
         Log.i(TAG, "graph java manager bound: ${graph.find<IJavaManager>() != null} (the shipped runtime)")
     }

@@ -207,3 +207,6 @@
 # its own, compiled in beside the rest.
 :engine:client-auth-smartycraft
 :modules:smartycraft-api
+# The store of the records of installed packs, a provider of the packs API found on the class path. Added with the
+# move of the registry out of the engine, which no longer makes it.
+:modules:pack-store-xodus

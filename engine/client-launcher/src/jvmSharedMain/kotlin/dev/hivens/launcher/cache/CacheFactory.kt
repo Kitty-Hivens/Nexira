@@ -6,7 +6,7 @@ import dev.hivens.cache.DefaultCache
 import dev.hivens.cache.NoOpDiskStore
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
-import dev.hivens.launcher.xodusConfig
+import dev.hivens.xodus.xodusConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

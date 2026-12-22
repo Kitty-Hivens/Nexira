@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -118,7 +118,7 @@ class PackCardRenderTest {
         mcVersion = "1.21.1",
     )
 
-    private class FakeRepo(private val packs: List<PackInstance>) : IPackRepository {
+    private class FakeRepo(private val packs: List<PackInstance>) : PackRepository {
         private val flow = MutableStateFlow(packs)
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = packs
@@ -139,7 +139,7 @@ class PackCardRenderTest {
 
     private fun graph(): LauncherGraph {
         return testGraph { graph ->
-            single<IPackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
+            single<PackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
             // No source is loaded, so nothing asks the network for a cover.
             single { PackArtResolver(SourceWorks()) }
             single { IndicationCenter() }

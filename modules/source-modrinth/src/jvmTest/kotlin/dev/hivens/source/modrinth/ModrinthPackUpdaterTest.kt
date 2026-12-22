@@ -2,7 +2,7 @@ package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -19,15 +19,15 @@ import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.smrt.SyncStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.InstanceRemovedException
+import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.ReattachPreviewStaleException
 import dev.hivens.launcher.update.reattachArchiveDir
 import dev.hivens.test.testTransferEngine
@@ -86,7 +86,7 @@ class ModrinthPackUpdaterTest {
     private fun tempDir(prefix: String): Path = Files.createTempDirectory(prefix).also { temps.add(it) }
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
 
@@ -111,7 +111,6 @@ class ModrinthPackUpdaterTest {
     }
 
     private val fakeJava = object : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
@@ -213,7 +212,7 @@ class ModrinthPackUpdaterTest {
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
         private val modrinth = ModrinthClient(provider, transfers, json)
-        val updater = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), installer, repo, snapshots, journal, dataDir, SyncStraySweep(SmrtSyncService(modrinth, transfers)))
+        val updater = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), installer, repo, snapshots, journal, dataDir, ModRoster())
 
         /** Detach and reattach as the launcher runs them, with Modrinth as the only source that takes a pack back. */
         val instances = PackInstanceService(

@@ -1,5 +1,6 @@
 package dev.hivens.core.data
 
+import dev.hivens.pack.content.OffName
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
@@ -114,12 +115,10 @@ object OptionalContentRules {
     fun placedIn(clientDir: Path): (SmrtAssetEntry) -> Boolean? = { a ->
         when {
             Files.exists(clientDir.resolve(a.dest)) -> true
-            Files.exists(clientDir.resolve(a.dest + DISABLED_SUFFIX)) -> false
+            Files.exists(clientDir.resolve(OffName.of(a.dest))) -> false
             else -> null
         }
     }
-
-    private const val DISABLED_SUFFIX = ".disabled"
 
     /**
      * Seed toggles for a fresh install of [manifest]: every optional mod at its

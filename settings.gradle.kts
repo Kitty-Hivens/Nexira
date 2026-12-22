@@ -94,6 +94,7 @@ include(":artifacts:transfers")
 // What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
 // waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
 include(":artifacts:clock")
+include(":artifacts:xodus")
 // An answer kept for a while: one upstream read per key however many callers ask, an entry served while it
 // refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
 // listings all keep answers.
@@ -129,6 +130,9 @@ include(":ui:nx-ui-testing")
 include(":engine:client-auth")
 include(":engine:client-auth-smartycraft")
 include(":engine:client-auth-microsoft")
+include(":engine:pack-apply")
+include(":engine:pack-content")
+include(":engine:pack-scan")
 include(":engine:client-launcher")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an
 // engine. Shared by the desktop and Android builds; the engines are handed in.
@@ -226,6 +230,7 @@ include(":kernel:widget-loader")
 // compiles against, the module answers the keys and is brought in only by a document
 // that names it.
 include(":modules:packs-api")
+include(":modules:pack-store-xodus")
 include(":modules:packs")
 // The launcher's own update: every state it passes through, as keys any visual reads.
 include(":modules:update-api")

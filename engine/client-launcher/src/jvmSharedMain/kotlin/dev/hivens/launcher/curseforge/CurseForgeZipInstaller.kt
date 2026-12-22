@@ -1,12 +1,13 @@
 package dev.hivens.launcher.curseforge
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.curseforge.CfManifest
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.dto.curseforge.CfModLoader
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
@@ -38,7 +39,7 @@ class CurseForgeZipInstaller(
     private val json: Json,
     private val javaManager: IJavaManager,
     private val runtimeProvisioner: RuntimeProvisioner,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(CurseForgeZipInstaller::class.java)
@@ -63,7 +64,7 @@ class CurseForgeZipInstaller(
 
             val instanceId = UUID.randomUUID().toString()
             val instanceDirName = instanceDirName(displayName, instanceId)
-            val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+            val clientDir = InstanceFolders.of(dataDir, instanceDirName)
             // Reserved before it exists, as the other installers do: a directory that
             // already existed when reserved is not one a cancel or a failure removes.
             onReserveDir(clientDir)

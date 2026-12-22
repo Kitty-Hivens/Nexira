@@ -1,5 +1,9 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.scan.pathIn
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.scan.InstanceContentScanner
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.CancellationException

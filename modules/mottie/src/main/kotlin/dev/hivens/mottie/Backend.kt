@@ -11,14 +11,13 @@ import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SkinUploaders
 import dev.hivens.catalogue.CatalogueModule
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.SettingsService
-import dev.hivens.launcher.XodusPackRepository
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.di.DirectHttp
 import dev.hivens.launcher.di.auth
@@ -30,10 +29,10 @@ import dev.hivens.launcher.di.runtime
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.smrt.SmrtPackClient
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.module.api.HostGates
 import dev.hivens.pictures.PictureRechecks
@@ -67,8 +66,8 @@ fun backend(): BroughtUp {
         offered = listOf(
             ISettingsService::class, NameAuthProvider::class, WardrobeHost::class,
             // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
-            PlatformPaths::class, CacheFactory::class, IPackRepository::class, SmrtPackClient::class, ModrinthClient::class,
-            PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModStraySweep::class,
+            PlatformPaths::class, CacheFactory::class, PackRepository::class, SmrtPackClient::class, ModrinthClient::class,
+            PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(
@@ -85,7 +84,7 @@ fun backend(): BroughtUp {
         mirror()
         desktopHost()
         single<AccountsHost> { Troubles }
-        single<IPackRepository> { XodusPackRepository(paths.dataDir.resolve("db"), paths.dataDir.resolve(XodusPackRepository.LEGACY_FILE), get()) }
+        single<PackRepository> { PackRepository.found }
         single { Pictures(pictureLoader(PlatformContext.INSTANCE, paths.dataDir.resolve("cache").resolve("images"), get<DirectHttp>().client, PictureRechecks(scope))) }
         single<SettingsStores> { settingsIn(paths.dataDir, scope) }
         single<ISettingsService> { SettingsService(get(), get<Path>().resolve(SettingsService.FILE)) }

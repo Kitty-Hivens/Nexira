@@ -1,9 +1,10 @@
 package dev.hivens.launcher.legacy
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.files.deleteTree
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
@@ -53,7 +54,7 @@ class RetiredClientAdopter(
      */
     private val ensureRuntime: suspend (mcVersion: String, loader: String?, progress: (Int, Int, String) -> Unit) -> String?,
     private val javaManager: IJavaManager,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
     private val assetsDir: Path,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -110,7 +111,7 @@ class RetiredClientAdopter(
         // The id after the bound, not inside it: see instanceDirName. Here a
         // collision also meant the sweep removing a source whose content went nowhere.
         val instanceDirName = instanceDirName(client.name, instanceId)
-        val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+        val clientDir = InstanceFolders.of(dataDir, instanceDirName)
         onReserveDir(clientDir)
         Files.createDirectories(clientDir)
         log.info("adopt: '{}' ({} on {}) -> {}", client.name, loaderId ?: "vanilla", mc, clientDir)

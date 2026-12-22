@@ -1,5 +1,6 @@
 package dev.hivens.launcher.di
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
@@ -38,6 +39,7 @@ import dev.hivens.auth.SkinUploaders
 import dev.hivens.auth.microsoft.MsaWardrobe
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
@@ -82,11 +84,11 @@ import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.ContentScanCache
+import dev.hivens.pack.scan.ContentScanCache
 import dev.hivens.launcher.instance.InstalledIndex
 import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.InstanceContentManager
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
@@ -97,18 +99,17 @@ import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.smrt.ModStraySweep
-import dev.hivens.launcher.smrt.SyncStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.FilePackArtMemory
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.sources.RoutingPackUpdater
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ApplyRecovery
 import dev.hivens.launcher.update.PackAutoUpdateService
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.launcher.update.SnapshotRollback
+import dev.hivens.pack.apply.SnapshotRollback
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -148,7 +149,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.slf4j.LoggerFactory
 import dev.hivens.launcher.SettingsService
-import dev.hivens.launcher.XodusPackRepository
 
 /**
  * Concurrent requests OkHttp will run against one host on the direct channel.
@@ -320,18 +320,6 @@ fun Declarations.network() {
     }
 
     /**
-     * The same downloader on the smartycraft channel, for the bytes that come from
-     * the SC client distribution.
-     *
-     * Two instances rather than one because the channel decision is not the
-     * engine's to make: this one follows the bypass-aware provider, so a grant the
-     * user made for the smartycraft host applies to its transfers and to nothing
-     * else. They also each keep their own concurrency controller, which is right --
-     * they are measuring different hosts.
-     */
-    single { SmartyCraftTransfers(TransferEngine(get<HttpClientProvider>())) }
-
-    /**
      * Smartycraft-routed `okhttp3.Call.Factory` for callers that consume the
      * OkHttp call API directly (Coil's image fetcher today; no Ktor [HttpClient]
      * adapter on its side). Mirrors the per-request channel decision the
@@ -492,7 +480,7 @@ fun Declarations.mirror() {
     single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get()) }
     // Which packs a project found outside any pack could go into, for the install that asks.
     single { InstallTargets(modrinth = get(), index = get(), repository = get(), dataDir = get()) }
-    single { SmrtSyncService(get(), get()) }
+    single { SmrtSyncService(get(), get(), get()) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
@@ -583,6 +571,7 @@ fun Declarations.mirror() {
             snapshotService = get(),
             journal = get(),
             dataDir = get(),
+            roster = get(),
             languages = { reading?.tags() ?: listOf(settings.getSettings().locale) },
         )
     }
@@ -591,8 +580,8 @@ fun Declarations.mirror() {
     // point, since the alternative was every caller testing the origin itself. A pack
     // whose source cannot be asked keeps its snapshots, rolled back with nothing from it.
     single<PackUpdater> { RoutingPackUpdater(sources = get(), snapshots = SnapshotRollback(get(), get(), get())) }
-    // The strict `mods/` sweep a reattach holds a pack to, the same for every source.
-    single<ModStraySweep> { SyncStraySweep(get()) }
+    // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
+    single { ModRoster() }
     // Background auto-updater over installed mirror instances. Reads the current
     // auto-update policy each pass via the settings service. Also bound as the
     // status hub so UI badges and manual flows share one state.
@@ -714,6 +703,7 @@ fun Declarations.launchPipeline() {
             packRepository       = get(),
             smrtPackClient       = get(),
             smrtSyncService      = get(),
+            roster               = get(),
             dataDirectory        = get(),
             appScope             = get(),
             work                 = get(),
@@ -760,15 +750,6 @@ fun Declarations.launchPipeline() {
  * layout-graph repositories -- the pieces every other module sits on.
  */
 fun Declarations.app(scope: CoroutineScope) {
-    /**
-     * Crash report generator + dialog presenter. Main.kt constructs its
-     * own instance before the services for the uncaught-exception handler; this
-     * declaration covers what comes after them (none today, but the
-     * dependency contract makes it injectable for future Composables
-     * that want to trigger a manual report).
-     */
-    single { CrashReporter(get()) }
-
     single<ISettingsService> {
         val dataDir: Path = get()
         SettingsService(get(), dataDir.resolve(SettingsService.FILE))
@@ -796,7 +777,7 @@ fun Declarations.app(scope: CoroutineScope) {
     // Puts back any fml.toml a session left changed because the launcher closed
     // before its game did. Once per start, off the boot path.
     single(eager = true) {
-        val instances = get<Path>().resolve("instances")
+        val instances = InstanceFolders.under(get<Path>())
         EarlyScreenRestore(
             get<CoroutineScope>().launch {
                 val n = EarlyLoadingScreen.restoreAll(instances)
@@ -837,17 +818,8 @@ fun Declarations.app(scope: CoroutineScope) {
         )
     }
 
-    // Pack registry on Xodus (<dataDir>/db): installed PackInstances persisted one
-    // entry per id so a mutation is an O(1) put, not a full-file rewrite. Migrates a
-    // legacy packs.json on first open (renamed to *.migrated). Empty -> empty list.
-    single<IPackRepository> {
-        val dataDir: Path = get()
-        XodusPackRepository(
-            dbDir = dataDir.resolve("db"),
-            legacyPacksFile = dataDir.resolve(XodusPackRepository.LEGACY_FILE),
-            json = get(),
-        )
-    }
+    // The records of installed packs, kept by whichever store the assembly brings.
+    single<PackRepository> { PackRepository.found }
 
 }
 
@@ -877,9 +849,6 @@ class BypassHttp(val client: OkHttpClient)
 
 /** The direct channel as a [HttpClientProvider], for a call that must never inherit a bypass granted for the SmartyCraft host. */
 class DirectChannel(val provider: HttpClientProvider)
-
-/** The downloader on the SmartyCraft channel, which follows a bypass the person granted for that host. */
-class SmartyCraftTransfers(val engine: TransferEngine)
 
 /** The restore of the loading screens a session left changed, started once a run. */
 class EarlyScreenRestore(val job: Job)

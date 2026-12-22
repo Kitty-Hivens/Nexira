@@ -28,10 +28,8 @@ import java.nio.file.Path
 fun Declarations.androidHost(context: Context) {
     val app = context.applicationContext
 
-    // The folder the system gives the application, which only its context knows.
-    single<PlatformPaths>(eager = true) {
-        PlatformPaths(app.filesDir.toPath())
-    }
+    // The folder the system gives the application, which PhoneFiles answers.
+    single<PlatformPaths>(eager = true) { PlatformPaths.system() }
     single<Path>(eager = true) { get<PlatformPaths>().dataDir }
 
     // The application's context, one of the host's own services, which reaches the modules the host

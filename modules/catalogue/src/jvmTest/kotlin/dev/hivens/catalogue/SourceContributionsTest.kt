@@ -15,7 +15,7 @@ import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
@@ -84,7 +84,7 @@ class SourceContributionsTest {
         dir.toFile().deleteRecursively()
     }
 
-    private object NoPacks : IPackRepository {
+    private object NoPacks : PackRepository {
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(emptyList())
         override suspend fun list(): List<PackInstance> = emptyList()
         override suspend fun get(id: String): PackInstance? = null
@@ -181,7 +181,7 @@ class SourceContributionsTest {
             TakenContributions::class to object : TakenContributions {
                 override val all: StateFlow<List<TakenContribution<ModuleContribution>>> = taken
             },
-            IPackRepository::class to NoPacks,
+            PackRepository::class to NoPacks,
             SettingsStores::class to MemoryStores,
             PlatformPaths::class to PlatformPaths(dir),
         )
@@ -211,7 +211,7 @@ class SourceContributionsTest {
     private fun app(): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
-        val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
+        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class, PlatformPaths::class).forEach(::expose) }
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueSideKeys, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(SHELF_MODULE, ShelfKeys, sources, commands, services))

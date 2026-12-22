@@ -31,7 +31,7 @@ class XodusDiskStoreTest {
         dir.toFile().deleteRecursively()
     }
 
-    private fun strings(name: String = "s") = XodusDiskStore(env, name, String.serializer(), json)
+    private fun strings(name: String = "s") = XodusDiskStore({ env }, name, String.serializer(), json)
 
     /**
      * A search page is keyed by its whole URL, so the keys never repeat for long, and
@@ -40,7 +40,7 @@ class XodusDiskStoreTest {
     @Test
     fun `a store kept to an age drops what is older, and one that is not keeps it`() {
         val now = 10_000L
-        XodusDiskStore(env, "plain", String.serializer(), json).write("old", "kept", 0L)
+        XodusDiskStore({ env }, "plain", String.serializer(), json).write("old", "kept", 0L)
         val aged = XodusDiskStore({ env }, "aged", String.serializer(), json, maxAgeMillis = 1_000L, clock = { now })
         aged.write("fresh", "kept", now)
         aged.write("old", "dropped", 0L)
@@ -48,7 +48,7 @@ class XodusDiskStoreTest {
 
         assertNull(aged.read("old"))
         assertEquals("kept", aged.read("fresh")?.value)
-        assertEquals("kept", XodusDiskStore(env, "plain", String.serializer(), json).read("old")?.value)
+        assertEquals("kept", XodusDiskStore({ env }, "plain", String.serializer(), json).read("old")?.value)
     }
 
     @Test
@@ -67,17 +67,17 @@ class XodusDiskStoreTest {
      */
     @Test
     fun `a record that gained a field does not read back from the old entry`() {
-        XodusDiskStore(env, "widened", Narrow.serializer(), json).write("k", Narrow("sodium"), 1L)
+        XodusDiskStore({ env }, "widened", Narrow.serializer(), json).write("k", Narrow("sodium"), 1L)
 
-        val widened = XodusDiskStore(env, "widened", Wide.serializer(), json).read("k")
+        val widened = XodusDiskStore({ env }, "widened", Wide.serializer(), json).read("k")
 
         assertNull(widened, "an entry written before the field existed cannot answer for it")
     }
 
     @Test
     fun `the same record still reads back`() {
-        XodusDiskStore(env, "same", Wide.serializer(), json).write("k", Wide("sodium", 7), 1L)
-        assertEquals(7, XodusDiskStore(env, "same", Wide.serializer(), json).read("k")?.value?.downloads)
+        XodusDiskStore({ env }, "same", Wide.serializer(), json).write("k", Wide("sodium", 7), 1L)
+        assertEquals(7, XodusDiskStore({ env }, "same", Wide.serializer(), json).read("k")?.value?.downloads)
     }
 
     /**
@@ -86,8 +86,8 @@ class XodusDiskStoreTest {
      */
     @Test
     fun `a renamed field is not the same record`() {
-        XodusDiskStore(env, "renamed", Wide.serializer(), json).write("k", Wide("sodium", 7), 1L)
-        assertNull(XodusDiskStore(env, "renamed", Renamed.serializer(), json).read("k"))
+        XodusDiskStore({ env }, "renamed", Wide.serializer(), json).write("k", Wide("sodium", 7), 1L)
+        assertNull(XodusDiskStore({ env }, "renamed", Renamed.serializer(), json).read("k"))
     }
 
     /**
@@ -98,11 +98,11 @@ class XodusDiskStoreTest {
      */
     @Test
     fun `a field inside the second list still changes the record`() {
-        XodusDiskStore(env, "lists", TwoLists.serializer(), json)
+        XodusDiskStore({ env }, "lists", TwoLists.serializer(), json)
             .write("k", TwoLists(listOf("a"), listOf(Leaf("x"))), 1L)
 
         assertNull(
-            XodusDiskStore(env, "lists", TwoListsWide.serializer(), json).read("k"),
+            XodusDiskStore({ env }, "lists", TwoListsWide.serializer(), json).read("k"),
             "a widened record nested in the second list must not read back",
         )
     }
@@ -153,7 +153,7 @@ class XodusDiskStoreTest {
     fun `a mistyped or corrupt entry self-heals to null and is dropped`() {
         strings("shared").write("k", "hello", 1L)
         // Reading a String-json payload as Int fails to decode -> tolerant null + delete.
-        val asInt = XodusDiskStore(env, "shared", Int.serializer(), json)
+        val asInt = XodusDiskStore({ env }, "shared", Int.serializer(), json)
         assertNull(asInt.read("k"))
         assertNull(strings("shared").read("k"))
     }

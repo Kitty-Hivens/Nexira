@@ -30,6 +30,6 @@ The contract finds its provider itself. There is nothing to create, to register 
 
 ## What answers it
 
-[`app-files`](../app-files/README.md) on a desktop. A module of yours answers instead by implementing `AppFiles` and naming the class in `META-INF/services/dev.hivens.app.files.api.AppFiles`.
+[`app-files`](../app-files/README.md) on a desktop. On a phone the application answers itself with the folder the system gives it, which cannot be moved. A module of yours answers instead by implementing `AppFiles` and naming the class in `META-INF/services/dev.hivens.app.files.api.AppFiles`.
 
 A module outside this tree names the API in its manifest as `nexira.app.files=1.0`.

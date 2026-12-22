@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.core.api.interfaces.IPackSyncService
+import dev.hivens.pack.content.RosterInspection
 import dev.hivens.files.DirectorySnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -51,9 +51,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * is already running.
  */
 internal class LaunchContentWatchdog(
-    private val sync: IPackSyncService,
     private val clientDir: Path,
-    private val expected: Map<String, String>?,
+    /** Reads the instance as it stands, touching nothing, see [dev.hivens.pack.content.ModRoster.inspect]. */
+    private val read: suspend () -> RosterInspection,
     private val settleMillis: Long = SETTLE_MILLIS,
     private val pollMillis: Long = POLL_MILLIS,
 ) {
@@ -83,7 +83,7 @@ internal class LaunchContentWatchdog(
             if (now == seen) continue
             seen = now
             // The change is not read for what it was. What belongs under `mods/`
-            // is one rule and it lives in the sync service; duplicating a filename
+            // is one rule and it lives in ModRoster. Duplicating a filename
             // filter here is how the launch gate and the session guard would come
             // to disagree. A difference only says "look again".
             inspect().takeIf { it.isNotEmpty() }?.let { return@withContext it }
@@ -93,7 +93,7 @@ internal class LaunchContentWatchdog(
     }
 
     private suspend fun inspect(): List<String> {
-        val inspection = runCatching { sync.inspectRoster(clientDir, expected) }
+        val inspection = runCatching { read() }
             .onFailure { log.warn("launch watch: could not read {}: {}", clientDir.fileName, it.toString()) }
             .getOrNull()
             ?: return emptyList()

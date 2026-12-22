@@ -43,6 +43,7 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
     // What the accounts still ask of the engine: the store of them, the settings, and the channels.
     implementation(project(":engine:client-launcher"))
+    implementation(project(":engine:pack-content"))
     implementation(project(":modules:app-instance"))
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:client-core"))

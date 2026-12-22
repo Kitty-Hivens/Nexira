@@ -1,5 +1,6 @@
 package dev.hivens.ui.feature.catalogue.project
 
+import dev.hivens.pack.content.ContentKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +20,6 @@ import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.ui.feature.catalogue.toBuild

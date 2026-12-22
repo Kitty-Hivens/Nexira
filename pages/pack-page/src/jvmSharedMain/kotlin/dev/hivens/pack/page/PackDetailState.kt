@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
@@ -46,7 +46,7 @@ internal sealed interface PackResolution {
 @Stable
 internal class PackDetailState(
     private val instanceId: String,
-    private val repo: IPackRepository,
+    private val repo: PackRepository,
     private val dataDir: Path,
     private val abort: () -> Unit,
     private val openInFileManager: (Path) -> Unit,
@@ -59,7 +59,7 @@ internal class PackDetailState(
     val pack: PackInstance? get() = (resolution as? PackResolution.Ready)?.pack
 
     /** `instances/<dir>` for the resolved pack, or null before it resolves. */
-    val instanceDir: Path? get() = pack?.let { dataDir.resolve("instances").resolve(it.instanceDirName) }
+    val instanceDir: Path? get() = pack?.let { it.folderIn(dataDir) }
 
     /**
      * Follows the record for as long as the screen is up.

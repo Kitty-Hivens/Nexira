@@ -57,6 +57,11 @@ object PacksApi {
      *
      * 7.1: what moving a pack between builds speaks in: [PackBuild], [UpdateCheck], [UpdateDirection], [UpdateOutcome],
      * [UpdatePlan], [PackSnapshot], [CompatChange] and [classifyCompat].
+     *
+     * 7.2: `PackRepository`, where the records of installed packs are kept, found on the class path by its `found`.
+     *
+     * 7.3: `PackInstance.installedVersion`, the build a pack is on, and `PackInstance.folderIn` with `InstanceFolders`,
+     * where its files are.
      */
-    val VERSION: ApiVersion = ApiVersion(7, 1)
+    val VERSION: ApiVersion = ApiVersion(7, 3)
 }

@@ -22,7 +22,7 @@ internal fun installedBuildOf(builds: List<PackBuild>, pack: PackInstance): Pack
     pack.installedBuildKey?.let { key ->
         builds.firstOrNull { it.key == key }?.let { return it }
     }
-    val label = pack.pinnedPackVersion ?: pack.packRef.version ?: return null
+    val label = pack.installedVersion ?: return null
     val sharing = builds.filter { it.versionNumber == label }
     if (sharing.size <= 1) return sharing.firstOrNull()
     val manifest = pack.cachedManifest ?: return sharing.first()

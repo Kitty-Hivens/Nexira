@@ -39,7 +39,7 @@ import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -199,7 +199,7 @@ class BrowseRenderTest {
         iconUrl = "",
     )
 
-    private class FakeRepo(packs: List<PackInstance>) : IPackRepository {
+    private class FakeRepo(packs: List<PackInstance>) : PackRepository {
         private val flow = MutableStateFlow(packs)
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = flow.value
@@ -264,7 +264,7 @@ class BrowseRenderTest {
         val data: Path = Files.createTempDirectory("nexira-browse-render")
         services.close()
         services = testGraph { graph ->
-            single<IPackRepository> { FakeRepo(listOf(local)) }
+            single<PackRepository> { FakeRepo(listOf(local)) }
             single { data }
             single { PackArtResolver(SourceWorks()) }
             single { LevelScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }

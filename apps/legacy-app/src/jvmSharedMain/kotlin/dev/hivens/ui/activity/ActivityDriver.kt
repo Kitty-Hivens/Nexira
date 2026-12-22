@@ -4,7 +4,7 @@ import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityKind
 import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.InstallPhase
@@ -39,7 +39,7 @@ class ActivityDriver(
     private val updates: StateFlow<Map<String, PackUpdateStatus>>,
     /** Per-file updates inside an instance's own folders, keyed by instance dir. */
     private val contentUpdates: StateFlow<Map<String, InstanceContentUpdater.Run>>,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val appScope: CoroutineScope,
 ) {
     /**

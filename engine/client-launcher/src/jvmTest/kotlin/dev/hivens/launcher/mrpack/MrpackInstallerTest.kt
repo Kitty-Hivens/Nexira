@@ -1,14 +1,14 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -52,7 +52,7 @@ class MrpackInstallerTest {
 
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class FakeRepository : IPackRepository {
+    private class FakeRepository : PackRepository {
         val stored = mutableListOf<PackInstance>()
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(stored)
         override suspend fun list(): List<PackInstance> = stored
@@ -62,7 +62,6 @@ class MrpackInstallerTest {
     }
 
     private val fakeJava = object : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 

@@ -44,18 +44,24 @@ kotlin {
                 implementation(project(":modules:app-information-api"))
                 // Where the launcher keeps its files.
                 implementation(project(":modules:app-files-api"))
-                // Reading a mod's icon to bound its size before the scan keeps it.
-                implementation(project(":modules:raster-api"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:file-manifest"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
-                implementation(project(":artifacts:read-only-stores"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:cache"))
+                // The one Xodus configuration the caches open their databases from, the same one the pack store uses.
+                implementation(project(":artifacts:xodus"))
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:launch"))
+                // The snapshot, the journal and the rollback every change to an installed pack runs inside. api: the
+                // updaters take them in their constructors.
+                api(project(":engine:pack-apply"))
+                // The files of an installed pack, and what its archives say of themselves. api: the installer and the
+                // updates name what they work on with their types.
+                api(project(":engine:pack-content"))
+                api(project(":engine:pack-scan"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
                 implementation(project(":engine:client-auth-smartycraft"))
@@ -116,11 +122,8 @@ kotlin {
                 // Who this application is: what the code under test reads, answered the way an assembly answers it.
                 runtimeOnly(project(":modules:app-information"))
                 runtimeOnly(project(":modules:app-files"))
-                // The desktop raster codec, so the icon bound is tested against a real one, with the Skia natives it
-                // needs where Compose is not there to bring them.
-                runtimeOnly(project(":modules:raster-skia"))
-                runtimeOnly(libs.skiko.awt)
-                runtimeOnly(libs.skiko.awt.runtime)
+                // The store the graph test puts in a temporary folder in place of the one the assembly finds.
+                implementation(project(":modules:pack-store-xodus"))
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)

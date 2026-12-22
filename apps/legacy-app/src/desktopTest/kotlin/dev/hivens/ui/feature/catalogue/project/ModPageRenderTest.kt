@@ -1,5 +1,6 @@
 package dev.hivens.ui.feature.catalogue.project
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.standardSlot
 import dev.hivens.ui.standardRail
@@ -40,7 +41,6 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.content.kit.ImageGallery

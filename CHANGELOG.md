@@ -25,6 +25,45 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A pack says which build it is on and where its files are
+
+- `packs-api` 7.3 adds `PackInstance.installedVersion`, the build a pack is on, and `PackInstance.folderIn` with `InstanceFolders`, where its files are. Fifteen places put the first together from two fields and twenty-five the second from the folder's name, and all of them ask the record now.
+
+### What is installed is read by a part of its own
+
+- `engine/pack-scan` reads what a pack's folder holds from the archives themselves: `InstanceContentScanner`, `ContentScanCache` and `dependencyIssues`, moved from `client-launcher`. It is apart from `pack-content`, so whoever only moves files does without a picture codec and a database.
+- `ArchiveReader` reads one archive, and which of a jar's manifests count is decided in one place, where the scan, `ownModIds` and the nested jars each chose for themselves. A nested jar whose Fabric manifest does not parse is read by its Quilt one.
+- `ArchiveMeta` is what an archive says of itself, both as it is read and as it is cached. The entries on disk keep their format.
+- `InstanceContentManager` and `ContentFolderWatch` move to `engine/pack-content`.
+
+### The files of an installed pack are a part of their own
+
+- `engine/pack-content` holds what the launcher knows of an instance's files whichever source the pack came from: `PackFileRecord`, `PendingVariants`, `scanInstanceState`, `managedRealPaths`, `ContentKind` and `ContentRef`, moved from `client-launcher`. `PackPlacedContent.paths` is `PackFileRecord.placedIn`.
+- `OffName` is the one answer to what a switched-off file is called and which files can be switched off. The `.disabled` name was written out in nine files, and the rule for resource and shader packs sat in the mirror's manifest type.
+- `InstanceState.FILES` is the list of files an instance keeps about itself. `PackSnapshotService` reads it there and no longer takes a list in its constructor.
+- `SnapshotRollback` moves to `engine/pack-apply`, beside the rollback it runs.
+- `ModRoster` is the rule for what a build may have in `mods/`, taken out of `SmrtSyncService` with its tests. The launch and its session watch ask it directly, where they asked the mirror's sync service about packs of every source, and a reattach asks it in place of `ModStraySweep`. `IPackSyncService` keeps the switches and the repair, and `enforceRoster`, `inspectRoster` and `settlePending` leave it.
+- An update places an optional mod its caller gives no choice for at the manifest's default, as a sync and a repair do. It placed one on and moved it off at the end.
+
+### Code nothing called is gone
+
+- `client-core`: `DepGraphResolver` and `ModRoleGrouper` (which had drifted from `OptionalContentRules`), `Pack`, `PackLoader` and `LenientEnumSerializer`, `ActionRing.mostRecent`.
+- `launch`: `ClientFileHelper`, `IJavaManager.getJavaPath(version)` and its implementations, two aliases of the BellSoft download address, and the launch events `NoPassword` and `OfflineSkipSync`, which nothing emits (a missing SmartyCraft password ends in `MissingAuthProvider`), with their console lines and notice words.
+- `client-launcher`: `JsonDiskStore`, `ModInstaller.installedProjects`, the graph's `SmartyCraftTransfers` and `CrashReporter` registrations nothing resolved, and the `XodusDiskStore` constructor only tests used.
+
+### One rollback for every way back to a snapshot
+
+- `engine/pack-apply` holds what every change to an installed pack runs inside: `PackSnapshotService`, `ApplyJournal`, `ApplyGuard`, `withBuildOf` and the two exceptions a change waiting for its lock can end in, moved from `client-launcher` whole. `PackRollback.putBack` is new: it restores a snapshot and writes its build onto the record, and the failed apply, the startup recovery and the rollback a player asks for all go through it, where each wrote the same restore and record write itself.
+- `PackUpdateService.rollback` and `ArchivePackUpdater.rollback` are `SnapshotRollback`, which removes what either a manifest or the archive record says the build placed. The mirror's relabel after a rollback stays the mirror's.
+- `PackSnapshotService` takes the files an instance keeps about itself as a constructor argument, where it read the mirror's list. The graph hands it `SmrtSyncService.INSTANCE_STATE_FILES`, the same list.
+- A manual rollback whose record was deleted while it waited throws `InstanceRemovedException`, where it answered with a record that was no longer stored.
+
+### The records of installed packs are kept by a provider of the packs API
+
+- `PackRepository` moves out of `client-core` (where it was `IPackRepository`) into `packs-api` 7.2, with the same members. `PackRepository.found` finds the store on the class path, as the other contracts find theirs.
+- `modules/pack-store-xodus` is the store the launcher brings, the old `XodusPackRepository` moved over whole. It makes its database in the folder `AppFiles` answers, under `db`. Both assemblies and the phone bring it at run time, and the graph asks the contract for it rather than building the class.
+- The phone answers `AppFiles` itself with `PhoneFiles`, the folder the system gives the application, which cannot be moved. Before this nothing answered the contract on a phone, and the store would have failed at its first open.
+
 ### A restart from inside a set reaches the set an update has just made
 
 - A set runs with `NEXIRA_SET` in its environment, and `AppRelauncher` passed this process's environment on, so pressing restart after an update had made a set started the installed launcher with `NEXIRA_SET` too. It took itself for a launcher inside a set, skipped its own decision and ran what it carries: on an AppImage from before the native starter, the version the person once downloaded, 2.5.0 for a launcher on 2.5.1. A start from the desktop ran the new set as it should. A relaunch now leaves out `SetHandOff.START_DECISIONS` (`NEXIRA_SET`, `NEXIRA_START_DECIDED`) as it already left out the one-shot recovery request. The fix is in the set that restarts, so it takes effect from the release that carries it.

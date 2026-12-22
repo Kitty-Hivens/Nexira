@@ -21,7 +21,6 @@ class ProcessInstallerRunnerTest {
 
     private class FakeJava(private val java: Path) : IJavaManager {
         val asked = ArrayList<Int>()
-        override suspend fun getJavaPath(version: String): Path = java
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path {
             asked.add(javaMajor)
             return java

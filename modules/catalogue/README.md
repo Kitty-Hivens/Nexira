@@ -9,7 +9,7 @@ Bring `CatalogueModule` in, and at least one source beside it. It takes these fr
 | Name                                                       | Why                                                                                           |
 |------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | `TakenContributions`                                       | The sources the modules brought. Without it the catalogue is empty.                           |
-| `IPackRepository`                                          | Required. The installed packs a search can be aimed at.                                       |
+| `PackRepository`                                           | Required. The installed packs a search can be aimed at.                                       |
 | `ModrinthClient`                                           | Required by the pages of a project and of a build.                                            |
 | `ModInstaller`, `InstanceContentScanner`, `SmrtPackClient` | Optional. Installing from a page, what a pack already has, and what the mirror says of a mod. |
 

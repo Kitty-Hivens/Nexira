@@ -19,9 +19,10 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.core.api.interfaces.RosterVerdict
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.RosterVerdict
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.AuthStatus
 import dev.hivens.packs.api.PackAuthRequirement
@@ -39,7 +40,6 @@ import dev.hivens.launcher.sources.EngineSources
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -100,11 +100,15 @@ class LauncherControllerTest {
     private lateinit var sandbox: Path
     private lateinit var authService: AuthProvider
     private lateinit var packSyncService: IPackSyncService
+    private lateinit var roster: ModRoster
+
+    /** What the launch did to the instance before the spawn, in order. */
+    private val steps = mutableListOf<String>()
     private lateinit var settingsService: ISettingsService
     private lateinit var javaManagerService: IJavaManager
     private lateinit var launcherService: ILauncherService
     private lateinit var credentialsManager: CredentialsManager
-    private lateinit var packRepository: IPackRepository
+    private lateinit var packRepository: PackRepository
     private lateinit var smrtPackClient: SmrtPackClient
     private val work = InstanceWorkRegistry()
 
@@ -135,14 +139,14 @@ class LauncherControllerTest {
         }
         smrtPackClient     = mockk(relaxed = true)
 
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/usr/bin/java")
         // The registry only reads provider ids; the controller's SC gate checks
         // contains("smartycraft").
         every { authService.id } returns "smartycraft"
         // An installed pack carries a roster, so the default fixture is a verified
         // instance; the unverified case is its own test.
         packSyncService = mockk(relaxed = true)
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = true)
+        roster = mockk()
+        coEvery { roster.enforce(any(), any()) } answers { steps += "roster"; RosterVerdict(verified = true) }
     }
 
     @OptIn(kotlin.io.path.ExperimentalPathApi::class)
@@ -168,6 +172,8 @@ class LauncherControllerTest {
         packRepository     = packRepository,
         smrtPackClient     = smrtPackClient,
         smrtSyncService    = packSyncService,
+        roster             = roster,
+        settlePending      = { steps += "settle"; emptyList() },
         dataDirectory      = sandbox,
         appScope           = scope,
         work               = work,
@@ -222,7 +228,6 @@ class LauncherControllerTest {
     @Test
     fun `pack-centric launch with cached manifest spawns and bumps lastPlayed`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath("1.12.2") } returns Path.of("/opt/jdk8/bin/java")
 
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
@@ -298,7 +303,6 @@ class LauncherControllerTest {
     @Test
     fun `the running pack is named while it plays and forgotten once it exits`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath("1.12.2") } returns Path.of("/opt/jdk8/bin/java")
 
         lateinit var controller: LauncherController
         var namedDuringSession: String? = null
@@ -470,7 +474,6 @@ class LauncherControllerTest {
     @Test
     fun `the spawn does not write back the build an update just left`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val clicked = packInstance("i-moved")
         Files.createDirectories(sandbox.resolve("instances").resolve(clicked.instanceDirName))
         val committed = clicked.copy(pinnedPackVersion = "2026.06.01.1")
@@ -500,7 +503,6 @@ class LauncherControllerTest {
     @Test
     fun `a stopped game holds the launcher until it exits, and its session is recorded`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
         val first = packInstance("first")
         val second = packInstance("second")
@@ -556,7 +558,6 @@ class LauncherControllerTest {
     @Test
     fun `stopping one pack does nothing to another pack's game`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("playing")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         coEvery { packRepository.get(any()) } returns playing
@@ -592,7 +593,6 @@ class LauncherControllerTest {
     @Test
     fun `a running game's time is written as it goes, and a night of sleep is not`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("ticking")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         val puts = mutableListOf<PackInstance>()
@@ -634,7 +634,6 @@ class LauncherControllerTest {
     @Test
     fun `a session left running on quit is recorded before the launcher goes`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("left")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         coEvery { packRepository.get(any()) } returns playing
@@ -708,7 +707,6 @@ class LauncherControllerTest {
     @Test
     fun `an instance behind its pack is brought in line instead of launching without a token`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token", cachedPassword = "pw"),
             "smartycraft",
@@ -717,9 +715,9 @@ class LauncherControllerTest {
             SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token")
 
         // Behind the pack at the gate, in line once the missing files are fetched.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returnsMany listOf(
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = true),
+        coEvery { roster.enforce(any(), any()) } returnsMany listOf(
+            RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
+            RosterVerdict(verified = true),
         )
         coEvery { smrtPackClient.fetchManifestVersion("test-sc", "v1") } returns dev.hivens.core.api.dto.smrt.SmrtPackManifest(
             schemaVersion = 2,
@@ -760,7 +758,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) }
-        coVerify(exactly = 2) { packSyncService.enforceRoster(any(), any()) }
+        coVerify(exactly = 2) { roster.enforce(any(), any()) }
         assertEquals(
             "fresh-token",
             sessionPassed.captured.accessToken,
@@ -773,9 +771,8 @@ class LauncherControllerTest {
     @Test
     fun `a repair that cannot reach the mirror leaves the launch unverified rather than failing it`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
+        coEvery { roster.enforce(any(), any()) } returns
+            RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
         coEvery { smrtPackClient.fetchManifestVersion(any(), any()) } throws java.io.IOException("offline")
 
         val handle = mockk<LaunchHandle>()
@@ -809,7 +806,6 @@ class LauncherControllerTest {
     @Test
     fun `pack with SC requirement re-auths before spawn and uses the refreshed session`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
         // Pre-populate the credentials so launchPackInstance resolves a cached
         // password out of the memory-tier vault above.
@@ -907,7 +903,6 @@ class LauncherControllerTest {
     @Test
     fun `pack spawn failure surfaces the carried LaunchError, not Internal`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             "smartycraft",
@@ -1004,7 +999,6 @@ class LauncherControllerTest {
     @Test
     fun `an smartycraft-origin record with no auth block launches unbound and offline`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             "smartycraft",
@@ -1053,7 +1047,6 @@ class LauncherControllerTest {
     @Test
     fun `a pack whose source is not loaded launches from what it has on disk`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val spawned = slot<String>()
@@ -1083,7 +1076,6 @@ class LauncherControllerTest {
         // The network agent knob must reach the service verbatim: the service decides what to attach, the
         // controller only threads the user's choice.
         every { settingsService.getSettings() } returns SettingsData(useNetworkAgent = false)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             "smartycraft",
@@ -1122,7 +1114,6 @@ class LauncherControllerTest {
         // Microsoft token -- the token would have gone to SC as soon as the
         // provider is registered.
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
@@ -1150,7 +1141,6 @@ class LauncherControllerTest {
     @Test
     fun `an SC-bound pack still gets the auth host redirected`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             "smartycraft",
@@ -1187,7 +1177,7 @@ class LauncherControllerTest {
         // into someone's server. A pack with no binding has no server, so what its
         // owner keeps in mods/ is their own game. For the same reason it is not
         // handed the session in hand, which would let that game use it.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
         val events = mutableListOf<LaunchLogEvent>()
 
         val session = capturePackSession(
@@ -1196,7 +1186,7 @@ class LauncherControllerTest {
             events = events,
         )
 
-        coVerify(exactly = 0) { packSyncService.enforceRoster(any(), any()) }
+        coVerify(exactly = 0) { roster.enforce(any(), any()) }
         assertEquals("", session?.accessToken, "the SmartyCraft token in hand must not reach an unbound game")
         assertEquals(true, session?.offline)
         assertTrue(events.any { it is LaunchLogEvent.UnboundOffline }, "and the console says why, got $events")
@@ -1212,7 +1202,6 @@ class LauncherControllerTest {
             PackAuthRequirement.Microsoft.PROVIDER_KEY,
         )
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
@@ -1247,7 +1236,6 @@ class LauncherControllerTest {
         val msa = mockk<AuthProvider>()
         every { msa.id } returns PackAuthRequirement.Microsoft.PROVIDER_KEY
         every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
         coJustRun { packRepository.put(any()) }
 
         val controller = newController(this, AuthProviderRegistry(listOf(authService, msa)))
@@ -1275,10 +1263,7 @@ class LauncherControllerTest {
             packInstance = scBoundPackInstance(),
         )
 
-        coVerifyOrder {
-            packSyncService.settlePending(any())
-            packSyncService.enforceRoster(any(), any())
-        }
+        assertEquals(listOf("settle", "roster"), steps.take(2))
     }
 
     /** An unbound pack is not swept, and its owner's switches still take effect. */
@@ -1289,14 +1274,14 @@ class LauncherControllerTest {
             packInstance = scBoundPackInstance(authRequirement = null),
         )
 
-        coVerify(exactly = 1) { packSyncService.settlePending(any()) }
+        assertEquals(listOf("settle"), steps)
     }
 
     @Test
     fun `an unverified instance launches with no token`() = runTest {
         // No roster on disk -- nothing vouched for what is in mods/, so the game
         // process gets a session that cannot join anything.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
 
         val session = capturePackSession(
             SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-token"),
@@ -1312,7 +1297,6 @@ class LauncherControllerTest {
     @Test
     fun `with reuse-session on, an SC launch carries the token in hand and does not re-login`() = runTest {
         every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
@@ -1346,7 +1330,6 @@ class LauncherControllerTest {
         // code even though auto-login had just signed in without one. A token is
         // the signal, not the status.
         every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
@@ -1382,7 +1365,6 @@ class LauncherControllerTest {
         // TwoFactorExpired and demand a code at pack launch. With reuse on, the saved
         // token is trusted and the launch proceeds -- one code at sign-in, not per launch.
         every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
@@ -1446,7 +1428,6 @@ class LauncherControllerTest {
     @Test
     fun `a stored two-factor session requires a fresh code for a pack launch`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val stored = SessionData(
             playerName = "tester", uuid = "u", accessToken = "stored-token", cachedPassword = "pw",
             twoFactor = true, mintedNow = false,
@@ -1516,7 +1497,7 @@ class LauncherControllerTest {
 
     @Test
     fun `an unverified instance says so rather than passing for an offline launch`() = runTest {
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
         val events = mutableListOf<LaunchLogEvent>()
 
         capturePackSession(
@@ -1557,7 +1538,6 @@ class LauncherControllerTest {
         sessionMintedForLaunch: Boolean = false,
     ): SessionData? {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
@@ -1662,7 +1642,6 @@ class LauncherControllerTest {
             "smartycraft",
         )
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
@@ -1697,7 +1676,6 @@ class LauncherControllerTest {
     @Test
     fun `pack with SC requirement and 2FA without cached manifest fails with TwoFactorExpired`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(
                 playerName     = "tester",
@@ -1730,7 +1708,6 @@ class LauncherControllerTest {
     @Test
     fun `non-zero exit code lands in Error(ExitCode)`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 137 // SIGKILL exit code
@@ -1794,7 +1771,6 @@ class LauncherControllerTest {
     @Test
     fun `the pack is named as in use while its launch is still preparing`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val spawnMay = CompletableDeferred<Unit>()
         lateinit var controller: LauncherController
         var namedBeforeSpawn: String? = null
@@ -1829,7 +1805,6 @@ class LauncherControllerTest {
         // which has no registered provider this phase -- so the gate is advisory:
         // the pack launches offline and authService is never hit.
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
 
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0

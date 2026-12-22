@@ -28,7 +28,7 @@ import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.useFrameRegions
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.CrashReporter
@@ -359,7 +359,7 @@ fun runLauncher(args: Array<String>) {
             // on this thread: the first screen to read it would otherwise open it on
             // the UI thread. Whatever goes wrong is the registry's to report, and it
             // is no reason to stop the boot.
-            val _ = runCatching { result.graph.get<IPackRepository>().observe() }
+            val _ = runCatching { result.graph.get<PackRepository>().observe() }
             // A menu entry left naming an AppImage that was reinstalled or moved points at this one again.
             val _ = result.graph.get<DesktopIntegration>().healEntry()
             // What the shell is drawn and worded in is made by the modules on its first read, and

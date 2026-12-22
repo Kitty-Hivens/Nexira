@@ -1,6 +1,6 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -14,9 +14,9 @@ import dev.hivens.launcher.sources.SourceMissingException
 import dev.hivens.launcher.sources.SourceOperation
 import dev.hivens.launcher.sources.SourceStatus
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.launcher.update.ReattachPreviewStaleException
@@ -31,12 +31,12 @@ import java.nio.file.Path
  * Instance-level mutations that reach past the registry: a full delete (files on
  * disk THEN the registry entry), a detach-to-Local fork and the reattach that
  * undoes it. Plain field edits (rename, notes, runtime) stay a direct
- * [IPackRepository.put] at the call site; these live here because the delete's fs
+ * [PackRepository.put] at the call site; these live here because the delete's fs
  * half must be ordered against the registry, and the delete and detach were
  * previously duplicated inline across the Library and detail surfaces.
  */
 class PackInstanceService(
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
     private val running: RunningPackSource,
     private val work: InstanceWorkRegistry,
@@ -52,9 +52,6 @@ class PackInstanceService(
     private val sources: SourceWorks = SourceWorks(),
 ) {
     private val log = LoggerFactory.getLogger(PackInstanceService::class.java)
-
-    private fun instanceDirOf(instance: PackInstance): Path =
-        dataDir.resolve("instances").resolve(instance.instanceDirName)
 
     /** How a delete went. Only [Deleted] removed anything. */
     sealed interface DeleteOutcome {
@@ -93,7 +90,7 @@ class PackInstanceService(
         }
         try {
             if (running.runningPackInstanceId.value == instance.id) return@withContext DeleteOutcome.GameRunning
-            val dir = instanceDirOf(instance)
+            val dir = instance.folderIn(dataDir)
             DirectoryLock.withLock(dir) {
                 if (deleteTree(dir)) {
                     repository.delete(instance.id)
@@ -143,7 +140,7 @@ class PackInstanceService(
         try {
             // Not waited for: a sync that holds the files without a claim would keep
             // this mark up, and Play refused as "updating", for as long as it ran.
-            return DirectoryLock.tryWithLock(instanceDirOf(instance)) { detachRecord(instance) }
+            return DirectoryLock.tryWithLock(instance.folderIn(dataDir)) { detachRecord(instance) }
                 ?: throw InstanceBusyException(instance.id, InstanceWork.Update)
         } finally {
             mark.release()

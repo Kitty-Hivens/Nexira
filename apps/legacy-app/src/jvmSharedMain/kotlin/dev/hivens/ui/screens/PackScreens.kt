@@ -1,7 +1,7 @@
 package dev.hivens.ui.screens
 
 import androidx.compose.runtime.Composable
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.PackArtResolver
@@ -19,7 +19,7 @@ import kotlin.reflect.KClass
  * the first time a part takes it, so a test stands up only what the part it draws takes.
  */
 internal class PackScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val repo: IPackRepository by lazy { get<IPackRepository>() }
+    val repo: PackRepository by lazy { get<PackRepository>() }
     val art: PackArtResolver by lazy { get<PackArtResolver>() }
     val selections: SelectionRegistry by lazy { get<SelectionRegistry>() }
 }

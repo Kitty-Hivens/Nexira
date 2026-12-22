@@ -168,6 +168,12 @@ public final class dev/hivens/packs/api/InstallView {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/packs/api/InstanceFolders {
+	public static final field INSTANCE Ldev/hivens/packs/api/InstanceFolders;
+	public final fun of (Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
+	public final fun under (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+}
+
 public final class dev/hivens/packs/api/InstanceRuntime {
 	public static final field Companion Ldev/hivens/packs/api/InstanceRuntime$Companion;
 	public static final field NO_PINNED_MEMORY I
@@ -382,6 +388,7 @@ public final class dev/hivens/packs/api/PackInstance {
 	public final fun copy (Ljava/lang/String;Ldev/hivens/packs/api/PackReference;Ljava/lang/String;Ljava/lang/String;JJJLjava/lang/String;Ldev/hivens/packs/api/InstanceRuntime;Ljava/util/List;Ldev/hivens/packs/api/PackReference;Ljava/lang/String;Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/manifest/FileManifest;ZLjava/lang/String;)Ldev/hivens/packs/api/PackInstance;
 	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Ldev/hivens/packs/api/PackReference;Ljava/lang/String;Ljava/lang/String;JJJLjava/lang/String;Ldev/hivens/packs/api/InstanceRuntime;Ljava/util/List;Ldev/hivens/packs/api/PackReference;Ljava/lang/String;Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/manifest/FileManifest;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/PackInstance;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun folderIn (Ljava/nio/file/Path;)Ljava/nio/file/Path;
 	public final fun getBannerUrl ()Ljava/lang/String;
 	public final fun getCachedManifest ()Ldev/hivens/packs/api/CachedManifestSnapshot;
 	public final fun getCreatedAtEpoch ()J
@@ -392,6 +399,7 @@ public final class dev/hivens/packs/api/PackInstance {
 	public final fun getId ()Ljava/lang/String;
 	public final fun getInstalledBuildKey ()Ljava/lang/String;
 	public final fun getInstalledManifest ()Ldev/hivens/manifest/FileManifest;
+	public final fun getInstalledVersion ()Ljava/lang/String;
 	public final fun getInstanceDirName ()Ljava/lang/String;
 	public final fun getLastPlayedEpochOrZero ()J
 	public final fun getNotes ()Ljava/lang/String;
@@ -573,6 +581,24 @@ public final synthetic class dev/hivens/packs/api/PackReference$$serializer : ko
 
 public final class dev/hivens/packs/api/PackReference$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/hivens/packs/api/PackRepository {
+	public static final field Companion Ldev/hivens/packs/api/PackRepository$Companion;
+	public abstract fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun list (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun observe ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun put (Ldev/hivens/packs/api/PackInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun update (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/PackRepository$Companion {
+	public final fun getFound ()Ldev/hivens/packs/api/PackRepository;
+}
+
+public final class dev/hivens/packs/api/PackRepository$DefaultImpls {
+	public static fun update (Ldev/hivens/packs/api/PackRepository;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/hivens/packs/api/PackSnapshot {

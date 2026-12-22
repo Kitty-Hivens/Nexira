@@ -1,5 +1,6 @@
 package dev.hivens.launcher.modrinth
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
@@ -17,7 +18,6 @@ import dev.hivens.core.api.dto.modrinth.ModrinthHashQuery
 import dev.hivens.core.api.dto.modrinth.ModrinthUpdateQuery
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.launcher.cache.ModrinthCaches
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.post

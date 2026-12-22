@@ -43,9 +43,6 @@ object ActionRing {
     /** Current snapshot, oldest-first. Cheap defensive copy. */
     fun snapshot(): List<Entry> = synchronized(lock) { ring.toList() }
 
-    /** Most recent entry, or null when empty. */
-    fun mostRecent(): Entry? = synchronized(lock) { ring.lastOrNull() }
-
     /**
      * Test-only. Public (not `internal`) because tests live in
      * `:client-launcher` while this class lives in `:client-core`, and

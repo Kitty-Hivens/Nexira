@@ -1,7 +1,8 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.packs.api.PackBuild
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -35,7 +36,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class PackAutoUpdateServiceTest {
 
-    private class FakeRepo(initial: List<PackInstance>) : IPackRepository {
+    private class FakeRepo(initial: List<PackInstance>) : PackRepository {
         private val map = LinkedHashMap<String, PackInstance>().apply { initial.forEach { put(it.id, it) } }
         private val flow = MutableStateFlow(map.values.toList())
         override fun observe(): StateFlow<List<PackInstance>> = flow.asStateFlow()

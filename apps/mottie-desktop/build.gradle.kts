@@ -39,6 +39,8 @@ dependencies {
     runtimeOnly(project(":host:main-dispatcher"))
     // Reading pictures: the skins the wardrobe tells apart, and the mod icons the content scan bounds.
     runtimeOnly(project(":modules:raster-skia"))
+    // The records of installed packs, found by the packs API on the class path.
+    runtimeOnly(project(":modules:pack-store-xodus"))
 }
 
 // For a run from source: an installed launcher brings its entry with it, and without one a panel that draws by entries

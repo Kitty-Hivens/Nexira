@@ -84,14 +84,4 @@ class PackOriginRecordsTest {
         val again = json.decodeFromString(PackInstance.serializer(), json.encodeToString(PackInstance.serializer(), decoded))
         assertEquals(decoded, again)
     }
-
-    @Test
-    fun `a pack's own record keeps its origin string`() {
-        written.forEach { origin ->
-            val text = """{"id":"x","origin":"$origin","displayName":"X","mcVersion":"1.21.1","loader":"Forge"}"""
-            val pack = json.decodeFromString(Pack.serializer(), text)
-            assertEquals(origin, pack.origin.id)
-            assertEquals(origin, json.parseToJsonElement(json.encodeToString(Pack.serializer(), pack)).jsonObject.getValue("origin").jsonPrimitive.content)
-        }
-    }
 }

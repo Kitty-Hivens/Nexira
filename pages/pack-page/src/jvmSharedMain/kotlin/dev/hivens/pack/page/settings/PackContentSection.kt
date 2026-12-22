@@ -53,7 +53,7 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     val mirrorClient = packPageEngine().mirror
     val controller = packPageEngine().controller
     val paths = packPageEngine().paths
-    val version = pack.pinnedPackVersion ?: pack.packRef.version
+    val version = pack.installedVersion
 
     var manifest by remember(pack.id) { mutableStateOf<SmrtPackManifest?>(null) }
     var loading by remember(pack.id) { mutableStateOf(true) }
@@ -85,7 +85,7 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
         manifest?.let { OptionalContentRules.enabledState(it.mods, pack.optionalContent) }.orEmpty()
     }
     val assetState = remember(manifest, pack.optionalContent) {
-        val dir = paths.dataDir.resolve("instances").resolve(pack.instanceDirName)
+        val dir = pack.folderIn(paths.dataDir)
         manifest?.let { OptionalContentRules.assetState(it.assets, pack.optionalContent, OptionalContentRules.placedIn(dir)) }.orEmpty()
     }
 

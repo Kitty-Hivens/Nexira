@@ -3,7 +3,7 @@ package dev.hivens.ui.activity
 import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.clock.Clock
 import dev.hivens.core.update.PackUpdateStatus
@@ -46,7 +46,7 @@ class ActivityDriverStaleTest {
         }
     }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         override fun observe() = MutableStateFlow(emptyList<PackInstance>())
         override suspend fun list(): List<PackInstance> = emptyList()
         override suspend fun get(id: String): PackInstance? = null

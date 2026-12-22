@@ -1,7 +1,7 @@
 package dev.hivens.launcher.modrinth
 
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.ModUpdateChannel
 /*
  * Where a catalogue build goes in a pack, and which build of a project a pack

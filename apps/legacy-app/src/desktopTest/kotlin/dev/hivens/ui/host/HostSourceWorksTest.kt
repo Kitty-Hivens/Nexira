@@ -8,7 +8,7 @@ import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.SourcePackWork
@@ -52,7 +52,7 @@ class HostSourceWorksTest {
     @AfterTest
     fun tearDown() = apps.forEach { it.close() }
 
-    private object NoPacks : IPackRepository {
+    private object NoPacks : PackRepository {
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(emptyList())
         override suspend fun list(): List<PackInstance> = emptyList()
         override suspend fun get(id: String): PackInstance? = null
@@ -86,7 +86,7 @@ class HostSourceWorksTest {
                 override val all: StateFlow<List<TakenContribution<ModuleContribution>>> = taken
                 override val compiledIn: List<TakenContribution<ModuleContribution>> = if (compiled) taken.value else emptyList()
             },
-            IPackRepository::class to NoPacks,
+            PackRepository::class to NoPacks,
         )
         val engine = object : LevelServicesHost {
             override val services = object : LevelServices {

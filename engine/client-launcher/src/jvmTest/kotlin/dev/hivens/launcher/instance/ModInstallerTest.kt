@@ -1,11 +1,16 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.scan.InstanceContentScanner
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileData
 import dev.hivens.manifest.fileManifestOf
@@ -14,10 +19,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
@@ -79,7 +82,7 @@ class ModInstallerTest {
         return out.toByteArray()
     }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow

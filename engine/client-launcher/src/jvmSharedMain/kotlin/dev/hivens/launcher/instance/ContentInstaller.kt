@@ -1,13 +1,19 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.scan.InstanceContentScanner
+import dev.hivens.pack.content.isBareFileName
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
+import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.content.relativePath
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.content.folderName
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.modrinth.Placement
@@ -243,7 +249,7 @@ class ContentInstaller(
         if (!snapshot.complete) {
             return Plan(destination, emptyList(), listOf(Skip.LookupFailed(head.projectId)), snapshot.projects)
         }
-        val recorded = withContext(Dispatchers.IO) { PackPlacedContent.paths(destination.dir) }
+        val recorded = withContext(Dispatchers.IO) { PackFileRecord.placedIn(destination.dir) }
         val keepsRecord = recorded != null
         // A mirror pack names its files in its installed build rather than in a
         // record on disk, and a resource pack it ships comes back on its next sync
@@ -481,6 +487,3 @@ fun takesFromPlayer(origin: PackOrigin, kind: ContentKind, keepsRecord: Boolean)
     EngineSources.Mirror -> kind != ContentKind.Mod
     else -> keepsRecord
 }
-
-/** Where [this] sits inside an instance, as the pack's own record writes paths. */
-internal fun ContentRef.relativePath(): String = "${kind.folderName()}/$fileName"

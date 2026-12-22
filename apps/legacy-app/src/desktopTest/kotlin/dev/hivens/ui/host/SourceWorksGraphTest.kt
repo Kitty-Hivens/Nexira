@@ -3,7 +3,8 @@ package dev.hivens.ui.host
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceAbility
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
@@ -48,6 +49,7 @@ class SourceWorksGraphTest {
                 // test runs on, and these stand in for them.
                 graph.services.standIn(PlatformPaths::class, paths)
                 graph.services.standIn(Path::class, paths.dataDir)
+                graph.services.standIn(PackRepository::class, XodusPackRepository(paths.dataDir))
                 uiCore(graph, builtIn = GeneratedWidgetRegistry, moduleHost = { _, _ -> NoWidgetModuleHost })
             },
         ).graph
@@ -55,7 +57,7 @@ class SourceWorksGraphTest {
 
     @AfterTest
     fun stop() {
-        val _ = runCatching { graph.get<IPackRepository>().let { (it as? AutoCloseable)?.close() } }
+        val _ = runCatching { graph.get<PackRepository>().let { (it as? AutoCloseable)?.close() } }
         graph.close()
         dir.toFile().deleteRecursively()
     }

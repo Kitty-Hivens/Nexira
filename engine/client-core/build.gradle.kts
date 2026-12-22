@@ -31,6 +31,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":artifacts:transfers"))
+                // Which of a pack's files can be switched off, and the name they sit under then.
+                implementation(project(":engine:pack-content"))
                 // api, not implementation: a pack record carries the baseline an install laid down, so a caller sees the type.
                 api(project(":artifacts:file-manifest"))
                 // api, not implementation: what is left of the engine passes the pack record about, and the

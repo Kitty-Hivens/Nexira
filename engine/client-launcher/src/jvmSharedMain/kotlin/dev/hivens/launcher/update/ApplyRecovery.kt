@@ -1,6 +1,10 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PendingApply
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.deleteTree
 import dev.hivens.launch.InstanceWork
@@ -12,7 +16,7 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
-import dev.hivens.launcher.record.withBuildOf
+import dev.hivens.pack.apply.PackRollback
 
 /**
  * Startup recovery for updates interrupted by a hard crash (kill / power loss /
@@ -26,13 +30,14 @@ import dev.hivens.launcher.record.withBuildOf
  */
 class ApplyRecovery(
     private val snapshotService: PackSnapshotService,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val journal: ApplyJournal,
     private val dataDir: Path,
     private val work: InstanceWorkRegistry,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val log = LoggerFactory.getLogger(ApplyRecovery::class.java)
+    private val rollback = PackRollback(snapshotService, repository)
 
     /** Whether this process has cleared the kept reattach archives already. */
     private val archivesCleared = AtomicBoolean(false)
@@ -62,7 +67,7 @@ class ApplyRecovery(
 
     /** Rolls one instance back, and answers its dir name when it did. */
     private suspend fun recoverOne(listed: PendingApply): String? {
-        val clientDir = dataDir.resolve("instances").resolve(listed.instanceDirName)
+        val clientDir = InstanceFolders.of(dataDir, listed.instanceDirName)
         return DirectoryLock.withLock(clientDir) {
             // Read again under the lock. The listing was taken before it, and an
             // apply that got the lock first may have committed since and cleared
@@ -74,12 +79,9 @@ class ApplyRecovery(
                 return@withLock null
             }
             val rolledBack = try {
-                // Read before the restore, which is followed by the snapshot's deletion.
-                val reattach = snapshotService.takenByReattach(entry.instanceDirName, entry.snapshotId)
-                val restored = snapshotService.restore(clientDir, entry.instanceDirName, entry.snapshotId, entry.managedPaths.toSet())
                 // Pin: a recovered instance stops following latest so a reproducible
                 // bad build is not re-applied (and re-crashed) on the next pass.
-                repository.update(restored.id) { it.withBuildOf(restored, provenance = reattach).copy(followLatest = false) }
+                rollback.putBack(clientDir, entry.instanceId, entry.instanceDirName, entry.snapshotId, entry.managedPaths.toSet(), pin = true)
                 snapshotService.delete(entry.instanceDirName, entry.snapshotId)
                 log.warn(
                     "apply-recovery: instance {} had an update to {} interrupted; rolled back to {}",

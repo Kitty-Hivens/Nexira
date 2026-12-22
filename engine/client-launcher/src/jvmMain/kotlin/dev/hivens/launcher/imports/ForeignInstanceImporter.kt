@@ -1,8 +1,9 @@
 package dev.hivens.launcher.imports
 
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
@@ -48,7 +49,7 @@ import java.util.UUID
 class ForeignInstanceImporter(
     private val runtimeProvisioner: RuntimeProvisioner,
     private val javaManager: IJavaManager,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(ForeignInstanceImporter::class.java)
@@ -77,7 +78,7 @@ class ForeignInstanceImporter(
         val displayName = instance.displayName.ifBlank { instance.gameDir.fileName.toString() }
         val instanceId = UUID.randomUUID().toString()
         val instanceDirName = instanceDirName(displayName, instanceId)
-        val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+        val clientDir = InstanceFolders.of(dataDir, instanceDirName)
         onReserveDir(clientDir)
         Files.createDirectories(clientDir)
         log.info("import: '{}' from {} ({} {} on {}) -> {}",

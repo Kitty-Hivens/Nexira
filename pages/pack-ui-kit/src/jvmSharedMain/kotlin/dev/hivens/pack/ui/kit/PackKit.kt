@@ -1,7 +1,7 @@
 package dev.hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.PackOperationService
@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * what the part it draws takes.
  */
 internal class PackKit(private val services: LevelServices) {
-    val repo: IPackRepository by lazy { services.get<IPackRepository>() }
+    val repo: PackRepository by lazy { services.get<PackRepository>() }
     val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
     val settings: ISettingsService by lazy { services.get<ISettingsService>() }

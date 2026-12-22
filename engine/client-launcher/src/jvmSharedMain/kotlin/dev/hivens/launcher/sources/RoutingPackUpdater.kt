@@ -6,7 +6,7 @@ import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateOutcome
-import dev.hivens.launcher.update.SnapshotRollback
+import dev.hivens.pack.apply.SnapshotRollback
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 

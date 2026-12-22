@@ -149,6 +149,8 @@ kotlin {
                 // answers it, which this assembly brings and lists among the modules it is made of.
                 implementation(project(":modules:app-information-api"))
                 implementation(project(":modules:app-information"))
+                // The records of installed packs, kept in a Xodus database and found by the packs API on the class path.
+                runtimeOnly(project(":modules:pack-store-xodus"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:pictures"))
@@ -519,6 +521,8 @@ kotlin {
             dependencies {
                 // What the tests draw with where no look is around.
                 implementation(project(":ui:nx-ui-testing"))
+                // The store the graph test puts in a temporary folder in place of the one the assembly finds.
+                implementation(project(":modules:pack-store-xodus"))
                 // The root applies this to every `java` module; a KMP module has
                 // no such plugin, so it pins the same JUnit here -- otherwise the
                 // one kotlin("test") brings along wins and this module drifts off

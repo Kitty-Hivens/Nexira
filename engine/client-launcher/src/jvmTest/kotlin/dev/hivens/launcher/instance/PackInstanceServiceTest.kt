@@ -1,6 +1,7 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.launcher.smrt.SmrtSyncService
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
@@ -16,10 +17,10 @@ import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
-import dev.hivens.launcher.update.PendingApply
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.apply.PendingApply
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import java.nio.file.Files
@@ -44,7 +45,7 @@ import kotlinx.serialization.json.Json
 @OptIn(ExperimentalCoroutinesApi::class)
 class PackInstanceServiceTest {
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -67,7 +68,7 @@ class PackInstanceServiceTest {
     private val work = InstanceWorkRegistry()
 
     private fun service(
-        repo: IPackRepository,
+        repo: PackRepository,
         data: java.nio.file.Path,
         knownArt: (PackInstance) -> PackArt? = { null },
         reattachers: Map<PackOrigin, PackReattacher> = emptyMap(),

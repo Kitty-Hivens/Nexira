@@ -4,7 +4,7 @@ import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.SessionData
@@ -145,7 +145,7 @@ class LauncherPackActions(
  * surface is still open.
  */
 fun PackOperationService.startLatestUpdate(pack: PackInstance, updater: PackUpdater, hub: PackUpdateStatusHub): Boolean {
-    val current = pack.pinnedPackVersion ?: pack.packRef.version ?: "?"
+    val current = pack.installedVersion ?: "?"
     return start(pack, PackOperationKind.Update) { progress ->
         val outcome = updater.applyUpdate(pack, null) { c, t, p ->
             progress(c, t, p.substringAfterLast('/'))
@@ -166,7 +166,7 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
     start(pack, PackOperationKind.Reattach) { progress ->
         try {
             val back = instances.reattach(pack, confirmed) { c, t, p -> progress(c, t, p.substringAfterLast('/')) }
-            PackOperationPhase.Updated(back.pinnedPackVersion ?: back.packRef.version ?: confirmed.build)
+            PackOperationPhase.Updated(back.installedVersion ?: confirmed.build)
         } catch (_: ReattachPreviewStaleException) {
             PackOperationPhase.PreviewStale
         }
@@ -193,7 +193,7 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
 internal fun launchPack(
     packId: String,
     identity: LaunchIdentity,
-    packs: IPackRepository,
+    packs: PackRepository,
     actions: PackActions,
     settings: ISettingsService,
     byName: NameAuthProvider?,
@@ -223,7 +223,7 @@ internal fun launchPack(
  * Deletes the pack [packId] on [scope], the way the pack's own delete does, and
  * tells [outcomes] how it went. A pack that is not installed is left alone.
  */
-internal fun deletePack(packId: String, packs: IPackRepository, actions: PackActions, outcomes: PackOutcomes, scope: CoroutineScope) {
+internal fun deletePack(packId: String, packs: PackRepository, actions: PackActions, outcomes: PackOutcomes, scope: CoroutineScope) {
     val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
     outcomes.deleting(packId)
     scope.launch {
@@ -241,19 +241,19 @@ internal fun deletePack(packId: String, packs: IPackRepository, actions: PackAct
 }
 
 /** Updates the pack [packId] to its latest build. A pack that is not installed is left alone. */
-internal fun updatePack(packId: String, packs: IPackRepository, actions: PackActions) {
+internal fun updatePack(packId: String, packs: PackRepository, actions: PackActions) {
     val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
     actions.update(pack)
 }
 
 /** Puts the detached pack [packId] back on its source as [confirmed] said. A pack that is not installed is left alone. */
-internal fun reattachPack(packId: String, confirmed: ReattachConfirmation, packs: IPackRepository, actions: PackActions) {
+internal fun reattachPack(packId: String, confirmed: ReattachConfirmation, packs: PackRepository, actions: PackActions) {
     val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
     actions.reattach(pack, confirmed)
 }
 
 /** Measures the pack [packId] against its source for a reattach. A pack that is not installed is left alone. */
-internal fun previewReattach(packId: String, packs: IPackRepository, previews: ReattachPreviews) {
+internal fun previewReattach(packId: String, packs: PackRepository, previews: ReattachPreviews) {
     val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
     previews.request(pack)
 }

@@ -1,7 +1,7 @@
 package dev.hivens.launcher.imports
 
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -34,7 +34,7 @@ class ForeignInstanceImporterTest {
 
     private fun tmp(name: String): Path = Files.createTempDirectory(name).also { sandboxes.add(it) }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val stored = mutableListOf<PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -69,7 +69,7 @@ class ForeignInstanceImporterTest {
 
     private val provisioner = mockk<RuntimeProvisioner>(relaxed = true)
 
-    private fun importer(dataDir: Path, repo: IPackRepository): ForeignInstanceImporter {
+    private fun importer(dataDir: Path, repo: PackRepository): ForeignInstanceImporter {
         val java = mockk<IJavaManager>()
         every { java.detectJavaVersion(any()) } returns 21
         return ForeignInstanceImporter(provisioner, java, repo, dataDir)

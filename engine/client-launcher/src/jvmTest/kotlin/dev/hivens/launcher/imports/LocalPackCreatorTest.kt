@@ -1,7 +1,7 @@
 package dev.hivens.launcher.imports
 
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -32,7 +32,7 @@ class LocalPackCreatorTest {
 
     private fun tmp(name: String) = Files.createTempDirectory(name).also { sandboxes.add(it) }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val stored = mutableListOf<PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -42,7 +42,7 @@ class LocalPackCreatorTest {
         override suspend fun delete(id: String) { stored.removeAll { it.id == id }; flow.value = stored.toList() }
     }
 
-    private fun creator(dataDir: Path, repo: IPackRepository, provisioner: RuntimeProvisioner = mockk(relaxed = true)): LocalPackCreator {
+    private fun creator(dataDir: Path, repo: PackRepository, provisioner: RuntimeProvisioner = mockk(relaxed = true)): LocalPackCreator {
         val java = mockk<IJavaManager>()
         every { java.detectJavaVersion(any()) } returns 21
         return LocalPackCreator(provisioner, java, repo, dataDir)

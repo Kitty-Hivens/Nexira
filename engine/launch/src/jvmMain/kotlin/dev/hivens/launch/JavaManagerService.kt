@@ -46,9 +46,6 @@ class JavaManagerService(
      */
     private val downloadsDir: Path = runtimesDir.resolve(".downloads")
 
-    override suspend fun getJavaPath(version: String): Path =
-        getJavaPathForMajor(detectJavaVersion(version))
-
     override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = withContext(Dispatchers.IO) {
         val target = RuntimeTarget.current()
         val targetDir = runtimesDir.resolve(runtimeFolderName(javaMajor, target))
@@ -532,15 +529,6 @@ class JavaManagerService(
      */
     internal fun getDownloadUrls(version: Int): List<String> =
         JdkCatalog.urls(version, RuntimeTarget.current())
-
-    /**
-     * Backwards-compatible alias: existing tests + callers that want
-     * just the primary URL keep working. New code should prefer
-     * [getDownloadUrls] so fallback is exercised.
-     */
-    internal fun getDownloadUrl(version: Int): String? = getBellSoftUrl(version)
-
-    internal fun getBellSoftUrl(version: Int): String? = BellSoftSource.url(version, RuntimeTarget.current())
 
     internal fun getAdoptiumUrl(version: Int): String? = AdoptiumSource.url(version, RuntimeTarget.current())
 

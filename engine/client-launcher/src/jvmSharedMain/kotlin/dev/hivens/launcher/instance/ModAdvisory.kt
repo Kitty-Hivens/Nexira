@@ -1,5 +1,9 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.pack.scan.dependencyIssues
+import dev.hivens.pack.scan.DependencyIssue
+import dev.hivens.pack.scan.InstanceContentScanner
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.launch.ContentAdvisory
 
 /**

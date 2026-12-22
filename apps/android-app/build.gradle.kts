@@ -144,6 +144,9 @@ dependencies {
     implementation(project(":engine:client-core"))
     implementation(project(":engine:client-launcher"))
     implementation(project(":apps:legacy-app"))
+    implementation(project(":modules:app-files-api"))
+    // The Xodus probe opens the store itself, and the app brings it only at run time through the shell.
+    debugImplementation(project(":modules:pack-store-xodus"))
     implementation(libs.libvault.android)
     implementation(libs.touchcontroller.proxy.android)
     implementation(libs.kotlinx.serialization.json)

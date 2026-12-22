@@ -1,5 +1,7 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -19,9 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.themes.Themes
