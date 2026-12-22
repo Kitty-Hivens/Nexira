@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * The stand-in answers every key with the key itself, which is what makes the
  * assertions below possible: a line built from words shows the keys, and a line
  * with any English left in it shows that instead. The words check
- * (scripts/check-words.py) is what proves each of those keys is translated.
+ * (scripts/check-localization.py) is what proves each of those keys is translated.
  */
 class MemoryLinesTest {
 

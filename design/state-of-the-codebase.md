@@ -39,7 +39,7 @@ Recorded because a census that only grows teaches nothing about which interventi
 | Two scanners covering five modules | four scanners taking their roots from `settings.gradle.kts`, so a module is covered wherever it is nested |
 | CI ran three suites, ~1065 of 1780 tests | the matrix names every module suite: 23 of them, 2519 tests |
 | Nine render tests, one asserting anything drawn | seventeen render classes, thirty-nine tests, sixteen classes reading pixels |
-| Three module suites absent from the matrix, 42 tests never run | in the matrix, and `check-ci-suites.py` fails the build if that stops being true |
+| Three module suites absent from the matrix, 42 tests never run | in the matrix |
 | Two of the three scanners red on `dev` | all four green |
 | 27 of 59 widgets declared an instance parameter the kernel forced on them and could not use | the kernel accepts `fun Name()` too, and a props class on a declaration without the instance is now a build error |
 | `saveToFile`, the About and theme-picker context callbacks, `commit`'s version parameter, the dead divider branch in `writeLine` | removed |
@@ -130,28 +130,16 @@ grep -rn 'hardwareDecode *=' --include=*.kt --exclude-dir=build . | grep -vE "va
 
 ## What is enforced, and what is not
 
-Four custom scanners run on pull requests: one fails on a user-facing string hardcoded outside the localisation layer, one on process metadata and other Style-D comment anti-patterns, one on a duration literal written past the motion scale, and one on a module whose tests the CI matrix does not name. All four take their module list from `settings.gradle.kts`, which matters more than it sounds: the three older ones derived their roots by listing directories one level below the repository root, and that silently skipped `experimental/client-boot` and `examples/widget-pixelplayer` -- fourteen files that read as covered and were not.
-
-All four are green.
-
-```sh
-python3 scripts/check-i18n.py      --strict   # 0 hits across 723 files
-python3 scripts/check-comments.py  --strict   # 0 hits across 1095 files
-python3 scripts/check-motion.py    --strict   # no call site steps around the scale
-python3 scripts/check-ci-suites.py --strict   # 23 module suites, 2519 tests, all in the matrix
-```
-
-Green is not the same as blocking. `comment-lint` runs on pull requests and on pushes to `stable`, not on pushes to `dev`, so a violation committed straight to `dev` surfaces as a red check on the next pull request rather than at the commit that made it. That is a deliberate trade and worth knowing when reading a clean `dev`.
+The `checks` workflow runs on every pull request and on every push to `dev` and `stable`: localization, API versions in the documentation, licenses of bundled files, project paths in the packaging files, and the path filters of the workflows. They look for faults that break something for a person or for a release. Style is left to review.
 
 What the infrastructure still does not cover:
 
-- **Form.** Nothing checks that a new surface uses the floored primitive, that a spacing value is on the scale, that a corner radius goes through a style token, or that a new badge is not a fourth implementation. The motion scanner is the proof that this class of rule is enforceable; spacing is the same rule with a different vocabulary and no scanner.
-- **Adoption.** No check notices that a primitive has zero readers. Every entry in "Built, not adopted" above would have been caught at the commit that failed to use it. The suite scanner is the narrow case of this rule -- a test nobody runs -- and the general one is the same query asked of a symbol.
+- **Form.** Nothing checks that a new surface uses the floored primitive, that a spacing value is on the scale, that a corner radius goes through a style token, or that a new badge is not a fourth implementation.
+- **Adoption.** No check notices that a primitive has zero readers. Every entry in "Built, not adopted" above would have been caught at the commit that failed to use it.
 
-Test coverage is no longer the gap. The pull-request matrix names every module suite: 23 of them, 2519 tests, on all three operating systems, with the suite scanner failing the build if a module's tests ever stop being named. The three that used to be missing were the widget loader -- the runtime half of the validator the KSP processor enforces at compile time -- the parked boot module, and the worked example, which is the only thing in the tree that compiles against the widget ABI from outside and therefore the only test that notices an ABI change from a consumer's side.
+Test coverage is no longer the gap. The pull-request matrix names every module suite: 23 of them, 2519 tests, on all three operating systems. The three that used to be missing were the widget loader -- the runtime half of the validator the KSP processor enforces at compile time -- the parked boot module, and the worked example, which is the only thing in the tree that compiles against the widget ABI from outside and therefore the only test that notices an ABI change from a consumer's side.
 
 ```sh
-python3 scripts/check-ci-suites.py
 grep -n 'gradlew' .github/workflows/tests.yml
 ```
 

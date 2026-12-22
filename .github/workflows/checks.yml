@@ -1,0 +1,48 @@
+name: checks
+
+# The checks that need no build. They take seconds together, so they run on every change
+# and no path filter can keep them from starting.
+
+on:
+  pull_request:
+    branches: [stable, dev]
+  push:
+    branches: [dev, stable]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Each one runs even when another failed, so a run reports everything at once.
+      - name: Localization
+        run: python3 scripts/check-localization.py --strict
+
+      - name: API versions in the documentation
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-doc-versions.py --strict
+
+      - name: Licenses of bundled fonts and libraries
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-third-party.py --strict
+
+      - name: Project paths in the packaging files
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-packaging-paths.py --strict
+
+      - name: Path filters of the workflows
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-workflow-paths.py --strict
+
+      - name: Tests of the scripts
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s scripts/tests

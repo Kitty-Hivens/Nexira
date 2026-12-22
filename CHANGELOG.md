@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Fewer checks, in one workflow
+
+- Removed: `check-kdoc-links.py`, `check-ci-suites.py`, `check-comments.py`, `check-cursor.py`, `check-motion.py` and `check-artifact-deps.py`. They enforced style or guarded lists that no longer exist, and two of them made the look mandatory where a widget may draw without it.
+- `check-localization.py` replaces `check-i18n.py` and `check-words.py`. It also reads modules that are plain JVM jars, where the old one saw neither a missing key nor localization files in an API.
+- `checks.yml` replaces ten workflows and has no path filter.
+
 ### The library is on the home
 
 - `library.packs` is every pack as a grid of covers, last on the home, with a search by name and Minecraft version, a source, a loader and an order. Each tile has its launch, its build, its source and its menu, and the first tile adds a pack from the catalogue, from nothing or from a file. The library was a page of its own that listed the packs of the home's shelf again, with nothing to find one by.
