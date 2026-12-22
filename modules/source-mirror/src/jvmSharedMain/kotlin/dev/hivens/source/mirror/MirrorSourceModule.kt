@@ -87,11 +87,13 @@ object MirrorPackSource : PackSourceContribution {
     const val COMMUNITY: String = "community"
 
     const val LABEL: String = "source.name"
+    const val PLACE: String = "source.place"
     const val BUILT_BY_LABEL: String = "filter.builtBy"
     const val COMMUNITY_LABEL: String = "filter.builtBy.community"
 
     override val id: String = ID
     override val label: String = LABEL
+    override val place: String = PLACE
     override val icon: SourceIcon = SourceIcon.Named("storage")
     override val paged: Boolean = false
     override val filters: List<SourceFilter> = listOf(

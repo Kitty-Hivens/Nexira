@@ -35,6 +35,9 @@ object CatalogueApi {
      * 6.0: [NewPackState.Failed] names a loader the device cannot install. Its constructor changed.
      *
      * 6.1: [VersionChannel], the release channel a build's [ProjectBuild.versionType] names.
+     *
+     * 7.0: a source has a name for a sentence, `PackSourceContribution.place` and [SourceView.place]. The view's
+     * constructor changed.
      */
-    val VERSION: ApiVersion = ApiVersion(6, 1)
+    val VERSION: ApiVersion = ApiVersion(7, 0)
 }

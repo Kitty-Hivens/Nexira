@@ -113,6 +113,8 @@ include(":artifacts:redaction")
 include(":artifacts:machine")
 // The last things that happened in the process, for a report to say what led up to it.
 include(":artifacts:action-ring")
+// Minecraft's tag format, which its worlds and its server list are in.
+include(":artifacts:nbt")
 // What the process costs, and what only a desktop's JVM can add to that.
 include(":artifacts:process-memory")
 include(":artifacts:process-memory-hotspot")
@@ -337,6 +339,10 @@ include(":ui:pixel-ui")
 include(":modules:sky")
 // The sections of the new interface, each a place a navigation leads to: the player's packs as a book.
 include(":modules:packs-place")
+// The worlds and the servers of an installed pack, and how they are drawn.
+include(":modules:worlds-api")
+include(":modules:worlds")
+include(":modules:worlds-nx")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
 // The small application a bench is drawn in: the host put together the way an application does it, once for all of them.

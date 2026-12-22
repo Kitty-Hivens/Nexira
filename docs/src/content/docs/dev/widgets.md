@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=1.5, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=7.3, nexira.accounts=5.0, nexira.catalogue=6.1",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.0, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=7.3, nexira.accounts=5.0, nexira.catalogue=7.0",
 ```
 
 | API id                 | Artifact                   | Package                        | What it is for                                                                                                     |
@@ -134,6 +134,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.console`       | `:modules:console-api`     | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws                                    |
 | `nexira.sessions`      | `:modules:sessions-api`    | `dev.hivens.sessions.api`      | The games running now                                                                                              |
 | `nexira.diagnostics`   | `:modules:diagnostics-api` | `dev.hivens.diagnostics.api`   | Making the bundle a person sends with a report, and writing a crash down                                           |
+| `nexira.worlds`        | `:modules:worlds-api`      | `dev.hivens.worlds.api`        | The worlds and the servers of each installed pack, reading them again, and the widget that shows them              |
 | `nexira.news`          | `:modules:news-api`        | `dev.hivens.news.api`          | The news channels with what is loaded of each, loading more, and bringing a channel of your own                    |
 | `nexira.background`    | `:modules:background-api`  | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
 | `nexira.notices`       | `:modules:notices-api`     | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |
@@ -159,7 +160,7 @@ Each entry is an API id and the version you compiled against. An API you name is
 `Nexira-Module-Uses` names what your module makes use of where it is there and runs without. Nothing is brought in for it and nothing waits. The classes of an API you only use are visible while it is there in a version that serves yours, so ask before you touch them, by a key that answers or a source that is not null.
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.catalogue=6.1",
+"Nexira-Module-Requires" to "nexira.catalogue=7.0",
 "Nexira-Module-Uses" to "nexira.packs=7.3",
 ```
 

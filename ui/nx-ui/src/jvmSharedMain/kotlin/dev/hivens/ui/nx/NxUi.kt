@@ -36,6 +36,8 @@ object NxUi {
      *
      * A module build stamps its manifest from the `nexira.nxUiApi` Gradle property, which a test holds
      * equal to this.
+     *
+     * 2.0: [NxStandIn] stands for a wait, an emptiness and a failure alike, and the blocks that drew two of them apart are gone.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 5)
+    val VERSION: ApiVersion = ApiVersion(2, 0)
 }

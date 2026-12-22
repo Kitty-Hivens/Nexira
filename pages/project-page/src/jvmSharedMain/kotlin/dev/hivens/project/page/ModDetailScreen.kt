@@ -1,12 +1,13 @@
 package dev.hivens.project.page
 
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isPlayableVideoUrl
-import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -33,18 +32,15 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.InstallOffer
-import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectInstall
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.ProjectTarget
-import dev.hivens.catalogue.api.ProjectVisit
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
@@ -54,7 +50,6 @@ import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTabRow
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
 import dev.hivens.markup.compose.MarkdownPage
@@ -65,13 +60,9 @@ import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.ProvideScoped
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.Status
 import dev.hivens.catalogue.kit.ProjectHeader
 import dev.hivens.catalogue.kit.HeaderStat
 import dev.hivens.catalogue.kit.compactCount
@@ -258,32 +249,12 @@ internal fun Body(
     val s = strings(ProjectPageModule.ID)
     val follow = rememberLinkFollower(state.packId)
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
-    // What is not a description is one block, so it is laid out rather than listed.
-    val plain: @Composable (@Composable () -> Unit) -> Unit = { content ->
-        Column(modifier.padding(padding)) { content() }
-    }
+    val instead: @Composable (StandInWords?) -> Unit = { words -> NxStandIn(GhostShape.Text, modifier, words, PaddingValues(padding)) }
     when {
-        state.loading -> plain {
-            Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
-                NxSpinner(
-                    color = NxColor.wash(NxColor.lead(), 0.6f),
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
+        state.loading -> instead(null)
         // The lookup did not run. Distinct from a project that has no body, and
         // the only one of the three that is worth offering to try again.
-        state.failed -> plain {
-            RetryStateBlock(
-                title = s.text("contentTabFetchErrorTitle"),
-                message = s.text("contentTabFetchErrorGeneric"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxWidth().padding(20.dp),
-                titleStyle = NxType.titleMedium,
-            )
-        }
+        state.failed -> instead(StandInWords(NxIcon.Warning, s.text("contentTabFetchErrorTitle"), s.text("contentTabFetchErrorGeneric"), s.text("contentTabRetry"), onRetry))
         state.body != null -> MarkdownPage(
             markdown = state.body.orEmpty(),
             modifier = modifier.fillMaxWidth(),
@@ -297,18 +268,10 @@ internal fun Body(
         // Two different silences. The catalogue has an entry and the author left
         // it blank, or there is no entry at all and the description lives
         // somewhere this file is not linked to.
-        state.source == ProjectSource.Catalogue -> plain { Unknown(s.text("modPageBodyEmpty")) }
-        else -> plain { Unknown(s.text("modPageBodyUnknown")) }
+        state.source == ProjectSource.Catalogue -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyEmpty")))
+        else -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyUnknown")))
     }
 }
-
-/** A fact the page has no answer for, said plainly instead of left blank. */
-@Composable
-private fun Unknown(text: String) = NxText(
-    text,
-    style = NxType.bodySmall,
-    color = NxInk.quiet,
-)
 
 @Composable
 internal fun Header(state: ProjectPageView) {

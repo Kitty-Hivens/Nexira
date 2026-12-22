@@ -54,6 +54,8 @@ kotlin {
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":modules:console-api"))
+                // The worlds of the pack, drawn by whatever module brings their widget.
+                implementation(project(":modules:worlds-api"))
                 // The console view a pack's logs are read in.
                 implementation(project(":pages:console-page"))
                 implementation(project(":modules:i18n-api"))

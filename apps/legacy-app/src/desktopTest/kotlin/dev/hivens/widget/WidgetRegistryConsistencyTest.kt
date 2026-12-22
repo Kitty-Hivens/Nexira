@@ -234,6 +234,7 @@ class WidgetRegistryConsistencyTest {
             "library.body",
             // right-rail compact news (show-title prop)
             "appshell.rightrail.compactnews",
+            "worlds.pack",
             // expressive knobs on otherwise data-driven sections
             "profile.skin.section",
             // tab container (tabCount + labels)

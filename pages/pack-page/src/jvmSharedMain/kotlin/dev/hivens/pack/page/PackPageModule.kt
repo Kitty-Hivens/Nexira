@@ -27,6 +27,7 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.scope.flowSource
+import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +59,7 @@ object PackPageModule : CompiledModule {
     )
 
     // Each read where it is brought in: the packs and their commands, what a pack is launched with by default, the session a launch runs as, the catalogue a
-    // pack's content is found in, the console a pack's logs are read in, the selection the content tab hands on, the
+    // pack's content is found in, the console a pack's logs are read in, the widget its worlds are shown by, the selection the content tab hands on, the
     // video a banner plays, the words by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
@@ -68,6 +69,7 @@ object PackPageModule : CompiledModule {
         ConsoleApi.ID to ConsoleApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,
+        WorldsApi.ID to WorldsApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

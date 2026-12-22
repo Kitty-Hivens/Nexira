@@ -35,8 +35,8 @@ class BrowseNoticeTest {
     }
 
     @Test
-    fun `a source's own words for its failure are kept`() {
-        assertEquals("gone fishing", notice(SearchStatus.Failed("gone fishing"), "en")?.message)
+    fun `what a source threw is not said to a person`() {
+        assertEquals(notice(SearchStatus.Failed(), "ru"), notice(SearchStatus.Failed("Failed to connect to /127.0.0.1:9"), "ru"))
     }
 
     @Test

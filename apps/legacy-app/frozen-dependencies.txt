@@ -198,6 +198,8 @@
 :modules:village
 :modules:wardrobe
 :modules:wardrobe-api
+:modules:worlds
+:modules:worlds-nx
 :pages:wardrobe-page
 :pages:wardrobe-page-api
 :kernel:widget-api

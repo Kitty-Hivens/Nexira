@@ -51,11 +51,11 @@ DisposableEffect(show, hide) {
 
 ## Что важно знать
 
-- **Любая подпись источника это ключ** к словам модуля, который его принёс, `SourceView.module`.
+- **Любая подпись источника это ключ** к словам модуля, который его принёс, `SourceView.module`. `label` для переключателя, `place` для предложения: `Hivens` и `Зеркало Hivens`.
 - **Рисуйте старые результаты, пока нет новых.** Если очищать страницу на каждую букву, она мигает.
 - **Фильтров, которых у источника нет, нет и в `Browse`.** Рисуйте то, что предлагает view, и ничего по имени.
 - **Канал сборки это `VersionChannel.of(build.versionType, build.versionNumber)`.** Сборка без канала или с незнакомым каналом читается как канал, который подразумевает её номер.
 
 ## Кто отвечает
 
-[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=6.1`.
+[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=7.0`.

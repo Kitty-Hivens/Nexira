@@ -297,6 +297,9 @@ kotlin {
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:packs"))
+                // The worlds and the servers of a pack, and how they are drawn.
+                implementation(project(":modules:worlds"))
+                implementation(project(":modules:worlds-nx"))
                 // The accounts module, the same way: its API for the built-in widgets, the
                 // module compiled in.
                 implementation(project(":modules:accounts-api"))

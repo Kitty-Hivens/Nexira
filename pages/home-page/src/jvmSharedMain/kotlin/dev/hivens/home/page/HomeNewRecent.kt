@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +38,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.browse.page.api.BrowsePage
@@ -53,20 +54,15 @@ import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.NxStateBlock
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
-import dev.hivens.ui.press.NxButtonDefaults
-import dev.hivens.ui.press.OutlinedButton
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
@@ -294,37 +290,13 @@ private val LIFT_SHADOW = 14.dp
 /** From this width a tile sets its name a size up, so a large tile is not a large picture with small print. */
 private val ROOMY_TILE = 300.dp
 
-/**
- * What stands where the pack you were last playing would be, before there is one.
- *
- * It takes the width of the panel it is in, since that panel is the widget's, and
- * centres in it with a height of its own. Laid out as a column from the top left it
- * read as four small things in the corner of an empty plane the width of the window.
- */
+/** What stands where the pack you were last playing would be, before there is one. */
 @Composable
 internal fun EmptyPacksCta(onBrowse: () -> Unit) {
     val s = strings(HomePageModule.ID)
-    NxStateBlock(
-        title      = s.text("homeNoPacksTitle"),
-        message    = s.text("homeNoPacksBody"),
-        modifier   = Modifier.fillMaxWidth().defaultMinSize(minHeight = EMPTY_HEIGHT).padding(24.dp),
-        icon       = NxIcon.Inventory2,
-        titleStyle = NxType.titleMedium,
-        spacing    = 10.dp,
-    ) {
-        OutlinedButton(
-            onClick = onBrowse,
-            shape   = NxShapes.control,
-            colors  = NxButtonDefaults.outlinedButtonColors(
-                contentColor = NxColor.lead(),
-            ),
-        ) {
-            Symbol(NxIcon.Search, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            NxText(s.text("browseOpen"), fontWeight = FontWeight.Medium)
-        }
-    }
+    NxStandIn(
+        GhostShape.Row,
+        Modifier.fillMaxWidth(),
+        StandInWords(NxIcon.Inventory2, s.text("homeNoPacksTitle"), s.text("homeNoPacksBody"), s.text("browseOpen"), onBrowse),
+    )
 }
-
-/** The height the empty state asks for, so a centred block is centred in something. */
-private val EMPTY_HEIGHT = 200.dp

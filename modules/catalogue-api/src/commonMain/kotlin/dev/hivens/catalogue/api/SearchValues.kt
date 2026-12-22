@@ -259,7 +259,7 @@ sealed interface SearchStatus {
     /** No module brought in brings a source that lists what is searched, so nobody was asked. */
     data object NoSource : SearchStatus
 
-    /** The search could not be run. [message] is the source's own words, null where there were none. */
+    /** The search could not be run. [message] is the machine's own words, for a log and not for a screen, null where there were none. */
     data class Failed(val message: String? = null) : SearchStatus
 }
 

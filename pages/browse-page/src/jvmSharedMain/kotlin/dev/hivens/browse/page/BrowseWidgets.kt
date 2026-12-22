@@ -244,7 +244,7 @@ fun BrowseResultsWidget(instance: WidgetInstance) {
         }
         if (catalogueTypeOf(kind, browse.sources.firstOrNull { it.id == from }?.packType) == null) {
             val source = browse.sources.firstOrNull { it.id == from }
-            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourceLabel(it) } ?: from, coming = coming)
+            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourcePlace(it) } ?: from, coming = coming)
         } else {
             ProjectResults(results = shown, kind = kind, onOpenProject = openProject, onOpenPack = openPack, coming = coming)
         }

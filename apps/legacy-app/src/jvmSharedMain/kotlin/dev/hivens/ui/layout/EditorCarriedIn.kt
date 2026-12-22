@@ -49,6 +49,7 @@ import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.flatMapWidgets
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.widgets
+import dev.hivens.worlds.nx.WorldsNxModule
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -114,6 +115,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "notices-nx" to NoticesNxModule.ID,
     "activity" to ActivityApi.ID,
     "activity-nx" to ActivityNxModule.ID,
+    "worlds-nx" to WorldsNxModule.ID,
     "layout-containers" to LayoutContainersModule.ID,
     "input-bindings" to InputBindingsModule.ID,
     "decor" to DecorModule.ID,

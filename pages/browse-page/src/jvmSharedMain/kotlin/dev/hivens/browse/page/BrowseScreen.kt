@@ -1,6 +1,9 @@
 package dev.hivens.browse.page
 
-import dev.hivens.ui.nx.NxSpinner
+import dev.hivens.ui.icons.IconKey
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -45,8 +48,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -65,11 +66,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxBasicTextField
-import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxVerticalScrollbar
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.pictures.warm
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -168,7 +167,7 @@ internal fun PackBrowse(
      * what it hid without asking the source again.
      */
     shown: (CatalogueCard) -> Boolean = { true },
-    /** What the source packs are listed from is called, for what the list says when it has nothing to show. */
+    /** What the source packs are listed from is called in a sentence, for what the list says when it has nothing to show. */
     sourceName: String = "",
     /** Whether a newer answer to this question is on its way behind the list that is up. */
     coming: Boolean = false,
@@ -200,13 +199,11 @@ internal fun PackBrowse(
             // Nobody was asked where no source is loaded, so there is nothing to ask again.
             onRetry = if (status == SearchStatus.Empty) fun() { retry?.invoke() } else null,
         )
-        is SearchStatus.Failed -> BrowseError(notice = checkNotNull(browseNotice(status, sourceName, s)), onRetry = { retry?.invoke() })
+        is SearchStatus.Failed -> BrowseEmpty(checkNotNull(browseNotice(status, sourceName, s)), onRetry = { retry?.invoke() }, icon = NxIcon.Warning)
         SearchStatus.Loaded -> {
             val visible = results.packs.filter(shown)
             if (visible.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
-                }
+                BrowseEmpty(BrowseNotice(s.text("contentEmpty")), onRetry = null)
             } else {
                 // One list per question: it starts where the reader left that question's
                 // answer, and says where they leave it under that question's name.
@@ -380,70 +377,34 @@ internal fun SearchField(
     }
 }
 
+/** The results on their way. */
 @Composable
-internal fun BrowseLoading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        NxSpinner(
-            color       = NxColor.wash(NxColor.lead(), 0.55f),
-            strokeWidth = 2.dp,
-            modifier    = Modifier.size(28.dp),
-        )
-    }
-}
+internal fun BrowseLoading() = NxStandIn(GhostShape.Card, Modifier.fillMaxSize(), padding = RESULTS_INSET)
 
-/** What Browse says over a list with nothing to show: a title and the words under it. */
-internal data class BrowseNotice(val title: String, val message: String)
+/** The inset the lists of results keep, which what stands in for one keeps as well. */
+private val RESULTS_INSET = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp)
+
+/** What Browse says over a list with nothing to show: a title and the words under it, where there are any. */
+internal data class BrowseNotice(val title: String, val message: String? = null)
 
 /**
  * What a pack list with nothing to show says for [status], in the name of the source
  * called [source], or null for a list that shows something or is still on its way.
  * No source loaded is its own case: nothing was asked, so nothing is said to be empty
- * or unreachable.
+ * or unreachable. What the source threw is the machine's English with an address in it, so it stays in the log.
  */
 internal fun browseNotice(status: SearchStatus, source: String, s: Strings): BrowseNotice? = when (status) {
     SearchStatus.Empty -> BrowseNotice(s.text("browseEmptyTitle"), s.text("browseEmptyMessage", source))
-    is SearchStatus.Failed -> BrowseNotice(s.text("browseErrorTitle", source), status.message ?: s.text("browseErrorMessage", source))
+    is SearchStatus.Failed -> BrowseNotice(s.text("browseErrorTitle", source), s.text("browseErrorMessage", source))
     SearchStatus.NoSource -> BrowseNotice(s.text("browseNoSourceTitle"), s.text("browseNoSourceMessage"))
     SearchStatus.Loading, SearchStatus.Loaded -> null
 }
 
-/** [notice] centred, with a retry under it where [onRetry] is one. */
+/** [notice] over the results that are not there, with a retry where [onRetry] is one. */
 @Composable
-internal fun BrowseEmpty(notice: BrowseNotice, onRetry: (() -> Unit)?) {
-    val s = strings(BrowsePageModule.ID)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NxText(
-                text       = notice.title,
-                style      = NxType.titleLarge,
-                color      = NxInk.main,
-                fontWeight = FontWeight.SemiBold,
-            )
-            NxText(
-                text      = notice.message,
-                style     = NxType.bodyMedium,
-                color     = NxInk.quiet,
-                textAlign = TextAlign.Center,
-                modifier  = Modifier.widthIn(max = 420.dp),
-            )
-            onRetry?.let { NxButton(label = s.text("browseRetry"), onClick = it) }
-        }
-    }
-}
-
-@Composable
-private fun BrowseError(notice: BrowseNotice, onRetry: () -> Unit) {
-    val s = strings(BrowsePageModule.ID)
-    RetryStateBlock(
-        title      = notice.title,
-        message    = notice.message,
-        retryLabel = s.text("browseRetry"),
-        onRetry    = onRetry,
-        modifier   = Modifier.fillMaxSize(),
-    )
+internal fun BrowseEmpty(notice: BrowseNotice, onRetry: (() -> Unit)?, icon: IconKey = NxIcon.Search) {
+    val retry = strings(BrowsePageModule.ID).text("browseRetry").takeIf { onRetry != null }
+    NxStandIn(GhostShape.Card, Modifier.fillMaxSize(), StandInWords(icon, notice.title, notice.message, retry) { onRetry?.invoke() }, RESULTS_INSET)
 }
 
 /**

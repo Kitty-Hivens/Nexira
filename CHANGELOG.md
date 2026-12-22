@@ -25,6 +25,22 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A wait, an empty list and a failure keep the shape of what is not there
+
+- `NxStandIn` in the kit stands where content would: `NxGhost`s in the shape of a tile, a result, a row, a changelog entry or a text, with what happened written on a plate over the first of them. The search, the project, build and catalogue pack pages, their versions and changelog tabs, a pack's content tab and the home page with no packs draw all three states with it. They drew a spinner, a line of quiet text in the middle of the pane, and a red heading over a filled button.
+- `RetryStateBlock`, `NxStateBlock` and `NxNotBuiltYet` are gone from the kit, the last of which nothing called but its own test. The kit is 2.0 for it.
+- A search that failed says so in the interface's words. It showed the exception's message, `Failed to connect to` with an address, over the words it had. It names the mirror as a mirror and not by the team's name alone, with `SourceView.place`, the name of a source for a sentence, and `catalogue-api` is 7.0 for it.
+
+### The worlds and the servers of a pack are a module's
+
+- `modules/worlds` reads them and answers `worlds-api` 1.0, `modules/worlds-nx` draws them as the widget `worlds.pack`, and the pack page places that widget by kind, with a tab only where something draws it. `WorldScanner`, `ServersDatReader`, `WorldEntry` and `MultiplayerServerEntry` are out of `client-launcher` and `client-core`.
+- The tab read the disk only as it opened. A pack that was read is read again when its game ends.
+- `level.dat_old` and `servers.dat_old`, the copies the game keeps, are read where the file is damaged or missing. A world with neither readable was dropped from the list without a word and is listed as damaged now. A damaged server list read as an empty one and says that it cannot be read.
+- `hidden` in `servers.dat` marks a server joined by its address, which the game keeps and does not list. The tab said the player had hidden it.
+- `artifacts/nbt` is the tag format. It tells gzip by itself and refuses what unpacks past 16 MB or nests deeper than 512. One such file used to take the whole tab down, since neither a stack overflow nor a full heap is an `Exception`.
+- The worlds and the servers are tiles in as many columns as fit, each with its picture to the edge and that picture faintly under the text, where they were cards the width of the window. While they are read, where there are none and where they cannot be read, the row stays with ghosts of its tiles, and what happened is written on the first of them in place of a red heading and a filled button.
+- A world's date and the hours in the pack's header are in the interface's language, and the folder is named only where it differs from the world's name.
+
 ### An update fetches the files that changed and not their whole layer
 
 - A layer whose digest changed was fetched from its first byte to its last: 2.5.1 to 2.5.2 took 34 MB for 1.2 MB of changed jars, and a nightly that dropped one library took the 121 MB of the libraries again. `LayerBlob.held` finds the files of a layer the running set has, by content, and the rest comes by range requests into the asset that is published already, so every release out so far can be fetched this way. The runtime is gzipped and still comes whole.

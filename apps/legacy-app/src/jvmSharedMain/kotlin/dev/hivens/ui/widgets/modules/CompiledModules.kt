@@ -92,6 +92,8 @@ import dev.hivens.packs.place.PacksPlaceModule
 import dev.hivens.ui.layers.UiLayersModule
 import dev.hivens.ui.nx.NxUiModule
 import dev.hivens.news.NewsModule
+import dev.hivens.worlds.WorldsModule
+import dev.hivens.worlds.nx.WorldsNxModule
 import dev.hivens.news.curated.CuratedModule
 import dev.hivens.news.syndication.SyndicationModule
 import dev.hivens.background.api.BackgroundApi
@@ -123,7 +125,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, ActivityNxModule, PlayersModule, NewsModule, CuratedModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,

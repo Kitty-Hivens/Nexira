@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -103,7 +102,6 @@ import dev.hivens.pack.page.content.ContentTabPane
 import dev.hivens.pack.page.content.ContentVersionsOverlay
 import dev.hivens.pack.page.content.rememberContentTabState
 import dev.hivens.pack.ui.kit.rememberPackArt
-import dev.hivens.pack.page.worlds.WorldsTabPane
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.OnFill
@@ -122,6 +120,8 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.originColor
+import dev.hivens.worlds.api.WorldsWidgets
+import dev.hivens.worlds.api.packWorldsWidget
 
 /**
  * Library PackDetail. Hero header + Play bar + tabs (Content / Files /
@@ -129,7 +129,7 @@ import dev.hivens.pack.ui.kit.originColor
  * page is opened with, so the screen itself renders rather than fetches.
  *
  * Tabs are scoped to a single per-instance dir (`<dataDir>/instances/
- * <instance.instanceDirName>`) for Files / Worlds; the Content tab
+ * <instance.instanceDirName>`) for Files / Logs; the Content tab
  * uses [PackInstance.packRef] to fetch the mirror manifest on each
  * open.
  */
@@ -166,7 +166,11 @@ fun PackDetailScreen(
     val pack = state.pack ?: return
     val instanceDir = state.instanceDir ?: return
 
-    var tabIndex by rememberSaveable(pack.id) { mutableIntStateOf(0) }
+    // What draws the worlds is another module's, and without it there is no tab for them.
+    val worlds = LocalWidgetRegistry.current[WorldsWidgets.Pack]
+    val tabs = PackTab.entries.filter { it != PackTab.Worlds || worlds != null }
+    var picked by rememberSaveable(pack.id) { mutableStateOf(PackTab.Content) }
+    val tab = picked.takeIf { it in tabs } ?: PackTab.Content
     val s = strings(PackPageModule.ID)
 
     // Which section the sheet opens on. The gear opens it at the top; a locked
@@ -218,7 +222,7 @@ fun PackDetailScreen(
             )
         }
 
-        PackTabBar(selected = tabIndex, onSelect = { tabIndex = it })
+        PackTabBar(tabs = tabs, selected = tab, onSelect = { picked = it })
 
         // A tab body is disposed when another is selected, so an expanded file
         // tree, a selected file and every scroll position in it were gone by the
@@ -247,16 +251,16 @@ fun PackDetailScreen(
             val leave = Motion.tap
             val arrive = Motion.fade
             AnimatedContent(
-                targetState    = tabIndex,
+                targetState    = tab,
                 transitionSpec = {
                     fadeIn(arrive.of(delayMs = leave.durationMs / 2)) togetherWith
                         fadeOut(leave.of())
                 },
                 label          = "packTab",
-            ) { tab ->
-            tabRetention.SaveableStateProvider(tab) {
-            when (tab) {
-                0 -> ContentTabPane(
+            ) { shown ->
+            tabRetention.SaveableStateProvider(shown) {
+            when (shown) {
+                PackTab.Content -> ContentTabPane(
                     instance = pack,
                     state = contentState,
                     onOpenProject = onOpenProject,
@@ -266,9 +270,9 @@ fun PackDetailScreen(
                         settings.open = true
                     },
                 )
-                1 -> FileBrowserPane(rootDir = instanceDir)
-                2 -> WorldsTabPane(instanceDir = instanceDir)
-                3 -> PackLogsTab(packId = pack.id, instanceDir = instanceDir)
+                PackTab.Files -> FileBrowserPane(rootDir = instanceDir)
+                PackTab.Worlds -> worlds?.Render(remember(pack.id) { packWorldsWidget("pack.page.worlds", pack.id) })
+                PackTab.Logs -> PackLogsTab(packId = pack.id, instanceDir = instanceDir)
             }
             }
             }
@@ -291,6 +295,14 @@ fun PackDetailScreen(
             initialCategory = settings.section,
         )
     }
+}
+
+/** The sections of a pack's page, in the order they are shown. [label] is a key into the page's words. */
+private enum class PackTab(val icon: IconKey, val label: String) {
+    Content(NxIcon.Widgets, "packDetailTabContent"),
+    Files(NxIcon.FolderOpen, "packDetailTabFiles"),
+    Worlds(NxIcon.Public, "packDetailTabWorlds"),
+    Logs(NxIcon.Description, "packDetailTabLogs"),
 }
 
 /** Whether a pack page's settings sheet is open, and which section it opens on. */
@@ -630,7 +642,7 @@ private fun Hero(
                                 onClick  = onOpenVersions,
                             )
                         }
-                        if (showPlaytime && pack.playtimeSeconds > 0L) HeroChip(playtimeLabel(pack.playtimeSeconds))
+                        if (showPlaytime && pack.playtimeSeconds > 0L) HeroChip(playtimeLabel(pack.playtimeSeconds, s))
                         HeroChip(lastPlayedShort(pack.lastPlayedEpochOrZero, s))
                     }
                 }
@@ -674,14 +686,8 @@ internal fun HeroAction(icon: IconKey, contentDescription: String?, onClick: () 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
+private fun PackTabBar(tabs: List<PackTab>, selected: PackTab, onSelect: (PackTab) -> Unit) {
     val s = strings(PackPageModule.ID)
-    val tabs = listOf(
-        NxIcon.Widgets to s.text("packDetailTabContent"),
-        NxIcon.FolderOpen to s.text("packDetailTabFiles"),
-        NxIcon.Public to s.text("packDetailTabWorlds"),
-        NxIcon.Description to s.text("packDetailTabLogs"),
-    )
     NxSurface(
         kind     = SurfaceKind.Panel,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -692,8 +698,8 @@ private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement   = Arrangement.spacedBy(4.dp),
     ) {
-        tabs.forEachIndexed { i, (icon, label) ->
-            val active = i == selected
+        tabs.forEach { tab ->
+            val active = tab == selected
             val fill = if (active) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.12f)
             OnFill(fill) {
                 val tint = if (active) NxColor.on(fill) else NxInk.quiet
@@ -701,17 +707,17 @@ private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .clip(NxShapes.control)
                         .background(fill)
-                        .clickable { onSelect(i) }
+                        .clickable { onSelect(tab) }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment     = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Symbol(icon, contentDescription = null, tint = tint, size = 16.dp)
+                    Symbol(tab.icon, contentDescription = null, tint = tint, size = 16.dp)
                     // Steady, not a plain Text: the active tab is bold, bold is wider,
                     // and the strip used to re-lay itself out on every click -- the tab
                     // the user pressed moved, and so did the three beside it.
                     NxSteadyText(
-                        text     = label,
+                        text     = s.text(tab.label),
                         style    = NxType.labelLarge,
                         color    = tint,
                         maxLines = 1,
@@ -771,10 +777,10 @@ private fun loaderMcLabel(m: CachedManifestSnapshot): String {
     return listOfNotNull(loader, m.minecraftVersion).joinToString(" ")
 }
 
-private fun playtimeLabel(seconds: Long): String {
+private fun playtimeLabel(seconds: Long, s: Strings): String {
     val hours = seconds / 3600
     val minutes = (seconds % 3600) / 60
-    return if (hours > 0) "${hours}h" else "${minutes}m"
+    return if (hours > 0) s.text("packPlaytimeHours", hours) else s.text("packPlaytimeMinutes", minutes)
 }
 
 private fun lastPlayedShort(epoch: Long, s: Strings): String {

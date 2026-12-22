@@ -1,5 +1,8 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
@@ -61,7 +64,6 @@ import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.content.kit.hasLoaderGlyph
-import dev.hivens.ui.nx.CenteredProgress
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxChoiceChip
@@ -73,7 +75,6 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxPopoverPanel
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.nx.NxVerticalScrollbar
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
@@ -120,31 +121,25 @@ fun VersionsPane(
         // for this file is not known. The branch below would answer that it holds
         // none, which is a verdict nobody obtained.
         view.failed -> {
-            RetryStateBlock(
-                title = s.text("contentTabFetchErrorTitle"),
-                message = s.text("contentTabFetchErrorGeneric"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onReload,
-                modifier = modifier.padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            NxStandIn(
+                GhostShape.Row,
+                modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("contentTabFetchErrorTitle"), s.text("contentTabFetchErrorGeneric"), s.text("contentTabRetry")) { onReload() },
             )
             return
         }
         view.versionsFailed -> {
-            RetryStateBlock(
-                title = s.text("modPageVersionsFailed"),
-                message = s.text("modPageVersionsFailedBody"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = { retryVersions?.invoke() },
-                modifier = modifier.padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            NxStandIn(
+                GhostShape.Row,
+                modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("modPageVersionsFailed"), s.text("modPageVersionsFailedBody"), s.text("contentTabRetry")) { retryVersions?.invoke() },
             )
             return
         }
         // Still finding out. Either the page has not resolved its project or the
         // list itself is in flight.
         view.loading || view.versionsLoading -> {
-            CenteredProgress(modifier.fillMaxSize())
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize())
             return
         }
         // The catalogue has no entry and the mirror has one: its releases, with
@@ -162,17 +157,11 @@ fun VersionsPane(
         // Looked, and there is no entry. A jar the catalogue has never seen has no
         // build list and never will, which is an answer rather than a wait.
         !view.knownToCatalogue -> {
-            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxText(
-                    s.text("modPageVersionsNoEntry"),
-                    style = NxType.bodySmall,
-                    color = NxInk.quiet,
-                )
-            }
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
             return
         }
         all == null -> {
-            CenteredProgress(modifier.fillMaxSize())
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize())
             return
         }
     }
@@ -183,13 +172,7 @@ fun VersionsPane(
         all.filter { it.files.isNotEmpty() }.sortedByDescending { it.datePublished }
     }
     if (rows.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(
-                s.text("contentVersionsUnknown"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet,
-            )
-        }
+        NxStandIn(GhostShape.Row, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("contentVersionsUnknown")))
         return
     }
     // The action per row, which is the point of the table. Nothing where there is

@@ -1,24 +1,15 @@
 package dev.hivens.browse.page
 
 import dev.hivens.ui.nx.ContentInset
-import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -56,8 +47,6 @@ import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.CataloguePackRef
-import dev.hivens.catalogue.api.InstallProblem
-import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
@@ -66,8 +55,6 @@ import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
-import dev.hivens.catalogue.api.SkipReason
-import dev.hivens.i18n.api.Strings
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.content.kit.hasLoaderGlyph
 import dev.hivens.content.kit.relativeAge
@@ -75,11 +62,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.nx.Picture
 import dev.hivens.pictures.warm
 import dev.hivens.ui.press.clickable
@@ -146,16 +131,12 @@ internal fun ProjectResults(
 
     when (results.status) {
         SearchStatus.Loading -> BrowseLoading()
-        is SearchStatus.Failed -> RetryStateBlock(
-            title      = s.text("modBrowserErrorTitle"),
-            message    = s.text("modBrowserErrorMessage"),
-            retryLabel = s.text("browseRetry"),
-            onRetry    = { retry?.invoke() },
-            modifier   = modifier.fillMaxSize(),
+        is SearchStatus.Failed -> BrowseEmpty(
+            BrowseNotice(s.text("modBrowserErrorTitle"), s.text("modBrowserErrorMessage")),
+            onRetry = { retry?.invoke() },
+            icon = NxIcon.Warning,
         )
-        SearchStatus.Empty -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
-        }
+        SearchStatus.Empty -> BrowseEmpty(BrowseNotice(s.text("contentEmpty")), onRetry = null)
         SearchStatus.NoSource -> BrowseEmpty(notice = checkNotNull(browseNotice(SearchStatus.NoSource, "", s)), onRetry = null)
         SearchStatus.Loaded -> BoxWithConstraints(modifier.fillMaxSize()) {
             // The catalogue's own break: a narrow column takes the small icon so the

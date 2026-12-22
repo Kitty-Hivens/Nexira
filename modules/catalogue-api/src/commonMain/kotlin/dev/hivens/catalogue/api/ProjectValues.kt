@@ -393,7 +393,7 @@ sealed interface PackPageStatus {
 
     data class Loaded(val details: PackDetails) : PackPageStatus
 
-    /** Not read. [message] is the source's own words, null where there were none. */
+    /** Not read. [message] is the machine's own words, for a log and not for a screen, null where there were none. */
     data class Failed(val message: String? = null) : PackPageStatus
 }
 

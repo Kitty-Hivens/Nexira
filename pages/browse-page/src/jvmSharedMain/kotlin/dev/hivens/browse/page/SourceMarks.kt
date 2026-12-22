@@ -18,6 +18,10 @@ import dev.hivens.ui.icons.Symbol
 @Composable
 fun sourceLabel(source: SourceView): String = strings(source.module).text(source.label)
 
+/** What a source is called in a sentence, in the words of its module. */
+@Composable
+internal fun sourcePlace(source: SourceView): String = strings(source.module).text(source.place)
+
 /**
  * A source's mark in [tint]: the icon it names, its own SVG, or the plain mark of a
  * source that names neither or whose SVG does not draw here.

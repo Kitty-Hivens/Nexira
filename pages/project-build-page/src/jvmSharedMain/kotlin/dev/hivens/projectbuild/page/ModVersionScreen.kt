@@ -1,5 +1,8 @@
 package dev.hivens.projectbuild.page
 
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.ui.nx.NxDivider
@@ -52,13 +55,11 @@ import dev.hivens.content.kit.hasLoaderGlyph
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.CenteredProgress
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.pack.ui.kit.humanSize
@@ -133,18 +134,13 @@ fun ModVersionBody(
     val s = strings(ProjectBuildPageModule.ID)
     NxSurface(SurfaceKind.Panel, modifier = modifier) {
         when (buildPageView(project, build)) {
-            BuildPageState.Failed -> RetryStateBlock(
-                title = s.text("modVersionFailed"),
-                message = s.text("modPageVersionsFailedBody"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxSize().padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            BuildPageState.Failed -> NxStandIn(
+                GhostShape.Text,
+                Modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("modVersionFailed"), s.text("modPageVersionsFailedBody"), s.text("contentTabRetry"), onRetry),
             )
-            BuildPageState.NoEntry -> Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                NxText(s.text("modPageVersionsNoEntry"), style = NxType.bodyMedium, color = NxInk.quiet)
-            }
-            BuildPageState.Loading -> CenteredProgress(Modifier.fillMaxSize())
+            BuildPageState.NoEntry -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
+            BuildPageState.Loading -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize())
             BuildPageState.Ready -> build?.build?.let { v ->
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -162,7 +158,7 @@ fun ModVersionBody(
     }
 }
 
-/** What a build's page shows: a retry, that there is nothing to ask about, a spinner, or the build. */
+/** What a build's page shows: a retry, that there is nothing to ask about, the wait, or the build. */
 internal enum class BuildPageState { Failed, NoEntry, Loading, Ready }
 
 /**

@@ -228,6 +228,7 @@ class SourceShelf(
                 icon = source.icon,
                 filters = source.filters,
                 packType = source.packType,
+                place = source.place,
             ),
             paged = paged,
             services = taken.services,

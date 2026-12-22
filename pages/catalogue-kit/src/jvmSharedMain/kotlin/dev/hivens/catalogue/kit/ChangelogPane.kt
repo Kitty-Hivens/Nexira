@@ -1,5 +1,9 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -41,9 +45,7 @@ import dev.hivens.scope.rememberScopedAction
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
-import dev.hivens.ui.nx.CenteredProgress
 import dev.hivens.ui.nx.NxVerticalScrollbar
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
@@ -76,32 +78,26 @@ fun ChangelogPane(
 
     // The same three refusals the versions tab makes, because both panes read the
     // same fetch. Without them a listing that failed left [all] null forever and
-    // this drew a spinner that never stopped, which is the one state a reader
+    // this drew a wait that never stopped, which is the one state a reader
     // cannot tell from work still in progress.
     if (state.failed) {
-        RetryStateBlock(
-            title = s.text("contentTabFetchErrorTitle"),
-            message = s.text("contentTabFetchErrorGeneric"),
-            retryLabel = s.text("contentTabRetry"),
-            onRetry = onReload,
-            modifier = modifier.padding(20.dp),
-            titleStyle = NxType.titleMedium,
+        NxStandIn(
+            GhostShape.Note,
+            modifier.fillMaxSize(),
+            StandInWords(NxIcon.Warning, s.text("contentTabFetchErrorTitle"), s.text("contentTabFetchErrorGeneric"), s.text("contentTabRetry")) { onReload() },
         )
         return
     }
     if (state.versionsFailed) {
-        RetryStateBlock(
-            title = s.text("modPageVersionsFailed"),
-            message = s.text("modPageVersionsFailedBody"),
-            retryLabel = s.text("contentTabRetry"),
-            onRetry = { retryVersions?.invoke() },
-            modifier = modifier.padding(20.dp),
-            titleStyle = NxType.titleMedium,
+        NxStandIn(
+            GhostShape.Note,
+            modifier.fillMaxSize(),
+            StandInWords(NxIcon.Warning, s.text("modPageVersionsFailed"), s.text("modPageVersionsFailedBody"), s.text("contentTabRetry")) { retryVersions?.invoke() },
         )
         return
     }
     if (state.loading || state.versionsLoading) {
-        CenteredProgress(modifier.fillMaxSize())
+        NxStandIn(GhostShape.Note, modifier.fillMaxSize())
         return
     }
     // The mirror keeps releases and no notes for them: a log with nothing in it,
@@ -112,17 +108,11 @@ fun ChangelogPane(
         return
     }
     if (!state.knownToCatalogue) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(
-                s.text("modPageVersionsNoEntry"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet,
-            )
-        }
+        NxStandIn(GhostShape.Note, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
         return
     }
     if (all == null) {
-        CenteredProgress(modifier.fillMaxSize())
+        NxStandIn(GhostShape.Note, modifier.fillMaxSize())
         return
     }
     ChangelogList(all, modifier)
@@ -137,13 +127,7 @@ fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modifier) {
     val s = strings(CatalogueKitModule.ID)
     val entries = remember(builds) { changelogEntries(builds) }
     if (entries.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(
-                s.text("versionPickerNoChangelog"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet,
-            )
-        }
+        NxStandIn(GhostShape.Note, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("versionPickerNoChangelog")))
         return
     }
 

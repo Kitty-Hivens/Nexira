@@ -28,6 +28,12 @@ interface PackSourceContribution : ModuleContribution {
     val icon: SourceIcon? get() = null
 
     /**
+     * What the source is called in a sentence, a key into its module's words: a switch says `Hivens`, and a sentence says
+     * that the Hivens mirror is not answering. [label] where one name does for both.
+     */
+    val place: String get() = label
+
+    /**
      * Whether [PackListing.search] honours its page. False for a source that answers
      * with its whole listing whatever page is asked, where one answer is the entire list
      * and a later one replaces it rather than adding to it.

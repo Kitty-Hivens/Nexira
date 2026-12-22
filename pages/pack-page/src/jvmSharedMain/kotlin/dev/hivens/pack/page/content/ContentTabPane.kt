@@ -1,5 +1,8 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.page.packPageEngine
@@ -245,12 +248,8 @@ internal fun ContentTabPane(
 
         val visible = state.visible
         when {
-            state.items == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
-            }
-            visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
-            }
+            state.items == null -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize())
+            visible.isEmpty() -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize(), StandInWords(NxIcon.Search, s.text("contentEmpty")))
             else -> {
                 val listState = rememberLazyListState()
                 val settle = Motion.scroll
