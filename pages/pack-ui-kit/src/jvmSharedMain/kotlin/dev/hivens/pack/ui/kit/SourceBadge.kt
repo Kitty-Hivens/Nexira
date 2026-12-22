@@ -36,7 +36,7 @@ fun sourceName(origin: PackOrigin): String {
     // Absent without the catalogue module, and then no source is loaded.
     val declared = rememberScopedSource(CatalogueKeys.Sources).valueOrNull()?.firstOrNull { it.id == origin.id }
     return when {
-        origin == PackOrigin.Local -> "Local"
+        origin == PackOrigin.Local -> s.text("packSourceLocal")
         origin == PackOrigin.Smartycraft -> "SmartyCraft"
         declared == null -> s.text("packSourceMissing", origin.id)
         else -> strings(declared.module).text(declared.label)

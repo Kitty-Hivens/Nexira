@@ -19,20 +19,20 @@ import kotlin.test.assertSame
 import org.junit.jupiter.api.Tag
 
 /**
- * The kit's corners from the shape axis's roles, read where they are drawn: under nx, 4, 8, 12, 16
- * and 24, as nx-ui rounded them before the axis. A role answered in another family than corners reads
- * as the base answer, and the answers are made once.
+ * The kit's corners from the shape axis's roles, read where they are drawn: what the provider answers,
+ * whose numbers are its own to hold. A role answered in another family than corners reads as the base
+ * answer, and the answers are made once.
  */
 @Tag("integration")
 class NxShapeTest {
 
-    /** The kit's five roles as they read where [answers] is the look. */
+    /** The kit's six roles as they read where [answers] is the look. */
     @OptIn(ExperimentalComposeUiApi::class)
     private fun roles(answers: ShapeAnswers): List<Any> {
         val seen = ArrayList<Any>()
         val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
             CompositionLocalProvider(Shape.local provides answers) {
-                seen.addAll(listOf(NxShapes.tooltip, NxShapes.control, NxShapes.card, NxShapes.sheet, NxShapes.dialog))
+                seen.addAll(listOf(NxShapes.tooltip, NxShapes.control, NxShapes.card, NxShapes.sheet, NxShapes.dialog, NxShapes.capsule))
             }
         }
         try {
@@ -44,11 +44,9 @@ class NxShapeTest {
     }
 
     @Test
-    fun `under nx, the kit's corners are the ones nx-ui set before the shape axis`() {
-        assertEquals(
-            listOf(RoundedCornerShape(4.dp), RoundedCornerShape(8.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp), RoundedCornerShape(24.dp)),
-            roles(nxShapeAnswers()),
-        )
+    fun `under nx, the kit's corners are the ones the nx provider answers`() {
+        val nx = nxShapeAnswers()
+        assertEquals(listOf<Any>(nx.tooltip, nx.control, nx.card, nx.sheet, nx.dialog, nx.capsule), roles(nx))
     }
 
     @Test

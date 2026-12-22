@@ -1,6 +1,7 @@
 package dev.hivens.ui.notifications.drivers
 
 import dev.hivens.i18n.api.Strings
+import dev.hivens.launcher.ArchiveFault
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
@@ -74,6 +75,7 @@ class InstallDriver(
                 kind      = Kind.Sticky,
                 title     = s.text("notifInstallFailed", snapshot.title),
                 body      = phase.refusedLoader?.let { s.text("notifInstallLoaderRefused", loaderLabel(it)) }
+                    ?: phase.archive?.let { s.text(if (it == ArchiveFault.Damaged) "notifInstallArchiveDamaged" else "notifInstallNotAPack") }
                     ?: phase.message.ifBlank { null },
             )
             InstallPhase.Cancelled -> notifications.push(

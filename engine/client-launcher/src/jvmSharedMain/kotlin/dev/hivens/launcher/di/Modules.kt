@@ -344,9 +344,11 @@ fun Declarations.mirror() {
     // install didn't capture one (pre-field instances), so Library cards and the
     // PackDetail hero show real art instead of the pixel placeholder.
     single {
+        val dataDir: Path = get()
         PackArtResolver(
-            sources = get(),
-            memory  = FilePackArtMemory(get<Path>().resolve("cache").resolve("pack-art.json"), get()),
+            sources  = get(),
+            memory   = FilePackArtMemory(dataDir.resolve("cache").resolve("pack-art.json"), get()),
+            folderOf = { it.folderIn(dataDir) },
         )
     }
 
@@ -389,7 +391,7 @@ fun Declarations.mirror() {
             snapshots = get(),
             journal = get(),
             sizes = get(),
-            knownArt = art::cached,
+            knownArt = art::published,
             sources = get(),
         )
     }

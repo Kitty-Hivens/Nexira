@@ -20,10 +20,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.themes.Themes
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.WindowLayers
+import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxSideSheet
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
@@ -51,8 +53,8 @@ class SettingsSheetFocusReturnTest {
                 LayerHost(layers, Modifier.fillMaxSize()) {
                     focusManager = LocalFocusManager.current
                     Row(Modifier.focusGroup()) {
-                        HeroAction(NxIcon.FolderOpen, null) {}
-                        HeroAction(NxIcon.Settings, "Settings") { open = true }
+                        SquareAction(NxIcon.FolderOpen, "Folder", {}, Modifier.layerTrigger())
+                        SquareAction(NxIcon.Settings, "Settings", { open = true }, Modifier.layerTrigger())
                     }
                     if (open) {
                         NxSideSheet(onDismissRequest = { open = false }) { Box(Modifier.size(40.dp).focusable()) }

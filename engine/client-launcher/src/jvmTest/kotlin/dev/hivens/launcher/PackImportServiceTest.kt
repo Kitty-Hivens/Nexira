@@ -7,6 +7,9 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 
 class PackImportServiceTest {
 
@@ -41,6 +44,23 @@ class PackImportServiceTest {
             PackArchiveKind.CurseForge,
             detectPackArchiveKind(zipWith("manifest.json", "overrides/mods/x.jar")),
         )
+    }
+
+    /** What a pack still being exported looks like: the entries are there and the end of the archive is not. */
+    @Test
+    fun `an archive cut short is refused as damaged`() = runTest {
+        val whole = Files.readAllBytes(zipWith("modrinth.index.json", "overrides/config/x.txt"))
+        val cut = Files.createTempFile("import-test", ".mrpack").also { temps.add(it) }
+        Files.write(cut, whole.copyOf(whole.size / 2))
+
+        val refused = assertFailsWith<PackArchiveRefused> { PackImportService(mockk(), mockk()).import(cut) }
+        assertEquals(ArchiveFault.Damaged, refused.fault)
+    }
+
+    @Test
+    fun `an archive that holds no pack is refused as one`() = runTest {
+        val refused = assertFailsWith<PackArchiveRefused> { PackImportService(mockk(), mockk()).import(zipWith("readme.txt")) }
+        assertEquals(ArchiveFault.NotAPack, refused.fault)
     }
 
     @Test

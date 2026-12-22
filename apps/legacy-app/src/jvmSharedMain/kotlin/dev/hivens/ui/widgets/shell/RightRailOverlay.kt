@@ -1,5 +1,7 @@
 package dev.hivens.ui.widgets.shell
 
+import androidx.compose.foundation.shape.CornerSize
+import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +61,7 @@ internal fun RightRailOverlay(
     val scope = rememberCoroutineScope()
     LaunchedEffect(open) { progress.animateTo(if (open) 1f else 0f, slide) }
 
-    val shape = RoundedCornerShape(topStart = 16.dp)
+    val shape = CornerSize(0.dp).let { square -> NxShapes.sheet.copy(topEnd = square, bottomEnd = square, bottomStart = square) }
     val width = panelWidth + endInset
     // Zero width in the row, placed by hand from its own left edge (which is the window's right
     // edge) so it can lie over the centre. An oversized child of a zero-width parent is centred

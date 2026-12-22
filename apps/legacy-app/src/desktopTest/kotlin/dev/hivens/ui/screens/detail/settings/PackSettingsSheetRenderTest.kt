@@ -25,6 +25,8 @@ import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.sources.EngineSources
+import dev.hivens.launcher.sources.PackArtResolver
+import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.themes.Themes
 import dev.hivens.ui.components.loadedSources
 import dev.hivens.ui.theme.NxThemed
@@ -111,6 +113,7 @@ class PackSettingsSheetRenderTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
             single<PackRepository> { FakeRepo() }
+            single { PackArtResolver(SourceWorks()) }
             single<IMirrorPackClient> { OfflineMirror }
             single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
             // The sheet persists an edit on the app scope, so the graph has

@@ -19,6 +19,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import io.mockk.mockk
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +50,7 @@ class PackArtResolverTest {
         calls: AtomicInteger,
         asked: MutableList<String> = mutableListOf(),
         memory: PackArtMemory = PackArtMemory.None,
+        folder: Path? = null,
         first: suspend () -> Unit,
     ): PackArtResolver {
         val engine = MockEngine { request ->
@@ -58,7 +61,7 @@ class PackArtResolverTest {
         val provider = HttpClientProvider { HttpClient(engine) }
         val modrinth = ModrinthClient(provider, testTransferEngine(provider))
         // Modrinth's own work, archive installs and updates aside: the cover is all this asks of it.
-        return PackArtResolver(SourceWorks.of(EngineSources.Modrinth to ModrinthPackWork(modrinth, mockk(), mockk())), memory)
+        return PackArtResolver(SourceWorks.of(EngineSources.Modrinth to ModrinthPackWork(modrinth, mockk(), mockk())), memory) { folder }
     }
 
     @Test
@@ -191,6 +194,28 @@ class PackArtResolverTest {
         val memory = HeldMemory()
         resolver(AtomicInteger(), memory = memory) {}.resolve(instance.copy(packRef = PackReference(PackOrigin.Local, "AABBCCDD")))
         assertEquals(0, memory.saves.get())
+    }
+
+    /** A pack imported from a file: no source, nothing captured, and its icon in its own folder. */
+    @Test
+    fun `a pack with no source is drawn with the pictures in its folder, which no record takes`() = runBlocking {
+        val folder = Files.createTempDirectory("nexira-pack-art-")
+        try {
+            Files.write(folder.resolve("icon.png"), byteArrayOf(1))
+            Files.writeString(folder.resolve("README.md"), "![b](https://cdn.modrinth.com/b.webp)")
+            val own = PackArt(folder.resolve("icon.png").toUri().toString(), "https://cdn.modrinth.com/b.webp")
+            val art = resolver(AtomicInteger(), folder = folder) {}
+            val local = instance.copy(packRef = PackReference(PackOrigin.Local, "AABBCCDD"))
+
+            assertEquals(own, art.cached(local), "with nothing asked")
+            assertEquals(own, art.resolve(local))
+            assertEquals(own, art.cached(local))
+            assertEquals(PackArt.NONE, art.published(local), "a detach writes no path of this machine into the record")
+
+            assertEquals(PackArt("https://cdn/icon.png", own.bannerUrl), art.resolve(instance), "the source's own picture wins")
+        } finally {
+            folder.toFile().deleteRecursively()
+        }
     }
 
     @Test

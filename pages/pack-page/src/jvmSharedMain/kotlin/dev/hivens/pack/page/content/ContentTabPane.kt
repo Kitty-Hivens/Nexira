@@ -23,8 +23,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,9 +206,7 @@ internal fun ContentTabPane(
     }
 
     Column(
-        // Inset from the plane the tab host draws, which the rows used to take off a
-        // panel of this tab's own.
-        modifier            = modifier.fillMaxSize().padding(8.dp),
+        modifier            = modifier.fillMaxSize().padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Toolbar(
@@ -467,58 +467,81 @@ internal fun Toolbar(
 ) {
     val s = strings(PackPageModule.ID)
     var filtersOpen by remember { mutableStateOf(false) }
-    // On a panel of its own, like the project page's header: laid straight over the
-    // page, the outlined buttons and the unselected chips were ink on whatever the
-    // wallpaper had there, and no ink the theme picks reads on a picture it has
-    // never seen.
-    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ContentSearch(query, onQuery, s.text("contentSearchPlaceholder"))
-        Row(
-            modifier              = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment     = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier              = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment     = Alignment.CenterVertically,
-            ) {
-                FilterChip(s.text("contentFilterAll"), filter == ContentFilter.All) { onFilter(ContentFilter.All) }
-                FilterChip(s.text("contentFilterMods"), filter == ContentFilter.Mods) { onFilter(ContentFilter.Mods) }
-                FilterChip(s.text("contentFilterResourcePacks"), filter == ContentFilter.ResourcePacks) { onFilter(ContentFilter.ResourcePacks) }
-                FilterChip(s.text("contentFilterShaderPacks"), filter == ContentFilter.ShaderPacks) { onFilter(ContentFilter.ShaderPacks) }
-            }
-            // The chips answer what kind of thing a row is; everything that
-            // narrows WITHIN a section lives in one panel, so the row does not
-            // grow a control per axis.
-            ContentFilterButton(
-                filters        = filters,
-                onFilters      = onFilters,
-                offersOptional = offersOptional,
-                offersOwner    = offersOwner,
-                shownCount     = shownCount,
-                scannedCount   = scannedCount,
+    val kinds: @Composable RowScope.() -> Unit = {
+        FilterChip(s.text("contentFilterAll"), filter == ContentFilter.All) { onFilter(ContentFilter.All) }
+        FilterChip(s.text("contentFilterMods"), filter == ContentFilter.Mods) { onFilter(ContentFilter.Mods) }
+        FilterChip(s.text("contentFilterResourcePacks"), filter == ContentFilter.ResourcePacks) { onFilter(ContentFilter.ResourcePacks) }
+        FilterChip(s.text("contentFilterShaderPacks"), filter == ContentFilter.ShaderPacks) { onFilter(ContentFilter.ShaderPacks) }
+    }
+    // The chips answer what kind of thing a row is. Everything that
+    // narrows WITHIN a section lives in one panel, so the row does not
+    // grow a control per axis.
+    val narrowing: @Composable () -> Unit = {
+        ContentFilterButton(
+            filters        = filters,
+            onFilters      = onFilters,
+            offersOptional = offersOptional,
+            offersOwner    = offersOwner,
+            shownCount     = shownCount,
+            scannedCount   = scannedCount,
+        )
+    }
+    val actions: @Composable RowScope.() -> Unit = {
+        if (offersUpdates) {
+            UpdateControls(
+                count       = updateCount,
+                checkFailed = checkFailed,
+                run         = run,
+                onUpdateAll = onUpdateAll,
+                onCheck     = onCheck,
             )
-            if (offersUpdates) {
-                UpdateControls(
-                    count       = updateCount,
-                    checkFailed = checkFailed,
-                    run         = run,
-                    onUpdateAll = onUpdateAll,
-                    onCheck     = onCheck,
-                )
+        }
+        if (canFindProjects) {
+            NxButton(label = s.text("contentFindProjects"), onClick = onFindProjects, style = NxButtonStyle.Secondary, icon = NxIcon.Search, compact = true)
+        }
+        if (canAdd) {
+            NxButton(label = s.text("contentAddFiles"), onClick = onAddFiles, style = NxButtonStyle.Secondary, icon = NxIcon.Add, compact = true)
+        }
+    }
+    val apart = Arrangement.spacedBy(6.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = maxWidth
+        if (room >= ONE_LINE_TOOLBAR) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                kinds()
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) { ContentSearch(query, onQuery, s.text("contentSearchPlaceholder")) }
+                narrowing()
+                actions()
             }
-            if (canFindProjects) {
-                NxButton(label = s.text("contentFindProjects"), onClick = onFindProjects, style = NxButtonStyle.Secondary, icon = NxIcon.Search, compact = true)
-            }
-            if (canAdd) {
-                NxButton(label = s.text("contentAddFiles"), onClick = onAddFiles, style = NxButtonStyle.Secondary, icon = NxIcon.Add, compact = true)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ContentSearch(query, onQuery, s.text("contentSearchPlaceholder")) }
+                    narrowing()
+                }
+                if (room >= TWO_LINE_TOOLBAR) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                        kinds()
+                        Spacer(Modifier.weight(1f))
+                        actions()
+                    }
+                } else {
+                    // Side by side the actions left the kinds no width at all, so here the line scrolls.
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                        kinds()
+                        actions()
+                    }
+                }
             }
         }
     }
-    }
 }
+
+/** From this width the kinds, the search and the actions of a pack's content stand in one line. */
+private val ONE_LINE_TOOLBAR = 1100.dp
+
+/** From this width the kinds and the actions fit one line without the search. */
+private val TWO_LINE_TOOLBAR = 820.dp
 
 /**
  * The toolbar's update control: one button, and only when there is something to

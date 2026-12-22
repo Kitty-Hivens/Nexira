@@ -16,6 +16,8 @@ val placed = PackFileRecord.placedIn(clientDir)    // null: что положи�
 val current = scanInstanceState(clientDir, paths)  // выключенный файл считается по своему имени
 val managed = managedRealPaths(baseline, target)   // все пути, которые может тронуть накат
 
+val pictures = PackPictures.of(clientDir)         // icon.png, README: что сборка несёт с собой
+
 val roster = ModRoster()
 val verdict = roster.enforce(clientDir, baseline)  // перед запуском с привязкой к серверу: лишнее удаляется
 val reading = roster.inspect(clientDir, baseline)  // во время сессии: то же правило, ничего не трогая
@@ -33,4 +35,5 @@ val reading = roster.inspect(clientDir, baseline)  // во время сесси
 - **Файл, который не открылся, попадает в `unreadable`**, а не в чужие и не в подменённые. Он остаётся на месте, а инстанс считается непроверенным.
 - **`PendingVariants` вызывают под блокировкой инстанса.** Там лежат переименования, которым помешала запущенная игра, следующий запуск выполняет их через `settleLocked`, который берёт блокировку сам.
 - **`InstanceContentManager` меняет файлы игрока под блокировкой инстанса**, а `ContentFolderWatch` сообщает экрану, что папки изменились, когда они перестали меняться. Можно ли игроку трогать файл этой сборки, выясняет вызывающий.
+- **`PackPictures` это картинки сборки, для которой ни один источник ничего не публикует.** `icon.png` в её корне и картинка, которой открывается её README, но только с хоста Modrinth.
 - **Имена и форматы на диске не меняются.** Они уже есть в установленных инстансах.

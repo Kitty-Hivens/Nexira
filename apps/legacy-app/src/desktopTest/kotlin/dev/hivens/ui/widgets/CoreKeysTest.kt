@@ -68,6 +68,8 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.launcher.sources.PackArtResolver
+import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.packs.PackActions
@@ -523,6 +525,7 @@ class CoreKeysTest {
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
+            single { PackArtResolver(SourceWorks()) }
             single<PackUpdateStatusHub> { hub }
             single<TakenContributions> { Shelf.taken }
             single { paths }

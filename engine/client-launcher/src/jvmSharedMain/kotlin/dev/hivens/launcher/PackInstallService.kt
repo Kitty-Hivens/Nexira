@@ -24,8 +24,11 @@ sealed interface InstallPhase {
     data class Running(val current: Int, val total: Int, val filename: String) : InstallPhase
     data class Succeeded(val instanceId: String) : InstallPhase
 
-    /** [message] is the machine's own. [refusedLoader] names the loader this device cannot install, where that is why. */
-    data class Failed(val message: String, val refusedLoader: String? = null) : InstallPhase
+    /**
+     * [message] is the machine's own. [refusedLoader] names the loader this device cannot install and [archive]
+     * what is wrong with the file an import was given, where one of them is why.
+     */
+    data class Failed(val message: String, val refusedLoader: String? = null, val archive: ArchiveFault? = null) : InstallPhase
     data object Cancelled : InstallPhase
 }
 
@@ -163,8 +166,10 @@ class PackInstallService(
                 // a mistyped Minecraft version left another one, unregistered, and an
                 // import's included a whole copied game directory.
                 cleanupReserved(reservedDirs)
-                val refused = generateSequence<Throwable>(e) { it.cause }.firstNotNullOfOrNull { it as? LoaderRefused }
-                updatePhase(key, InstallPhase.Failed(e.message ?: e::class.simpleName.orEmpty(), refused?.loader))
+                val causes = generateSequence<Throwable>(e) { it.cause }
+                val refused = causes.firstNotNullOfOrNull { it as? LoaderRefused }
+                val archive = causes.firstNotNullOfOrNull { it as? PackArchiveRefused }
+                updatePhase(key, InstallPhase.Failed(e.message ?: e::class.simpleName.orEmpty(), refused?.loader, archive?.fault))
             } finally {
                 jobs.remove(key)
             }

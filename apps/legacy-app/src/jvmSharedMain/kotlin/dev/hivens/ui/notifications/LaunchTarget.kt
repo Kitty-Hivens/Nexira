@@ -17,14 +17,12 @@ import dev.hivens.packs.api.PackInstance
  * The interface that survived the removal was over a single case, and the driver
  * saw through it anyway, reaching for the instance three times to do its work.
  * An abstraction nobody can be held to is not one.
+ *
+ * [iconUrl] is the pack's picture as whoever starts the launch knows it, null for none.
  */
-data class LaunchTarget(val instance: PackInstance) {
+data class LaunchTarget(val instance: PackInstance, val iconUrl: String? = null) {
     val id: String get() = instance.id
     val displayName: String get() = instance.displayName
-
-    // PackInstance does not carry icon_url yet; surfaces null until
-    // project_pack_rich_metadata propagates summary.icon_url.
-    val iconUrl: String? get() = null
 
     val sourceKey: String get() = "pack:${instance.id}:launch"
 }

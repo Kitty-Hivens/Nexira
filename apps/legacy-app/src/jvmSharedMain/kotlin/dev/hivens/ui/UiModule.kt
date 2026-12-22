@@ -16,6 +16,7 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
 import dev.hivens.core.update.PackUpdateStatusHub
+import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
@@ -404,8 +405,9 @@ fun Declarations.uiCore(
     // and where a missing pack is said.
     single<PacksHost> {
         val driver: LaunchDriver = get()
+        val art: PackArtResolver = get()
         ClientPacksHost(
-            onLaunched  = { pack -> driver.observe(LaunchTarget(pack)) },
+            onLaunched  = { pack -> driver.observe(LaunchTarget(pack, art.cached(pack)?.iconUrl)) },
             indications = get(),
             problems    = get(),
             scope       = get(),
@@ -628,12 +630,14 @@ fun Declarations.uiCore(
     // InstallDriver.
     single(eager = true) {
         val words: HostWords = get()
+        val art: PackArtResolver = get()
         PackUpdateDriver(
             hub             = get(),
             repository      = get(),
             notifications   = get(),
             nav             = get(),
             appScope        = get(),
+            iconOf          = { pack -> art.cached(pack)?.iconUrl },
             stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
         ).also { it.start() }
     }

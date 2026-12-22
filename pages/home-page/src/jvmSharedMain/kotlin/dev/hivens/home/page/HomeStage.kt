@@ -1,10 +1,8 @@
 package dev.hivens.home.page
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,10 +43,14 @@ import androidx.compose.ui.unit.sp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pack.ui.kit.BigLaunch
+import dev.hivens.pack.ui.kit.PackColours
+import dev.hivens.pack.ui.kit.PackFacts
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
+import dev.hivens.pack.ui.kit.SquareAction
+import dev.hivens.pack.ui.kit.StageControl
+import dev.hivens.pack.ui.kit.StageControlSmall
 import dev.hivens.pack.ui.kit.decorativePair
-import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.packs.api.PackKeys
@@ -98,10 +100,10 @@ fun HomeStage(instance: WidgetInstance) {
         val tall = (maxWidth * 0.2f).coerceIn(190.dp, 460.dp)
         val narrow = maxWidth < 720.dp
         Crossfade(picked, Modifier.matchParentSize(), animationSpec = Motion.pageSwap.of(), label = "stage") { Ground(it) }
-        Column(Modifier.padding(top = 28.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.padding(top = 28.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             val shelf = rememberLazyListState()
             LaunchedEffect(picked.id) { shelf.animateScrollToItem(packs.indexOf(picked).coerceAtLeast(0)) }
-            BandTitle(s.text("homeStageTitle"), shelf = shelf)
+            BandTitle(s.text("homeStageTitle"), shelf = shelf, ink = NxMedia.ink)
             LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = HOME_EDGE), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.id }) { _, pack ->
                     val here = pack.id == picked.id
@@ -130,36 +132,34 @@ fun HomeStage(instance: WidgetInstance) {
                     // The least of the facts is left out before one of them stands alone on a line of its own.
                     maxLines = if (narrow) Int.MAX_VALUE else 1,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BigLaunch(rememberLaunchControl(picked, session))
-                        SquareAction(NxIcon.Tune, s.text("homeStageOpen")) { show(PackPage.show(picked.id)) }
-                        if (openFolder != null) SquareAction(NxIcon.FolderOpen, s.text("homeStageFolder")) { openFolder(picked.id) }
+                    val side = if (narrow) StageControlSmall else StageControl
+                    Row(if (narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BigLaunch(rememberLaunchControl(picked, session), if (narrow) Modifier.weight(1f) else Modifier, side)
+                        SquareAction(NxIcon.Tune, s.text("homeStageOpen"), { show(PackPage.show(picked.id)) }, size = side)
+                        if (openFolder != null) SquareAction(NxIcon.FolderOpen, s.text("homeStageFolder"), { openFolder(picked.id) }, size = side)
                     }
-                    Fact(s.text("homeFactLastSession"), lastPlayedLabel(picked.lastPlayedEpochSecond))
-                    val hours = picked.playtimeSeconds / 3600
-                    if (hours > 0) Fact(s.text("homeFactPlaytime"), s.text("homeFactHours", hours))
-                    picked.gameVersion?.let { Fact("Minecraft", it) }
-                    picked.loader?.let { Fact(s.text("homeFactLoader"), listOfNotNull(loaderLabel(it), picked.loaderVersion).joinToString(" ")) }
-                    picked.packVersion?.let { Fact(s.text("homeFactBuild"), it) }
+                    PackFacts(picked.lastPlayedEpochSecond, picked.playtimeSeconds, picked.gameVersion, picked.loader, picked.loaderVersion, picked.packVersion, small = narrow)
                 }
             }
         }
     }
 }
 
-/** What stands behind the stage: the colours of the picked pack, dark at the top for the words and gone into the page at the foot. */
+/**
+ * What stands behind the stage: the colours of the picked pack under a dark the words are read on. On a dark page they run
+ * down into it, and on a light one they end where the stage does, since what is written there is light.
+ */
 @Composable
 private fun Ground(pack: PackView) {
-    val art = rememberPackArt(pack)
-    val (a, b) = decorativePair(pack.id)
+    val page = NxColor.page
+    val shade = if (page.luminance() < 0.5f) {
+        arrayOf(0f to NxMedia.scrim.copy(alpha = 0.34f), 0.55f to NxMedia.scrim.copy(alpha = 0.4f), 0.8f to lerp(NxMedia.scrim, page, 0.5f).copy(alpha = 0.8f), 1f to page)
+    } else {
+        arrayOf(0f to NxMedia.scrim.copy(alpha = 0.34f), 0.55f to NxMedia.scrim.copy(alpha = 0.46f), 1f to NxMedia.scrim.copy(alpha = 0.74f))
+    }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(a, b))))
-        art.bannerUrl?.let { ColoursOf(it, Modifier.fillMaxSize()) }
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to NxMedia.scrim.copy(alpha = 0.34f), 0.55f to NxMedia.scrim.copy(alpha = 0.4f), 0.8f to lerp(NxMedia.scrim, NxColor.page, 0.5f).copy(alpha = 0.8f), 1f to NxColor.page),
-            ),
-        )
+        PackColours(pack.id, rememberPackArt(pack).bannerUrl, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*shade)))
     }
 }
 
@@ -169,11 +169,12 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
     val art = rememberPackArt(pack)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val width by animateDpAsState(if (picked) tall * 1.9f else tall * 0.68f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
-    val light by animateFloatAsState(if (picked || hovered) 0f else 0.28f, spring(stiffness = Spring.StiffnessMedium))
+    val width by animateDpAsState(if (picked) tall * 1.9f else tall * 0.68f, Motion.panelSlide.of())
+    val light by animateFloatAsState(if (picked || hovered) 0f else 0.28f, Motion.tap.of())
+    val card = NxShapes.card
     Box(
         Modifier.size(width, tall)
-            .graphicsLayer { shadowElevation = if (picked) 18.dp.toPx() else 0f; shape = PlateShape; clip = true }
+            .graphicsLayer { shadowElevation = if (picked) 18.dp.toPx() else 0f; shape = card; clip = true }
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {

@@ -15,6 +15,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -73,7 +75,7 @@ class CurseForgeZipInstaller(
             // Only the overrides tree installs (configs + any bundled jars); the
             // project/file-id mods need the CF API we deliberately don't use.
             val overridesPrefix = manifest.overrides.trimEnd('/') + "/"
-            extractOverrides(z, overridesPrefix, clientDir)
+            extractOverrides(z, overridesPrefix, clientDir, UnpackLimits.packContent(Files.size(zip)), progress)
 
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
 
@@ -113,14 +115,21 @@ class CurseForgeZipInstaller(
         }
     }
 
-    private fun extractOverrides(zip: ZipFile, prefix: String, clientDir: Path) {
-        val budget = UnpackBudget(UnpackLimits.PACK_CONTENT, "CurseForge overrides")
-        val entries = zip.entries()
-        while (entries.hasMoreElements()) {
-            val entry = entries.nextElement()
-            if (entry.isDirectory || !entry.name.startsWith(prefix)) continue
+    private suspend fun extractOverrides(
+        zip: ZipFile,
+        prefix: String,
+        clientDir: Path,
+        limits: UnpackLimits,
+        progress: (current: Int, total: Int, filename: String) -> Unit,
+    ) {
+        val budget = UnpackBudget(limits, "CurseForge overrides")
+        val overrides = zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name.startsWith(prefix) && it.name.length > prefix.length }
+            .toList()
+        overrides.forEachIndexed { index, entry ->
+            currentCoroutineContext().ensureActive()
             val relative = entry.name.removePrefix(prefix)
-            if (relative.isEmpty()) continue
+            progress(index, overrides.size, relative)
             val dest = safeResolve(clientDir, relative)
             Files.createDirectories(dest.parent)
             budget.entry()

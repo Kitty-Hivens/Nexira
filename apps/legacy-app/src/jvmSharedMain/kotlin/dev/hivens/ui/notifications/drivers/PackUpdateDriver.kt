@@ -1,5 +1,6 @@
 package dev.hivens.ui.notifications.drivers
 
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
@@ -31,6 +32,8 @@ class PackUpdateDriver(
     private val notifications: NotificationCenter,
     private val nav: MainWindowRequests,
     private val appScope: CoroutineScope,
+    /** The picture of a pack, where it has one. */
+    private val iconOf: (PackInstance) -> String? = PackInstance::iconUrl,
     private val stringsProvider: () -> Strings,
 ) {
     private val lastStatus = HashMap<String, PackUpdateStatus>()
@@ -54,7 +57,7 @@ class PackUpdateDriver(
         val s = stringsProvider()
         val instance = repository.get(id)
         val title = instance?.displayName ?: id
-        val iconUrl = instance?.iconUrl
+        val iconUrl = instance?.let(iconOf)
         val sourceKey = "pack-update:$id"
         when (status) {
             PackUpdateStatus.Checking -> Unit

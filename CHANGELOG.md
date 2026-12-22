@@ -25,6 +25,29 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The nx corners are nearly square
+
+- `shape-nx` answers 4 dp for a control, a card, a menu and a widget's plate, 2 for a tooltip and a scrollbar, 6 for a sheet and 8 for a dialog. They were 8, 12, 12, 12, 4, 8, 16 and 24. What is round by nature stays round.
+- The parts of a pack's stage ask the shape and motion axes by role. They had a corner, a grey and springs of their own, so another provider would have changed the whole launcher but the home and the pack page. The corners the shell and the install dialog wrote as numbers are asked for too.
+- `NxShapes.capsule` in the kit, and a mark is cut at 8 percent of its side in place of 20.
+
+### The page of an installed pack is built around its picture
+
+- `PackHeader` puts the banner across the window with the name on it, and under it, on the banner's own colours, the launch as the largest control and the facts of the pack in a row. The header was a card 196 dp high with everything in it as small chips. A section that scrolls folds the picture into a strip first (`HeaderFold`), so the list has the window.
+- The names of the sections stand in the middle, and one plane from edge to edge is under all of them. The content was a panel in a panel in a panel, and its filters, search and actions are one line where they fit. In a narrow window the actions left the filters no width at all, and that line scrolls now.
+- The right region is not shown on the page, as on the home: its news have nothing to do with the pack, and the picture and the list take its width.
+- What a pack is staged with moved from the home to `pack-ui-kit` (`BigLaunch`, `SquareAction`, `PackFacts`, `PackColours`), and both pages draw the same parts.
+- The home's stage is readable on a light theme: its facts were light on a light page and its heading dark on the picture. In a narrow window its launch takes the width there is and no longer runs past the edge.
+- A pack of one's own names its source in the interface's language.
+
+### A pack imported from a file has its pictures and imports whole
+
+- `PackPictures` in `pack-content` reads what a pack carries in its own folder: `icon.png`, and the picture its README opens with where that is on `cdn.modrinth.com`. `PackArtResolver` fills with it what neither the source nor the record has, so a pack imported earlier gets its cover too. A detach writes only published addresses into the record (`PackArtResolver.published`), never a path of the machine.
+- The packs module, the notices of a launch and of an update and the activity pill take a pack's icon from the resolver. They read the record alone, and `LaunchTarget.iconUrl` was always null.
+- The limit of 50 000 files refused the export of a played pack after all of its downloads. `UnpackLimits.packContent` holds an archive to ten times its own size, 4 GiB at least, and the count is a million.
+- The files an archive carries are counted as they are written, and a cancel stops between two of them. The count stood at the last download, and a cancel waited for the whole archive.
+- A file cut short or without a pack in it is refused with `PackArchiveRefused`, and the library and the notice say so in the interface's language. The notice said `zip END header not found`.
+
 ### The news are of the packs and of the game
 
 - `modules/news-packs` is a channel of the packs a person has: the newest build of each, asked of the source it came from, with the first line of its changelog. `modules/news-minecraft` is one of the game: the releases of the Java edition and its news, out of the two public files Mojang's launcher reads. It is a host the launcher did not ask before, `launchercontent.mojang.com`, on by default.

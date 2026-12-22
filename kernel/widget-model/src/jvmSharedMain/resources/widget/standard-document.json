@@ -761,7 +761,8 @@
                     "kind": "appshell.region.right",
                     "instance_id": "appshell-region-right-default",
                     "hidden_on": [
-                        "home"
+                        "home",
+                        "pack"
                     ],
                     "props": {
                         "widthDp": 265

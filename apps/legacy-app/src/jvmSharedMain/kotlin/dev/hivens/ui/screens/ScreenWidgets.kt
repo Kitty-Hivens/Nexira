@@ -58,9 +58,9 @@ fun PackScreenWidget() {
         onBack                 = rememberBack(),
         initialShowSettings    = settings != null,
         initialSettingsSection = PackSettingsCategory.entries.firstOrNull { it.name == settings },
-        onOpenVersions         = { fromSettings ->
+        onOpenVersions         = {
             // The builds are reached from the section named, so that is the one back lands on.
-            if (fromSettings) rewrite?.invoke(mapOf(PackPage.Settings.of(PackSettingsCategory.Version.name)))
+            rewrite?.invoke(mapOf(PackPage.Settings.of(PackSettingsCategory.Version.name)))
             show(PackVersionsPage.show(pack))
         },
         onOpenProject          = { show(ProjectPage.show(it)) },

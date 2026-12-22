@@ -16,6 +16,8 @@ val placed = PackFileRecord.placedIn(clientDir)    // null: nothing here knows w
 val current = scanInstanceState(clientDir, paths)  // a switched-off file counts at its own path
 val managed = managedRealPaths(baseline, target)   // every path an apply may touch
 
+val pictures = PackPictures.of(clientDir)         // icon.png, README: what the pack carries itself
+
 val roster = ModRoster()
 val verdict = roster.enforce(clientDir, baseline)  // before a bound launch: what does not belong is removed
 val reading = roster.inspect(clientDir, baseline)  // during a session: the same rule, nothing touched
@@ -33,4 +35,5 @@ val reading = roster.inspect(clientDir, baseline)  // during a session: the same
 - **A file that will not open is `unreadable`, never foreign and never mismatched.** It is kept, and the instance stays unverified.
 - **`PendingVariants` is called under the instance's lock.** It keeps the renames a running game refused, and the next launch carries them out through `settleLocked`, which takes the lock itself.
 - **`InstanceContentManager` changes a player's files under the instance's lock**, and `ContentFolderWatch` tells a screen the folders changed once they hold still. Whether the pack lets the player touch a file is the caller's to ask.
+- **`PackPictures` is what a pack has to show when no source publishes anything for it.** `icon.png` at its root, and the picture its readme opens with, taken from Modrinth's host and no other.
 - **The names and formats on disk are fixed.** Installed instances carry them.

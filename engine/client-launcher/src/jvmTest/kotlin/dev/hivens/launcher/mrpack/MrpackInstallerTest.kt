@@ -152,8 +152,14 @@ class MrpackInstallerTest {
         val repo = FakeRepository()
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, repo, dataDir)
 
-        val instance = installer.install(buildMrpack())
+        val steps = mutableListOf<Triple<Int, Int, String>>()
+        val instance = installer.install(buildMrpack(), progress = { current, total, name -> steps += Triple(current, total, name) })
 
+        assertEquals(
+            setOf("config/foo.txt", "options.txt"),
+            steps.filter { it.second == 2 }.map { it.third }.toSet() intersect setOf("config/foo.txt", "options.txt"),
+            "the files the archive carries are counted as they are written",
+        )
         assertEquals(PackOrigin.Local, instance.packRef.origin)
         assertEquals("Test Pack", instance.displayName)
         assertEquals("1.20.1", instance.cachedManifest?.minecraftVersion)

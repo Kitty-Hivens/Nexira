@@ -1,8 +1,10 @@
 package dev.hivens.launcher.sources
 
+import dev.hivens.pack.content.PackPictures
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
+import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -40,31 +42,41 @@ data class PackArt(val iconUrl: String?, val bannerUrl: String?) {
  * source still publishes. The answer is the source's, so it is shared with an
  * install of that same pack, and what each record captured is laid over it per
  * instance.
+ *
+ * Last come the pictures the pack carries in its own folder ([PackPictures]), which
+ * [folderOf] finds. A pack imported from a file has no source and nothing captured, and
+ * its folder is where its icon is. They are read once per folder per resolver life and
+ * never written into a record, whose address would break when the data folder moves.
  */
 class PackArtResolver(
     private val sources: SourceWorks,
     private val memory: PackArtMemory = PackArtMemory.None,
+    private val folderOf: (PackInstance) -> Path? = { null },
 ) {
     private val log = LoggerFactory.getLogger(PackArtResolver::class.java)
     private val cache = ConcurrentHashMap<String, PackArt>()
+    private val carried = ConcurrentHashMap<Path, PackArt>()
 
     /** What earlier runs were answered, with this run's answers laid over it. */
     private val remembered: ConcurrentHashMap<String, PackArt> by lazy { ConcurrentHashMap(memory.load()) }
 
     /**
      * The answer when it is already known: a lookup this resolver has already made,
-     * one an earlier run made, or art captured at install. Null means none of them.
+     * one an earlier run made, art captured at install, or what the pack's folder
+     * carries. Null means none of them.
      *
      * Exists so a reader can seed with it before suspending. [resolve] answers a
      * warm pack immediately too, but only after a dispatcher hop, and a hop is a
      * frame, long enough to paint the pixel placeholder and replace it, on
      * every mount, for art that was never in doubt.
      */
-    fun cached(instance: PackInstance): PackArt? {
-        val key = keyOf(instance)
-        (cache[key] ?: remembered[key])?.let { return it.over(instance) }
-        return captured(instance)
-    }
+    fun cached(instance: PackInstance): PackArt? =
+        (published(instance) ?: PackArt.NONE).orCarried(instance).takeIf { it != PackArt.NONE || known(instance) != null }
+
+    /** [cached] without the pack's own folder: what a record may write down, since it is an address that stays. */
+    fun published(instance: PackInstance): PackArt? = known(instance)?.over(instance) ?: captured(instance)
+
+    private fun known(instance: PackInstance): PackArt? = keyOf(instance).let { cache[it] ?: remembered[it] }
 
     /** Whether the source has answered for this pack this run, so [resolve] would not ask again. */
     fun answered(instance: PackInstance): Boolean = cache.containsKey(keyOf(instance))
@@ -83,9 +95,19 @@ class PackArtResolver(
     private fun PackArt.over(instance: PackInstance): PackArt =
         PackArt(iconUrl ?: instance.iconUrl, bannerUrl ?: instance.bannerUrl)
 
+    /** This art with its gaps filled by what the pack's folder carries, which is not read where there are none. */
+    private fun PackArt.orCarried(instance: PackInstance): PackArt {
+        if (iconUrl != null && bannerUrl != null) return this
+        val folder = folderOf(instance) ?: return this
+        val own = carried.computeIfAbsent(folder) {
+            PackPictures.of(it).let { found -> PackArt(found.icon?.toUri()?.toString(), found.banner) }
+        }
+        return PackArt(iconUrl ?: own.iconUrl, bannerUrl ?: own.bannerUrl)
+    }
+
     suspend fun resolve(instance: PackInstance): PackArt {
         val key = keyOf(instance)
-        cache[key]?.let { return it.over(instance) }
+        cache[key]?.let { return it.over(instance).orCarried(instance) }
 
         val source = sourceOf(instance)
         val fromSource = try {
@@ -103,7 +125,7 @@ class PackArtResolver(
             log.warn("Pack art lookup failed for {} ({}): {}", source.id, source.origin, e.message)
             return cached(instance) ?: PackArt.NONE
         }
-        return fromSource.over(instance)
+        return fromSource.over(instance).orCarried(instance)
     }
 
     private fun remember(key: String, answer: PackArt) {

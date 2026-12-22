@@ -6,7 +6,6 @@ import dev.hivens.auth.SessionData
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackAuthRequirement
-import dev.hivens.packs.api.PackInstance
 import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
@@ -266,11 +265,10 @@ class LaunchDriver(
                 // the modpack in singleplayer (an SC-bound pack still can't join
                 // its server offline). Only when an offline identity is resolvable.
                 if (reason.isAuthFailure()) {
-                    val instance = target.instance
                     val name = offlineName()
                     if (name != null && byName != null) {
                         add(NotifAction("play_offline", s.text("notifActionPlayOffline")) {
-                            relaunchOffline(instance, byName.named(name))
+                            relaunchOffline(target, byName.named(name))
                         })
                     }
                 }
@@ -290,11 +288,11 @@ class LaunchDriver(
         settingsService.getSettings().offlinePlayerName?.takeIf { it.isNotBlank() }
             ?: credentialStore.load()?.playerName?.takeIf { it.isNotBlank() }
 
-    private fun relaunchOffline(instance: PackInstance, session: SessionData) {
+    private fun relaunchOffline(target: LaunchTarget, session: SessionData) {
         appScope.launch {
             // Only narrate what the controller took: this action lives on a sticky
             // notification, so it can be clicked long after another game is up.
-            if (controller.launchPackInstance(session, instance)) observe(LaunchTarget(instance))
+            if (controller.launchPackInstance(session, target.instance)) observe(target)
         }
     }
 

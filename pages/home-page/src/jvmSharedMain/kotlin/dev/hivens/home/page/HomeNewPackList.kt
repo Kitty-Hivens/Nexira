@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -216,7 +215,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
         modifier = Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(NxShapes.control)
             .background(NxInk.main.copy(alpha = if (hovered) HOVER_ALPHA else 0f))
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null) { show(PackPage.show(pack.id)) }

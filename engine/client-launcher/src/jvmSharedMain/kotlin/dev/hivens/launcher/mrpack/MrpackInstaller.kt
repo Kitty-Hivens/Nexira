@@ -23,6 +23,8 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.pack.apply.withBuildOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -102,7 +104,7 @@ class MrpackInstaller(
             //    Same applier the update uses: against an empty record nothing
             //    counts as unchanged, so every entry is written.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
-            applyOverrides(zip, clientDir, overrides, emptyMap())
+            applyOverrides(zip, clientDir, overrides, emptyMap(), budgetFor(mrpack), progress = progress)
             val overrideCrcs = overrides.mapNotNull { (path, e) -> e.crc?.let { path to it } }.toMap()
 
             // 3. What the pack put here, before anything else can have been here.
@@ -246,7 +248,7 @@ class MrpackInstaller(
                 }
             }
 
-            applyOverrides(zip, clientDir, overrides, old, strictMods)
+            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, progress)
 
             // Retiring last, not first. A file this version drops is one the old
             // version was still using, so removing it before the replacements are
@@ -360,17 +362,24 @@ class MrpackInstaller(
      * edit the player made to a config this version does not care about.
      *
      * [strictMods] holds an override under `mods/` to the disk instead, see [update].
+     *
+     * [progress] counts them as a step of its own. An exported pack carries tens of
+     * thousands, and a cancel stops between two of them.
      */
-    private fun applyOverrides(
+    private suspend fun applyOverrides(
         zip: ZipFile,
         clientDir: Path,
         overrides: Map<String, OverrideEntry>,
         old: Map<String, PackFileEntry>,
+        budget: UnpackBudget,
         strictMods: Boolean = false,
+        progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
     ) {
-        val budget = UnpackBudget(UnpackLimits.PACK_CONTENT, "mrpack overrides")
         var written = 0
+        var looked = 0
         for ((relative, entry) in overrides) {
+            currentCoroutineContext().ensureActive()
+            progress(looked++, overrides.size, relative)
             val dest = safeResolve(clientDir, relative)
             val rec = old[relative]
             if (!writes(zip, clientDir, relative, entry, old, strictMods)) continue
@@ -399,6 +408,9 @@ class MrpackInstaller(
         }
         log.info("mrpack update: wrote {} of {} override(s)", written, overrides.size)
     }
+
+    private fun budgetFor(archive: Path): UnpackBudget =
+        UnpackBudget(UnpackLimits.packContent(Files.size(archive)), "mrpack overrides")
 
     /**
      * Whether [update] fetches [file]: under [strictMods] a mod is fetched unless

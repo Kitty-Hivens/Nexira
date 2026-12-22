@@ -1,5 +1,7 @@
 package dev.hivens.ui.widgets.shell
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.shape.CornerSize
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.ui.nx.NxVerticalDivider
 import dev.hivens.ui.theme.NxShapes
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -303,7 +304,7 @@ fun ShellCenterRegion(instance: WidgetInstance) {
             ?.props?.get("opacityPct") as? JsonPrimitive)?.intOrNull?.regionOpacity()
     }
     val chrome = NxColor.depth(1).copy(alpha = railOpacity ?: SurfaceKind.Chrome.defaultOpacity())
-    val cornerDp = 12.dp
+    val cornerDp = with(LocalDensity.current) { NxShapes.card.topStart.toPx(Size.Zero, this).toDp() }
     // This rectangle is what the editor's overlays sit over, published for whatever
     // in the composition reads it. Reported rather than reconstructed from the rails'
     // props: a rail animates, folds itself away on a narrow window and carries an
@@ -601,13 +602,14 @@ fun ShellTopRegion(instance: WidgetInstance) {
     // Otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalArranging.current
 
-    val corner = 12.dp
+    val round = NxShapes.card
+    val square = CornerSize(0.dp)
     // Hug = flush to the window's top edge, only the bottom corners curve into the
     // body so it reads as part of the chrome; Float = a detached, inset, all-round
     // pill; Rect = a plain flush rectangle.
     val shape = when (props.cornerStyle) {
-        CornerStyle.Hug   -> RoundedCornerShape(bottomStart = corner, bottomEnd = corner)
-        CornerStyle.Float -> RoundedCornerShape(corner)
+        CornerStyle.Hug   -> round.copy(topStart = square, topEnd = square)
+        CornerStyle.Float -> round
         CornerStyle.Rect  -> RectangleShape
     }
     val outerPad = if (props.cornerStyle == CornerStyle.Float) 6.dp else 0.dp

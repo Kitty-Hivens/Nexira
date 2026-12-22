@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -202,7 +201,7 @@ private fun SubjectBlock(subject: InstallSubject) {
     val s = strings(CatalogueKitModule.ID)
     Row(
         Modifier.padding(horizontal = 24.dp).padding(top = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(NxShapes.card)
             .background(NxColor.wash(NxInk.quiet, 0.08f))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,

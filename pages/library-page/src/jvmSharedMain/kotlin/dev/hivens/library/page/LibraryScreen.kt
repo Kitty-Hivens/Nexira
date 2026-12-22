@@ -1,6 +1,6 @@
 package dev.hivens.library.page
 
-import dev.hivens.pack.ui.kit.installFailureText
+import dev.hivens.pack.ui.kit.importFailureText
 import dev.hivens.pack.ui.kit.noLoaderLabel
 import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.pack.ui.kit.LoaderPicker
@@ -211,7 +211,7 @@ fun LibraryScreen(
 
         (importFailed ?: createFailed)?.let { failed ->
             NxText(
-                text = installFailureText(failed.refusedLoader),
+                text = importFailureText(failed.refusedLoader, failed.archive),
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
                 // Clipped and inset, so what answers the pointer is a rounded plate

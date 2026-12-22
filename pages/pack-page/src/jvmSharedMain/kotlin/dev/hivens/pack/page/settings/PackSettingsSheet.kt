@@ -65,6 +65,7 @@ import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxSideSheet
 import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
@@ -365,7 +366,7 @@ internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
 
 @Composable
 private fun HeaderAvatar(pack: PackInstance) {
-    Picture(pack.iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
+    Picture(rememberPackArt(pack).iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
 }
 
 /**

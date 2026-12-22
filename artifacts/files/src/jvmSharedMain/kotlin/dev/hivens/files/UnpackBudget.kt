@@ -20,11 +20,22 @@ data class UnpackLimits(val maxEntries: Int, val maxBytes: Long) {
         private const val MIB = 1024L * 1024L
 
         /**
-         * Pack content: overrides, extra.zip, config trees. A large modpack
-         * runs a few thousand files and well under a gigabyte unpacked, so
-         * this leaves an order of magnitude of headroom.
+         * Pack content: overrides, extra.zip, config trees. A pack somebody
+         * plays exports with every small file its mods cached, tens of thousands
+         * of them, so the count only stops what no game folder reaches.
          */
-        val PACK_CONTENT = UnpackLimits(maxEntries = 50_000, maxBytes = 4096 * MIB)
+        val PACK_CONTENT = UnpackLimits(maxEntries = 1_000_000, maxBytes = 4096 * MIB)
+
+        /** How many times its own size an archive of [packContent] may unpack to. */
+        private const val PACK_RATIO = 10L
+
+        /**
+         * [PACK_CONTENT] for an archive of [archiveBytes]. One that is large itself
+         * may become large, and what a bomb is, a little that turns into a lot,
+         * is still held to the ceiling.
+         */
+        fun packContent(archiveBytes: Long): UnpackLimits =
+            PACK_CONTENT.copy(maxBytes = maxOf(PACK_CONTENT.maxBytes, archiveBytes * PACK_RATIO))
 
         /**
          * A JDK: more files than a modpack, but still a known quantity -- a

@@ -8,6 +8,7 @@ import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
+import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.packs.api.InstallStatus
@@ -24,8 +25,8 @@ import dev.hivens.packs.api.ReattachPreview as PreviewView
 // How the engine's records read as the plain data the packs API carries. One place,
 // so a field a widget needs is added here and nowhere else.
 
-/** The pack as a widget reads it. */
-fun PackInstance.toPackView(): PackView = PackView(
+/** The pack as a widget reads it, with the pictures [art] knows for it. */
+fun PackInstance.toPackView(art: PackArt = PackArt(iconUrl, bannerUrl)): PackView = PackView(
     id = id,
     name = displayName,
     source = packRef.toSource(),
@@ -34,8 +35,8 @@ fun PackInstance.toPackView(): PackView = PackView(
     gameVersion = cachedManifest?.minecraftVersion?.takeIf { it.isNotBlank() },
     loader = cachedManifest?.loaderName?.takeIf { it.isNotBlank() },
     loaderVersion = cachedManifest?.loaderVersion?.takeIf { it.isNotBlank() },
-    iconUrl = iconUrl,
-    bannerUrl = bannerUrl,
+    iconUrl = art.iconUrl,
+    bannerUrl = art.bannerUrl,
     folder = instanceDirName,
     createdAtEpochSecond = createdAtEpoch,
     lastPlayedEpochSecond = lastPlayedEpochOrZero,

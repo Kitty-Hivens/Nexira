@@ -23,6 +23,8 @@ import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.launcher.sources.PackArt
+import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.PackKeys
@@ -125,7 +127,10 @@ object PackKeysContribution : KeyContribution {
         }
 
         keys.source(PackKeys.Library, sample = { emptyList() }) { app ->
-            mapped(app.services.get<PackRepository>().observe(), app.coroutineScope) { all -> all.map { it.toPackView() } }
+            val art = app.services.get<PackArtResolver>()
+            mapped(app.services.get<PackRepository>().observe(), app.coroutineScope) { all ->
+                all.map { it.toPackView(art.cached(it) ?: PackArt.NONE) }
+            }
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
             flowSource(app.services.get<PacksHost>().launches)
@@ -155,6 +160,7 @@ object PackKeysContribution : KeyContribution {
                         launches = services.get<PacksHost>().launches,
                         launch = app.find(LaunchKeys.Launch)?.state ?: flowOf(LaunchView.Idle),
                         packs = services.get<PackRepository>().observe(),
+                        iconOf = { pack -> services.get<PackArtResolver>().cached(pack)?.iconUrl },
                     ),
                     app.coroutineScope,
                 ),

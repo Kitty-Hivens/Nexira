@@ -1,6 +1,8 @@
 package dev.hivens.ui.notifications.drivers
 
 import dev.hivens.launch.api.loader.LoaderRefused
+import dev.hivens.launcher.ArchiveFault
+import dev.hivens.launcher.PackArchiveRefused
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.notifications.NotificationCenter
@@ -38,6 +40,15 @@ class InstallDriverTest {
         for (language in listOf("en", "ru", "de", "ja")) {
             val expected = NexiraStrings.shipped(language).text("notifInstallLoaderRefused", "NeoForge")
             assertEquals(expected, bodyOf(language, LoaderRefused("neoforge", "1.21.1")), language)
+        }
+    }
+
+    @Test
+    fun `a file that is no pack is said in the language of the interface`() {
+        for (language in listOf("en", "ru", "de", "ja")) {
+            val words = NexiraStrings.shipped(language)
+            assertEquals(words.text("notifInstallArchiveDamaged"), bodyOf(language, PackArchiveRefused(ArchiveFault.Damaged, "zip END header not found")))
+            assertEquals(words.text("notifInstallNotAPack"), bodyOf(language, PackArchiveRefused(ArchiveFault.NotAPack, "no index")))
         }
     }
 

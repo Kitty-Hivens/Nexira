@@ -47,6 +47,15 @@ class UnpackBudgetTest {
     }
 
     @Test
+    fun `the export of a played pack passes and a small archive that grows without end does not`() {
+        val played = UnpackLimits.packContent(archiveBytes = 858L shl 20)
+        assertTrue(played.maxEntries > 62_088 && played.maxBytes > 1040L shl 20)
+
+        assertEquals(UnpackLimits.PACK_CONTENT, UnpackLimits.packContent(archiveBytes = 1L shl 20))
+        assertEquals(30L shl 30, UnpackLimits.packContent(archiveBytes = 3L shl 30).maxBytes, "a large export has room")
+    }
+
+    @Test
     fun `the byte budget spans entries, not just one`() {
         // A bomb does not need one enormous member; a great many ordinary ones
         // reach the same place.

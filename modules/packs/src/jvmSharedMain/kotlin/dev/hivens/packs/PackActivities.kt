@@ -47,16 +47,18 @@ internal class PackWork(
     /** The one launch under way, which says how far its files are. */
     val launch: Flow<LaunchView>,
     val packs: StateFlow<List<PackInstance>>,
+    /** The picture of a pack, where it has one. */
+    val iconOf: (PackInstance) -> String? = PackInstance::iconUrl,
 )
 
 /** [work] as one list of activities, following it on [scope]. */
 internal fun packActivities(work: PackWork, scope: CoroutineScope): StateFlow<List<ActivityReport>> {
     val parts: List<Flow<List<ActivityReport>>> = listOf(
         work.installs.map { all -> all.values.map(::installed) },
-        combine(work.operations, work.packs) { all, packs -> all.values.mapNotNull { operated(it, packs) } },
-        combine(work.updates, work.packs) { all, packs -> all.mapNotNull { (id, status) -> updated(id, status, packs) } },
+        combine(work.operations, work.packs) { all, packs -> all.values.mapNotNull { operated(it, packs, work.iconOf) } },
+        combine(work.updates, work.packs) { all, packs -> all.mapNotNull { (id, status) -> updated(id, status, packs, work.iconOf) } },
         work.content.map { all -> all.map { (folder, run) -> contentUpdated(folder, run) } },
-        combine(work.launches, work.launch, work.packs) { all, launch, packs -> all.mapNotNull { (id, at) -> launched(id, at, launch, packs) } },
+        combine(work.launches, work.launch, work.packs) { all, launch, packs -> all.mapNotNull { (id, at) -> launched(id, at, launch, packs, work.iconOf) } },
     )
     return combine(parts) { lists -> lists.flatMap { it } }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 }
@@ -79,7 +81,7 @@ private fun installed(install: InstallSnapshot): ActivityReport {
 }
 
 /** Null for one that was refused and touched nothing: whoever asked is told why where they asked. */
-private fun operated(operation: PackOperation, packs: List<PackInstance>): ActivityReport? {
+private fun operated(operation: PackOperation, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
     val phase = when (val at = operation.phase) {
         is PackOperationPhase.Running -> ActivityPhase.Running(at.current.toLong(), at.total.toLong(), at.path)
         is PackOperationPhase.Updated -> ActivityPhase.Succeeded
@@ -88,20 +90,20 @@ private fun operated(operation: PackOperation, packs: List<PackInstance>): Activ
         is PackOperationPhase.Refused, PackOperationPhase.PreviewStale, is PackOperationPhase.SourceRefused -> return null
     }
     val kind = if (operation.kind == PackOperationKind.Repair) ActivityKind.Repair else ActivityKind.Update
-    return packs.report("operation", operation.instanceId, kind, phase)
+    return packs.report("operation", operation.instanceId, kind, phase, iconOf)
 }
 
 /**
  * Null for a check, under way or settled: it usually answers from a cache, and a surface that flashed for every one
  * would be noise. A check that settles takes an earlier failure with it, which is why these do not last.
  */
-private fun updated(id: String, status: PackUpdateStatus, packs: List<PackInstance>): ActivityReport? {
+private fun updated(id: String, status: PackUpdateStatus, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
     val phase = when (status) {
         is PackUpdateStatus.Updated -> ActivityPhase.Succeeded
         is PackUpdateStatus.Failed -> ActivityPhase.Failed(status.reason)
         PackUpdateStatus.Checking, PackUpdateStatus.UpToDate, is PackUpdateStatus.Pending -> return null
     }
-    return packs.report("update", id, ActivityKind.Update, phase).copy(lasting = false)
+    return packs.report("update", id, ActivityKind.Update, phase, iconOf).copy(lasting = false)
 }
 
 /** A batch that lost a file did not succeed, however many landed. */
@@ -117,7 +119,13 @@ private fun contentUpdated(folder: String, run: InstanceContentUpdater.Run): Act
 )
 
 /** Null once the game is up: the launch is over then, and a running game has places of its own. */
-private fun launched(id: String, at: PackLaunch, launch: LaunchView, packs: List<PackInstance>): ActivityReport? {
+private fun launched(
+    id: String,
+    at: PackLaunch,
+    launch: LaunchView,
+    packs: List<PackInstance>,
+    iconOf: (PackInstance) -> String?,
+): ActivityReport? {
     val phase = when (at) {
         PackLaunch.Preparing -> ActivityPhase.Running(0, 0)
         is PackLaunch.Downloading -> (launch as? LaunchView.Downloading)
@@ -125,12 +133,18 @@ private fun launched(id: String, at: PackLaunch, launch: LaunchView, packs: List
         PackLaunch.Failed -> ActivityPhase.Failed()
         PackLaunch.Running, PackLaunch.Stopping -> return null
     }
-    return packs.report("launch", id, ActivityKind.Launch, phase).copy(actions = cancelledBy(phase, PackKeys.STOP_PACK_ID, id))
+    return packs.report("launch", id, ActivityKind.Launch, phase, iconOf).copy(actions = cancelledBy(phase, PackKeys.STOP_PACK_ID, id))
 }
 
-private fun List<PackInstance>.report(what: String, id: String, kind: ActivityKind, phase: ActivityPhase): ActivityReport {
+private fun List<PackInstance>.report(
+    what: String,
+    id: String,
+    kind: ActivityKind,
+    phase: ActivityPhase,
+    iconOf: (PackInstance) -> String?,
+): ActivityReport {
     val pack = firstOrNull { it.id == id }
-    return ActivityReport(key = "$what:$id", kind = kind, title = pack?.displayName ?: id, phase = phase, iconUrl = pack?.iconUrl)
+    return ActivityReport(key = "$what:$id", kind = kind, title = pack?.displayName ?: id, phase = phase, iconUrl = pack?.let(iconOf))
 }
 
 /** Work in progress offers its cancel, and work that ended has nothing left to stop. */

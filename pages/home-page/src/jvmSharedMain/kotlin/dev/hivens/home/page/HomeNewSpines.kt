@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -138,7 +139,7 @@ private fun Spine(
     val s = strings(HomePageModule.ID)
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = NxShapes.card
     // The open face fades in only once there is width to set it in, so the spring
     // never shows a name squeezed through a strip on its way out.
     val face by animateFloatAsState(if (open) 1f else 0f)
