@@ -182,4 +182,37 @@ class GitHubReleasesTest {
         assertEquals(1, Regex("The same work").findAll(stitched).count(), stitched)
         assertTrue("v2.4.1-nightly1221 .. v2.4.1-nightly99" in stitched, stitched)
     }
+    @Test
+    fun `an empty version section and the last section both read as they stand`() {
+        val changelog = "## [2.5.1] - x\n\n## [2.5.0] - y\n\nLast one.\n"
+        assertNull(GitHubReleases.versionSection(changelog, "2.5.1"), "a header with nothing under it is no notes")
+        assertEquals("Last one.", GitHubReleases.versionSection(changelog, "2.5.0"))
+    }
+
+    @Test
+    fun `the engineering section ends at a rule or the next heading and is empty without its header`() {
+        assertEquals("- One.", GitHubReleases.whatsChanged("## What's Changed\n\n- One.\n\n---\nFull log"))
+        assertEquals("- Two.", GitHubReleases.whatsChanged("Intro\n## What's Changed\n- Two.\n## New Contributors\n- x"))
+        assertEquals("", GitHubReleases.whatsChanged("No section at all"))
+        assertEquals("", GitHubReleases.whatsChanged(null))
+    }
+
+    @Test
+    fun `a critical release counts only between the running version and the target, the target included`() {
+        val critical = { tag: String -> GitHubRelease(tag, name = "Nexira $tag [CRITICAL]") }
+        val releases = listOf(critical("v2.5.0"), critical("v2.5.2"), critical("v2.6.0"))
+        assertEquals("v2.5.2", GitHubReleases.criticalBetween(releases, running = "2.5.0", target = "2.5.2")?.tagName)
+        assertNull(GitHubReleases.criticalBetween(releases, running = "2.5.0", target = "2.5.1"), "the running one and one past the target do not count")
+        assertTrue(GitHubReleases.isCritical(GitHubRelease("v1", body = "fixes a [critical] crash")), "the marker is matched without regard to case")
+    }
+
+    @Test
+    fun `the notes fall through the person's languages to the first that has them`() = runTest {
+        val feed = feed(
+            Answer("CHANGELOG_DE.md", ok = false),
+            Answer("CHANGELOG_RU.md", "## [2.5.1] - x\n\nПо-русски.\n\n## [2.5.0] - y\n\nOld."),
+        )
+        assertEquals("По-русски.", feed.localizedNotes("v2.5.1", listOf("de-DE", " ", "ru-RU", "en")))
+        assertNull(feed.localizedNotes("v2.5.1", listOf("de")))
+    }
 }

@@ -194,4 +194,36 @@ class UpdateRunnerTest {
         assertEquals(UpdateRunner.Outcome.Done, runner.once())
         assertEquals("2.5.0", store.current()?.index?.version)
     }
+    @Test
+    fun `a state file that cannot be read starts the update from asking`() = runBlocking {
+        dir.resolve("update-state.json").writeText("{ not json")
+        val runner = runner("2.4.8", { null }, { v250 })
+        assertEquals(UpdatePhase.Checking, runner.state.value.phase)
+        assertEquals(null, runner.state.value.target)
+        runner.once()
+        assertEquals(UpdatePhase.UpToDate, runner.state.value.phase)
+    }
+
+    @Test
+    fun `a failure is kept across a restart and the target that ran since is dropped`() = runBlocking {
+        val failing = runner("2.4.8", { throw IllegalStateException("the listing broke") }, { v250 })
+        assertEquals(UpdateRunner.Outcome.Failed, failing.once())
+
+        val restarted = runner("2.4.8", { null }, { v250 })
+        val phase = restarted.state.value.phase
+        assertIs<UpdatePhase.Failed>(phase)
+        assertEquals("the listing broke", phase.reason)
+
+        runner("2.4.8", { ReleaseLocation("2.5.0", listOf("https://example.test/r")) }, { v250 }).once()
+        assertEquals(null, runner("2.5.0", { null }, { v250 }).state.value.target, "the version now running is no target")
+    }
+
+    @Test
+    fun `no network is told apart from one host failing by the whole chain of causes`() {
+        assertTrue(UpdateRunner.offline(IllegalStateException("wrapped", UnknownHostException("api.github.com"))))
+        assertTrue(UpdateRunner.offline(java.io.IOException("x", java.net.ConnectException("Network is unreachable"))))
+        assertTrue(UpdateRunner.offline(java.net.NoRouteToHostException()))
+        assertEquals(false, UpdateRunner.offline(java.net.ConnectException("Connection refused")), "one host refusing is not offline")
+        assertEquals(false, UpdateRunner.offline(java.io.IOException("HTTP 503")))
+    }
 }
