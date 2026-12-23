@@ -1,5 +1,6 @@
 package dev.hivens.accounts.nx
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,9 @@ import kotlin.reflect.KClass
 internal class SignInHere {
     /** The provider whose form is open, null for none picked. */
     var picked: String? by mutableStateOf(null)
+
+    /** The name typed into the form. The password is not held: it goes with the form. */
+    val login: MutableState<String> = mutableStateOf("")
 
     /** The provider asked here and not answered yet. A sign-in that worked leaves no flow behind, and neither does one given up. */
     var asked: String? = null
@@ -37,6 +41,7 @@ internal class SignInHere {
         if (flow == null) {
             giveUp()
             picked = null
+            login.value = ""
             return false
         }
         asked = key

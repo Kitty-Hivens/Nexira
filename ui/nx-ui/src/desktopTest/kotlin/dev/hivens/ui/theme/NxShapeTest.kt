@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.look.preview.NeutralTheme
 import dev.hivens.look.shape.api.Shape
 import dev.hivens.look.shape.api.ShapeAnswers
-import dev.hivens.look.shape.nx.nxShapeAnswers
+import dev.hivens.look.shape.rounded.roundedShapeAnswers
 import dev.hivens.ui.surface.PolygonShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,9 +45,9 @@ class NxShapeTest {
     }
 
     @Test
-    fun `under nx, the kit's corners are the ones the nx provider answers`() {
-        val nx = nxShapeAnswers()
-        assertEquals(listOf<Any>(nx.tooltip, nx.control, nx.card, nx.sheet, nx.dialog, nx.capsule), roles(nx))
+    fun `the kit's corners are the ones the provider answers`() {
+        val rounded = roundedShapeAnswers()
+        assertEquals(listOf<Any>(rounded.tooltip, rounded.control, rounded.card, rounded.sheet, rounded.dialog, rounded.capsule), roles(rounded))
     }
 
     @Test
@@ -104,13 +104,13 @@ class NxShapeTest {
 
     @Test
     fun `the answers are made once, so a role is the same value wherever it is read`() {
-        assertSame(nxShapeAnswers(), nxShapeAnswers())
-        assertEquals(RoundedCornerShape(0.dp), ShapeAnswers.BASE.card, "the base is not nx")
+        assertSame(roundedShapeAnswers(), roundedShapeAnswers())
+        assertEquals(RoundedCornerShape(0.dp), ShapeAnswers.BASE.card, "the base is not the shipped corners")
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
-    fun `a component drawn in an nx theme reads nx's corners, and the kit follows the look around it`() {
+    fun `a component drawn in an nx theme reads the shipped corners, and the kit follows the look around it`() {
         val seen = LinkedHashMap<String, Any?>()
         val own = ShapeAnswers.build { card = RoundedCornerShape(3.dp) }
         val scene = TestScene(width = 8, height = 8, density = Density(1f)) {
@@ -129,10 +129,10 @@ class NxShapeTest {
         } finally {
             scene.close()
         }
-        val nx = nxShapeAnswers()
-        assertSame(nx.card, seen["card"])
-        assertSame(nx.plate, seen["plate"])
-        assertSame(nx.card, seen["medium"])
+        val rounded = roundedShapeAnswers()
+        assertSame(rounded.card, seen["card"])
+        assertSame(rounded.plate, seen["plate"])
+        assertSame(rounded.card, seen["medium"])
         assertSame(own.card, seen["bridged"])
         assertSame(ShapeAnswers.BASE.card, seen["outside"], "outside any look the base answers")
     }

@@ -20,10 +20,16 @@ import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.pack.page.api.PackPageStyle
 import dev.hivens.pack.page.api.PackPageStyleContribution
 import dev.hivens.pack.page.api.PackPageStyles
+import dev.hivens.pack.page.api.packPageStyle
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
 import dev.hivens.pages.api.PagesApi
+import dev.hivens.pages.api.ScreenContribution
+import dev.hivens.browse.page.api.BrowsePageApi
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.pack.versions.page.api.PackVersionsPageApi
+import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.pages.api.pageValue
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.TakenContribution
@@ -53,11 +59,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import org.slf4j.LoggerFactory
 
 /**
  * An installed pack's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
  * answers the pack page's API: it declares the values the page is opened with and which packs it may still be about,
- * and brings [PackDetailScreen], which the launcher's screens module draws the screen with. The page is drawn in a style,
+ * and contributes the page's screen, drawn by its widget `screen.pack`. The page is drawn in a style,
  * and any module may bring one ([PackPageStyleContribution]): the stage is this module's own. A banner's video plays
  * through the media module, where one is brought in.
  */
@@ -80,7 +87,7 @@ object PackPageModule : CompiledModule {
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 
-    // Each read where it is brought in: the packs and their commands, what a pack is launched with by default, the session a launch runs as, the catalogue a
+    // Each read where it is brought in: the pages it leads to and the way back, the packs and their commands, what a pack is launched with by default, the session a launch runs as, the catalogue a
     // pack's content is found in, the console a pack's logs are read in, the widget its worlds are shown by, the selection the content tab hands on, the
     // video a banner plays, the words by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
@@ -89,6 +96,10 @@ object PackPageModule : CompiledModule {
         AccountsApi.ID to AccountsApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
+        PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
+        ProjectPageApi.ID to ProjectPageApi.VERSION,
+        BrowsePageApi.ID to BrowsePageApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,
         WorldsApi.ID to WorldsApi.VERSION,
@@ -101,7 +112,8 @@ object PackPageModule : CompiledModule {
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackPageStyleContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(
         PackPageDeclares,
-        PackPageStyleContribution(STAGE, "pack.page.style.stage", WidgetKind("pack.page.stage")),
+        ScreenContribution(PackPage.Screen.value, "screen.${PackPage.Screen.value}", WidgetKind("screen.${PackPage.Screen.value}")),
+        packPageStyle(STAGE, "pack.page.style.stage", StageKind),
         widgetsOf(packPageWidgets),
     )
 }
@@ -115,9 +127,14 @@ internal object PackPageSettingsDomain : SettingsDomain<PackPageSettings>("pack.
 }
 
 /** The styles [taken] brings, the first of an id where two modules name theirs alike. */
-internal fun stylesOf(taken: List<TakenContribution<ModuleContribution>>, chosen: String): PackPageStyles = PackPageStyles(
-    taken.ofKind<PackPageStyleContribution>().map { (module, it) -> PackPageStyle(it.id, it.label, module, it.kind) }.distinctBy { it.id }, chosen,
-)
+internal fun stylesOf(taken: List<TakenContribution<ModuleContribution>>, chosen: String): PackPageStyles {
+    val all = taken.ofKind<PackPageStyleContribution>().map { (module, it) -> PackPageStyle(it.id, it.label, module, it.kind) }
+    val offered = all.distinctBy { it.id }
+    (all - offered.toSet()).forEach { log.warn("The style {} of {} is left out: another module brought one of that name first", it.id, it.module) }
+    return PackPageStyles(offered, chosen)
+}
+
+private val log = LoggerFactory.getLogger(PackPageModule::class.java)
 
 /**
  * The page's keys: the values it is opened with, read on the page, the packs it may still be about, and what it is made
@@ -130,6 +147,10 @@ private object PackPageDeclares : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.pageValue(PackPage.Pack)
         keys.pageValue(PackPage.Settings)
+        // Said and answered by the page itself, for the style drawn on it.
+        keys.owned(PackPageKeys.Page)
+        keys.owned(PackPageKeys.ShowSection)
+        keys.owned(PackPageKeys.OpenSettings)
         // A pack's page is about a pack the library has: one deleted leaves the history with its page. Without a packs
         // module there is no pack to be about.
         keys.source(PackPage.Pack.present, sample = { emptySet() }) { app ->

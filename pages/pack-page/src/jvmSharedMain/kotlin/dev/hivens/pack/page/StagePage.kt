@@ -5,6 +5,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -29,7 +30,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.i18n.api.strings
+import dev.hivens.pack.page.api.PackPageKeys
+import dev.hivens.pack.page.api.PackPageView
+import dev.hivens.pack.page.api.PackPageWidgets
 import dev.hivens.pack.ui.kit.StageEdge
+import dev.hivens.pack.ui.kit.rememberLaunchControl
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
@@ -39,29 +51,33 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
+import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.model.Widget
+import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.launch
 
-/** The style the page has unless another is chosen, see [StagePage]. */
-@Widget(id = "pack.page.stage", enter = "none", removable = false)
-@Composable
-fun PackPageStageWidget() {
-    StagePage(packPageParts() ?: return)
-}
+internal val StageKind = WidgetKind("pack.page.stage")
 
 /**
+ * The style the page has unless another is chosen.
+ *
  * The pack's picture across the window with its name on it, its launch and its facts under that ([PackHeader]), and the
  * sections on one plane from edge to edge. A section that scrolls folds the picture into a strip first ([HeaderFold]).
  */
+@Widget(id = "pack.page.stage", enter = "none", removable = false)
 @Composable
-internal fun StagePage(parts: PackPageParts) {
-    val pack = parts.pack
+fun PackPageStageWidget() {
+    val page = rememberScopedSource(PackPageKeys.Page).valueOrNull() ?: return
+    val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == page.pack } ?: return
+    val openSettings = rememberScopedCommand(PackPageKeys.OpenSettings)
+    val openFolder = rememberScopedCommand(PackKeys.OpenFolder)
+    val registry = LocalWidgetRegistry.current
     val fold = remember(pack.id) { HeaderFold() }
     val unfolding = Motion.pageSwap
     val scope = rememberCoroutineScope()
     val unfold: () -> Unit = { val _ = scope.launch { fold.open(unfolding.of()) } }
     // A section shorter than the page has nothing to scroll the header back open with.
-    LaunchedEffect(parts.section) { fold.open(unfolding.of()) }
+    LaunchedEffect(page.shown) { fold.open(unfolding.of()) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LOW_WINDOW
@@ -75,18 +91,18 @@ internal fun StagePage(parts: PackPageParts) {
                 pack = pack,
                 size = PackHeaderSize(tall = tall, edge = edge, narrow = narrow, short = short, low = low),
                 fold = fold,
-                launchControl = parts.launch,
+                launchControl = rememberLaunchControl(pack, rememberScopedSource(AccountKeys.Session).valueOrNull()),
                 onUnfold = unfold,
-                onOpenSettings = parts::openSettings,
-                onOpenFolder = parts::openFolder,
+                onOpenSettings = { openSettings?.invoke(Unit) },
+                onOpenFolder = { openFolder?.invoke(pack.id) },
             )
-            parts.Note(Modifier.padding(start = edge, end = edge, top = 12.dp))
+            if (page.noted) Box(Modifier.padding(start = edge, end = edge, top = 12.dp)) { registry[PackPageWidgets.Note]?.Render(PackPageWidgets.instance(PackPageWidgets.Note)) }
             // One plane under the sections and their names, from edge to edge, which stays while the section on it changes.
             // The page may stand on a picture somebody chose, and no ink reads on one the theme has never seen.
             NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxSize(), shape = RectangleShape) {
                 Column {
-                    SectionBar(parts, small = narrow || short)
-                    parts.Section(Modifier.fillMaxSize().padding(horizontal = edge))
+                    SectionBar(page, small = narrow || short)
+                    Box(Modifier.fillMaxSize().padding(horizontal = edge)) { registry[PackPageWidgets.Section]?.Render(PackPageWidgets.instance(PackPageWidgets.Section)) }
                 }
             }
         }
@@ -95,13 +111,14 @@ internal fun StagePage(parts: PackPageParts) {
 
 /** The sections in the middle of the page, the one on screen a pill in the colour of the text. */
 @Composable
-private fun SectionBar(parts: PackPageParts, small: Boolean) {
+private fun SectionBar(page: PackPageView, small: Boolean) {
+    val show = rememberScopedCommand(PackPageKeys.ShowSection)
     FlowRow(
         modifier              = Modifier.fillMaxWidth().padding(vertical = if (small) 8.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 2.dp else 8.dp, Alignment.CenterHorizontally),
     ) {
-        parts.sections.forEach { section ->
-            val active = section == parts.section
+        page.sections.forEach { section ->
+            val active = section.id == page.shown
             val interaction = remember { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             val ink = NxInk.main
@@ -111,13 +128,13 @@ private fun SectionBar(parts: PackPageParts, small: Boolean) {
                     .clip(NxShapes.capsule)
                     .background(if (active) ink else if (hovered) NxColor.wash(ink, 0.1f) else Color.Transparent)
                     .hoverable(interaction)
-                    .clickable(interactionSource = interaction, indication = null) { parts.show(section) }
+                    .clickable(interactionSource = interaction, indication = null) { show?.invoke(section.id) }
                     .padding(horizontal = if (small) 12.dp else 22.dp, vertical = if (small) 7.dp else 10.dp),
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (small) 6.dp else 10.dp),
             ) {
-                Symbol(section.icon, contentDescription = null, tint = tint, size = if (small) 16.dp else 22.dp)
-                NxText(section.title, fontSize = if (small) 14.sp else 18.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+                Symbol(IconKey.named(section.icon), contentDescription = null, tint = tint, size = if (small) 16.dp else 22.dp)
+                NxText(strings(section.module).text(section.label), fontSize = if (small) 14.sp else 18.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
             }
         }
     }

@@ -38,6 +38,8 @@ object NxUi {
      * equal to this.
      *
      * 2.0: [NxStandIn] stands for a wait, an emptiness and a failure alike, and the blocks that drew two of them apart are gone.
+     *
+     * 2.1: [NxField] takes the room inside it.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 }

@@ -143,8 +143,15 @@ class RangeNotSatisfiableException(url: String) :
     IOException("GET $url: resume offset is past the end of the resource")
 
 /** The server answered a ranged request with the whole resource. Not an error, a fact to act on. */
-class RangeIgnoredException(url: String) :
-    IOException("GET $url: host ignored the range request")
+open class RangeIgnoredException(url: String, why: String = "host ignored the range request") :
+    IOException("GET $url: $why")
+
+/**
+ * The server answered a ranged request with [status], which can be about the range or about the resource. Only a request
+ * without a range tells which, so what is on disk is good until that one succeeds.
+ */
+class RangeRefusedException(url: String, val status: Int) :
+    RangeIgnoredException(url, "host answered the range request with $status")
 
 /**
  * A response that was not a success, carrying the code so retry can tell the two

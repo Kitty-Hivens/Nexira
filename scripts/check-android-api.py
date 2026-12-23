@@ -49,6 +49,14 @@ GUARDED: dict[str, str] = {
         "figureProgram answers null before Android 13, and the figure is rasterized there",
     "engine/client-render3d/src/androidMain/kotlin/dev/hivens/ui/skin3d/FigureProgram.android.kt: android.graphics.BitmapShader.setFilterMode":
         "only the program above calls it",
+    "modules/worlds/src/main/kotlin/dev/hivens/worlds/ServerRecord.kt: javax.naming.NamingException":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "modules/worlds/src/main/kotlin/dev/hivens/worlds/ServerRecord.kt: javax.naming.directory.Attribute":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "modules/worlds/src/main/kotlin/dev/hivens/worlds/ServerRecord.kt: javax.naming.directory.Attributes":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "modules/worlds/src/main/kotlin/dev/hivens/worlds/ServerRecord.kt: javax.naming.directory.InitialDirContext":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
 }
 
 

@@ -62,6 +62,8 @@ kotlin {
                 api(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-apply"))
+                implementation(project(":engine:pack-content"))
                 implementation(project(":engine:client-auth"))
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)

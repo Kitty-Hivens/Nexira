@@ -2,6 +2,7 @@ package dev.hivens.worlds.nx
 
 import dev.hivens.worlds.api.GameMode
 import dev.hivens.worlds.api.Server
+import dev.hivens.worlds.api.ServerStatus
 import dev.hivens.worlds.api.World
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -39,7 +40,17 @@ class PackWorldsLinesTest {
     @Test
     fun `a server says its address once, and that it was joined by it`() {
         val s = words("en")
-        assertEquals(listOf("play.example.org"), serverLines(Server("Mine", "play.example.org"), s))
-        assertEquals(listOf(s.text("worldsServerDirect")), serverLines(Server("10.0.0.1", "10.0.0.1", direct = true), s))
+        assertEquals(listOf("play.example.org"), serverLines(Server("Mine", "play.example.org"), null, s))
+        assertEquals(listOf(s.text("worldsServerDirect")), serverLines(Server("10.0.0.1", "10.0.0.1", direct = true), null, s))
+    }
+
+    @Test
+    fun `a server names a few of its players and counts the rest`() {
+        val s = words("en")
+        fun line(players: Int, vararg named: String) = playersLine(ServerStatus.Online(players, 20, named.toList(), 40), s)
+        assertEquals(null, line(5))
+        assertEquals("Steve, Alex", line(2, "Steve", "Alex"))
+        assertEquals("Steve, Alex and 5 more", line(7, "Steve", "Alex", "Zuri", "Efe"))
+        assertEquals(listOf("play.example.org", "40 ms  ·  Steve"), serverLines(Server("Mine", "play.example.org"), ServerStatus.Online(1, 20, listOf("Steve"), 40), s))
     }
 }

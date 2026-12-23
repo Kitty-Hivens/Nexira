@@ -48,8 +48,8 @@ import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
 import dev.hivens.pack.ui.kit.decorativePair
-import dev.hivens.pack.ui.kit.rememberPackArt
-import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackView
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.ui.icons.NxIcon
@@ -81,7 +81,7 @@ internal val FOLDED_HEADER = 72.dp
  */
 @Composable
 internal fun PackHeader(
-    pack: PackInstance,
+    pack: PackView,
     size: PackHeaderSize,
     fold: HeaderFold,
     launchControl: LaunchControl,
@@ -90,8 +90,7 @@ internal fun PackHeader(
     onOpenFolder: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val art = rememberPackArt(pack)
-    val video = art.bannerUrl?.takeIf(::isVideoUrl)
+    val video = pack.bannerUrl?.takeIf(::isVideoUrl)
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     val side = if (size.small) StageControlSmall else StageControl
     val actions: @Composable RowScope.(Boolean) -> Unit = { wide ->
@@ -110,7 +109,7 @@ internal fun PackHeader(
             Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, a, b))
             when {
                 video != null -> BannerVideo(url = video, modifier = Modifier.fillMaxSize())
-                art.bannerUrl != null -> AsyncImage(art.bannerUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                pack.bannerUrl != null -> AsyncImage(pack.bannerUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Box(Modifier.fillMaxSize().background(NxMedia.scrim.copy(alpha = 0.72f * fold.share)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to NxMedia.scrim.copy(alpha = 0.82f))))
@@ -119,11 +118,11 @@ internal fun PackHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (size.low) 12.dp else 18.dp),
             ) {
-                Picture(art.iconUrl, pack.displayName, Modifier.size(lerp(if (size.small) 56.dp else 88.dp, 40.dp, fold.share)).clip(NxShapes.mark))
+                Picture(pack.iconUrl, pack.name, Modifier.size(lerp(if (size.small) 56.dp else 88.dp, 40.dp, fold.share)).clip(NxShapes.mark))
                 NxText(
-                    pack.displayName,
+                    pack.name,
                     Modifier.weight(1f, fill = size.low),
-                    fontFamily = familyForText(pack.displayName),
+                    fontFamily = familyForText(pack.name),
                     fontSize = lerp(if (size.narrow) 26.sp else if (size.short) 34.sp else 46.sp, if (size.narrow) 18.sp else 24.sp, fold.share),
                     fontWeight = FontWeight.Bold,
                     color = NxMedia.ink,
@@ -137,7 +136,7 @@ internal fun PackHeader(
         if (!size.low) {
             Box(Modifier.fillMaxWidth()) {
                 // Low in the picture, which the band goes on from, and above the frame a banner may have.
-                PackColours(pack.id, art.bannerUrl.takeIf { video == null }, Modifier.matchParentSize(), BiasAlignment(0f, 0.5f))
+                PackColours(pack.id, pack.bannerUrl.takeIf { video == null }, Modifier.matchParentSize(), BiasAlignment(0f, 0.5f))
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(NxMedia.scrim.copy(alpha = 0.8f), NxMedia.scrim.copy(alpha = 0.62f)))))
                 FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = size.edge, vertical = if (size.small) 12.dp else 20.dp),
@@ -149,13 +148,13 @@ internal fun PackHeader(
                 ) {
                     Row(if (size.narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) { actions(size.narrow) }
                     PackFacts(
-                        lastPlayedEpochSecond = pack.lastPlayedEpochOrZero,
+                        lastPlayedEpochSecond = pack.lastPlayedEpochSecond,
                         playtimeSeconds = pack.playtimeSeconds,
-                        gameVersion = pack.cachedManifest?.minecraftVersion,
-                        loader = pack.cachedManifest?.loaderName,
-                        loaderVersion = pack.cachedManifest?.loaderVersion,
-                        packVersion = pack.installedVersion,
-                        origin = pack.packRef.origin,
+                        gameVersion = pack.gameVersion,
+                        loader = pack.loader,
+                        loaderVersion = pack.loaderVersion,
+                        packVersion = pack.packVersion,
+                        origin = PackOrigin(pack.source.origin),
                         small = size.small,
                     )
                 }

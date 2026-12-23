@@ -90,6 +90,8 @@ internal fun byProvider(kept: List<AccountView>, providers: List<ProviderView>):
 internal fun AccountCard(instance: WidgetInstance, state: SessionState?, read: List<AccountView>?, signIn: SignInHere, modifier: Modifier = Modifier) {
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty()
     val session = (state as? SessionState.SignedIn)?.session
+    // Each time the card opens, so a skin that could not be had without a network is had once there is one.
+    AskForSkins(listOfNotNull(session?.player) + read.orEmpty().map { it.player })
     val offered = ways(providers)
     // An empty list and a list not read yet are not the same: only the first is a launcher with no accounts.
     val nobody = state == SessionState.SignedOut && read?.isEmpty() == true
@@ -107,15 +109,16 @@ private fun SigningIn(session: SessionView?, offered: List<ProviderView>, open: 
     val s = strings(AccountsNxModule.ID)
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn)
     var secret by remember(open.key) { mutableStateOf(false) }
-    // Going to another provider, or back, gives up the sign-in under way.
+    // Going to another provider, or back, gives up the sign-in under way, and what went wrong with it.
     fun leaveFor(key: String?) {
-        signIn.asked?.let { asked -> signIn.giveUp(); cancel?.invoke(asked) }
+        signIn.giveUp()
+        cancel?.invoke(open.key)
         signIn.picked = key
     }
     PlayerStage(session?.player, label = null, title = s.text(if (back) "accountsAdd" else "accountsWelcome"), posing = if (secret) Posing.LookAway else Posing.Greet, height = 168.dp) {
         if (back) NxIconButton(NxIcon.ArrowBack, s.text("accountsBack"), onClick = { leaveFor(null) }, modifier = Modifier.padding(12.dp).size(40.dp), tint = NxMedia.ink, iconSize = 24.dp)
     }
-    SignInStep(offered, open, onPick = ::leaveFor, onGiveUp = signIn::giveUp, onSecret = { secret = it })
+    SignInStep(offered, open, signIn.login, onPick = ::leaveFor, onGiveUp = signIn::giveUp, onSecret = { secret = it })
 }
 
 @Composable
@@ -141,10 +144,11 @@ private fun Playing(instance: WidgetInstance, state: SessionState?, session: Ses
     val others = groups.flatMap { group -> group.accounts.filter { it != playing }.map { it to (it == group.chosen) } }
     if (others.isNotEmpty()) Column(Modifier.padding(horizontal = CARD_EDGE).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NxText(s.text("accountsOthers"), Modifier.padding(bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
-        others.forEach { (account, chosen) -> AccountRow(account, providers.nameOf(account.providerKey), chosen) }
+        others.forEach { (account, chosen) -> AccountRow(account, providers.nameOf(account.providerKey), chosen, othersLeft = kept.size > 1) }
     }
-    // The API removes the chosen account of a provider, so a session that is not one of those kept is left only by leaving them all.
-    val signOut = session?.let { rememberAccountSignOut(it.providerKey, othersLeft = kept.size > 1) }?.takeIf { playing != null || kept.isEmpty() }
+    // The API removes the chosen account of a provider. The one playing is another where the chosen one has no session, and
+    // a session that is not kept is left only by leaving them all.
+    val signOut = session?.let { rememberAccountSignOut(it.providerKey, othersLeft = kept.size > 1) }?.takeIf { groups.any { it.chosen == playing } || kept.isEmpty() }
     Row(Modifier.padding(top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onAdd != null) SideAction(s.text("accountsAdd"), NxIcon.Add, onAdd, Modifier.weight(1f))
         if (signOut != null) SideAction(s.text("accountsSignOut"), NxIcon.ExitToApp, signOut, if (onAdd == null) Modifier.weight(1f) else Modifier, tint = NxInk.quiet)
@@ -153,12 +157,12 @@ private fun Playing(instance: WidgetInstance, state: SessionState?, session: Ses
 
 /** An account that is not playing: a press plays as it. */
 @Composable
-private fun AccountRow(account: AccountView, provider: String, chosen: Boolean) {
+private fun AccountRow(account: AccountView, provider: String, chosen: Boolean, othersLeft: Boolean) {
     val s = strings(AccountsNxModule.ID)
     val playAs = rememberScopedCommand(AccountKeys.PlayAs)
     val copy = rememberScopedCommand(SystemKeys.CopyText).takeIf { account.uuid.isNotBlank() }
     // The API removes the chosen account of a provider, so only that one is offered to be signed out of.
-    val signOut = rememberAccountSignOut(account.providerKey, othersLeft = true).takeIf { chosen }
+    val signOut = rememberAccountSignOut(account.providerKey, othersLeft).takeIf { chosen }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     var menu by remember { mutableStateOf(false) }
@@ -171,7 +175,7 @@ private fun AccountRow(account: AccountView, provider: String, chosen: Boolean) 
         PlayerHead(account.player, 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NxText(account.name, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            NxText(provider, fontSize = 14.sp, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NxText(if (account.online) provider else "$provider · ${s.text("accountsStale")}", fontSize = 14.sp, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (chosen) Symbol(NxIcon.Star, s.text("accountsChosen"), tint = NxColor.lead(), fill = 1f, size = 22.dp)
         if (copy != null || signOut != null) Box {

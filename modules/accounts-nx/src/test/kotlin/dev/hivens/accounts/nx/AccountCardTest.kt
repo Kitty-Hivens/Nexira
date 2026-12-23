@@ -44,7 +44,8 @@ class AccountCardTest {
 
     @Test
     fun `a provider with no form here is not offered`() {
-        assertEquals(providers, ways(providers + ProviderView("name-only", "A name", ProviderView.OFFLINE)))
+        val others = listOf(ProviderView("name-only", "A name", ProviderView.OFFLINE), ProviderView("elsewhere", "Elsewhere", ProviderView.PASSWORD))
+        assertEquals(providers, ways(providers + others), "a password meant for another provider would go to SmartyCraft")
     }
 
     @Test

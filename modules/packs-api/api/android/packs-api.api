@@ -427,6 +427,12 @@ public abstract interface class dev/hivens/packs/api/PackArchive {
 	public abstract fun openStream ()Ljava/io/InputStream;
 }
 
+public final class dev/hivens/packs/api/PackArchiveRefused : java/io/IOException {
+	public fun <init> (Ldev/hivens/packs/api/ArchiveFault;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ldev/hivens/packs/api/ArchiveFault;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFault ()Ldev/hivens/packs/api/ArchiveFault;
+}
+
 public final class dev/hivens/packs/api/PackArt {
 	public static final field Companion Ldev/hivens/packs/api/PackArt$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V

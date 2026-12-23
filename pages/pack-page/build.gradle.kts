@@ -12,8 +12,7 @@ plugins {
 
 // An installed pack's page: its content, files, worlds and logs, the version picker of a mod, the settings sheet with its
 // sections, and the stage, the style they are drawn in unless another module's is chosen. It answers the pack page's API, over the pages,
-// the packs, the console and the engine the host offers, drawn with the kit and the pack kit. What it plays videos with
-// and where its content tab says what it has selected are the window's, which whoever draws the page hands it.
+// the packs, the console and the engine the host offers, drawn with the kit and the pack kit.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -52,6 +51,11 @@ kotlin {
                 // The banner's video, which the media module plays where one is brought in.
                 implementation(project(":modules:media-api"))
                 implementation(project(":pages:pages-api"))
+                // What the page leads to, and the way back from it.
+                implementation(project(":pages:history-api"))
+                implementation(project(":pages:pack-versions-page-api"))
+                implementation(project(":pages:project-page-api"))
+                implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:catalogue-api"))

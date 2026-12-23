@@ -15,14 +15,20 @@ import kotlinx.serialization.json.jsonObject
 object WorldsApi {
     const val ID: String = "nexira.worlds"
 
-    /** A minor step only adds, a major step removes or changes. Equal to the `nexira.worldsApi` Gradle property. */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    /**
+     * A minor step only adds, a major step removes or changes. Equal to the `nexira.worldsApi` Gradle property.
+     *
+     * 1.1: how many play on a server and who ([WorldsKeys.Statuses]).
+     */
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }
 
 /** The keys of the worlds, at app level. */
 object WorldsKeys {
     const val PACKS_ID: String = "worlds.packs"
     const val READ_ID: String = "worlds.read"
+    const val STATUSES_ID: String = "worlds.servers.statuses"
+    const val ASK_ID: String = "worlds.servers.ask"
 
     /**
      * What each pack holds, by pack id. A pack nobody asked about with [Read] is absent. One that was is read again when
@@ -32,6 +38,17 @@ object WorldsKeys {
 
     /** Reads the pack with this id, again where it was read before. The answer lands in [Packs]. */
     val Read: CommandKey<String> = CommandKey(READ_ID, ScopeLevel.App)
+
+    /** What the servers asked about with [Ask] answered last, by [Server.address]. One nobody asked about is absent. */
+    val Statuses: SourceKey<Map<String, ServerStatus>> = SourceKey(STATUSES_ID, ScopeLevel.App)
+
+    /**
+     * Asks the servers of these addresses, over the network, what the game asks them for its own list. Fire it for what
+     * is on screen and no more: each server learns that somebody at this address asked. One asked moments ago is left
+     * alone, so a view may fire it as often as it likes. One still waiting its turn is dropped where the next question
+     * does not name it, so an empty question, fired as the view goes, stops the rest.
+     */
+    val Ask: CommandKey<List<String>> = CommandKey(ASK_ID, ScopeLevel.App)
 }
 
 /** What one pack holds, the worlds and the servers apart: one of the two can fail alone. */
@@ -82,6 +99,25 @@ data class Server(
     /** The player joined it by its address without adding it to the list, so the game keeps it and does not show it. */
     val direct: Boolean = false,
 )
+
+/** What a server says of itself when it is asked. */
+sealed interface ServerStatus {
+    /** Asked for the first time, and not answered yet. */
+    data object Asking : ServerStatus
+
+    /** No answer: it is down, out of reach, there is none at the address, or it is older than 1.7 and speaks another protocol. */
+    data object Silent : ServerStatus
+
+    data class Online(
+        /** Null where it does not say. */
+        val players: Int?,
+        /** How many it takes, as it says. */
+        val most: Int,
+        /** Some of those who play, where the server names any. Many name none, and a large one never names all. */
+        val named: List<String>,
+        val latencyMillis: Int,
+    ) : ServerStatus
+}
 
 /** Widget kinds for the worlds, which a page places by kind. */
 object WorldsWidgets {

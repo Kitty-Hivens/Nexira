@@ -14,6 +14,7 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.worlds.api.GameMode
 import dev.hivens.worlds.api.PackWorlds
 import dev.hivens.worlds.api.Server
+import dev.hivens.worlds.api.ServerStatus
 import dev.hivens.worlds.api.Shelf
 import dev.hivens.worlds.api.World
 import org.jetbrains.skia.Bitmap
@@ -28,11 +29,11 @@ import kotlin.test.assertTrue
 @Tag("integration")
 class PackWorldsRenderTest {
 
-    private fun render(name: String, dark: Boolean, pack: PackWorlds, width: Int = 1500): Bitmap {
+    private fun render(name: String, dark: Boolean, pack: PackWorlds, width: Int = 1500, statuses: Map<String, ServerStatus> = emptyMap()): Bitmap {
         val scene = TestScene(width = width, height = 460, density = Density(1f)) {
             NxThemed(Themes.default, dark = dark) {
                 CompositionLocalProvider(LocalTranslator provides translator("ru")) {
-                    Box(Modifier.fillMaxSize().background(NxColor.page)) { PackWorldsView(pack) {} }
+                    Box(Modifier.fillMaxSize().background(NxColor.page)) { PackWorldsView(pack, statuses) {} }
                 }
             }
         }
@@ -58,6 +59,20 @@ class PackWorldsRenderTest {
             states.forEach { (name, pack) -> assertTrue(render(name, dark, pack).colours(from = 1200) > 3, "$name leaves the end of its row bare") }
             render("read", dark, PackWorlds(worlds, Shelf.Read(listOf(Server("Mine", "play.example.org"), Server("10.0.0.1", "10.0.0.1", direct = true)))))
         }
+    }
+
+    @Test
+    fun `a server says how many play on it, that it is asked, or that it is silent`() {
+        val servers = Shelf.Read(listOf(Server("Hypixel", "mc.hypixel.net"), Server("Friends", "10.0.0.7:25570"), Server("A server with quite a long name of its own", "play.example.org"), Server("Down", "down.example.org"), Server("Asked", "asked.example.org")))
+        val statuses = mapOf(
+            "mc.hypixel.net" to ServerStatus.Online(26_106, 200_000, emptyList(), 87),
+            "10.0.0.7:25570" to ServerStatus.Online(4, 4, listOf("Steve", "Alex", "Zuri", "Efe"), 3),
+            "play.example.org" to ServerStatus.Online(131, 500, listOf("Ari", "Kai", "Noor"), 41),
+            "down.example.org" to ServerStatus.Silent,
+            "asked.example.org" to ServerStatus.Asking,
+        )
+        for (dark in listOf(true, false)) render("statuses", dark, PackWorlds(worlds, servers), statuses = statuses)
+        render("statuses-narrow", true, PackWorlds(Shelf.Read(emptyList()), servers), width = 380, statuses = statuses)
     }
 
     @Test

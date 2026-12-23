@@ -20,13 +20,12 @@ import dev.hivens.projectbuild.page.api.ProjectBuildPage
 import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.ui.chrome.staticCrumbLabel
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.ui.screens.LauncherScreensModule
-import dev.hivens.ui.screens.screenKind
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.model.StandardDocument
+import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -40,7 +39,9 @@ class LauncherConfigsTest {
 
     private fun Show.entry() = HistoryEntry(screen, values)
 
-    /** Each screen the build brings, with the module that contributes it: the launcher's screens module or a page's own. */
+    private fun screenKind(id: String) = WidgetKind("screen.$id")
+
+    /** Each screen the build brings, with the module of the page that contributes it. */
     private val contributed: List<Pair<CompiledModule, ScreenContribution>> =
         CompiledModules.flatMap { module -> module.contributions.filterIsInstance<ScreenContribution>().map { module to it } }
 
@@ -79,14 +80,9 @@ class LauncherConfigsTest {
         assertNull(staticCrumbLabel(HistoryEntry(ScreenId("made")), strings))
     }
 
-    /** Each screen the build contributes, with the module whose words name it: the launcher's screens module or a page module of its own. */
-    private val contributions: Map<String, Pair<ScreenContribution, CompiledModule>> =
-        CompiledModules.flatMap { module -> module.contributions.filterIsInstance<ScreenContribution>().map { it.id to (it to module) } }.toMap()
-
     @Test
     fun `every screen the launcher brings is named in every language it ships`() {
         assertEquals(LauncherScreens.all.map { it.value }.sorted(), contributed.map { it.second.id }.sorted(), "each screen is contributed once")
-        assertEquals(LauncherScreensModule.ownPages.map { it.value }.toSet(), contributed.filter { it.first !== LauncherScreensModule }.map { it.second.id }.toSet())
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
             contributed.forEach { (module, screen) ->
                 val words = assertNotNull(module.strings.tables[tag], "${module.id} in $tag")

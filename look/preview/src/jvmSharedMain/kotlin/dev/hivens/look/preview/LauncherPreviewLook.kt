@@ -12,7 +12,7 @@ import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.nx.nxMotionAnswers
 import dev.hivens.look.preview.api.PreviewLook
 import dev.hivens.look.shape.api.Shape
-import dev.hivens.look.shape.nx.nxShapeAnswers
+import dev.hivens.look.shape.rounded.roundedShapeAnswers
 import dev.hivens.look.stroke.api.Stroke
 import dev.hivens.look.stroke.nx.nxStrokeAnswers
 import dev.hivens.look.surface.api.Surface
@@ -24,8 +24,8 @@ import dev.hivens.look.type.nx.nxTypeAnswers
 import dev.hivens.themes.api.colourAnswers
 
 /**
- * Previews and tests draw as the launcher does before anyone chooses anything: as nx answers and with the
- * icons of the library the launcher ships, in [NeutralTheme]. What draws one theme on purpose provides its
+ * Previews and tests draw as the launcher does before anyone chooses anything: as nx answers, with the
+ * rounded corners and the icons of the library the launcher ships, in [NeutralTheme]. What draws one theme on purpose provides its
  * colours inside.
  */
 class LauncherPreviewLook : PreviewLook {
@@ -33,7 +33,7 @@ class LauncherPreviewLook : PreviewLook {
     override fun Provide(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(
         Colour.local provides remember(dark) { NeutralTheme.scheme(dark).colourAnswers() },
         Motion.local provides nxMotionAnswers(reduceMotion),
-        Shape.local provides nxShapeAnswers(),
+        Shape.local provides roundedShapeAnswers(),
         Stroke.local provides nxStrokeAnswers(),
         Surface.local provides nxSurfaceAnswers(),
         Timing.local provides nxTimingAnswers(),

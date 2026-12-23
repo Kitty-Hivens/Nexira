@@ -1,9 +1,9 @@
 package dev.hivens.packs.notices
 
 import dev.hivens.launch.api.loader.LoaderRefused
-import dev.hivens.launcher.PackArchiveRefused
 import dev.hivens.packs.PackInstallService
 import dev.hivens.packs.api.ArchiveFault
+import dev.hivens.packs.api.PackArchiveRefused
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals

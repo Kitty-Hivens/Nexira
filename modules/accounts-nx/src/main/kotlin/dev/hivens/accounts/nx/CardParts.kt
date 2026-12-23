@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,7 +63,9 @@ internal fun MainAction(label: String, onClick: () -> Unit, working: Boolean = f
     val lead = NxColor.lead().let { if (hovered && !working) lerp(it, Color.White, 0.14f) else it }
     Box(
         Modifier.fillMaxWidth().height(56.dp).clip(NxShapes.control).background(Brush.horizontalGradient(listOf(lead, lerp(lead, Color.Black, 0.18f))))
-            .hoverable(interaction).clickable(interactionSource = interaction, indication = null, enabled = !working, role = Role.Button, onClick = onClick),
+            .hoverable(interaction).clickable(interactionSource = interaction, indication = null, enabled = !working, role = Role.Button, onClick = onClick)
+            // The label gives way to the spinner, and the button keeps its name.
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         val ink = NxColor.on(NxColor.lead())
@@ -115,7 +119,7 @@ internal fun TextAction(label: String, onClick: () -> Unit) {
 internal fun KeepRow(label: String) {
     val on = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: return
     val set = rememberScopedCommand(AccountKeys.SetRemember) ?: return
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         NxText(label, Modifier.weight(1f), fontSize = 16.sp, color = NxInk.main)
         NxSwitch(checked = on, onCheckedChange = set)
     }

@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=2.0, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=5.1, nexira.catalogue=7.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.1, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=5.1, nexira.catalogue=7.0",
 ```
 
 | API id                 | Artifact                   | Package                        | What it is for                                                                                                     |
@@ -134,7 +134,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.console`       | `:modules:console-api`     | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws                                    |
 | `nexira.sessions`      | `:modules:sessions-api`    | `dev.hivens.sessions.api`      | The games running now                                                                                              |
 | `nexira.diagnostics`   | `:modules:diagnostics-api` | `dev.hivens.diagnostics.api`   | Making the bundle a person sends with a report, and writing a crash down                                           |
-| `nexira.worlds`        | `:modules:worlds-api`      | `dev.hivens.worlds.api`        | The worlds and the servers of each installed pack, reading them again, and the widget that shows them              |
+| `nexira.worlds`        | `:modules:worlds-api`      | `dev.hivens.worlds.api`        | The worlds and servers of each installed pack, who plays on a server, and the widget that shows them               |
 | `nexira.news`          | `:modules:news-api`        | `dev.hivens.news.api`          | The news channels with what is loaded of each, loading more, and bringing a channel of your own                    |
 | `nexira.background`    | `:modules:background-api`  | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
 | `nexira.notices`       | `:modules:notices-api`     | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |
@@ -386,7 +386,7 @@ A provider of motion answers with `MotionAnswers.build { ... }`. A role it leave
 
 The shape axis, `shape`, comes with the launcher in `:look:shape-api` (`nexira.look.shape`). A widget asks it by the kind of thing it draws, a category every interface has, never by a radius: `Shape.control` for something pressed, typed into or picked, `Shape.card` for a region in the flow, `Shape.capsule` for what is round at its ends, `Shape.indicator` for a mark saying where something is, `Shape.menu`, `Shape.tooltip`, `Shape.sheet` and `Shape.dialog` for what floats, and `Shape.thumb` for a scrollbar's grip. Each answers a Compose `Shape`, so a provider may answer cut, smoothed or any other corners. A component that keeps a corner of its own beside its category's answer keeps it as its own, and is no new role. `Shape.plate` answers the outline of a widget's own plate where the widget's node leaves it unsaid: its corner, its smoothing and how round a star's or a polygon's points are. A value set on the node is stronger.
 
-A provider of shape answers with `ShapeAnswers.build { ... }`. A role it leaves alone keeps its base answer: square, as Compose draws where nobody chose, with the capsule fully round and the thumb at Compose's own 4dp. The default pack names the `nx` family for shape.
+A provider of shape answers with `ShapeAnswers.build { ... }`. A role it leaves alone keeps its base answer: square, as Compose draws where nobody chose, with the capsule fully round and the thumb at Compose's own 4dp. The default pack names the `rounded` family for shape, and `nx`, nearly square, stands beside it.
 
 ### Stroke
 
@@ -466,7 +466,7 @@ and list it in `META-INF/services/dev.hivens.catalogue.api.PackSourceContributio
 
 `filters` are the ways your source splits its own list. Browse shows each as a block of switches, titled and worded by your labels, while your packs are listed, every option on until the person turns it off. A card says which option it falls under in `facets`, by the filter's id, and turning an option off hides those cards where the list is shown without asking your source again. What the person turned off is kept per window.
 
-`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, `SourcePackWork` in the packs API. The launcher takes it only from the sources compiled into it for now, so a third source from a jar lists and shows its packs but does not install them yet.
+`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, `SourcePackWork` in the packs API. A source from a jar brings it the same way as one compiled in.
 
 The catalogue refuses a source, and says why in the log, when its id is one the launcher keeps for itself (`Local`, `Smartycraft` and `Unknown`), one that a source compiled into the launcher declares, whether or not that module is switched on, or one a module listed before yours already brought. Of two modules bringing the same id the first keeps it, and the log names both. Ids are compared exactly, so `shelf` and `Shelf` are two sources.
 

@@ -11,4 +11,4 @@ Name `nexira.pack.page.card` in the document. The style is then offered in the s
 - **It holds nothing of the page.** The sections, the settings and the launch are `pack-page`'s, so what is fixed there is fixed here.
 - **A window lower than 480 dp gets a card without its banner**, in one row, so the section keeps the room.
 - **A narrow card gives up the hours, then the source**, and the launch becomes its sign alone.
-- **The corners are the look's.** With `shape-rounded` they are the ones 2.5.2 had.
+- **The corners are the look's**, and by default the ones 2.5.2 had. The pack's icon follows the card instead of the 14 dp it was cut at.

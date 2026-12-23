@@ -57,6 +57,7 @@ import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
 import dev.hivens.ui.layout.carryEditorIn
 import dev.hivens.ui.layout.carryEffectsIn
+import dev.hivens.ui.layout.carryAccountsIn
 import dev.hivens.ui.layout.carryLibraryIn
 import dev.hivens.ui.layout.carryStageIn
 import dev.hivens.ui.layout.carryModulesIn
@@ -214,6 +215,7 @@ fun Declarations.uiCore(
             carryEffectsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryStageIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryLibraryIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryAccountsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryResidentsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryRetiredOut(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }

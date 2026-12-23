@@ -85,7 +85,10 @@ class AccountDirectory(
             reading.withLock {
                 try {
                     val (stored, current) = withContext(Dispatchers.IO) { accounts.listAccounts() to settings.getSettings() }
-                    _accounts.value = stored.map { accountView(it) }
+                    // What was known of a session stands until it is read again: listed as gone meanwhile, an account in
+                    // use would ask to be signed in to at every change of the list.
+                    val known = _accounts.value.orEmpty().associateBy { it.providerKey to it.accountId }
+                    _accounts.value = stored.map { accountView(it) }.map { it.copy(online = known[it.providerKey to it.accountId]?.online ?: it.online) }
                     _face.value = FaceChoice(current.preferredFaceProvider)
                     _remember.value = current.saveCredentials
                     val full = withContext(Dispatchers.IO) {

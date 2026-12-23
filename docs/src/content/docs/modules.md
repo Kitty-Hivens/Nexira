@@ -75,16 +75,17 @@ That is why the list of what a module can be is not fixed anywhere: **a module's
 
 What ships today, as examples of the same mechanism:
 
-| Kind                  | Taken by          | What it is                                                 |
-|-----------------------|-------------------|------------------------------------------------------------|
-| a widget              | the widget kernel | something drawn in a slot of the interface document        |
-| a page                | the pages module  | a destination with its own screen id                       |
-| a source of packs     | the catalogue     | what it lists, a pack's page, its builds, and its installs |
-| a mod loader          | the launch        | a family of loaders, with what reads its upstream          |
-| an axis of the look   | the look manager  | colour, motion, shape and the rest                         |
-| a provider of an axis | the look manager  | one answer to one axis                                     |
-| a background          | the backgrounds   | a wallpaper source a module brings                         |
-| a language            | the language      | words for a tag, which a user can override               |
+| Kind                     | Taken by          | What it is                                                 |
+|--------------------------|-------------------|------------------------------------------------------------|
+| a widget                 | the widget kernel | something drawn in a slot of the interface document        |
+| a page                   | the pages module  | a destination with its own screen id                       |
+| a source of packs        | the catalogue     | what it lists, a pack's page, its builds, and its installs |
+| a mod loader             | the launch        | a family of loaders, with what reads its upstream          |
+| an axis of the look      | the look manager  | colour, motion, shape and the rest                         |
+| a provider of an axis    | the look manager  | one answer to one axis                                     |
+| a background             | the backgrounds   | a wallpaper source a module brings                         |
+| a language               | the language      | words for a tag, which a user can override                 |
+| a style of a pack's page | the pack page     | how the page of an installed pack is drawn                 |
 
 ## What a module is handed
 

@@ -170,6 +170,21 @@ class EditorCarriedInTest {
         assertEquals(listOf(clock.kind), home().map { it.kind }, "taken off afterwards it stays off")
     }
 
+    @Test
+    fun `the way to the profile page on an own rail becomes the way to the accounts, once`() {
+        val older = standard.flatMapWidgets(standard.start) { widget ->
+            listOf(if (widget.kind.value == "accounts.menu") WidgetInstance(kind = WidgetKind("nav.entry"), instanceId = "to-profile", props = JsonObject(mapOf("target" to JsonPrimitive("Profile")))) else widget)
+        }
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(older)
+        carryAccountsIn(store, steps)
+        assertEquals(standard, store.document.value)
+
+        val _ = store.update { older }
+        carryAccountsIn(store, steps)
+        assertEquals(older, store.document.value, "put back afterwards it stays")
+    }
+
     private companion object {
         /** What every own document names that was saved before the first module was cut out of the launcher and stepped in. */
         val NamedBeforeTheCuts: Set<String> = setOf(

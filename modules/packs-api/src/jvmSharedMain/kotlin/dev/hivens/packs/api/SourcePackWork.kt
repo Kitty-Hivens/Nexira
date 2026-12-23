@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  *
  * Every part is optional. One left null is one the source cannot do: nothing is offered for it, and it is refused when
  * asked. A source module brings it on what its pack source opens (`PackSourceContribution.open` in the catalogue API),
- * which then answers for the source as both its listing and this. What a jar's source opens is taken as a listing only.
+ * which then answers for the source as both its listing and this, a jar's source as one compiled in.
  */
 interface SourcePackWork {
     val installer: SourceInstaller? get() = null

@@ -1,5 +1,6 @@
 package dev.hivens.packs.api
 
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -38,3 +39,6 @@ enum class ArchiveFault {
     /** It reads, and holds no pack. */
     NotAPack,
 }
+
+/** An import refused for the file itself. */
+class PackArchiveRefused(val fault: ArchiveFault, message: String, cause: Throwable? = null) : IOException(message, cause)

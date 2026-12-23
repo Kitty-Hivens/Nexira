@@ -4,6 +4,8 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.pack.page.api.PackPageStyleContribution
+import dev.hivens.pack.page.api.PackPageWidgets
+import dev.hivens.pack.page.api.packPageStyle
 import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
@@ -21,13 +23,13 @@ class PackPageModuleTest {
         assertEquals(mapOf(PackPageApi.ID to PackPageApi.VERSION), PackPageModule.provides)
     }
 
-    private fun style(module: String, id: String) = TakenContribution<ModuleContribution>(module, PackPageStyleContribution(id, "$module.style", WidgetKind("$module.page")))
+    private fun style(module: String, id: String) = TakenContribution<ModuleContribution>(module, packPageStyle(id, "$module.style", WidgetKind("$module.page")))
 
     @Test
     fun `the page has a style of its own, which is the one until another is chosen`() {
         val own = PackPageModule.contributions.filterIsInstance<PackPageStyleContribution>().single()
         assertEquals(PackPageSettingsDomain.defaults().style, own.id)
-        assertEquals(setOf(own.kind), PackPageModule.widgets.all().keys)
+        assertEquals(setOf("screen.pack", own.kind.value, PackPageWidgets.Section.value, PackPageWidgets.Note.value), PackPageModule.widgets.all().keys.map { it.value }.toSet())
     }
 
     @Test

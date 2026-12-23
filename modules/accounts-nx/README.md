@@ -22,5 +22,6 @@ A page draws the same forms: `LoginPanel`, `MicrosoftSignInButton`, and `PlayerH
 - **A press on an account is `PlayAs`**: it becomes its provider's chosen one, and the others stay as they are.
 - **Only the chosen account of a provider can be signed out of**, since that is the one the API removes.
 - **The figure stands on the colours of its own skin** and covers its eyes while a password is typed. A player with no skin is shown in one of the game's own.
-- **A sign-in is offered for the kinds there is a form for**: a password and a device code. A provider of another kind is left out.
+- **A sign-in is offered for the providers there is a form for**, SmartyCraft and Microsoft. Another provider is left out, whatever it takes.
+- **A Microsoft account is always kept.** A licensed pack starts as the account the store has.
 - **The face is drawn from 64 colours read off the skin** the wardrobe keeps, so it is sharp at any size. Without a skin it is the sign of a person.

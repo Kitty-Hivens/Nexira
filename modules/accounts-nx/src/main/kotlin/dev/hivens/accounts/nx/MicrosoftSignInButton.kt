@@ -28,8 +28,9 @@ import dev.hivens.scope.valueOrNull
  * configured: resolved by what the provider does, never by its id.
  *
  * The sign-in itself is the accounts module's: the request, the wait, keeping the
- * account where the person chose so ([AccountKeys.Remember]), and signing the launcher in once it
- * works. This fires it and draws where it stands.
+ * account and signing the launcher in once it works. This fires it and draws where it
+ * stands. The account is always kept: a licensed pack starts as the one the store has,
+ * so one that was not kept could start nothing.
  *
  * The device-code request can fail before the dialog ever opens (a bad client id,
  * an Azure app that doesn't allow personal accounts, no network), so that error
@@ -38,8 +39,6 @@ import dev.hivens.scope.valueOrNull
  */
 @Composable
 fun MicrosoftSignInButton(
-    modifier: Modifier = Modifier,
-    label: String? = null,
     /** Told when the person gives the sign-in up. */
     onGiveUp: () -> Unit = {},
 ) {
@@ -51,10 +50,9 @@ fun MicrosoftSignInButton(
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val s = strings(AccountsNxModule.ID)
     val flow = flows[AccountKeys.MICROSOFT]
-    val rememberAccount = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: true
 
     // A press while one is under way does nothing: the module holds one at a time.
-    fun start() = signIn(DeviceCodeSignIn(remember = rememberAccount))
+    fun start() = signIn(DeviceCodeSignIn(remember = true))
 
     (flow as? SignInFlow.DeviceCode)?.let { shown ->
         DeviceCodeDialog(
@@ -66,12 +64,11 @@ fun MicrosoftSignInButton(
         )
     }
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         NxText(s.text("msaHow"), fontSize = 16.sp, lineHeight = 23.sp, color = NxInk.quiet)
         // Errors from the request itself (before any dialog) show here. The dialog owns errors from the wait once it is open.
         if (flow is SignInFlow.Failed) Trouble(flow.error.words(s))
-        KeepRow(s.text("accountsKeep"))
-        MainAction(label ?: s.text("loginMicrosoft"), onClick = ::start, working = flow == SignInFlow.Working)
+        MainAction(s.text("loginMicrosoft"), onClick = ::start, working = flow == SignInFlow.Working)
     }
 }
 

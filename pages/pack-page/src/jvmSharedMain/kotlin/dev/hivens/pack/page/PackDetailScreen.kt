@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -23,17 +24,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.accounts.api.SessionState
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.page.api.PackPageKeys
+import dev.hivens.pack.page.api.PackPageSection
+import dev.hivens.pack.page.api.PackPageView
 import dev.hivens.pack.page.content.ContentTabPane
+import dev.hivens.pack.page.content.ContentTabState
 import dev.hivens.pack.page.content.ContentVersionsOverlay
 import dev.hivens.pack.page.content.rememberContentTabState
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.pack.page.settings.PackSettingsSheet
-import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.scope.PublishCommand
+import dev.hivens.scope.PublishSource
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.CalloutBanner
@@ -47,12 +51,12 @@ import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.worlds.api.WorldsWidgets
 import dev.hivens.worlds.api.packWorldsWidget
-import kotlinx.coroutines.launch
+import java.nio.file.Path
 
 /**
- * An installed pack's page. [PackDetailState] resolves the pack from its id, which is what the page is opened with, and
- * this makes its parts ([PackPageParts]) and draws them in the style the person chose. What covers the page, the
- * settings and the versions of a mod, is the page's own and the same in every style.
+ * An installed pack's page. [PackDetailState] resolves the pack from its id, which is what the page is opened with. The
+ * page says how it stands at its own level ([PackPageKeys.Page]) and is drawn by the style the person chose, which places
+ * the section and the note. What covers the page, the settings and the versions of a mod, is the page's own.
  *
  * The files and the logs are of the pack's own folder (`<dataDir>/instances/<instance.instanceDirName>`), and the content
  * takes [PackInstance.packRef] to read the source's manifest on each open.
@@ -60,7 +64,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun PackDetailScreen(
     instanceId: String,
-    appState: SessionState?,
     onBack: () -> Unit,
     initialShowSettings: Boolean = false,
     initialSettingsSection: PackSettingsCategory? = null,
@@ -102,53 +105,50 @@ fun PackDetailScreen(
     // version picker -- is a modal over the whole screen, and a modal drawn
     // inside a tab body is sized and clipped by that body.
     val contentState = rememberContentTabState(installed)
-    // The same decision the home widgets make: whether this pack can be played, and
-    // when not, why not in words the control can show.
-    val launchControl = rememberLaunchControl(installed.id, installed.instanceDirName, appState)
     // A tab body is disposed when another is selected, so an expanded file
     // tree, a selected file and every scroll position in it were gone by the
     // time the reader came back one click later.
     val retention = rememberSaveableStateHolder()
 
-    val parts = object : PackPageParts {
-        override val pack = installed
-        override val launch = launchControl
-        override val sections = offered
-        override val section = shown
-        override fun show(section: PackSection) { picked = section }
-        override fun openSettings() { settings.section = null; settings.open = true }
-        override fun openFolder() = state.openFolder()
-
-        @Composable
-        override fun Note(modifier: Modifier) {
-            // An import that could not fetch every file reads as an empty success without it.
-            if (pack.notes.isNotBlank()) CalloutBanner(body = pack.notes, tone = CalloutTone.Info, modifier = modifier, onDismiss = state::dismissNotes)
-        }
-
-        @Composable
-        override fun Section(modifier: Modifier) = SwitchingSection(shown, retention, modifier) { drawn ->
-            when (drawn) {
-                PackSection.Content -> ContentTabPane(
-                    instance = pack,
-                    state = contentState,
-                    onOpenProject = onOpenProject,
-                    onFindProjects = onFindProjects,
-                    onOpenPackSettings = {
-                        settings.section = PackSettingsCategory.Data
-                        settings.open = true
-                    },
-                )
-                PackSection.Files -> FileBrowserPane(rootDir = instanceDir)
-                PackSection.Worlds -> worlds?.Render(remember(pack.id) { packWorldsWidget("pack.page.worlds", pack.id) })
-                PackSection.Logs -> PackLogsTab(packId = pack.id, instanceDir = instanceDir)
+    // Moved and not made again where the style around it changes, so a list keeps its place.
+    val section = remember(installed.id) {
+        movableContentOf { of: SectionOf ->
+            SwitchingSection(of.shown, retention) { now ->
+                when (now) {
+                    PackSection.Content -> ContentTabPane(
+                        instance = of.pack,
+                        state = of.content,
+                        onOpenProject = of.onOpenProject,
+                        onFindProjects = of.onFindProjects,
+                        onOpenPackSettings = {
+                            settings.section = PackSettingsCategory.Data
+                            settings.open = true
+                        },
+                    )
+                    PackSection.Files -> FileBrowserPane(rootDir = of.folder)
+                    PackSection.Worlds -> LocalWidgetRegistry.current[WorldsWidgets.Pack]?.Render(remember(of.pack.id) { packWorldsWidget("pack.page.worlds", of.pack.id) })
+                    PackSection.Logs -> PackLogsTab(packId = of.pack.id, instanceDir = of.folder)
+                }
             }
         }
     }
-    val style = rememberScopedSource(PackPageKeys.Styles).valueOrNull()?.drawn
-    val drawn = style?.let { LocalWidgetRegistry.current[it.kind] }
-    CompositionLocalProvider(LocalPackPageParts provides parts) {
-        if (style != null && drawn != null) drawn.Render(remember(style.kind) { WidgetInstance(style.kind, "pack.page.style") })
-        else StagePage(parts)
+    val body = PackPageBody(
+        section = { section(SectionOf(installed, instanceDir, shown, contentState, onOpenProject, onFindProjects)) },
+        // An import that could not fetch every file reads as an empty success without it.
+        note = { if (installed.notes.isNotBlank()) CalloutBanner(body = installed.notes, tone = CalloutTone.Info, onDismiss = state::dismissNotes) },
+    )
+    PublishSource(
+        PackPageKeys.Page,
+        PackPageView(installed.id, offered.map { PackPageSection(it.name, it.label, PackPageModule.ID, it.icon) }, shown.name, noted = installed.notes.isNotBlank()),
+    )
+    PublishCommand(PackPageKeys.ShowSection) { id -> offered.firstOrNull { it.name == id }?.let { picked = it } }
+    PublishCommand(PackPageKeys.OpenSettings) { settings.section = null; settings.open = true }
+
+    // The stage is this module's own, and stands in where the chosen style's widget is not there.
+    val registry = LocalWidgetRegistry.current
+    val style = rememberScopedSource(PackPageKeys.Styles).valueOrNull()?.drawn?.kind?.takeIf { registry[it] != null } ?: StageKind
+    CompositionLocalProvider(LocalPackPageBody provides body) {
+        registry[style]?.Render(remember(style) { WidgetInstance(style, "pack.page.style") })
     }
 
     // Above the tabs: it covers the screen.
@@ -167,18 +167,28 @@ fun PackDetailScreen(
     }
 }
 
+/** What the section on screen is drawn from. */
+private class SectionOf(
+    val pack: PackInstance,
+    val folder: Path,
+    val shown: PackSection,
+    val content: ContentTabState,
+    val onOpenProject: (ProjectTarget) -> Unit,
+    val onFindProjects: () -> Unit,
+)
+
 /**
  * The section [current], the one before it leaving quickly and this one fading in after it. Cut, a body that fills itself
  * in after its first frame (a file tree listed off-thread, worlds scanned) showed as a run of jumps, and a plain crossfade
  * left both bodies half clear at once, which doubles every line of print on them at the midpoint.
  */
 @Composable
-private fun SwitchingSection(current: PackSection, retention: SaveableStateHolder, modifier: Modifier, body: @Composable (PackSection) -> Unit) {
+private fun SwitchingSection(current: PackSection, retention: SaveableStateHolder, body: @Composable (PackSection) -> Unit) {
     val leave = Motion.tap
     val arrive = Motion.fade
     AnimatedContent(
         targetState    = current,
-        modifier       = modifier,
+        modifier       = Modifier.fillMaxSize(),
         transitionSpec = { fadeIn(arrive.of(delayMs = leave.durationMs / 2)) togetherWith fadeOut(leave.of()) },
         label          = "packSection",
     ) { shown -> retention.SaveableStateProvider(shown) { body(shown) } }

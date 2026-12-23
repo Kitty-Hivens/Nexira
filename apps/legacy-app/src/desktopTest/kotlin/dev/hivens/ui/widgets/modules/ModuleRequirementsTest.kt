@@ -79,7 +79,6 @@ import dev.hivens.system.info.SystemInfoModule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import dev.hivens.ui.host.HandedOver
-import dev.hivens.ui.screens.LauncherScreensModule
 
 /**
  * What the modules compiled into the build say of each other is what their classes do: every API of
@@ -134,16 +133,33 @@ class ModuleRequirementsTest {
         assertEquals(CompiledModules.map { it.id }.toSet() + HOST_ID, graph.order.toSet(), "every module, and the host, which offers its APIs")
     }
 
-    // A module the launcher carries in its own classes, its own screens say, is read off classes that are the whole
-    // host's, which name every API there is: the host is not a module, and what its module names is the host's.
     @Test
     fun `a module declares the APIs its classes name, and no other`() {
-        val wrong = CompiledModules.filter { it.javaClass.protectionDomain.codeSource != HOST }.mapNotNull { module ->
+        val wrong = CompiledModules.mapNotNull { module ->
             val named = apisNamedBy(module) - module.provides.keys
             val declared = (module.requires.keys + module.uses.keys).filter { packagesOf[it] != null }.toSet()
             if (named == declared) null else "${module.id} names ${(named - declared)} undeclared and declares ${(declared - named)} for nothing"
         }
         assertEquals(emptyList(), wrong)
+    }
+
+    /**
+     * A module reaches another through its API, or by the version the other states for what it lets others draw with. One
+     * that states none has nothing in its own package for anybody else, unless that package is the published API itself.
+     */
+    @Test
+    fun `no module names the classes of another that offers none`() {
+        val published = packagesOf.values.flatten().toSet()
+        val closed = CompiledModules.filter { it.version == null && it.javaClass.packageName !in published }
+            .associate { it.id to it.javaClass.packageName.replace('.', '/') + "/" }
+        val wrong = CompiledModules.flatMap { module ->
+            val own = module.javaClass.packageName.replace('.', '/') + "/"
+            val names = classesNamedBy(module)
+            closed.filter { (id, pkg) -> id != module.id && !own.startsWith(pkg) && !pkg.startsWith(own) && names.any { it.startsWith(pkg) && '/' !in it.removePrefix(pkg) } }
+                .keys.map { "${module.id} -> $it" }
+        }
+        assertEquals(emptySet(), wrong.toSet() - ReachedAround, "through the API, or the one reached states a version")
+        assertEquals(emptySet(), ReachedAround - wrong.toSet(), "no longer so, take it off the list")
     }
 
     @Test
@@ -191,20 +207,15 @@ class ModuleRequirementsTest {
     }
 
     @Test
-    fun `the standard document names the launcher's screens`() {
-        assertTrue(LauncherScreensModule.ID in StandardDocument.load().modules)
-    }
-
-    @Test
     fun `the standard document names what its modules require, but for what comes in by itself`() {
         val named = StandardDocument.load().modules.toSet()
         // The motion provider is opened by the look manager, the component library and the layers are what
         // the named modules draw with, the axes are what the library reads, and the launch is what starts a
         // pack's game, who the application is, which the launch and the pages read, the skins the wardrobe
-        // and the profile show, what keeps the news every channel brings, the bundle a report is sent with, and what reads the worlds of a pack: none of them is a
+        // and the profile show, what keeps the news every channel brings, and what reads the worlds of a pack: none of them is a
         // thing a person places, so none belongs in a document, and the requirement is what brings it.
         assertEquals(
-            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID, AppInformationModule.id, WardrobeApi.ID, NewsApi.ID, DiagnosticsApi.ID, WorldsApi.ID) + LookAxisApis,
+            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID, AppInformationModule.id, WardrobeApi.ID, NewsApi.ID, WorldsApi.ID) + LookAxisApis,
             broughtIn(named, CompiledModules) - named,
         )
     }
@@ -239,11 +250,18 @@ class ModuleRequirementsTest {
 
     /** The APIs whose packages the classes [module] is built of name, its own contract's classes left out. */
     private fun apisNamedBy(module: CompiledModule): Set<String> {
+        val names = classesNamedBy(module)
+        return packagesOf.filterValues { packages -> packages.any { pkg -> names.any { it.startsWith(pkg.replace('.', '/') + "/") } } }.keys
+    }
+
+    private fun classesNamedBy(module: CompiledModule): Set<String> = named.getOrPut(module.id) {
         val root = Paths.get(module.javaClass.protectionDomain.codeSource.location.toURI())
         val names = if (root.isDirectory()) namesIn(root) else FileSystems.newFileSystem(root).use { namesIn(it.getPath("/")) }
         assertTrue(names.isNotEmpty(), "${module.id} has no classes at $root")
-        return packagesOf.filterValues { packages -> packages.any { pkg -> names.any { it.startsWith(pkg.replace('.', '/') + "/") } } }.keys
+        names
     }
+
+    private val named = HashMap<String, Set<String>>()
 
     /** Every class any class file under [root] names, in its descriptors as well. */
     private fun namesIn(root: Path): Set<String> = Files.walk(root).use { paths -> paths.filter { it.extension == "class" }.toList() }
@@ -256,8 +274,18 @@ class ModuleRequirementsTest {
     private companion object {
         val NAME = Regex("""dev/hivens(/[A-Za-z0-9_$]+)+""")
 
-        /** Where the host's own classes come from, read off a module that is one of them. */
-        val HOST = LauncherScreensModule::class.java.protectionDomain.codeSource
+        /** What is still reached around an API, each to be taken off as it is put right. Nothing is added here. */
+        val ReachedAround: Set<String> = setOf(
+            "nexira.packs -> nexira.launch",
+            "nexira.pack.ui.kit -> nexira.launch",
+            "nexira.home.page -> nexira.launch",
+            "nexira.pack.page -> nexira.launch",
+            "nexira.console -> nexira.launch",
+            "nexira.packs -> nexira.accounts",
+            "nexira.settings.page -> nexira.console.page",
+            "nexira.pack.page -> nexira.console.page",
+            "nexira.profile.page -> nexira.wardrobe.page",
+        )
     }
 
     @Test

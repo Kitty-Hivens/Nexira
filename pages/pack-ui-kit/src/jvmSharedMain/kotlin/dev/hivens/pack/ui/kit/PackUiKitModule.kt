@@ -29,7 +29,7 @@ object PackUiKitModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PackUiKitModule::class.java, ID)
 
     // Offered by its id, so a page that draws with it requires it and brings it in.
-    override val version: ApiVersion = ApiVersion(1, 0)
+    override val version: ApiVersion = ApiVersion(1, 1)
 
     // Each read where it is brought in: the packs' launches and commands, the pages a part opens, the session a launch
     // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads. The

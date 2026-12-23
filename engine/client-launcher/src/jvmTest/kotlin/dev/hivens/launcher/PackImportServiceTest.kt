@@ -1,6 +1,7 @@
 package dev.hivens.launcher
 
 import dev.hivens.packs.api.ArchiveFault
+import dev.hivens.packs.api.PackArchiveRefused
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry

@@ -103,7 +103,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // nx's answers, which the tests hold the components to.
                 implementation(project(":look:motion-nx"))
-                implementation(project(":look:shape-nx"))
+                implementation(project(":look:shape-rounded"))
                 implementation(project(":look:stroke-nx"))
                 implementation(project(":look:surface-nx"))
                 implementation(project(":look:timing-nx"))

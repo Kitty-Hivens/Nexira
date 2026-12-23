@@ -56,6 +56,7 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-apply"))
                 implementation(project(":engine:pack-content"))
                 implementation(libs.slf4j.api)
             }

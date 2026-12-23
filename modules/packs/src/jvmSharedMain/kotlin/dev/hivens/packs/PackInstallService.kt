@@ -2,8 +2,8 @@ package dev.hivens.packs
 
 import dev.hivens.files.deleteTree
 import dev.hivens.launch.api.loader.LoaderRefused
-import dev.hivens.launcher.PackArchiveRefused
 import dev.hivens.packs.api.ArchiveFault
+import dev.hivens.packs.api.PackArchiveRefused
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.SourceBuild

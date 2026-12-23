@@ -25,24 +25,37 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A server says how many play on it
+
+- A server's tile on a pack's page shows how many play there, how far it is, and some of those who play where the server names them. It is asked by the protocol the game fills its own list with, straight and with no account, while its tile is in view in the focused window and once a minute. Nothing is asked before the section is opened, and a server joined by its address is not asked at all.
+- `worlds-api` 1.1: `WorldsKeys.Ask` asks the servers of some addresses, and `WorldsKeys.Statuses` holds what each answered.
+- The runtime carries `jdk.naming.dns`, by which the record a domain keeps of its game server is followed.
+
+### A cut download from CurseForge finishes
+
+- CurseForge's edge CDN answers any `Range` with 404 and the same address without one with the file. A mod under 24 MB whose download was cut left its first part on disk, every later attempt asked for the rest, got the 404 and gave up, and the pack that needs it could not be installed or updated again. The address sends on to a host that does take a `Range`, so the rest is now asked for there, and where there is no such host the file is asked for whole. What is on disk is kept until the whole has begun to come.
+- A source that answers that it does not have a file gives way to the mirrors behind it.
+
 ### A pack's page has styles
 
 - `pack-page-card` draws an installed pack's page the way 2.5.2 did, as a card with the pack's banner, plates and small chips. It is chosen in the settings, under Interface. The page keeps its stage until then.
 - `pack-page-api` 2.1: a module brings a style (`PackPageStyleContribution`), and `PackPageKeys.Styles` and `PackPageKeys.ChooseStyle` say which there are and choose one. The choice is kept in `settings/pack.page.json`, and the row in the settings is there where there is more than one.
-- The page gives a style its parts (`packPageParts()`): the pack, its launch, its sections and the ways into its settings and folder. The sections are the same in every style.
+- A style is compiled against that API alone, so a jar can bring one. It reads the page at the page's own level (`PackPageKeys.Page`), fires `ShowSection` and `OpenSettings`, and places the section and the note by their kinds (`PackPageWidgets`). The sections are the same in every style, and keep their place where the style changes.
+- The page's screen is its own module's. The launcher drew it, and `nexira.launcher.screens`, the module it did so with, is gone.
+- The settings page draws without the diagnostics module, which the document names by itself.
 
 ### The accounts open beside the rail
 
-- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp and for the documents people saved.
+- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp. A saved document whose rail leads to the page gets the card in its place, once.
 - `accounts-api` 5.1: `AccountKeys.ShowAccounts`, which Play fires where nobody is signed in. The page is shown where nothing answers it.
-- The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`. The Microsoft sign-in keeps the account only where the person chose so, where it always kept it.
+- The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`.
 - The offline button is gone from the sign-in form: no provider of either launcher answers it.
 - `NxField` takes the room inside it as `inset`.
 - `profile.balance`, the balance of the SmartyCraft account that is playing, stands in the card's slot `extras`.
 
-### Soft corners are a provider of their own
+### The launcher has its soft corners again
 
-- `shape-rounded` answers the shape axis with the corners the launcher had before `shape-nx` became nearly square: 8 dp for a control, 12 for a card, a menu and a plate, 16 for a sheet, 24 for a dialog. It is chosen by `LookChoice.withOverride("shape", "rounded")`, or by the same line in `settings/look.json`. `shape-nx` stays the default.
+- `shape-rounded` answers the shape axis with the corners the launcher had before `shape-nx` became nearly square: 8 dp for a control, 12 for a card, a menu and a plate, 16 for a sheet, 24 for a dialog. The default pack names it. `shape-nx` stays beside it, and is chosen by `LookChoice.withOverride("shape", "nx")`, or by the same line in `settings/look.json`.
 - `NxShapes.mark` takes the share of its side that a card's corner takes of 50 dp. The share was a number of the kit, set for the nx corners, so another provider would have changed everything but the marks. Under nx it is 8 percent as before.
 
 ### Installs, updates and recovery are services of the packs module

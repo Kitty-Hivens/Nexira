@@ -35,6 +35,7 @@ import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.pack.versions.page.PackVersionsPageModule
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.pack.page.card.PackPageCardModule
 import dev.hivens.content.kit.ContentKitModule
 import dev.hivens.ui.launcherServices
@@ -55,7 +56,6 @@ import dev.hivens.editor.DocumentAdmission
 import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
-import dev.hivens.ui.screens.LauncherScreensModule
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.services.ContributedServices
@@ -84,6 +84,7 @@ import dev.hivens.boot.screen.BootScreenModule
 import dev.hivens.system.info.SystemInfoModule
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.console.api.ConsoleApi
+import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.editor.EditorModule
 import dev.hivens.pages.api.PagesApi
@@ -147,7 +148,7 @@ class KeyDeclarationDriftTest {
     @Test
     fun `the standard document names every module a fresh install is made of`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, PackPageCardModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, ActivityApi.ID, ActivityNxModule.ID, AccountsNxModule.ID, WorldsNxModule.ID, PlayersModule.ID, SmartyCraftApi.ID, CuratedModule.ID, MinecraftNewsModule.ID, PacksNewsModule.ID, SyndicationModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, PackPageCardModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, DiagnosticsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, ActivityApi.ID, ActivityNxModule.ID, AccountsNxModule.ID, WorldsNxModule.ID, PlayersModule.ID, SmartyCraftApi.ID, CuratedModule.ID, MinecraftNewsModule.ID, PacksNewsModule.ID, SyndicationModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")
@@ -203,7 +204,9 @@ class KeyDeclarationDriftTest {
     fun `every key a page's owner hands is declared by the screen that hands it, and only by one`() {
         val handedOver = declared.filter { it.level == ScopeLevel.Page && it.origin == KeyOrigin.Owner }.map { it.id }.toSet()
         val listed = (GeneratedWidgetRegistry.all().values + CompiledModules.flatMap { it.widgets.all().values }).flatMap { it.hands }
-        assertEquals(handedOver, listed.toSet() + PageKeys.Entry.id, "a key a page hands that no screen declares keeps its widgets off that page too")
+        // A style of a pack's page is drawn by the page itself and stands in no slot, so nothing is handed to one.
+        val toTheStyle = setOf(PackPageKeys.PAGE_ID, PackPageKeys.SHOW_SECTION_ID, PackPageKeys.OPEN_SETTINGS_ID)
+        assertEquals(handedOver, listed.toSet() + PageKeys.Entry.id + toTheStyle, "a key a page hands that no screen declares keeps its widgets off that page too")
         assertEquals(listed.size, listed.toSet().size, "a key is handed by one screen")
     }
 

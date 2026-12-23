@@ -17,9 +17,32 @@ public final class dev/hivens/pack/page/api/PackPageApi {
 public final class dev/hivens/pack/page/api/PackPageKeys {
 	public static final field CHOOSE_STYLE_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/pack/page/api/PackPageKeys;
+	public static final field OPEN_SETTINGS_ID Ljava/lang/String;
+	public static final field PAGE_ID Ljava/lang/String;
+	public static final field SHOW_SECTION_ID Ljava/lang/String;
 	public static final field STYLES_ID Ljava/lang/String;
 	public final fun getChooseStyle ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenSettings ()Ldev/hivens/scope/CommandKey;
+	public final fun getPage ()Ldev/hivens/scope/SourceKey;
+	public final fun getShowSection ()Ldev/hivens/scope/CommandKey;
 	public final fun getStyles ()Ldev/hivens/scope/SourceKey;
+}
+
+public final class dev/hivens/pack/page/api/PackPageSection {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pack/page/api/PackPageSection;
+	public static synthetic fun copy$default (Ldev/hivens/pack/page/api/PackPageSection;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/page/api/PackPageSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModule ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/pack/page/api/PackPageStyle {
@@ -39,12 +62,12 @@ public final class dev/hivens/pack/page/api/PackPageStyle {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/hivens/pack/page/api/PackPageStyleContribution : dev/hivens/module/api/ModuleContribution {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getId ()Ljava/lang/String;
-	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
-	public fun getLabel ()Ljava/lang/String;
-	public fun getSettings ()Ljava/util/List;
+public abstract interface class dev/hivens/pack/page/api/PackPageStyleContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun getKind-8nKQ-Ns ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/page/api/PackPageStyleContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/pack/page/api/PackPageStyleContribution;)Ljava/util/List;
 }
 
 public final class dev/hivens/pack/page/api/PackPageStyles {
@@ -59,5 +82,33 @@ public final class dev/hivens/pack/page/api/PackPageStyles {
 	public final fun getOffered ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/page/api/PackPageStylesKt {
+	public static final fun packPageStyle-LIyzYx0 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pack/page/api/PackPageStyleContribution;
+}
+
+public final class dev/hivens/pack/page/api/PackPageView {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Z)Ldev/hivens/pack/page/api/PackPageView;
+	public static synthetic fun copy$default (Ldev/hivens/pack/page/api/PackPageView;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/pack/page/api/PackPageView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNoted ()Z
+	public final fun getPack ()Ljava/lang/String;
+	public final fun getSections ()Ljava/util/List;
+	public final fun getShown ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/page/api/PackPageWidgets {
+	public static final field INSTANCE Ldev/hivens/pack/page/api/PackPageWidgets;
+	public final fun getNote-8nKQ-Ns ()Ljava/lang/String;
+	public final fun getSection-8nKQ-Ns ()Ljava/lang/String;
+	public final fun instance-UFz7vZw (Ljava/lang/String;)Ldev/hivens/widget/model/WidgetInstance;
 }
 

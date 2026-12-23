@@ -2,8 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
-// The worlds and the server list of an installed pack, read from the files the game keeps in the pack's folder. It
-// answers the worlds API and draws nothing.
+// The worlds and the server list of an installed pack, read from the files the game keeps in the pack's folder, and
+// what a server answers when it is asked who plays on it. It answers the worlds API and draws nothing.
 kotlin {
     jvmToolchain(25)
 }
@@ -18,6 +18,8 @@ dependencies {
     implementation(project(":modules:app-files-api"))
     implementation(project(":modules:packs-api"))
     implementation(libs.kotlinx.coroutines.core)
+    // What a server answers is JSON.
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.slf4j.api)
 
     testImplementation(kotlin("test"))

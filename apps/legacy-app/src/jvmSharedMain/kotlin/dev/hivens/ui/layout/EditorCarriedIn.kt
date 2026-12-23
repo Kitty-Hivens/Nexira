@@ -34,6 +34,7 @@ import dev.hivens.recovery.RecoveryModule
 import dev.hivens.system.info.SystemInfoModule
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.console.api.ConsoleApi
+import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.players.PlayersModule
 import dev.hivens.news.curated.CuratedModule
@@ -98,6 +99,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "recovery" to RecoveryModule.ID,
     "system-info" to SystemInfoModule.ID,
     "sessions" to SessionsApi.ID,
+    "diagnostics" to DiagnosticsApi.ID,
     "console" to ConsoleApi.ID,
     "backgrounds" to BackgroundsModule.ID,
     "about-page" to AboutPageApi.ID,
@@ -254,7 +256,26 @@ internal fun withLibraryAtHome(document: Document, standard: Document): Document
     }
 }
 
-private fun WidgetInstance.leadsToLibrary(): Boolean = kind == NAV_ENTRY && (props["target"] as? JsonPrimitive)?.contentOrNull == "Library"
+/**
+ * Puts the player's face with the card of accounts on the rail of the person's own document once, where the rail leads to
+ * the profile page. The page stays, and is what the card gives way to in a narrow window. Done and recorded the way
+ * [carryEditorIn] is.
+ */
+internal fun carryAccountsIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, ACCOUNTS_STEP) { withAccountsOnRail(it, document.standard) }
+
+/** [document] with [standard]'s way to the accounts in the place of each way to the profile page. One that has it already is left as it is. */
+internal fun withAccountsOnRail(document: Document, standard: Document): Document {
+    val face = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == ACCOUNTS_MENU } ?: return document
+    return document.compositions.entries.fold(document) { changed, (name, composition) ->
+        if (composition.widgets().any { it.kind == ACCOUNTS_MENU }) changed
+        else changed.flatMapWidgets(name) { widget -> listOf(if (widget.leadsTo("Profile")) face.copy(placement = widget.placement) else widget) }
+    }
+}
+
+private fun WidgetInstance.leadsToLibrary(): Boolean = leadsTo("Library")
+
+private fun WidgetInstance.leadsTo(target: String): Boolean = kind == NAV_ENTRY && (props["target"] as? JsonPrimitive)?.contentOrNull == target
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
@@ -312,6 +333,8 @@ private const val EDITOR_STEP = "editor"
 private const val EFFECTS_STEP = "background-effects"
 private const val STAGE_STEP = "home-stage"
 private const val LIBRARY_STEP = "library-at-home"
+private const val ACCOUNTS_STEP = "accounts-on-rail"
+private val ACCOUNTS_MENU = WidgetKind("accounts.menu")
 private val LIBRARY_PACKS = WidgetKind("library.packs")
 private val NAV_ENTRY = WidgetKind("nav.entry")
 

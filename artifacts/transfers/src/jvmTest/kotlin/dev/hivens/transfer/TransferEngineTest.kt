@@ -5,6 +5,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondRedirect
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -59,6 +60,9 @@ class TransferEngineTest {
          */
         var rangeStatus: HttpStatusCode? = null
         var forced: HttpStatusCode? = null
+
+        /** Where a request without a Range is sent on to. */
+        var sendsTo: String? = null
         var failNext = 0
         var truncateNext = 0
         var cutRangeAt: Long? = null
@@ -81,6 +85,7 @@ class TransferEngineTest {
         host.forced?.let { return@MockEngine respond("forced", it) }
         if (host.dark) return@MockEngine respond("gone", HttpStatusCode.ServiceUnavailable)
         host.rangeStatus?.let { if (rangeHeader != null) return@MockEngine respond("no ranges here", it) }
+        host.sendsTo?.let { return@MockEngine respondRedirect(it) }
         if (host.failNext > 0) {
             host.failNext--
             return@MockEngine respond("busy", HttpStatusCode.ServiceUnavailable)
@@ -216,6 +221,127 @@ class TransferEngineTest {
      * ranged probe and the plain GET say so, and the transfer fails with that
      * answer rather than looping over a demotion.
      */
+    /** A small file is one request, so its prefix is the only thing a range is ever asked for with. */
+    @Test
+    fun `a prefix on a host that refuses ranges is dropped and the file streamed`() = runTest {
+        val dest = tempDir("xfer-prefix-refused").resolve("mod.jar")
+        val host = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound }
+        Files.write(partialOf(dest), payload.copyOf(40))
+
+        streaming(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertEquals(listOf<String?>("bytes=40-", null), host.ranges)
+    }
+
+    /** A large file streamed from such a host and cut leaves a journal, which is trusted without a probe. */
+    @Test
+    fun `blocks left by a stream on a host that refuses ranges give way to the whole file`() = runTest {
+        val dest = tempDir("xfer-journal-refused").resolve("big.bin")
+        val host = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound; truncateNext = 1 }
+
+        engine(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+    }
+
+    /** It never finishes a body and takes no range, so nothing of what arrives can be kept. */
+    @Test
+    fun `a host that refuses ranges on a line that always cuts is given up on`() = runTest {
+        for (threshold in listOf(32L, 1_000L)) {
+            val dest = tempDir("xfer-refused-cut").resolve("mod.jar")
+            val host = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound; maxPerResponse = 60 }
+
+            val failed = runCatching { engine(mapOf(URL to host), threshold = threshold).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong())) }
+
+            assertTrue(failed.isFailure)
+            assertTrue(host.ranges.size <= 5, "asked ${host.ranges.size} times at the threshold $threshold")
+        }
+    }
+
+    /** CurseForge's edge: it refuses ranges and sends on to a host that has the file and takes them. */
+    @Test
+    fun `a stream that was sent on is resumed where it was sent`() = runTest {
+        val dest = tempDir("xfer-sent-on").resolve("mod.jar")
+        val edge = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound; sendsTo = MIRROR }
+        val files = Host(payload).apply { maxPerResponse = 30 }
+        Files.write(partialOf(dest), payload.copyOf(10))
+
+        streaming(mapOf(URL to edge, MIRROR to files)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertEquals(listOf<String?>("bytes=10-", null), edge.ranges)
+        assertEquals(listOf<String?>(null, "bytes=30-", "bytes=60-", "bytes=90-"), files.ranges)
+    }
+
+    @Test
+    fun `a stream cut before anything was refused loses nothing of what it brought`() = runTest {
+        val dest = tempDir("xfer-sent-on-first").resolve("mod.jar")
+        val edge = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound; sendsTo = MIRROR }
+        val files = Host(payload).apply { maxPerResponse = 40 }
+
+        streaming(mapOf(URL to edge, MIRROR to files)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertEquals(listOf<String?>(null, "bytes=40-"), edge.ranges)
+        assertEquals(listOf<String?>(null, "bytes=40-", "bytes=80-"), files.ranges)
+    }
+
+    @Test
+    fun `what a header was meant for alone is not asked of the host it was sent on to`() = runTest {
+        val dest = tempDir("xfer-sent-on-headers").resolve("mod.jar")
+        val edge = Host(payload).apply { rangeStatus = HttpStatusCode.NotFound; sendsTo = MIRROR }
+        val files = Host(payload).apply { maxPerResponse = 30 }
+
+        val failed = runCatching {
+            streaming(mapOf(URL to edge, MIRROR to files)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong(), headers = mapOf("X-Key" to "k")))
+        }
+
+        assertTrue(failed.isFailure)
+        assertTrue(files.ranges.all { it == null })
+    }
+
+    /** The host may be closed for a while, and what was fetched before is good when it opens again. */
+    @Test
+    fun `blocks on disk outlive a refusal that is of the file and not of the range`() = runTest {
+        val dest = tempDir("xfer-forbidden").resolve("big.bin")
+        val host = Host(payload).apply { cutRangeAt = 48L }
+        val transfer = Transfer(URL, dest, payloadSha1, payload.size.toLong())
+        assertTrue(runCatching { engine(mapOf(URL to host), blocksInFlight = 1).fetch(transfer) }.isFailure)
+        host.apply { cutRangeAt = null; dark = false; forced = HttpStatusCode.Forbidden }
+        assertTrue(runCatching { engine(mapOf(URL to host)).fetch(transfer) }.isFailure)
+        assertTrue(Files.exists(partialOf(dest)) && Files.exists(journalOf(dest)))
+
+        host.apply { forced = null; ranges.clear() }
+        engine(mapOf(URL to host)).fetch(transfer)
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertFalse("bytes=0-15" in host.ranges, "a block that was on disk was asked for again")
+    }
+
+    @Test
+    fun `a source without the file gives way to the next`() = runTest {
+        val dest = tempDir("xfer-mirror-404").resolve("a.bin")
+        val gone = Host(payload).apply { forced = HttpStatusCode.NotFound }
+
+        streaming(mapOf(URL to gone, MIRROR to Host(payload))).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong(), mirrors = listOf(MIRROR)))
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+        assertEquals(1, gone.ranges.size)
+    }
+
+    /** The prefix is of a file the host no longer has: the plain request says so. */
+    @Test
+    fun `a prefix of a file that is gone still fails`() = runTest {
+        val dest = tempDir("xfer-prefix-gone").resolve("gone.jar")
+        val host = Host(payload).apply { forced = HttpStatusCode.NotFound }
+        Files.write(partialOf(dest), payload.copyOf(40))
+
+        val failed = runCatching { streaming(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong())) }
+
+        assertTrue(failed.isFailure)
+        assertEquals(listOf<String?>("bytes=40-", null), host.ranges)
+    }
+
     @Test
     fun `a file that is genuinely absent still fails`() = runTest {
         val dir = tempDir("xfer-really-404")

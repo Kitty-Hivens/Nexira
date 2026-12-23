@@ -79,7 +79,7 @@ class LoginPasswordTypingTest {
                         ) {
                             ChildLevel(ScopeLevel.Window) {
                                 ChildLevel(ScopeLevel.Composition) {
-                                    LoginPanel(showMicrosoft = false)
+                                    LoginPanel()
                                 }
                             }
                         }

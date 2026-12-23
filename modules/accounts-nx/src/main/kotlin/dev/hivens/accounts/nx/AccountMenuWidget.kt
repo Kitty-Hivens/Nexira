@@ -81,7 +81,7 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     PublishCommand(AccountKeys.ShowAccounts) { if (page != null) page(Show(ProfilePage.Screen, over = start)) else open = true }
 
     val kept = rememberScopedSource(AccountKeys.Accounts).valueOrNull()
-    AskForSkins(listOfNotNull(session?.player) + if (open) kept.orEmpty().map { it.player } else emptyList())
+    AskForSkins(listOfNotNull(session?.player))
     val signIn = remember { SignInHere() }
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull().orEmpty()
     LaunchedEffect(flows, open) { if (signIn.follow(flows, open)) open = true }

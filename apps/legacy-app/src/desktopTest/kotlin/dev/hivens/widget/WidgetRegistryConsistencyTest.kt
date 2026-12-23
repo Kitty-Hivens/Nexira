@@ -90,7 +90,6 @@ class WidgetRegistryConsistencyTest {
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-            "screen.pack",
         )
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")
@@ -186,6 +185,8 @@ class WidgetRegistryConsistencyTest {
                 "media.fullscreen",              // the window's video, without which no video opens over the window
                 "pack.page.stage",               // the styles of a pack's page, which only that page draws
                 "pack.page.card",
+                "pack.page.section",             // what those styles place, which only that page has
+                "pack.page.note",
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +

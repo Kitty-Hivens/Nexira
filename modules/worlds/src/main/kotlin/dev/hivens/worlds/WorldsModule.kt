@@ -16,7 +16,9 @@ import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.SourceKey
 import dev.hivens.scope.command
 import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
 import dev.hivens.services.ScopeLevel
+import dev.hivens.services.get
 import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.worlds.api.WorldsKeys
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.nio.file.Path
 
-/** The worlds and the servers of the installed packs, read from the files the game keeps. */
+/** The worlds and the servers of the installed packs, read from the files the game keeps, and who plays on a server when somebody asks. */
 object WorldsModule : CompiledModule {
     override val id: String = WorldsApi.ID
     override val name: String = "worlds.name"
@@ -50,6 +52,9 @@ object WorldsKeysContribution : KeyContribution {
         keys.source(Book) { app -> flowSource(MutableStateFlow(app.book())) }
         keys.source(WorldsKeys.Packs, sample = { emptyMap() }) { app -> flowSource(app.find(Book)?.state?.value?.packs ?: MutableStateFlow(emptyMap())) }
         keys.command(WorldsKeys.Read) { app -> command { id -> app.find(Book)?.state?.value?.read(id) } }
+        keys.service(ScopeLevel.App) { context -> ServerStatuses(context.coroutineScope) }
+        keys.source(WorldsKeys.Statuses, sample = { emptyMap() }) { app -> flowSource(app.services.get<ServerStatuses>().all) }
+        keys.command(WorldsKeys.Ask) { app -> command { addresses -> app.services.get<ServerStatuses>().ask(addresses) } }
     }
 }
 

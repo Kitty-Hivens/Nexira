@@ -42,15 +42,14 @@ object SettingsPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SettingsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION)
 
-    // The pages it is one of, and what the diagnostics section shows and asks for.
+    // The pages it is one of, and who the application is.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         AppInformationApi.ID to AppInformationApi.VERSION,
-        DiagnosticsApi.ID to DiagnosticsApi.VERSION,
     )
 
-    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, the styles of a pack's page, what the host can do and the look of the kit, read
+    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, the styles of a pack's page, the bundle a report is sent with, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
         AboutPageApi.ID to AboutPageApi.VERSION,
@@ -60,6 +59,7 @@ object SettingsPageModule : CompiledModule {
         I18nApi.ID to I18nApi.VERSION,
         UpdateApi.ID to UpdateApi.VERSION,
         NewsApi.ID to NewsApi.VERSION,
+        DiagnosticsApi.ID to DiagnosticsApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         LookApi.ID to LookApi.VERSION,

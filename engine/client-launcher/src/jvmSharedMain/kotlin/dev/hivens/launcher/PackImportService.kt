@@ -1,6 +1,7 @@
 package dev.hivens.launcher
 
 import dev.hivens.packs.api.ArchiveFault
+import dev.hivens.packs.api.PackArchiveRefused
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.mrpack.MrpackInstaller
@@ -45,9 +46,6 @@ class PackImportService(
         }
     }
 }
-
-/** An import refused for the file itself. */
-class PackArchiveRefused(val fault: ArchiveFault, message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /** [read] of the archive called [name], where bytes that do not read as an archive's are its damage and not a failure of the disk. */
 internal inline fun <T> readingArchive(name: String, read: () -> T): T = try {

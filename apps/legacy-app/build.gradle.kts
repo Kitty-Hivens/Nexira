@@ -789,7 +789,7 @@ packaging {
     // the two paths agree on what version string lands in the produced binary.
     appVersion.set(packageNumber)
 
-    // Checked by a bytecode scan over the uber jar: java.sql, java.naming and java.net.http have no reader in it, so
+    // Checked by a bytecode scan over the uber jar: java.sql and java.net.http have no reader in it, so
     // they are left out. java.prefs is required by java.desktop anyway and listed to say so.
     modules.set(listOf(
         "java.base",
@@ -799,6 +799,9 @@ packaging {
         // com.sun.management.OperatingSystemMXBean, which SystemMemory reads host RAM through. Without it the read
         // falls back to 16 GB silently and sizes the Automatic heap wrong. verifyRuntimeModules guards it.
         "jdk.management",
+        // The DNS provider of java.naming, by which a game server's own record is asked for. Without it a server that
+        // stands on another host or port than its name says reads as one that does not answer.
+        "jdk.naming.dns",
         "java.prefs",
         "jdk.crypto.ec",
         // com.sun.security.auth.module.UnixSystem, which FileKit's Linux dialog backend loads. Without it the first
@@ -874,10 +877,11 @@ packaging {
     }
 }
 
-// Guard the one jlink module whose omission fails SILENTLY. SystemMemory reads host
+// Guard the jlink modules whose omission fails SILENTLY. SystemMemory reads host
 // RAM via com.sun.management's OperatingSystemMXBean (the jdk.management module); drop
 // it from the runtime image and the read falls back to a wrong 16 GB, mis-sizing the
-// Automatic heap with no crash to flag it. A missing jdk.security.auth / jdk.crypto.ec
+// Automatic heap with no crash to flag it. Without jdk.naming.dns a game server whose domain
+// points elsewhere reads as one that does not answer. A missing jdk.security.auth / jdk.crypto.ec
 // throws NoClassDefFound (loud), so those need no guard. This reads the configured list
 // only -- no jlink or release build -- and is wired into `check`.
 // the<PackagingExtension>() is resolved at Project scope; inside the task lambda `the`
@@ -886,12 +890,16 @@ packaging {
 val packagingExtension = the<PackagingExtension>()
 val verifyRuntimeModules = tasks.register("verifyRuntimeModules") {
     group = "verification"
-    description = "Fails if packaging.modules omits a module the runtime read needs (jdk.management)."
+    description = "Fails if packaging.modules omits a module that is missed without a word (jdk.management, jdk.naming.dns)."
     val modules = packagingExtension.modules.get()
     doLast {
         require("jdk.management" in modules) {
             "packaging.modules is missing \"jdk.management\": SystemMemory.totalPhysicalMb() will " +
                 "silently fall back to 16 GB on the packaged build, mis-sizing the Automatic heap."
+        }
+        require("jdk.naming.dns" in modules) {
+            "packaging.modules is missing \"jdk.naming.dns\": the record of a game server's domain cannot be asked for, " +
+                "and a server that stands elsewhere shows as one that does not answer."
         }
     }
 }

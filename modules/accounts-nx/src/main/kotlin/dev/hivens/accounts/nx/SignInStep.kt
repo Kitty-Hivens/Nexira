@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
@@ -34,13 +36,13 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 
-/** The providers there is a form for here. */
+/** The providers there is a form for here. A form is its provider's own, so another one that takes a password too has none. */
 internal fun ways(providers: List<ProviderView>): List<ProviderView> =
-    providers.filter { it.kind == ProviderView.PASSWORD || it.kind == ProviderView.DEVICE_CODE }
+    providers.filter { (it.key == AccountKeys.SMARTYCRAFT && it.kind == ProviderView.PASSWORD) || (it.key == AccountKeys.MICROSOFT && it.kind == ProviderView.DEVICE_CODE) }
 
 /** Signing in: the providers as tiles that say what each asks for, and the form of the [open] one. [onSecret] tells whether a password is being typed. */
 @Composable
-internal fun SignInStep(offered: List<ProviderView>, open: ProviderView, onPick: (String) -> Unit, onGiveUp: () -> Unit, onSecret: (Boolean) -> Unit) {
+internal fun SignInStep(offered: List<ProviderView>, open: ProviderView, login: MutableState<String>, onPick: (String) -> Unit, onGiveUp: () -> Unit, onSecret: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(CARD_EDGE), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (offered.size > 1) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             offered.chunked(2).forEach { pair ->
@@ -49,7 +51,7 @@ internal fun SignInStep(offered: List<ProviderView>, open: ProviderView, onPick:
                 }
             }
         }
-        if (open.kind == ProviderView.PASSWORD) LoginPanel(showMicrosoft = false, inCard = true, onGiveUp = onGiveUp, onSecret = onSecret)
+        if (open.kind == ProviderView.PASSWORD) LoginPanel(inCard = true, login = login, onGiveUp = onGiveUp, onSecret = onSecret)
         else MicrosoftSignInButton(onGiveUp = onGiveUp)
     }
 }

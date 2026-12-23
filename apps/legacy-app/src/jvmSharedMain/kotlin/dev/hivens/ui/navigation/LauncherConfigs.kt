@@ -32,8 +32,8 @@ object LauncherConfigs {
 }
 
 /**
- * The launcher's own screens, which [dev.hivens.ui.screens.LauncherScreensModule] brings, and how the rail opens one. Each
- * screen and how to open it is its page's API, which whoever opens a page reads instead of this.
+ * The screens the launcher's rail and trail know, each brought by a page's own module, and how the rail opens one. How to
+ * open a page is its API's to say, which whoever opens one reads instead of this.
  */
 object LauncherScreens {
     val all: Set<ScreenId> = setOf(

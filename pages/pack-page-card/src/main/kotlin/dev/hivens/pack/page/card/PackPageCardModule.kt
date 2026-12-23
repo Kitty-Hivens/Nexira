@@ -1,5 +1,6 @@
 package dev.hivens.pack.page.card
 
+import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -11,7 +12,7 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.pack.page.api.PackPageApi
-import dev.hivens.pack.page.api.PackPageStyleContribution
+import dev.hivens.pack.page.api.packPageStyle
 import dev.hivens.pack.page.card.generated.PackPageCardWidgetRegistry
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
@@ -36,9 +37,10 @@ object PackPageCardModule : CompiledModule {
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 
-    // The update waiting on the pack and the builds it leads to, the banner's video, the localized strings and the axes of the look the kit reads. It draws without any of them.
+    // The pack and the session a launch of it runs as, the update waiting on it and the builds it leads to, the banner's video, the localized strings and the axes of the look the kit reads. It draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
+        AccountsApi.ID to AccountsApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,
@@ -49,7 +51,7 @@ object PackPageCardModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(
-        PackPageStyleContribution("card", "pack.page.card.style", WidgetKind("pack.page.card")),
+        packPageStyle("card", "pack.page.card.style", WidgetKind("pack.page.card")),
         widgetsOf(PackPageCardWidgetRegistry),
     )
 }

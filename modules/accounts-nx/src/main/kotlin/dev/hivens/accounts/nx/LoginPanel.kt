@@ -27,7 +27,7 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
 /**
- * The SmartyCraft sign-in form, with the Microsoft button under it where [showMicrosoft].
+ * The SmartyCraft sign-in form.
  *
  * Everything it does goes through the accounts module's keys: the sign-in, the second
  * factor the provider may ask for and the remember choice. It keeps the
@@ -37,9 +37,10 @@ import dev.hivens.scope.valueOrNull
  */
 @Composable
 fun LoginPanel(
-    showMicrosoft: Boolean = true,
     /** Drawn inside a card that names the provider and offers the other ways in itself: no title and no margins. */
     inCard: Boolean = false,
+    /** The name typed, held by whoever outlives the form where it can close over a sign-in. */
+    login: MutableState<String> = remember { mutableStateOf("") },
     /** Told when the person gives up a sign-in that asks for a code. */
     onGiveUp: () -> Unit = {},
     /** Told whether the password is the field being typed in. */
@@ -55,7 +56,7 @@ fun LoginPanel(
     val s            = strings(AccountsNxModule.ID)
     val focusManager = LocalFocusManager.current
 
-    var login        by remember { mutableStateOf("") }
+    var name         by login
     var password     by remember { mutableStateOf("") }
 
     val provider = AccountKeys.SMARTYCRAFT
@@ -74,8 +75,8 @@ fun LoginPanel(
         // The module holds one sign-in at a time as well, since on SmartyCraft each login
         // retires the uid the one before it got.
         if (isLoading) return
-        if (login.isNotBlank() && password.isNotBlank()) focusManager.clearFocus()
-        signIn(PasswordSignIn(login, password, remember = rememberMe))
+        if (name.isNotBlank() && password.isNotBlank()) focusManager.clearFocus()
+        signIn(PasswordSignIn(name, password, remember = rememberMe))
     }
 
     // The 2FA prompt renders only while the provider waits for a code. Decoupled
@@ -108,8 +109,8 @@ fun LoginPanel(
 
         // ── Fields ────────────────────────────────────────────────────────
         NxField(
-            value            = login,
-            onValueChange    = { login = it; edited() },
+            value            = name,
+            onValueChange    = { name = it; edited() },
             placeholder      = s.text("loginUsername"),
             modifier         = Modifier.fillMaxWidth(),
             textStyle        = fieldText,
@@ -142,12 +143,6 @@ fun LoginPanel(
         // REGISTER
         if (registerUrl != null && openUrl != null) {
             TextAction(s.text("loginRegister")) { openUrl(registerUrl) }
-        }
-
-        // SIGN IN WITH MICROSOFT -- present only when a client id is configured
-        // (the provider registers and advertises device-code capability then).
-        if (showMicrosoft) {
-            MicrosoftSignInButton()
         }
     }
 }

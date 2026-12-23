@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.MediaWidgets
@@ -31,19 +32,21 @@ import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isVideoUrl
 import dev.hivens.media.api.videoWidget
-import dev.hivens.pack.page.PackPageParts
-import dev.hivens.pack.page.packPageParts
+import dev.hivens.pack.page.api.PackPageKeys
+import dev.hivens.pack.page.api.PackPageView
+import dev.hivens.pack.page.api.PackPageWidgets
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.originColor
 import dev.hivens.pack.ui.kit.playtimeLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.ui.kit.sourceName
 import dev.hivens.pack.versions.page.api.PackVersionsPage
-import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.packs.api.PackView
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.scope.rememberScopedCommand
@@ -78,16 +81,18 @@ import dev.hivens.widget.model.Widget
 @Widget(id = "pack.page.card", enter = "none", removable = false)
 @Composable
 fun PackPageCardWidget() {
-    val parts = packPageParts() ?: return
+    val page = rememberScopedSource(PackPageKeys.Page).valueOrNull() ?: return
+    val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == page.pack } ?: return
+    val registry = LocalWidgetRegistry.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // A low window, a phone on its side, has to leave the section room under the card.
         val low = maxHeight < LOW_WINDOW
         Column(Modifier.fillMaxSize()) {
-            Hero(parts, compact = low)
-            parts.Note(Modifier.padding(start = EDGE, end = EDGE, top = 8.dp))
-            SectionPills(parts)
+            Hero(pack, compact = low)
+            if (page.noted) Box(Modifier.padding(start = EDGE, end = EDGE, top = 8.dp)) { registry[PackPageWidgets.Note]?.Render(PackPageWidgets.instance(PackPageWidgets.Note)) }
+            SectionPills(page)
             NxSurface(SurfaceKind.Panel, Modifier.fillMaxSize().padding(start = EDGE, end = EDGE, top = 4.dp, bottom = EDGE), shape = NxShapes.card) {
-                parts.Section(Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp))
+                Box(Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp)) { registry[PackPageWidgets.Section]?.Render(PackPageWidgets.instance(PackPageWidgets.Section)) }
             }
         }
     }
@@ -95,11 +100,12 @@ fun PackPageCardWidget() {
 
 /** The banner as a card: the ways into the pack at its top, and its picture, name, facts and launch along its foot. */
 @Composable
-private fun Hero(parts: PackPageParts, compact: Boolean) {
-    val pack = parts.pack
+private fun Hero(pack: PackView, compact: Boolean) {
     val s = strings(PackPageCardModule.ID)
-    val art = rememberPackArt(pack)
-    val banner = art.bannerUrl
+    val openSettings = rememberScopedCommand(PackPageKeys.OpenSettings)
+    val openFolder = rememberScopedCommand(PackKeys.OpenFolder)
+    val launch = rememberLaunchControl(pack, rememberScopedSource(AccountKeys.Session).valueOrNull())
+    val banner = pack.bannerUrl
     val video = banner?.takeIf(::isVideoUrl)
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     val (a, b) = decorativePair(pack.id)
@@ -114,8 +120,8 @@ private fun Hero(parts: PackPageParts, compact: Boolean) {
         val actions: @Composable () -> Unit = {
             Row {
                 if (video != null && showOverWindow != null) HeroAction(NxIcon.OpenInFull, s.text("packPageCardFullscreen")) { showOverWindow(VideoShow(video)) }
-                HeroAction(NxIcon.FolderOpen, s.text("packPageCardFolder"), parts::openFolder)
-                HeroAction(NxIcon.Settings, s.text("packPageCardSettings"), parts::openSettings)
+                HeroAction(NxIcon.FolderOpen, s.text("packPageCardFolder")) { openFolder?.invoke(pack.id) }
+                HeroAction(NxIcon.Settings, s.text("packPageCardSettings")) { openSettings?.invoke(Unit) }
             }
         }
         // As the card narrows it gives up the hours, then the source, and the launch becomes its sign alone.
@@ -124,7 +130,6 @@ private fun Hero(parts: PackPageParts, compact: Boolean) {
             // Beside the name on a phone held upright, the launch left the name four letters wide, so it joins the top row.
             val playOnTop = !compact && width < PLAY_ON_TOP
             val play: @Composable () -> Unit = {
-                val launch = parts.launch
                 PlayButton(launch.label, launch.onClick, icon = launch.icon, tone = launch.tone, progress = launch.progress, ground = PlayGround.Media, iconOnly = width < 500.dp)
             }
             if (!compact) Row(
@@ -140,11 +145,11 @@ private fun Hero(parts: PackPageParts, compact: Boolean) {
                 verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
             ) {
-                Picture(art.iconUrl, pack.displayName, Modifier.size(if (compact) 56.dp else 72.dp).clip(NxShapes.mark))
+                Picture(pack.iconUrl, pack.name, Modifier.size(if (compact) 56.dp else 72.dp).clip(NxShapes.mark))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
                     NxText(
-                        pack.displayName,
-                        fontFamily = familyForText(pack.displayName),
+                        pack.name,
+                        fontFamily = familyForText(pack.name),
                         style = if (compact) NxType.titleMedium else if (playOnTop) NxType.titleLarge else NxType.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = NxMedia.ink,
@@ -163,16 +168,16 @@ private fun Hero(parts: PackPageParts, compact: Boolean) {
 /** What is known of the pack as chips. They wrap rather than narrow: narrowed, a chip broke its words letter by letter. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Facts(pack: PackInstance, source: Boolean, playtime: Boolean, lines: Int) = FlowRow(
+private fun Facts(pack: PackView, source: Boolean, playtime: Boolean, lines: Int) = FlowRow(
     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
     itemVerticalAlignment = Alignment.CenterVertically, maxLines = lines,
 ) {
-    if (source) FilledChip(sourceName(pack.packRef.origin), originColor(pack.packRef.origin).copy(alpha = 0.9f))
-    pack.cachedManifest?.let { Chip(onMinecraft(it.loaderName, it.minecraftVersion)) }
-    pack.installedVersion?.takeIf { it.isNotBlank() }?.let { Chip("v$it") }
+    if (source) PackOrigin(pack.source.origin).let { FilledChip(sourceName(it), originColor(it).copy(alpha = 0.9f)) }
+    pack.gameVersion?.let { Chip(onMinecraft(pack.loader, it)) }
+    pack.packVersion?.takeIf { it.isNotBlank() }?.let { Chip("v$it") }
     PendingUpdate(pack.id)
     if (playtime) playtimeLabel(pack.playtimeSeconds)?.let { Chip(it) }
-    Chip(lastPlayedLabel(pack.lastPlayedEpochOrZero))
+    Chip(lastPlayedLabel(pack.lastPlayedEpochSecond))
 }
 
 /** The loader and the version of the game, or the version alone for a pack with no loader. */
@@ -216,21 +221,22 @@ private fun BannerVideo(url: String, modifier: Modifier) {
 /** The names of the sections from the left, on a plate no wider than they are, and on a second line where they do not fit one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionPills(parts: PackPageParts) {
+private fun SectionPills(page: PackPageView) {
+    val show = rememberScopedCommand(PackPageKeys.ShowSection)
     NxSurface(SurfaceKind.Panel, Modifier.padding(horizontal = EDGE, vertical = 8.dp), shape = NxShapes.card) {
         FlowRow(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            parts.sections.forEach { section ->
-                val active = section == parts.section
+            page.sections.forEach { section ->
+                val active = section.id == page.shown
                 val fill = if (active) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.12f)
                 OnFill(fill) {
                     val tint = if (active) NxColor.on(fill) else NxInk.quiet
                     Row(
-                        Modifier.clip(NxShapes.control).background(fill).clickable { parts.show(section) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                        Modifier.clip(NxShapes.control).background(fill).clickable { show?.invoke(section.id) }.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Symbol(section.icon, contentDescription = null, tint = tint, size = 16.dp)
+                        Symbol(IconKey.named(section.icon), contentDescription = null, tint = tint, size = 16.dp)
                         // Steady: the name on screen is bold and so wider, and the row would move under the pointer at each press.
-                        NxSteadyText(section.title, weight = if (active) FontWeight.Bold else FontWeight.Normal, style = NxType.labelLarge, color = tint, maxLines = 1)
+                        NxSteadyText(strings(section.module).text(section.label), weight = if (active) FontWeight.Bold else FontWeight.Normal, style = NxType.labelLarge, color = tint, maxLines = 1)
                     }
                 }
             }

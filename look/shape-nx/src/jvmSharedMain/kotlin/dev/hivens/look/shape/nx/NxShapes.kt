@@ -7,8 +7,7 @@ import dev.hivens.look.shape.api.PlateOutline
 import dev.hivens.look.shape.api.ShapeAnswers
 
 /**
- * nx's corners as the shape axis's answers: what the nx shape provider answers, and what previews
- * and tests draw in. Made once, so a role is the same value wherever it is read.
+ * nx's corners as the shape axis's answers: what the nx shape provider answers. Made once, so a role is the same value wherever it is read.
  */
 fun nxShapeAnswers(): ShapeAnswers = NxShape.ANSWERS
 

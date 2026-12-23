@@ -6,7 +6,8 @@ plugins {
 }
 
 // A style of a pack's page: the banner as a card with the launch on it, the names of the sections on a plate of their
-// own and the section on another. What the page is made of, and all it does, is :pages:pack-page's.
+// own and the section on another. What the page is made of, and all it does, is
+// another module's, reached through :pages:pack-page-api alone.
 kotlin {
     jvmToolchain(25)
 }
@@ -14,7 +15,8 @@ kotlin {
 dependencies {
     implementation(libs.compose.runtime)
     api(project(":kernel:widget-api"))
-    implementation(project(":pages:pack-page"))
+    implementation(project(":pages:pack-page-api"))
+    implementation(project(":modules:accounts-api"))
     implementation(project(":pages:pack-ui-kit"))
     implementation(project(":modules:packs-api"))
     // The builds a waiting update leads to.
