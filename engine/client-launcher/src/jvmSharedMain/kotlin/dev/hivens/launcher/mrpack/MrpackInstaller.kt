@@ -214,6 +214,19 @@ class MrpackInstaller(
             val old = PackFileRecord.read(clientDir).ifEmpty {
                 installedArchive?.let { baselineFrom(it) }.orEmpty()
             }
+            // Retiring nothing leaves the old version's jars beside the new ones. Within one
+            // loader that is a duplicate the player can clear; across a loader swap it is every
+            // Forge mod beside a Fabric build, and a game that will not start. Refused here,
+            // before anything is written, so the guard around the update puts nothing back.
+            // A strict update holds mods/ to the build itself and is not at risk.
+            val installedLoader = instance.cachedManifest?.loaderName
+            if (old.isEmpty() && !strictMods && installedLoader != null && !installedLoader.equals(loaderName ?: "vanilla", ignoreCase = true)) {
+                throw IOException(
+                    "cannot move ${instance.instanceDirName} from $installedLoader to ${loaderName ?: "vanilla"}: " +
+                        "there is no record of which files the installed version placed, so its mods could not be " +
+                        "retired and would stay beside the new loader's. Reinstall the pack to change its loader.",
+                )
+            }
             val files = index.files.filter { it.env?.client != ENV_UNSUPPORTED }
             // client-overrides wins on a clash, so it is read second.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
