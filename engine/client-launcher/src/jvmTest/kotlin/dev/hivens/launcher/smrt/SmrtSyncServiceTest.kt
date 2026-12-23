@@ -405,6 +405,9 @@ class SmrtSyncServiceTest {
         val perms = Files.getPosixFilePermissions(dir.resolve("mods"))
         Files.setPosixFilePermissions(dir.resolve("mods"), setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
         try {
+            // Mode bits do not bind root, which a container CI runs as: there the delete
+            // goes through and nothing here is under test, as on Windows above.
+            if (Files.isWritable(dir.resolve("mods"))) return@runTest
             val verdict = service.enforceRoster(dir)
 
             assertFalse(verdict.verified, "a jar that refused to go means the instance is not what the pack says")
