@@ -4,7 +4,7 @@ The widget of a news channel for a rail, `appshell.rightrail.compactnews`, over 
 
 ## Using it
 
-Name `nexira.news.feed` in the document and place the widget. It needs `nexira.news`, which comes in with it, and shows whatever channels the other modules bring.
+Add `nexira.news.feed` to the build and place the widget. It needs `nexira.news`, which comes in with it, and shows whatever channels the other modules bring.
 
 | Property      | What it does                                                                                                          |
 |---------------|-----------------------------------------------------------------------------------------------------------------------|

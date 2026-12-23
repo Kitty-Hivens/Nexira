@@ -7,7 +7,6 @@ import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.fail
 
 // Pins the kernel-3 contract: every widget kind referenced from the

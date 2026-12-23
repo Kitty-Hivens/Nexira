@@ -62,7 +62,7 @@ import kotlinx.serialization.json.JsonElement
 import org.slf4j.LoggerFactory
 
 /**
- * An installed pack's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * An installed pack's page as the application carries it: compiled in. It
  * answers the pack page's API: it declares the values the page is opened with and which packs it may still be about,
  * and contributes the page's screen, drawn by its widget `screen.pack`. The page is drawn in a style,
  * and any module may bring one ([PackPageStyleContribution]): the stage is this module's own. A banner's video plays

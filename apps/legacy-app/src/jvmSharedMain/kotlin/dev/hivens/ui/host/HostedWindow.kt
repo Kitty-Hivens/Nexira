@@ -3,18 +3,14 @@ package dev.hivens.ui.host
 import dev.hivens.widget.api.WindowKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.hivens.ui.navigation.MainWindowRequests
-import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.widgets.LevelHost
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
@@ -186,24 +182,5 @@ private class Registered(
 
     private fun leave() {
         host.registry.unregister(host.id, host.composition)
-    }
-}
-
-/**
- * Takes what is asked of the main window from outside every window, a
- * notification action say, into this window's own history, and raises the window
- * once it was handed over, unless it holds the focus already. For the main window's
- * shell, inside its [HostedWindow].
- */
-@Composable
-fun MainWindowNavigation(raise: () -> Unit) {
-    val requests: MainWindowRequests = hostService()
-    val window: NavRequests = levelService()
-    val host = LocalHostWindow.current
-    val currentRaise by rememberUpdatedState(raise)
-    LaunchedEffect(requests, window, host) {
-        requests.deliverTo(window) {
-            if (host == null || host.registry.focused.value != host.id) currentRaise()
-        }
     }
 }

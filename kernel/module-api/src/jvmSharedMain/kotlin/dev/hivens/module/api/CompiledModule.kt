@@ -4,8 +4,7 @@ import dev.hivens.module.ApiVersion
 
 /**
  * A module compiled into the application rather than loaded from a jar. The host is
- * handed the ones its build carries and brings each in only when the document names
- * its [id]. It reaches no more of the host than a jar does.
+ * handed the ones its build carries, and all of them run. It reaches no more of the host than a jar does.
  *
  * Nothing here says what a module is for. What it brings, it brings as contributions of kinds, and
  * a kind is read by whoever takes it: the widget kernel takes the widgets a module brings and the
@@ -14,7 +13,7 @@ import dev.hivens.module.ApiVersion
  * every time something new can be contributed.
  */
 interface CompiledModule {
-    /** Stable across versions, since the document names the module by it. */
+    /** Stable across versions, since settings, files and other modules name the module by it. */
     val id: String
 
     /** What a person is shown for it: a key into [strings], shown as written where they have no entry. */

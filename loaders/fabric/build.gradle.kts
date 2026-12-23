@@ -10,7 +10,7 @@ plugins {
 
 // Fabric, Quilt and Legacy Fabric as mod loaders of the launcher. All three answer a meta service with a ready
 // launch profile and patch nothing, so one resolver serves them and only the meta URL and the name differ. It
-// brings the three as contributions of the launch API's loader contract, so a document that names none of them
+// brings the three as contributions of the launch API's loader contract, so a build without it
 // cannot install any, and says so.
 //
 // It depends on the launch API and nothing of the launcher: what reads its upstream, what keeps what was read and

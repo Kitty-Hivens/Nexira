@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
 /**
- * The pages module as the application carries it: compiled in, and brought in by a document that names [PagesApi.ID],
+ * The pages module as the application carries it: compiled in,
  * or by the history module, which requires it. It takes the screens the modules contribute and answers which page is
  * shown, with no history of its own.
  */

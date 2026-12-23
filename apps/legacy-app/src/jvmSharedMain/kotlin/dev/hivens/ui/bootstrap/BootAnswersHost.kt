@@ -6,7 +6,6 @@ import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.bootTakenContributions
 import dev.hivens.ui.widgets.modules.kindsOf
 import dev.hivens.ui.widgets.modules.onlyFixed
-import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.fixedTakenWords
 import dev.hivens.ui.widgets.modules.launcherWords
 import dev.hivens.module.api.BootContext
@@ -42,10 +41,8 @@ private val log = LoggerFactory.getLogger("BootAnswers")
 
 /**
  * What the modules compiled into the build answer of their app sources before the host is up, from
- * what [dataDir] holds: the [CompiledModule.boot] of every module the document names ([named]) and of what
- * those require, in the build's order, the first answer of a key kept. The window the launcher boots in is drawn and worded
- * with these, and a module the document leaves out answers nothing, as its keys answer nothing once
- * the shell is up.
+ * what [dataDir] holds: the [CompiledModule.boot] of every module of [compiled], in the build's order, the
+ * first answer of a key kept. The window the launcher boots in is drawn and worded with these.
  *
  * A module answers only the app sources it declares, and reads only the settings domains it declares,
  * the rules its keys keep at runtime: an answer that names another key, or reads another module's
@@ -55,17 +52,15 @@ private val log = LoggerFactory.getLogger("BootAnswers")
 fun bootValues(
     dataDir: Path,
     compiled: List<CompiledModule> = CompiledModules,
-    named: Set<String> = documentModules(dataDir),
 ): BootValues {
     val words = fixedTakenWords(launcherWords(compiled))
-    val brought = broughtIn(named, compiled)
     // Each contribution carries the boot context of the module that brought it, which is what it is opened with.
     lateinit var taken: TakenContributions
     val contexts = compiled.associate { module -> module.id to lazy { contextOf(module, dataDir, words, taken, compiled) } }
-    taken = bootTakenContributions(brought, compiled) { id -> contexts[id]?.let { context -> LaterBootContext { context.value } } }
+    taken = bootTakenContributions(compiled) { id -> contexts[id]?.let { context -> LaterBootContext { context.value } } }
     return compiled.fold(BootValues.NONE) { gathered, module ->
         val answered = try {
-            answerOf(module, brought, contexts.getValue(module.id).value)
+            answerOf(module, contexts.getValue(module.id).value)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             log.warn("The module '{}' could not answer before the boot, and its values are drawn with the fallbacks", runCatching { module.id }.getOrNull(), e)
@@ -92,13 +87,9 @@ fun answeredLater(answer: () -> BootValues): CompletableFuture<BootValues> =
 fun documentOnDisk(dataDir: Path): Document =
     DocumentStore.peek(dataDir.resolve(DocumentStore.FILE)) { StandardDocument.load() }
 
-/** The modules the document names, decided the way the shell decides it once it is up (see [documentOnDisk]). */
-internal fun documentModules(dataDir: Path): Set<String> = documentOnDisk(dataDir).modules.toSet()
-
-/** What [module] answers in [context], held to what it declares, or nothing where it is not in [brought] or it answers nothing. */
-private fun answerOf(module: CompiledModule, brought: Set<String>, context: BootContext): BootValues {
+/** What [module] answers in [context], held to what it declares, or nothing where it answers nothing. */
+private fun answerOf(module: CompiledModule, context: BootContext): BootValues {
     val id = module.id
-    if (id !in brought) return BootValues.NONE
     val answers = module.boot ?: return BootValues.NONE
     val answered = answers.answer(context)
     val foreign = answered.ids - Owned.of(module.contributions).sources

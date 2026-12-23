@@ -1,6 +1,8 @@
 package dev.hivens.packs.notices
 
 import dev.hivens.notices.api.Kind
+import dev.hivens.notices.api.NoticeCall
+import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -60,8 +62,6 @@ class UpdateNoticesTest {
     private fun pending(held: Boolean) =
         PackUpdateView.Pending("2026.02.02", UpdateDirection.Newer, CompatChange.McBump, held = held)
 
-    private val opened = mutableListOf<String>()
-
     /**
      * Runs the notices on a scope the scheduler actually drives. `backgroundScope` is
      * not it -- its collector never advances here, so every assertion would pass
@@ -69,7 +69,7 @@ class UpdateNoticesTest {
      */
     private fun TestScope.start(hub: FakeHub, board: PostedNotices): CoroutineScope {
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
-        UpdateNotices(hub.statuses, FakeRepo(instance), board, { it.iconUrl }, opened::add) { packStrings("en") }.start(scope)
+        UpdateNotices(hub.statuses, FakeRepo(instance), board, { it.iconUrl }) { packStrings("en") }.start(scope)
         advanceUntilIdle()
         return scope
     }
@@ -86,8 +86,7 @@ class UpdateNoticesTest {
         val notice = board.posted.single()
         assertEquals("Industrial", notice.sender)
         assertEquals(Kind.ActionRequired, notice.kind)
-        notice.actions.single().onClick()
-        assertEquals(listOf(instance.id), opened, "the notice opens the builds of its pack")
+        assertEquals(NoticeCall(PackVersionsPage.OPEN_ID, instance.id), notice.actions.single().call, "the notice opens the builds of its pack")
         scope.cancel()
     }
 

@@ -1,11 +1,8 @@
 package dev.hivens.ui
 
-import dev.hivens.widget.model.StandardDocument
-import dev.hivens.widget.model.DocumentCodec
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.HostTakenContributions
 import dev.hivens.ui.widgets.modules.hostTakenWords
 import dev.hivens.ui.widgets.modules.offerAsLauncher
@@ -30,16 +27,14 @@ import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Path
-import kotlin.io.path.writeText
 import kotlin.reflect.KClass
 import kotlin.test.assertNotNull
 import dev.hivens.launcher.SettingsService
-import dev.hivens.ui.layout.DocumentStore
 
 /**
- * The app level the launcher makes over [dataDir], with the keys of the modules in [compiled] that
- * [named] names and the jar modules [jars] carries: what the host offers every module, made the way
- * the launcher's services make it, and nothing else of the launcher.
+ * The app level the launcher makes over [dataDir] in a build made of [compiled], with the jar modules
+ * [jars] carries: what the host offers every module, made the way the launcher's services make it, and
+ * nothing else of the launcher.
  *
  * For the tests that read what a module answers once its keys are up, beside what it answered
  * before the boot from the same files.
@@ -49,23 +44,19 @@ internal class ModuleAppLevel(
     compiled: List<CompiledModule>,
     scope: CoroutineScope,
     val jars: MutableStateFlow<WidgetModules.Snapshot> = MutableStateFlow(noJars()),
-    named: Set<String> = compiled.map { it.id }.toSet(),
     words: TakenWords? = null,
 ) : AutoCloseable {
 
     /** The modules' settings, under [dataDir], read and written directly. */
     val settings = SettingsDomainFiles(dataDir.resolve(SettingsDomainFiles.DIRECTORY), dataDir.resolve(SettingsService.FILE))
 
-    /** The compiled modules in: the ones [named] names, what those require, and the ones brought in since. */
-    val modulesIn = ModulesIn(broughtIn(named, compiled))
-
-    private val taken = HostTakenContributions(modulesIn.ids, compiled, jars, scope) { id -> keys.moduleView(id) }
+    private val taken = HostTakenContributions(compiled, jars, scope) { id -> keys.moduleView(id) }
 
     // What the host offers every module and what each sees, as UiModule offers it.
     private val keys: HostKeys = HostKeys(SourceRegistry(), CommandRegistry(), ContributedServices().also { services ->
         offerAsLauncher(services, compiled, { jars.value }, dataDir, takenFor = { moduleId -> taken.forModule(moduleId, scope) })
     }).also { keys ->
-        moduleKeys(keys, broughtIn(named, compiled), compiled, jars = emptyList())
+        moduleKeys(keys, compiled, jars = emptyList())
     }
 
     /** The app's source registry, which the host provides at its composition root. */
@@ -74,9 +65,8 @@ internal class ModuleAppLevel(
     /** The app's command registry, which the host provides at its composition root. */
     val commands: CommandRegistry get() = keys.commands
 
-
-    /** How a module brings in one of [compiled] that [named] leaves out, as the launcher's services make it. */
-    val bringIn = HostBringIn(keys, compiled, modulesIn, app = { app })
+    /** Whether one of [compiled] is in, as the launcher's services answer it. */
+    val bringIn = CompiledIn(compiled, keys)
 
     private val host = FixedHost(
         mapOf(
@@ -126,11 +116,6 @@ internal class ModuleAppLevel(
     companion object {
         /** A module list with no jar loaded. */
         fun noJars(): WidgetModules.Snapshot = WidgetModules.Snapshot(NoWidgets, emptyList())
-
-        /** Writes the person's document under [dataDir]: the standard interface, naming [modules]. */
-        fun writeDocument(dataDir: Path, modules: List<String>) {
-            dataDir.resolve(DocumentStore.FILE).writeText(DocumentCodec.write(StandardDocument.load().copy(modules = modules)))
-        }
     }
 
     private object NoWidgets : WidgetRegistry {

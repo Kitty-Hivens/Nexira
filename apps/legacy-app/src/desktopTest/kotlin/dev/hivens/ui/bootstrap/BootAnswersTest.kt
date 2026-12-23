@@ -112,8 +112,8 @@ class BootAnswersTest {
             listOf(bootAnswers { error("the module's files are not what it expects") })
     }
 
-    /** What [modules] answer before the boot, with a document that names every one of them. */
-    private fun boot(vararg modules: CompiledModule): BootValues = bootValues(dir, modules.toList(), named = modules.map { it.id }.toSet())
+    /** What [modules] answer before the boot, in a build made of them. */
+    private fun boot(vararg modules: CompiledModule): BootValues = bootValues(dir, modules.toList())
 
     private fun writeVolume(value: Int) {
         dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("volume.json").writeText("""{"schema":1,"value":{"level":$value}}""")
@@ -139,19 +139,6 @@ class BootAnswersTest {
         assertEquals(9, boot(module)[level])
         assertFalse(dir.resolve(SettingsDomainFiles.DIRECTORY).resolve("volume.json").exists(), "reading before the boot writes nothing")
         assertEquals(9, ModuleAppLevel(dir, listOf(module), scope).use { it.value(level) })
-    }
-
-    @Test
-    fun `a module the document leaves out answers nothing before the boot, as its keys answer nothing after`() {
-        writeVolume(7)
-        val module = Volume()
-
-        ModuleAppLevel.writeDocument(dir, listOf("someone.else"))
-        assertNull(bootValues(dir, listOf(module))[level])
-        assertNull(ModuleAppLevel(dir, listOf(module), scope, named = documentModules(dir)).use { it.app.find(level) })
-
-        ModuleAppLevel.writeDocument(dir, listOf(module.id))
-        assertEquals(7, bootValues(dir, listOf(module))[level], "named, it answers")
     }
 
     @Test
@@ -317,10 +304,10 @@ class BootAnswersTest {
             )
         }
 
-        val boot = bootValues(dir, listOf(asker, volume), named = setOf(asker.id))
+        val boot = boot(asker, volume)
 
-        assertEquals(8, boot[askerLevel], "the volume module's settings, read through its context, though the document does not name it")
-        assertNull(boot[level], "the volume module itself is not asked, as the document does not name it")
+        assertEquals(8, boot[askerLevel], "the volume module's settings, read through its context")
+        assertNull(boot[level], "the volume module itself answers nothing before the boot here")
         assertEquals<Map<String, Any?>>(mapOf("kinds" to listOf("test.lent"), "asker's own through the volume's" to false, "services" to true), tried)
     }
 

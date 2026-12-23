@@ -4,7 +4,7 @@ A style of [an installed pack's page](../pack-page/README.md): the banner as a c
 
 ## Using it
 
-Name `nexira.pack.page.card` in the document. The style is then offered in the settings, under Interface, beside the page's own, and is drawn once chosen.
+Add `nexira.pack.page.card` to the build. The style is then offered in the settings, under Interface, beside the page's own, and is drawn once chosen.
 
 ## What to know
 

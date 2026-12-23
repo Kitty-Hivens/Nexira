@@ -23,6 +23,7 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.notices.api.NoticesApi
+import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.packs.api.BuildDownload
 import dev.hivens.packs.api.InstallRequest
@@ -71,8 +72,7 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger("PacksModule")
 
 /**
- * The packs and launch module as the application carries it: compiled in, and
- * brought in by a document that names [PacksApi.ID] like any jar would be.
+ * The packs and launch module as the application carries it: compiled in.
  */
 object PacksModule : CompiledModule {
     override val id: String = PacksApi.ID
@@ -91,6 +91,8 @@ object PacksModule : CompiledModule {
         AccountsApi.ID to AccountsApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,
         NoticesApi.ID to NoticesApi.VERSION,
+        // Where the button of a waiting update leads.
+        PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution, PackActivitySource)
@@ -193,6 +195,16 @@ object PackKeysContribution : KeyContribution {
             command { id ->
                 val identity = services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody
                 launchPack(id, identity, packs, actions, settings, byName, host, app.coroutineScope)
+            }
+        }
+        keys.command(PackKeys.PlayOffline) { app ->
+            val services = app.packs
+            val packs = services.get<PackRepository>()
+            val actions = services.get<PackActions>()
+            val settings = services.get<ISettingsService>()
+            val byName = services.find<NameAuthProvider>()
+            command { id ->
+                playOffline(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, byName, app.coroutineScope)
             }
         }
         keys.command(PackKeys.StopPack) { app -> command(app.packs.get<PackActions>()::stop) }

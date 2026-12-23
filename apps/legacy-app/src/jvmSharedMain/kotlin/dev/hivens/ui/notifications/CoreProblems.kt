@@ -2,6 +2,7 @@ package dev.hivens.ui.notifications
 
 import dev.hivens.notices.api.Severity
 import dev.hivens.notices.api.Kind
+import dev.hivens.notices.api.Notices
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import kotlinx.coroutines.CoroutineDispatcher
@@ -116,7 +117,8 @@ interface CoreProblems {
  * caller's, which knows what it was doing.
  */
 class NotifiedCoreProblems(
-    private val notifications: NotificationCenter,
+    /** Where they are posted, null where nothing keeps notices. */
+    private val notices: () -> Notices?,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val strings: () -> Strings,
@@ -135,7 +137,8 @@ class NotifiedCoreProblems(
             // Withdrawn before it got here: there is nothing left to say.
             if (told[problem.key] == null) return@launch
             val s = strings()
-            val _ = notifications.push(
+            val board = notices() ?: return@launch
+            val _ = board.push(
                 sourceKey = problem.key,
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
@@ -145,18 +148,18 @@ class NotifiedCoreProblems(
                 body      = body(problem, s),
             )
             // Withdrawn while it was being pushed: the withdraw found nothing to take down.
-            if (told[problem.key] == null) notifications.dismiss(problem.key)
+            if (told[problem.key] == null) board.dismiss(problem.key)
         }
     }
 
     override fun withdraw(kind: KClass<out CoreProblem>) {
         told.entries.filter { it.value == kind }.forEach { (key, _) ->
-            if (told.remove(key) != null) notifications.dismiss(key)
+            if (told.remove(key) != null) notices()?.dismiss(key)
         }
     }
 
     override fun withdraw(problem: CoreProblem) {
-        if (told.remove(problem.key) != null) notifications.dismiss(problem.key)
+        if (told.remove(problem.key) != null) notices()?.dismiss(problem.key)
     }
 
     private fun title(problem: CoreProblem, s: Strings): String = when (problem) {

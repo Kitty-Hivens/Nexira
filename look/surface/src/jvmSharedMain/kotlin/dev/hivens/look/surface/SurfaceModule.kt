@@ -9,8 +9,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The surface axis as the application carries it: compiled in, and read by the look manager whether a
- * document names it or not. It brings the axis [Surface] and nothing else: no keys, no settings, no
+ * The surface axis as the application carries it: compiled in, and read by the look manager. It brings the axis [Surface] and nothing else: no keys, no settings, no
  * provider. Which provider answers it is the manager's to pick.
  */
 object SurfaceModule : CompiledModule {

@@ -19,7 +19,6 @@ internal class PackNotices(
     private val updates: StateFlow<Map<String, PackUpdateView>>,
     private val packs: PackRepository,
     private val iconOf: (PackInstance) -> String?,
-    private val openBuilds: (packId: String) -> Unit,
     private val strings: () -> Strings,
     private val scope: CoroutineScope,
 ) {
@@ -28,6 +27,6 @@ internal class PackNotices(
     fun postOn(board: Notices) {
         if (!started.compareAndSet(false, true)) return
         InstallNotices(installs, board, strings).start(scope)
-        UpdateNotices(updates, packs, board, iconOf, openBuilds, strings).start(scope)
+        UpdateNotices(updates, packs, board, iconOf, strings).start(scope)
     }
 }

@@ -8,7 +8,6 @@ import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
-import dev.hivens.module.ApiVersion
 import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.SourceKey
@@ -18,9 +17,9 @@ import kotlin.reflect.KClass
  * What a module answers: the source and command keys it brings, the level each lives
  * at, the factories that make them, and the services those factories are built on.
  *
- * The host asks every key contribution of every module the document names to
+ * The host asks every key contribution of every module to
  * [declare] its keys once, before anything is drawn, and registers them beside its
- * own. A module the document does not name brings none, so its keys are absent and a
+ * own. The keys of a module that is not there are absent and a
  * widget that needs one stands misplaced. The keys themselves and the value types they
  * carry live in the module's own API artifact, which other modules compile against.
  *

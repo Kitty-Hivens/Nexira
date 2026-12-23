@@ -21,7 +21,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The appearance page as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The appearance page as the application carries it: compiled in. It
  * contributes the screen to the pages, brings the widget `screen.background` that draws it with the wallpaper's
  * controls, and answers the background page's API. What the modules' screen effects let a person adjust is the host's,
  * drawn in the page's `effects` slot.

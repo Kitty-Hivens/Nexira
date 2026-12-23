@@ -10,7 +10,7 @@ plugins {
 
 // The rich text a description is written in, drawn with the kit: markdown read into HTML, and the subset of HTML a
 // description uses laid out as composables, its links behind the pack kit's gate. No screen, no widget and no words of
-// its own, so it is a library the pages draw with rather than a module a document brings in.
+// its own, so it is a library the pages draw with rather than a module.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.

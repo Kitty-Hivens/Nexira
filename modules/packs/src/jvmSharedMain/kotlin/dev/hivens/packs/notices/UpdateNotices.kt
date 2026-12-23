@@ -4,8 +4,10 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
 import dev.hivens.notices.api.NotifGlyph
+import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.Notices
 import dev.hivens.notices.api.Severity
+import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackUpdateView
@@ -24,8 +26,6 @@ internal class UpdateNotices(
     private val board: Notices,
     /** The picture of a pack, where it has one. */
     private val iconOf: (PackInstance) -> String?,
-    /** Shows the builds of the pack of this id. */
-    private val openBuilds: (packId: String) -> Unit,
     /** The module's own strings, asked for at each notice, so it is in the language of that moment. */
     private val strings: () -> Strings,
 ) {
@@ -59,7 +59,7 @@ internal class UpdateNotices(
                 glyph = NotifGlyph.Update,
             )
         }
-        val builds = NotifAction("open-versions", s.text("notifActionOpenVersions")) { openBuilds(id) }
+        val builds = NotifAction(s.text("notifActionOpenVersions"), NoticeCall(PackVersionsPage.OPEN_ID, id))
         when (status) {
             PackUpdateView.Checking -> Unit
             PackUpdateView.UpToDate -> announced -= id

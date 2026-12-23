@@ -4,7 +4,7 @@ plugins {
 
 // The packs that ship: the default pack, nexira, naming a provider family for each axis that exists.
 // A pack is data and names providers by id, so this knows the manager's API and no axis or provider.
-// Compiled into the application, and read by the manager whether a document names it or not.
+// Compiled into the application, and read by the manager.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":look:manager-api"))

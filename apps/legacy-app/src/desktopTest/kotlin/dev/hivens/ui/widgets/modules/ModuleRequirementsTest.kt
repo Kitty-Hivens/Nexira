@@ -38,10 +38,8 @@ import dev.hivens.update.api.UpdateApi
 import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.app.files.api.AppFilesApi
-import dev.hivens.app.information.AppInformationModule
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.app.notices.api.AppNoticesApi
 import dev.hivens.audio.api.AudioApi
@@ -51,7 +49,6 @@ import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.manager.api.LookApi
-import dev.hivens.look.motion.nx.MotionNxModule
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.module.api.CompiledModule
@@ -61,9 +58,14 @@ import dev.hivens.module.api.ModuleList
 import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.news.curated.CuratedModule
+import dev.hivens.notices.NoticesModule
+import dev.hivens.notices.api.NoticesApi
 import dev.hivens.widget.api.WidgetStates
 import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.module.ApiVersion
+import dev.hivens.module.ModuleGraph
+import dev.hivens.module.ModuleNode
+import dev.hivens.module.api.HostGates
 import java.lang.classfile.ClassFile
 import java.lang.classfile.constantpool.Utf8Entry
 import java.nio.file.FileSystems
@@ -75,10 +77,27 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.readBytes
 import kotlin.test.Test
 import dev.hivens.system.api.SystemApi
-import dev.hivens.system.info.SystemInfoModule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import dev.hivens.ui.host.HandedOver
+
+/** [modules] by what they require of each other. */
+private fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
+    ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
+
+/**
+ * The host in the graph: the kernel's APIs it offers under, the domain APIs it answers, and the two gates it keeps
+ * over its own dangerous services, all there for whatever requires them. What it offers every module alike
+ * ([HostOffers]) is not here, because nothing declares it.
+ *
+ * A gate is at 1.0 and stays there, since it publishes no packages and carries no contract for a version to
+ * describe. See [HostGates].
+ */
+private val HostNode = ModuleNode(
+    HOST_ID,
+    KernelApis + HostDomainApis.associate { it.id to it.version } +
+        listOf(HostGates.SECRETS).associateWith { ApiVersion(1, 0) },
+)
 
 /**
  * What the modules compiled into the build say of each other is what their classes do: every API of
@@ -95,15 +114,8 @@ class ModuleRequirementsTest {
      * [`every module API offered has a package here`] holds it to the APIs this build actually offers,
      * so a new one cannot quietly widen what a module may name without declaring.
      */
-    /** The axes the component library reads, which therefore come in wherever it does. */
-    private val LookAxisApis: Set<String> = setOf(
-        "nexira.look.colour", "nexira.look.motion", "nexira.look.shape", "nexira.look.stroke",
-        "nexira.look.surface", "nexira.look.timing", "nexira.look.feedback", "nexira.look.type",
-        "nexira.look.icon", "nexira.look.cursor",
-    )
-
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -124,6 +136,7 @@ class ModuleRequirementsTest {
         assertTrue(I18nModule.TRANSLATIONS_DIR in HandedOver, "the host hands over no folder by the name the language module claims")
         assertTrue(EditorSession.PRESETS in HandedOver, "the host hands over no folder by the name the editor claims")
         assertTrue(CuratedModule.POOL_FILE in HandedOver, "the host hands over no file by the name the curated channel claims")
+        assertTrue(NoticesModule.HISTORY_FILE in HandedOver, "the host hands over no file by the name the notices claim")
     }
 
     @Test
@@ -168,56 +181,6 @@ class ModuleRequirementsTest {
             assertEquals(emptySet(), module.requires.keys intersect module.uses.keys, module.id)
             assertEquals(emptySet(), (module.requires.keys + module.uses.keys) - offeredApis().keys - HostApiOffers.keys, module.id)
         }
-    }
-
-    @Test
-    fun `what a named module requires is brought in with it, and what it uses is not`() {
-        assertEquals(setOf("nexira.source.mirror", CatalogueApi.ID), broughtIn(setOf("nexira.source.mirror"), CompiledModules))
-        assertEquals(
-            setOf(PacksApi.ID, LaunchApi.ID, AppInformationModule.id), broughtIn(setOf(PacksApi.ID), CompiledModules),
-            "the packs require the launch and use the catalogue, so only the launch comes with them, and who the application is with the launch",
-        )
-        assertEquals(setOf(ThemesApi.ID), broughtIn(setOf(ThemesApi.ID), CompiledModules))
-        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules), "a document that names nothing brings in nothing")
-        assertEquals(setOf("someone.else"), broughtIn(setOf("someone.else"), CompiledModules), "a name nothing carries stays as it is")
-    }
-
-    @Test
-    fun `a module is required by its id where it states a version`() {
-        val brought = broughtIn(setOf("nexira.look.motion.nx.controls"), CompiledModules)
-        // The controls draw with the component library, which requires the look manager and every axis it
-        // reads, so asking for the controls brings that whole chain with them.
-        assertEquals(
-            setOf("nexira.look.motion.nx.controls", MotionNxModule.ID, LookApi.ID, NxUi.ID, UiLayersApi.ID) + LookAxisApis,
-            brought,
-        )
-    }
-
-    @Test
-    fun `what the jars require is brought in, by the API or the id they ask for it by, and what no module here offers is left to the jars`() {
-        val brought = broughtIn(setOf(I18nApi.ID), CompiledModules, jarsRequire = setOf(AccountsApi.ID, "wobble"))
-        assertEquals(setOf(I18nApi.ID, AccountsApi.ID), brought)
-    }
-
-    // A document that names no module gets none: the widgets compiled into the launcher force nothing on it, so an
-    // interface made of other modules draws none of the launcher's pages.
-    @Test
-    fun `a document that names no module brings none in`() {
-        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules))
-    }
-
-    @Test
-    fun `the standard document names what its modules require, but for what comes in by itself`() {
-        val named = StandardDocument.load().modules.toSet()
-        // The motion provider is opened by the look manager, the component library and the layers are what
-        // the named modules draw with, the axes are what the library reads, and the launch is what starts a
-        // pack's game, who the application is, which the launch and the pages read, the skins the wardrobe
-        // and the profile show, what keeps the news every channel brings, and what reads the worlds of a pack: none of them is a
-        // thing a person places, so none belongs in a document, and the requirement is what brings it.
-        assertEquals(
-            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID, AppInformationModule.id, WardrobeApi.ID, NewsApi.ID, WorldsApi.ID) + LookAxisApis,
-            broughtIn(named, CompiledModules) - named,
-        )
     }
 
     @Test
@@ -292,6 +255,6 @@ class ModuleRequirementsTest {
     fun `a domain API the host answers is offered by the host, with the package a jar naming it is shown`() {
         val system = HostDomainApis.single { it.id == SystemApi.ID }
         assertEquals(SystemApi.VERSION, offeredApis(emptyList())[SystemApi.ID])
-        assertEquals(setOf(SystemInfoModule.ID), broughtIn(setOf(SystemInfoModule.ID), CompiledModules), "a module requiring it needs nothing but the host")
+        assertEquals(HOST_ID, moduleGraph().providerOf(SystemApi.ID), "a module requiring it needs nothing but the host")
     }
 }

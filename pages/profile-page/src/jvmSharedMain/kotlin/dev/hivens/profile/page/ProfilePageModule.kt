@@ -24,7 +24,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The player's profile as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The player's profile as the application carries it: compiled in. It
  * contributes the screen to the pages, brings the widget `screen.profile` that draws it with the sections it is made of,
  * declares the section the page shows ([ProfilePageKeys]), and answers the profile page's API. The skin it shows is the
  * wardrobe's.

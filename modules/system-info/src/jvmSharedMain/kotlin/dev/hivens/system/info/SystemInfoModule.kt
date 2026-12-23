@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 /**
- * The machine's facts as the application carries them: compiled in, brought in by a document that names [ID], and
+ * The machine's facts as the application carries them: compiled in, and
  * answered as [HostSystemKeys.Facts] of the system API, which the host offers.
  */
 object SystemInfoModule : CompiledModule {

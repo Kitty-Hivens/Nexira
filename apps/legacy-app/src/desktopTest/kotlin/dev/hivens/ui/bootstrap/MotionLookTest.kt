@@ -24,9 +24,7 @@ import kotlin.test.assertTrue
 import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
- * The window the launcher boots in and the shell move as the nx motion provider answers, through the
- * standard document, which names the look manager and not the provider: the manager brings the
- * provider's module in before the boot as after it. A reduce motion the launcher kept before the
+ * The window the launcher boots in and the shell move as the nx motion provider answers. A reduce motion the launcher kept before the
  * provider had settings of its own holds in both, and is kept in the provider's settings from then on.
  */
 class MotionLookTest {
@@ -41,7 +39,7 @@ class MotionLookTest {
     fun `the boot window and the shell move as nx moves`() {
         val atBoot = requireNotNull(bootValues(dir)[LookKeys.Answers]).of(Motion)
         assertSame(nxMotionAnswers(reduceMotion = false), atBoot)
-        ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertEquals("nx", shell.value(LookKeys.State).axis(Motion.id)?.family)
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Motion))
@@ -53,7 +51,7 @@ class MotionLookTest {
         dir.resolve("customization.json").writeText("""{"surfaceBlur":true,"reduceMotion":true}""")
         val atBoot = requireNotNull(bootValues(dir)[LookKeys.Answers]).of(Motion)
         assertSame(nxMotionAnswers(reduceMotion = true), atBoot)
-        ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Motion))
             assertEquals(true, shell.app.current(MotionNxKeys.ReduceMotion))

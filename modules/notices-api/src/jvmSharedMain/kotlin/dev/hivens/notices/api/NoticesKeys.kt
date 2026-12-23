@@ -8,8 +8,6 @@ import dev.hivens.scope.SourceKey
 object NoticesKeys {
     const val BOARD_ID: String = "notifications.center"
     const val HISTORY_ID: String = "notifications.archive"
-    const val DO_NOT_DISTURB_ID: String = "notifications.dnd"
-    const val SET_DO_NOT_DISTURB_ID: String = "notifications.dnd.set"
     const val CLEAR_HISTORY_ID: String = "notifications.clear"
     const val DISMISS_HISTORY_ID: String = "notifications.dismiss"
 
@@ -18,12 +16,6 @@ object NoticesKeys {
 
     /** Every notice posted, newest first, kept across runs. */
     val History: SourceKey<List<PersistedNotification>> = SourceKey(HISTORY_ID, ScopeLevel.App)
-
-    /** Whether the popups are muted. The notices are still posted and kept in [History]. Changed through [SetDoNotDisturb]. */
-    val DoNotDisturb: SourceKey<Boolean> = SourceKey(DO_NOT_DISTURB_ID, ScopeLevel.App)
-
-    /** Mutes the popups or lets them show again, kept across runs. */
-    val SetDoNotDisturb: CommandKey<Boolean> = CommandKey(SET_DO_NOT_DISTURB_ID, ScopeLevel.App)
 
     /** Empties [History]. */
     val ClearHistory: CommandKey<Unit> = CommandKey(CLEAR_HISTORY_ID, ScopeLevel.App)

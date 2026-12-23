@@ -25,8 +25,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * One build of a project as a page, as the application carries it: compiled in, and brought in by a document that
- * names [ID]. It contributes the build's screen to the pages, drawn by its widget `screen.project.build`, and answers
+ * One build of a project as a page, as the application carries it: compiled in. It contributes the build's screen to the pages, drawn by its widget `screen.project.build`, and answers
  * the build page's API: it declares the build the page is opened with. The project the build belongs to is the project
  * page's value, which that page declares, so it requires the project page.
  */

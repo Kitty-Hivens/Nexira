@@ -60,6 +60,7 @@ import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 import dev.hivens.scope.rememberAction
 import dev.hivens.scope.rememberCommand
+import dev.hivens.services.SettingsChange
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.scope.rememberSource
 import dev.hivens.widget.model.PropLabel
@@ -124,11 +125,11 @@ private fun NotificationHistoryWidgetBody(instance: WidgetInstance) {
     // command for the write; the store is injected for per-message removal.
     val log by rememberSource(NoticesKeys.History)
     val clearLog = rememberAction(NoticesKeys.ClearHistory)
-    // "Do not disturb" lives in the NotificationCenter; the widget reflects it on
-    // the mute toggle and flips it through the command -- the live stack reads the
-    // same flow to gate popups.
-    val doNotDisturb by rememberSource(NoticesKeys.DoNotDisturb)
-    val setDoNotDisturb = rememberCommand(NoticesKeys.SetDoNotDisturb)
+    // The stack reads the same choice.
+    val settings by rememberSource(NoticesNxKeys.Settings)
+    val doNotDisturb = settings.doNotDisturb
+    val updateSettings = rememberCommand(NoticesNxKeys.UpdateSettings)
+    val toggleDoNotDisturb = { updateSettings(SettingsChange { it.copy(doNotDisturb = !it.doNotDisturb) }) }
     val dismiss = rememberCommand(NoticesKeys.DismissHistory)
     var expanded by remember { mutableStateOf(false) }
     val groups = remember(log) { groupHistory(log) }
@@ -163,9 +164,9 @@ private fun NotificationHistoryWidgetBody(instance: WidgetInstance) {
     ) {
         if (props.expandUp) {
             NotificationDrawer(expanded, groups, log.isEmpty(), clearOffset.value, onDismissGroup, props.clock12h, props.verticalTime, fromTop = false)
-            HistoryHeader(expanded, true, log.size, expanded && log.isNotEmpty(), doNotDisturb, outline, { expanded = !expanded }, animatedClear) { setDoNotDisturb(!doNotDisturb) }
+            HistoryHeader(expanded, true, log.size, expanded && log.isNotEmpty(), doNotDisturb, outline, { expanded = !expanded }, animatedClear, toggleDoNotDisturb)
         } else {
-            HistoryHeader(expanded, false, log.size, expanded && log.isNotEmpty(), doNotDisturb, outline, { expanded = !expanded }, animatedClear) { setDoNotDisturb(!doNotDisturb) }
+            HistoryHeader(expanded, false, log.size, expanded && log.isNotEmpty(), doNotDisturb, outline, { expanded = !expanded }, animatedClear, toggleDoNotDisturb)
             NotificationDrawer(expanded, groups, log.isEmpty(), clearOffset.value, onDismissGroup, props.clock12h, props.verticalTime, fromTop = true)
         }
     }

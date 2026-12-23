@@ -30,8 +30,7 @@ import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The accounts and sign-in module as the application carries it: compiled in, and
- * brought in by a document that names [AccountsApi.ID] like any jar would be.
+ * The accounts and sign-in module as the application carries it: compiled in.
  */
 object AccountsModule : CompiledModule {
     override val id: String = AccountsApi.ID

@@ -27,7 +27,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * A project's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * A project's page as the application carries it: compiled in. It
  * contributes the project's screen to the pages, drawn by its widget `screen.project` with the header, the tabs and the
  * pane in its slots, and answers the project page's API: it declares the value the page is opened with and the page it
  * hands its own widgets.

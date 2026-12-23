@@ -15,8 +15,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The notices drawn with the kit, as the application carries it: compiled in, and brought in by a document that names
- * [ID]. It brings the stack of live notices over the window and the history of what was posted, both read from the
+ * The notices drawn with the kit, as the application carries it: compiled in. It brings the stack of live notices over the window and the history of what was posted, both read from the
  * notices API, whatever module keeps the notices.
  */
 object NoticesNxModule : CompiledModule {
@@ -25,8 +24,7 @@ object NoticesNxModule : CompiledModule {
     override val id: String = ID
     override val name: String = "notices.nx.name"
     override val strings: ModuleStrings = ModuleStrings.resources(NoticesNxModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(
-        NxUi.ID to NxUi.VERSION,NoticesApi.ID to NoticesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION, NoticesApi.ID to NoticesApi.VERSION)
 
     // The words by the language module, and the kit it is drawn with reads the look's axes, and the notices draw
     // without any of them.
@@ -38,5 +36,5 @@ object NoticesNxModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(widgetsOf(noticesNxWidgets))
+    override val contributions: List<ModuleContribution> = listOf(NoticesNxKeys, widgetsOf(noticesNxWidgets))
 }

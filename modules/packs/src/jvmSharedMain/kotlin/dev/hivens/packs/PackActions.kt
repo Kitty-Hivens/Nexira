@@ -16,6 +16,7 @@ import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackKeys
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.LaunchState
 import dev.hivens.packs.update.PackUpdateStatusHub
@@ -332,6 +333,25 @@ internal fun launchPack(
             if (name.isNullOrBlank() || byName == null) return@launch
             if (actions.launch(byName.named(name), pack)) host.packFound(packId)
         }
+    }
+}
+
+/** Starts the game of the pack [packId] as [PackKeys.PlayOffline] says. */
+internal fun playOffline(
+    packId: String,
+    identity: LaunchIdentity,
+    packs: PackRepository,
+    actions: PackActions,
+    settings: ISettingsService,
+    byName: NameAuthProvider?,
+    scope: CoroutineScope,
+) {
+    val pack = installed(packId, packs) ?: return
+    scope.launch {
+        val chosen = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
+        val name = listOf(chosen, (identity as? LaunchIdentity.SignedIn)?.session?.playerName).firstOrNull { !it.isNullOrBlank() }
+        if (name == null || byName == null) log.info("Not launching pack {} offline: there is no name to play under", packId)
+        else actions.launch(byName.named(name), pack)
     }
 }
 

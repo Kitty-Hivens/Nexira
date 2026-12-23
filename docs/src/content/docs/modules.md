@@ -20,7 +20,7 @@ tasks.jar {
             "Nexira-Module-Name" to "Clock",
             "Nexira-Module-Version" to "1.0",
             "Nexira-Module-Requires" to "nexira.i18n=2.0",
-            "Nexira-Module-Uses" to "nexira.notices=2.0",
+            "Nexira-Module-Uses" to "nexira.notices=3.0",
         )
     }
 }

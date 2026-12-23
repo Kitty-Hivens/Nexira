@@ -5,7 +5,6 @@ import dev.hivens.i18n.I18nEngine
 import dev.hivens.i18n.wordsOf
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.api.ThemesApi
-import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.api.WidgetApi
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.module.ApiVersion
@@ -290,12 +289,4 @@ class WidgetModulesTest {
         assertEquals(listOf("app"), m.lines<ModuleEntry.Off>().map { it.id })
         assertEquals(emptyList(), m.lines<ModuleEntry.Waiting>())
     }
-
-    @Test
-    fun `what the loaded modules require is answered by name, and what a waiting one requires is not`() {
-        installAs("base")
-        installAs("app", requires = "base=1.0, gone=1.0")
-        assertEquals(setOf(ThemesApi.ID), modules().state.value.requires)
-    }
-
 }

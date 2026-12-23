@@ -168,17 +168,15 @@ public final class dev/hivens/widget/model/ConfigLayout$Companion {
 
 public final class dev/hivens/widget/model/Document {
 	public static final field Companion Ldev/hivens/widget/model/Document$Companion;
-	public synthetic fun <init> (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3-nqjw2Do ()Ljava/lang/String;
-	public final fun component4 ()Ljava/util/Map;
-	public final fun copy-ypHwkk8 (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;)Ldev/hivens/widget/model/Document;
-	public static synthetic fun copy-ypHwkk8$default (Ldev/hivens/widget/model/Document;ILjava/util/List;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/widget/model/Document;
+	public final fun component2-nqjw2Do ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy-p36gxpI (ILjava/lang/String;Ljava/util/Map;)Ldev/hivens/widget/model/Document;
+	public static synthetic fun copy-p36gxpI$default (Ldev/hivens/widget/model/Document;ILjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/widget/model/Document;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCompositions ()Ljava/util/Map;
-	public final fun getModules ()Ljava/util/List;
 	public final fun getSchema ()I
 	public final fun getStart-nqjw2Do ()Ljava/lang/String;
 	public final fun getStartComposition ()Ldev/hivens/widget/model/Composition;
@@ -226,6 +224,7 @@ public final class dev/hivens/widget/model/DocumentEditsKt {
 
 public final class dev/hivens/widget/model/DocumentKt {
 	public static final field DOCUMENT_SCHEMA I
+	public static final field OLDEST_DOCUMENT_SCHEMA I
 }
 
 public abstract interface class dev/hivens/widget/model/DocumentRead {

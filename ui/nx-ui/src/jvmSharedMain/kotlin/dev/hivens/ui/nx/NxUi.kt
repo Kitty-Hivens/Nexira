@@ -21,7 +21,7 @@ import dev.hivens.module.ApiVersion
  */
 object NxUi {
     /**
-     * What a manifest names this library by, and what a document names the module by to bring it in.
+     * What a manifest names this library by, and what a requirement names the module by.
      *
      * The module system calls every such name an API, meaning a name something can be required at a
      * version by. This library is not an API in the other sense this tree uses the word, the one an

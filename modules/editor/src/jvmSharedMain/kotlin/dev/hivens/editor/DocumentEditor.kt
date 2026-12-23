@@ -390,15 +390,13 @@ class DocumentEditor(
     // ── Presets ──────────────────────────────────────────────────────
 
     /**
-     * Puts [preset] in place of the whole interface, keeping the modules the launcher has. One step, like any other.
+     * Puts [preset] in place of the whole interface. One step, like any other.
      * [landed] hears once the interface is the preset's, already or by this edit, and never where the edit was dropped:
      * the person said no to making the document theirs, or a newer build's file is not written over.
      */
     fun applyPreset(preset: Document, landed: () -> Unit = {}) {
         scope.launch(writes) {
-            val transform = { current: Document -> preset.copy(modules = current.modules) }
-            if (transform(store.document.value) == store.document.value) landed()
-            else apply(null, transform) { _, _ -> landed() }
+            if (preset == store.document.value) landed() else apply(null, { preset }) { _, _ -> landed() }
         }
     }
 
@@ -410,8 +408,7 @@ class DocumentEditor(
     }
 
     /**
-     * Puts everything back as [standard] has it, the frame and the modules included. The document stays the person's
-     * own. One step, like any other.
+     * Puts everything back as [standard] has it, the frame included. The document stays the person's own. One step, like any other.
      */
     fun resetAll(standard: Document) = edit { standard }
 

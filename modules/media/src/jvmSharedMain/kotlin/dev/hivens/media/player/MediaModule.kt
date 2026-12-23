@@ -17,7 +17,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The media module as the application carries it: compiled in, and brought in by a document that names [MediaApi.ID]. It
+ * The media module as the application carries it: compiled in. It
  * answers the media API, the video shown over each window, and brings the widgets that play: `media.video` in place,
  * `media.fullscreen`, the resident that draws the window's video over everything, and the placed player `home.new.video`.
  * What it plays it fetches itself, into the launcher's data directory.

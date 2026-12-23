@@ -11,8 +11,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.LevelServices
 
 /**
- * Forge and NeoForge as the application carries them: compiled in, and brought in by a document that names [ID]
- * like any jar would be. A document that does not name it has neither, and a pack asking for one is refused by
+ * Forge and NeoForge as the application carries them: compiled in. A build without it has neither, and a pack asking for one is refused by
  * name.
  *
  * Three loaders, one module. Forge is two: up to Minecraft 1.12.2 it launches through launchwrapper and needs no

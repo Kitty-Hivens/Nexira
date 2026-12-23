@@ -4,7 +4,7 @@ What the launcher is doing and what is selected, drawn with the kit over [`activ
 
 ## Using it
 
-Name `nexira.activity.nx` in the document and place its widgets:
+Add `nexira.activity.nx` to the build and place its widgets:
 
 | Kind                     | What it draws                                                                             |
 |--------------------------|-------------------------------------------------------------------------------------------|

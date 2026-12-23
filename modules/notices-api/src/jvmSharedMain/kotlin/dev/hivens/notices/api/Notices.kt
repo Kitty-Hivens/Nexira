@@ -10,9 +10,6 @@ interface Notices {
     /** The groups on the board, newest first. */
     val groups: StateFlow<List<NotificationGroup>>
 
-    /** Whether the popups are muted, which [NoticesKeys.DoNotDisturb] reads as well. */
-    val doNotDisturb: StateFlow<Boolean>
-
     /**
      * Posts a notice in the group [sourceKey], from [sender], and answers the group's key. A notice of [Kind.Progress]
      * replaces the one before it while that was progress too. [body] is cleaned of what looks like a secret before it is

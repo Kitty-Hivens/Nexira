@@ -18,9 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The window the launcher boots in and the shell take nx's faces from the nx type provider, through
- * the standard document, which names the look manager and not the provider: the manager brings the
- * provider's module in before the boot as after it.
+ * The window the launcher boots in and the shell take nx's faces from the nx type provider.
  */
 class TypeLookTest {
 
@@ -34,7 +32,7 @@ class TypeLookTest {
     fun `the boot window and the shell write in nx faces`() {
         val atBoot = requireNotNull(bootValues(dir)[LookKeys.Answers]).of(Type)
         assertSame(nxTypeAnswers(), atBoot)
-        ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertEquals("nx", shell.value(LookKeys.State).axis(Type.id)?.family)
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Type))

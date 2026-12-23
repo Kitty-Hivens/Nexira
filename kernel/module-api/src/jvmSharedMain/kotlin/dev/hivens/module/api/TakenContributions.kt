@@ -34,7 +34,7 @@ object NoServices : LevelServices {
 /**
  * What the modules brought in contribute of the kinds the module reading it takes
  * ([CompiledModule.contributionKinds]), as it changes: the contributions of every compiled
- * module the document names, then those of every jar switched on, in the order they load.
+ * module, then those of every jar switched on, in the order they load.
  * A jar switched off, loaded again or taken away changes it.
  *
  * A service the host offers every module alike, each its own: a module finds here the kinds
@@ -46,9 +46,9 @@ interface TakenContributions {
     val all: StateFlow<List<TakenContribution<ModuleContribution>>>
 
     /**
-     * What every module compiled into the build carries of these kinds, brought in or
-     * not, for a module that has to keep a jar from taking the place of one of them: a
-     * jar's source declaring the id a compiled-in source carries, say. Empty by default.
+     * What the modules compiled into the build carry of these kinds, for a module that has to
+     * keep a jar from taking the place of one of them: a jar's source declaring the id a
+     * compiled-in source carries, say. Empty by default.
      */
     val compiledIn: List<TakenContribution<ModuleContribution>> get() = emptyList()
 }

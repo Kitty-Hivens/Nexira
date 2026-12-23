@@ -82,7 +82,7 @@ fun RecoveryScreen(
 /**
  * The words the launcher's own part of recovery is named in: the boot window's, where the language module answered
  * them before the boot, and the launcher's own shipped words in the system's language where it did not,
- * a document that leaves it out or a module that failed say. Recovery is the floor under every module,
+ * a build that leaves it out or a module that failed say. Recovery is the floor under every module,
  * so it speaks without one.
  */
 internal fun recoveryWords(boot: BootValues): Translator =

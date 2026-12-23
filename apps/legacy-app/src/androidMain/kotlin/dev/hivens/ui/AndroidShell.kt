@@ -13,9 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.navigationBars
@@ -56,7 +54,6 @@ import dev.hivens.ui.debug.IdentityWidgetDecorator
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostedWindow
 import dev.hivens.ui.host.KernelLocals
-import dev.hivens.ui.host.MainWindowNavigation
 import dev.hivens.ui.host.WindowId
 import dev.hivens.ui.host.WindowOwner
 import dev.hivens.ui.host.rememberActivityWindow
@@ -72,7 +69,6 @@ import dev.hivens.ui.theme.ThemeRevealHost
 import dev.hivens.ui.theme.rememberThemeReveal
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.scope.LevelScope
@@ -118,7 +114,7 @@ private fun AndroidShellContent() {
 
     val settings = remember { settingsService.getSettings() }
 
-    // The console, where the document brings it in, takes the host's commands while the shell is up. Asking for it is
+    // The console, where the build carries it, takes the host's commands while the shell is up. Asking for it is
     // also what starts it writing the launches, before anything can be launched.
     val console = remember(appLevel) { appLevel.find(ConsoleKeys.Console)?.state?.value }
     DisposableEffect(console) {
@@ -138,7 +134,7 @@ private fun AndroidShellContent() {
 
     // How the launcher looks and speaks is the modules'. The shell draws in the look the manager
     // answers and with the words the language module answers at the app level, and with its
-    // fallbacks where the document brings no such module (see ShellLookValues). What decides the
+    // fallbacks where the build carries no such module (see ShellLookValues). What decides the
     // look, the system's colour scheme among it, the modules read themselves.
     val words = appLevel.read(ShellLookValues.Words)
 
@@ -176,9 +172,6 @@ private fun AndroidShellContent() {
           // given its level for as long as this shell draws it.
           val activity = rememberActivityWindow(document.startComposition?.frame ?: Frame())
           HostedWindow(WindowId.Main, WindowOwner.Launcher, activity) {
-            // A notification action opens here. The Activity is in front whenever
-            // one can be tapped, so there is nothing to raise.
-            MainWindowNavigation(raise = {})
             // The window's layers and its dismiss stack, at the root of its level and around
             // the theme, as on the desktop: the host belongs to the window, and a layer takes
             // its theme from where it is opened.

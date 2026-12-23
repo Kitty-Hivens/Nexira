@@ -27,8 +27,8 @@ import dev.hivens.ui.layers.UiLayersApi
  * every one of them reached it with nothing declared on either side.
  *
  * What it requires is what it reads from: the look manager it reads an axis through, the ten axes
- * themselves, and the layers a popup or a dialog stands in. Nothing waits for it, since it answers nothing: a document that names it draws
- * the same as one that does not, and a module that names it gets the components.
+ * themselves, and the layers a popup or a dialog stands in. Nothing waits for it, since it answers nothing,
+ * and a module that names it gets the components.
  */
 object NxUiModule : CompiledModule {
     override val id: String = NxUi.ID

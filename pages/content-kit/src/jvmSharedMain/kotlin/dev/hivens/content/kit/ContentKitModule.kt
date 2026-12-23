@@ -15,8 +15,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The parts the pages of content share, as the application carries them: compiled in, and brought in by a document
- * that names [ID] or by a module that requires it. It brings no widget, no screen and no key: a loader's own mark, how
+ * The parts the pages of content share, as the application carries them: compiled in. It brings no widget, no screen and no key: a loader's own mark, how
  * long ago something happened, a gallery of shots with its lightbox, and a picture loaded ahead of being drawn. It
  * carries the words they say.
  */

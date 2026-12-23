@@ -136,6 +136,7 @@
 :modules:news-packs
 :modules:news-syndication
 :modules:news-feed
+:modules:notices
 :modules:notices-api
 :modules:notices-nx
 :ui:nx-ui

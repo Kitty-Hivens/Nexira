@@ -3,12 +3,14 @@ package dev.hivens.notices.api
 import java.time.Instant
 import java.util.UUID
 
-/** A button on a notice. [id] stays the same in every language, [label] is what is shown. */
-data class NotifAction(
-    val id: String,
-    val label: String,
-    val onClick: () -> Unit,
-)
+/** A button on a notice, shown as [label]. A press runs [call] and takes the notice away, and with none it only does that. */
+data class NotifAction(val label: String, val call: NoticeCall? = null)
+
+/**
+ * A command as data: its id, and the string it is run with, or null for one that takes nothing. Whatever draws the
+ * notice runs it from where it stands, so a command of its composition or its window is reached as one of the app is.
+ */
+data class NoticeCall(val command: String, val argument: String? = null)
 
 /** One notice. [progress] is null for no bar, 0 to 1 for a share done, NaN for a bar with no end known. */
 data class NotificationEvent(

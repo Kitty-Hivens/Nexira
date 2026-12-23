@@ -40,12 +40,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The look manager as the application carries it: compiled in, and brought in by a document that names
- * [LookApi.ID]. A document names the manager and no axis, provider or pack: those are data the manager
- * takes from every module compiled in, brought in or not, and from every jar switched on, and of them it
- * opens only the providers the person's choice needs. Once the host is up it brings in the compiled
- * module of each provider it opens, so a document that names only the manager still has the keys,
- * services and settings of the modules whose look is drawn.
+ * The look manager as the application carries it: compiled in. Axes, providers and packs are data the manager takes from every module compiled in
+ * and from every jar switched on, and of them it
+ * opens only the providers the person's choice needs. It opens none whose module the host
+ * refused.
  *
  * It answers [LookKeys] at the app level, over its settings domain `look`, and the same keys before the
  * boot, worked out from the same file and the same modules, so the window the launcher boots in opens in
@@ -88,9 +86,8 @@ object LookKeysContribution : KeyContribution {
 /**
  * The manager for the app, over its settings domain and what the modules brought in carry of the look.
  * A provider is opened with the services its own module sees, which the host hands over with it, the way
- * the catalogue opens a source, and a provider of a compiled module the document does not name has its
- * module brought in first, so its keys, services and settings are there. One whose module the host does
- * not bring in is passed over.
+ * the catalogue opens a source, with its keys, services and settings there. One whose module the host refused is
+ * passed over.
  */
 private fun moduleManager(context: ServiceContext): LookManager {
     val taken = context.services.find<TakenContributions>()
@@ -107,11 +104,10 @@ private fun moduleManager(context: ServiceContext): LookManager {
 
 /**
  * What [taken] carries that the manager reads, as it changes: what every module compiled in carries,
- * brought in or not, then what the jars switched on carry, in the order they load.
+ * then what the jars switched on carry, in the order they load.
  *
- * A new list only where a contribution came or went. The host hands its list over anew when a compiled
- * module is brought in, which the manager does in the middle of a pass, and a list that changed only
- * there would start another pass for nothing.
+ * A new list only where a contribution came or went, since another list of the same ones would start another
+ * pass for nothing.
  */
 internal fun lookTaken(taken: TakenContributions, scope: CoroutineScope): StateFlow<List<TakenContribution<ModuleContribution>>> {
     val compiled = taken.compiledIn

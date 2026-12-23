@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * ([NxStrokeProvider]) and keeps nothing of the person's: nx's strokes have no setting.
  */
 object StrokeNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.stroke.nx"
 
     /** The family it answers the stroke axis as, which a pack names it by. */

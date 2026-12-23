@@ -4,7 +4,7 @@ import dev.hivens.module.ApiVersion
 
 /** SmartyCraft's API: the keys in [SmartyCraftKeys]. */
 object SmartyCraftApi {
-    /** The manifest id of this API, and the id a document brings the module in by. */
+    /** The manifest id of this API, and the id a requirement names the module by. */
     const val ID: String = "nexira.smartycraft"
 
     /** A minor step only adds, a major step removes or changes. Equal to the `nexira.smartyCraftApi` Gradle property. */

@@ -14,7 +14,7 @@ import dev.hivens.scope.SourceKey
  * second window browses on its own and a trip to a project page comes back to the
  * same search. A project, a build and a pack page live
  * at the page level, one per history entry, shown by the screen that draws the page.
- * They exist only where a document names the catalogue module, and a widget that needs
+ * They exist only where the build carries the catalogue module, and a widget that needs
  * one stands misplaced anywhere else.
  *
  * Commands are fire-and-forget. What came of one is read from a source.

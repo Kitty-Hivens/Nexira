@@ -4,7 +4,7 @@ The worlds and the servers of a pack, drawn with the kit over [`worlds-api`](../
 
 ## Using it
 
-Name `nexira.worlds.nx` in the document. The pack page then has its tab for them, and any other page places the widget by kind:
+Add `nexira.worlds.nx` to the build. The pack page then has its tab for them, and any other page places the widget by kind:
 
 | Kind          | What it draws                                                |
 |---------------|--------------------------------------------------------------|

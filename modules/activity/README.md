@@ -4,7 +4,7 @@ The list of what the launcher is doing. It answers [`activity-api`](../activity-
 
 ## Using it
 
-Name `nexira.activity` in the document, or require it. An assembly without it has no list, and modules that tell of their work go on without one.
+Add `nexira.activity` to the build. An assembly without it has no list, and modules that tell of their work go on without one.
 
 Bring work into the list with an `ActivitySource`, see the API. Draw it with [`activity-nx`](../activity-nx/README.md) or a widget of your own over `ActivityKeys.Feed`.
 

@@ -23,7 +23,7 @@ import dev.hivens.editor.EditorSession
 // it this name.
 // The launcher's sets are under `app` for the same reason: the folder the installed launcher reads them from, and a
 // launcher from before the update module kept them there.
-internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app", "news-curated.txt")
+internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app", "news-curated.txt", "notifications.json")
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

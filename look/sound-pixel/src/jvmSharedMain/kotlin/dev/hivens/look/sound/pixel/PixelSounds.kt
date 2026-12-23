@@ -27,7 +27,7 @@ import dev.hivens.module.ApiVersion
  * names pixel for sound. It answers the sound axis ([PixelSoundProvider]) and keeps nothing of the person's.
  */
 object SoundPixelModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.sound.pixel"
 
     /** The family it answers the sound axis as, which a pack names it by. */

@@ -8,7 +8,7 @@ plugins {
 
 // The packs and launch module: answers the keys :packs-api names, over the launcher's
 // engine. It brings them through the widget kernel's key contribution, the way a
-// module jar does, so a document that does not name it has none of them. Compiled
+// module jar does, so a build without it has none of them. Compiled
 // into the application for now and handed to the host as a CompiledModule.
 //
 // Installs, updates, repairs, detaches and deletes are its own services, and so is what a
@@ -57,6 +57,8 @@ kotlin {
                 implementation(project(":modules:catalogue-api"))
                 // Where the end of an install or an update is posted, in the person's language.
                 implementation(project(":modules:notices-api"))
+                // The builds page, which the button of a waiting update opens.
+                implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":engine:launch"))
                 api(project(":engine:launch-api"))

@@ -3,7 +3,6 @@ package dev.hivens.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +91,7 @@ fun ShellHost(
     // The look the boot window opens in, the person's choice as the look manager answered it before the boot. The
     // shell's own look takes its place inside once it mounts.
     val bootLook = remember(boot) { ShellLookValues.Look.atBoot(boot) }
-    // The screen the boot is drawn behind, as a module answered it, none where the document names no such module.
+    // The screen the boot is drawn behind, as a module answered it, none where the build carries no such module.
     val bootScreen = remember(boot) { boot[BootKeys.Screen] }
     val recoverySurface = remember(boot) { boot[RecoveryKeys.Surface] }
 

@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 class SystemKeysGateTest {
 
     private val opened = ArrayList<String>()
-    private val commands = uiCommandRegistry({}, {}, {}, browse = { opened += it })
+    private val commands = uiCommandRegistry({}, browse = { opened += it })
 
     @Test
     fun `an http(s) link opens`() {

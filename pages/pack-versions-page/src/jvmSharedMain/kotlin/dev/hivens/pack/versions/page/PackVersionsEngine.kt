@@ -7,7 +7,10 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
+import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.pages.api.PagesKeys
 import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.command
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberScopedSource
@@ -31,13 +34,14 @@ internal class PackVersionsEngine(private val services: LevelServices) {
 /** The builds page's own key: what it is made from, read by its screen alone. In no API. */
 internal val PackVersionsEngineSource: SourceKey<PackVersionsEngine> = SourceKey("pack.versions.page.engine", ScopeLevel.App)
 
-/** Declares [PackVersionsEngineSource], made over the engine's services the host offers this module. */
+/** Declares [PackVersionsEngineSource], made over the engine's services the host offers this module, and the command that shows the page. */
 internal object PackVersionsKeys : KeyContribution {
     override val id: String = "pack.versions.page.keys"
     override val label: String = "Pack versions"
 
     override fun declare(keys: ModuleKeys) {
         keys.source(PackVersionsEngineSource) { app -> flowSource(MutableStateFlow(PackVersionsEngine(app.services))) }
+        keys.command(PackVersionsPage.Open) { composition -> command { id -> composition.findCommand(PagesKeys.Show)?.run(PackVersionsPage.show(id)) } }
     }
 }
 

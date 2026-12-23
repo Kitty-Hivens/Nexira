@@ -9,7 +9,7 @@ import dev.hivens.services.SettingsChange
  * document, and the typed key a widget reads or fires.
  *
  * All of them live at the app level, because the packs are the app's: two windows
- * show one library. They exist only where a document names the packs module, and a
+ * show one library. They exist only where the build carries the packs module, and a
  * widget that needs one stands misplaced anywhere else.
  *
  * Commands are fire-and-forget. What came of one is read from a source: a launch
@@ -29,6 +29,7 @@ object PackKeys {
     const val SETTINGS_ID: String = "packs.settings"
 
     const val LAUNCH_PACK_ID: String = "pack.launch"
+    const val PLAY_OFFLINE_ID: String = "pack.play.offline"
     const val STOP_PACK_ID: String = "pack.stop"
     const val INSTALL_PACK_ID: String = "pack.install"
     const val CREATE_PACK_ID: String = "pack.create"
@@ -108,6 +109,13 @@ object PackKeys {
      * loud. Paired with [Launches].
      */
     val LaunchPack: CommandKey<String> = CommandKey(LAUNCH_PACK_ID)
+
+    /**
+     * Starts the game of the pack with this id under a name alone, whoever is signed in: the offline name the person
+     * chose, or the signed in account's. For a pack whose sign-in failed, which plays alone this way and joins no
+     * server that checks accounts. Nothing starts where there is no name to play under.
+     */
+    val PlayOffline: CommandKey<String> = CommandKey(PLAY_OFFLINE_ID)
 
     /** Asks the game of the pack with this id to end. */
     val StopPack: CommandKey<String> = CommandKey(STOP_PACK_ID)

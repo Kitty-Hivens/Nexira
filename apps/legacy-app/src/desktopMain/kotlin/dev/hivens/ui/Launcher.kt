@@ -5,7 +5,6 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PlatformSubscription
-import dev.hivens.app.information.api.AppInformation
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.textinput.api.TextInput
@@ -31,7 +30,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
@@ -42,13 +40,11 @@ import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.SkinemaEngines
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.audio.decodeArtwork
-import dev.hivens.ui.background.BackgroundManager
 import dev.hivens.ui.background.BackgroundOptimizer
 import dev.hivens.ui.background.DesktopWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
-import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.CrashNotice
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.ShellRecovery
@@ -61,40 +57,24 @@ import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.wardrobe.StandardSkins
 import dev.hivens.ui.legacy.RetiredClientsGate
-import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.NotificationArchiveStore
-import dev.hivens.ui.notifications.NotificationCenter
-import dev.hivens.ui.notifications.drivers.LaunchDriver
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
 import dev.hivens.ui.threshold.BootOutcome
 import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.toStage
-import dev.hivens.ui.utils.ConsoleSettingsStore
-import dev.hivens.ui.utils.PreferenceWriter
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.offeredApis
 import dev.hivens.ui.widgets.modules.offeredContributionKinds
 import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
-import dev.hivens.ui.widgets.state.WidgetStateFlushHook
-import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.ui.platform.DesktopIntegration
 import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
-import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.scope.CommandRegistry
-import dev.hivens.scope.SourceRegistry
-import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.scope.command
-import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,6 +131,10 @@ fun Declarations.ui(
                 )
             },
             platformSources = ::registerDesktopSources,
+            platformCommands = { commands ->
+                val host: Maker = this
+                commands.register(ShowRetiredClients, command { host.get<RetiredClientsGate>().show() })
+            },
     )
     // What the desktop's media and the retired clients' reminder are made from, their composition roots, which they
     // read through the desktop's keys.

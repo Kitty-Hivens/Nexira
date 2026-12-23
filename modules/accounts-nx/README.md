@@ -4,7 +4,7 @@ The accounts drawn with the kit over [`accounts-api`](../accounts-api/README.md)
 
 ## Using it
 
-Name `nexira.accounts.nx` in the document and place its widget:
+Add `nexira.accounts.nx` to the build and place its widget:
 
 | Kind            | What it draws                                                                                                                                                                      |
 |-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

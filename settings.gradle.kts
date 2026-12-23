@@ -352,6 +352,7 @@ include(":dev-tools:mini-app")
 // What an assembled launcher costs at rest, measured and held to a limit. Started in the application's place.
 include(":dev-tools:budget")
 include(":modules:notices-api")
+include(":modules:notices")
 include(":modules:notices-nx")
 include(":modules:players")
 include(":modules:news-feed")
@@ -369,7 +370,6 @@ include(":modules:wardrobe-api")
 include(":modules:wardrobe")
 // The catalogue module: the keys a widget reads and fires to search the pack sources and
 // the catalogue, open a project, a build or a pack page, and put a project into a pack.
-// Like the others, brought in only by a document that names it.
 include(":modules:catalogue-api")
 include(":modules:catalogue")
 // Pages and their history, which the kernel does not have: what is shown and with what
@@ -418,7 +418,7 @@ include(":modules:editor")
 include(":modules:source-mirror")
 include(":modules:source-modrinth")
 // The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
-// game starts with it, brought as a contribution of the launch API's loader contract. A document that names none
+// game starts with it, brought as a contribution of the launch API's loader contract. A build with none
 // of them starts vanilla and nothing else, and a third party adds a loader the same way.
 // What more than one of them needs and none owns is an artifact beside them, not a module.
 include(":loaders:kit")

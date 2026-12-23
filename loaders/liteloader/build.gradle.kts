@@ -11,7 +11,7 @@ plugins {
 // LiteLoader as a mod loader of the launcher: where its builds are, what each needs, and the tweaker the game
 // starts through. It brings one loader as a contribution of the launch API's loader contract, which a third party
 // adds a loader the same way. Compiled into the application and handed to the host as a CompiledModule, so a
-// document that does not name it cannot install LiteLoader and says so.
+// build without it cannot install LiteLoader and says so.
 //
 // It depends on the launch API and nothing of the launcher: what reads its upstream, what keeps what was read and
 // where the files land are all handed to it when it is opened. Nothing compiles against it, so it has no API

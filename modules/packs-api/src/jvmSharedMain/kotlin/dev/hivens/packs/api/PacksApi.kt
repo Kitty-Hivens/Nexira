@@ -19,7 +19,7 @@ import dev.hivens.module.ApiVersion
  * does not serve that one (see [ApiVersion.serves]).
  */
 object PacksApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.packs"
 
     /**

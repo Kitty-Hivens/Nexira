@@ -11,7 +11,7 @@ plugins {
 // lwjgl3ify as a mod loader of the launcher: Minecraft 1.7.10 modernised onto LWJGL3 and a current Java, through
 // RetroFuturaBootstrap. Unlike Cleanroom it ships a modern argument profile although the game is 1.7.10, and like
 // it, it swaps LWJGL, which the loader contract carries. It brings one loader as a contribution of that contract,
-// so a document that does not name it cannot install lwjgl3ify and says so.
+// so a build without it cannot install lwjgl3ify and says so.
 //
 // It depends on the launch API and the loader kit, and nothing of the launcher. Nothing compiles against it, so it
 // has no API artifact of its own.

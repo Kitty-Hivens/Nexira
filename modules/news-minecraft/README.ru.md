@@ -4,7 +4,7 @@
 
 ## Как пользоваться
 
-Назовите `nexira.news.minecraft` в документе. Канал называется `minecraft`.
+Добавьте `nexira.news.minecraft` в сборку. Канал называется `minecraft`.
 
 ## Что важно знать
 

@@ -31,7 +31,7 @@ All three are at the app level. Starting and stopping a pack are commands of the
 `RuntimeChoices` is a service of the launch at the app level. A module that uses this API reads it where it makes its own services:
 
 ```kotlin
-val runtimes = services.find<RuntimeChoices>()   // null where the document does not bring the launch in
+val runtimes = services.find<RuntimeChoices>()   // null where the build carries no launch
 
 runtimes?.gameVersions()                         // every version of Minecraft, newest first
 runtimes?.loaders("1.20.1")                      // the loaders the modules brought for it

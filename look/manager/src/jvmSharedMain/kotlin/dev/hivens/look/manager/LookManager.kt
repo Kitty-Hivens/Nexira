@@ -43,8 +43,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * it switched away from. Only modules in [compiled] may bring the default pack.
  *
  * A provider is opened with what its own module sees, which the host handed over with it: that module's
- * services, and before the boot its boot context. Its module is made [ready] first, brought in where the
- * document does not name it, and one whose module cannot be had fails to open like any other.
+ * services, and before the boot its boot context. Its module is made [ready] first, so its keys, services
+ * and settings are there, and one whose module cannot be had fails to open like any other.
  *
  * Providers are opened, read and closed by one worker on [worker], one pass after another, and never
  * under the lock, so no provider runs on the thread that changed the choice or drew a subtree, and a

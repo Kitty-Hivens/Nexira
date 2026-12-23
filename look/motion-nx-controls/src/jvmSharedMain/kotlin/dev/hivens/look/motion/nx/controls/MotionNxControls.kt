@@ -38,14 +38,14 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * The nx motion provider's controls as the application carries them: compiled in, its widget drawn by
- * kind wherever a layout places it, and its keys brought in by a document that names [ID].
+ * kind wherever a layout places it, and its keys answered beside them.
  *
  * It steers the provider through the provider's own keys, and asks the look's state only whether nx
  * draws the motion, which it publishes as [NxMotionDrawing] for its widget to be shown under. It owns no
  * setting and decides nothing of how anything moves.
  */
 object MotionNxControls : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.motion.nx.controls"
 
     override val id: String = ID

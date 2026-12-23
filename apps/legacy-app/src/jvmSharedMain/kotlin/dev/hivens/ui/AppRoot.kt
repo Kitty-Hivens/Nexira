@@ -2,7 +2,6 @@ package dev.hivens.ui
 
 import dev.hivens.ui.host.hostService
 import dev.hivens.ui.host.hostServiceOrNull
-import dev.hivens.ui.host.levelService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -13,17 +12,18 @@ import coil3.SingletonImageLoader
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
-import dev.hivens.ui.notifications.NotificationCenter
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.Severity
 import dev.hivens.pictures.PictureRechecks
 import dev.hivens.pictures.pictureLoader
 import dev.hivens.ui.pictures.WarmLibrary
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.widgets.ChildLevel
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Document
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
@@ -94,14 +94,13 @@ fun AppRoot() {
 
     val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
-    val navRequests: NavRequests = levelService()
 
     // An interface of a shape this build no longer reads was deleted on the way in, and the standard one is drawn.
-    val notifications: NotificationCenter = hostService()
+    val notices = rememberScopedSource(NoticesKeys.Board).valueOrNull()
     val s = nexiraStrings()
     LaunchedEffect(store) {
         if (!store.takeOutdatedNotice()) return@LaunchedEffect
-        notifications.push(
+        notices?.push(
             sourceKey = "interface-outdated",
             sender    = AppInformation.found.name,
             iconUrl   = null,
@@ -125,12 +124,6 @@ fun AppRoot() {
     // What the document says of the composition, which the pages module starts it from and
     // the history module keeps its history by for the run.
     ProvideCompositionFacts(name, document)
-    val show = rememberShow()
-    // Out-of-composition navigation requests (notification actions, drivers) show their
-    // pages the way the buttons of the interface do.
-    LaunchedEffect(navRequests) {
-        navRequests.requests.collect { show(it) }
-    }
     CompositionLocalProvider(LocalWidgetWords provides widgetWords) {
         Box(Modifier.fillMaxSize()) {
           AppLayout(composition = name)

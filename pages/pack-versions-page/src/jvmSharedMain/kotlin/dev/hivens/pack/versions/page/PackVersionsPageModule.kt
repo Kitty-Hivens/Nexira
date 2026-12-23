@@ -23,8 +23,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The builds of an installed pack as the application carries them: compiled in, and brought in by a document that names
- * [ID]. It contributes the builds' screen to the pages, drawn by its widget `screen.pack.versions`, and answers the
+ * The builds of an installed pack as the application carries them: compiled in. It contributes the builds' screen to the pages, drawn by its widget `screen.pack.versions`, and answers the
  * builds' page API.
  */
 object PackVersionsPageModule : CompiledModule {

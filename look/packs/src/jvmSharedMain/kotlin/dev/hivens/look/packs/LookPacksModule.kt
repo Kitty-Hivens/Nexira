@@ -8,8 +8,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The packs that ship, as the application carries them: compiled in, and read by the look manager
- * whether a document names this module or not. Only a module compiled in may bring the default pack,
+ * The packs that ship, as the application carries them: compiled in, and read by the look manager. Only a module compiled in may bring the default pack,
  * which is why it lives here and in no jar.
  */
 object LookPacksModule : CompiledModule {

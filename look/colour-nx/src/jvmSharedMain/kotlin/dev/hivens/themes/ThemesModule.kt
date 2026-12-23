@@ -40,8 +40,7 @@ import kotlinx.serialization.json.contentOrNull
 import org.slf4j.LoggerFactory
 
 /**
- * The themes module as the application carries it: compiled in, and brought in by a document
- * that names [ThemesApi.ID].
+ * The themes module as the application carries it: compiled in.
  *
  * It makes its manager itself, as an app service over its settings domain and the theme file in
  * the host's data directory, and takes the themes other modules bring as the kind of contribution
@@ -49,7 +48,7 @@ import org.slf4j.LoggerFactory
  * theme and the scheme, worked out from the same files the way the manager opens on them.
  *
  * It is also the nx provider of the look's colour axis ([NxColourProvider]): the look manager opens it
- * from the module's contributions, and brings the module in where the document does not name it.
+ * from the module's contributions.
  */
 object ThemesModule : CompiledModule {
     override val id: String = ThemesApi.ID
@@ -144,7 +143,7 @@ object ThemesKeysContribution : KeyContribution {
 /**
  * The module's manager for the app, over its settings domain and the theme file in the host's data
  * directory, written where the host writes. It names the themes modules bring in the words of the
- * language module where the document brings one in and it could start, and by their keys where not. A
+ * language module where the build carries one and it could start, and by their keys where not. A
  * theme file a newer build wrote is told to the host as the manager opens, under this module's own
  * word for it, so the person hears that what this session changes in it is not kept. From then on the
  * manager follows the system's colour scheme, which the module reads itself ([followSystemScheme]).

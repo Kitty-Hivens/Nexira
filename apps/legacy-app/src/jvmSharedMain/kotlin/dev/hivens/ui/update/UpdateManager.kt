@@ -12,6 +12,7 @@ import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
+import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.NotifGlyph
 import dev.hivens.notices.api.Severity
 import dev.hivens.update.api.UpdateKeys
@@ -72,8 +73,8 @@ fun UpdateManager() {
                 body      = s.text("updateReadyBody", "v$target"),
                 glyph     = NotifGlyph.Update,
                 actions   = listOfNotNull(
-                    restart?.let { NotifAction("restart", s.text("updateInstall"), it) },
-                    NotifAction("later", s.text("updateLater")) {},
+                    restart?.let { NotifAction(s.text("updateInstall"), NoticeCall(UpdateKeys.RESTART_ID)) },
+                    NotifAction(s.text("updateLater")),
                 ),
             )
             else -> center?.push(
@@ -86,8 +87,8 @@ fun UpdateManager() {
                 body      = s.text("updateVersion", target),
                 glyph     = NotifGlyph.Update,
                 actions   = listOf(
-                    NotifAction("details", s.text("updateDetails")) { showDialog = true },
-                    NotifAction("later", s.text("updateLater")) {},
+                    NotifAction(s.text("updateDetails"), NoticeCall(UpdateKeys.DETAILS_ID)),
+                    NotifAction(s.text("updateLater")),
                 ),
             )
         }

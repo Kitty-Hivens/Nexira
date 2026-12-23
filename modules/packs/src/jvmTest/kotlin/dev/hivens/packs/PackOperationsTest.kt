@@ -1,6 +1,5 @@
 package dev.hivens.packs
 
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackOperationView
@@ -234,7 +233,6 @@ class PackOperationsTest {
             host = object : PacksHost {
                 override val launches: StateFlow<Map<String, PackLaunch>> = MutableStateFlow(emptyMap())
                 override fun launched(pack: PackInstance, iconUrl: String?) = Unit
-                override fun openBuilds(packId: String) = Unit
                 override fun packMissing(packId: String) = Unit
                 override fun packFound(packId: String) = Unit
             },

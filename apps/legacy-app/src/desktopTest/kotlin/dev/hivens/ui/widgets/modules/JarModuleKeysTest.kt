@@ -8,7 +8,6 @@ import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.scope.hostServices
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.packs.PacksModule
 import dev.hivens.ui.HostKeys
@@ -20,7 +19,6 @@ import dev.hivens.ui.jarKeysOf
 import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
-import dev.hivens.services.ContributedServices
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.LevelScope
@@ -92,14 +90,12 @@ class JarModuleKeysTest {
     )
 
     /** The host's keys with the modules [modules] has on, as the launcher builds them at a start. */
-    private fun keys(modules: WidgetModules, named: Set<String> = emptySet()): HostKeys {
+    private fun keys(modules: WidgetModules): HostKeys {
         val data = uiDataRegistry(
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        return HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
-            moduleKeys(it, named, compiled = listOf(PacksModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
+        return HostKeys(data, uiCommandRegistry({}), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
+            moduleKeys(it, compiled = listOf(PacksModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
     }
 
@@ -117,7 +113,7 @@ class JarModuleKeysTest {
     }
 
     @Test
-    fun `a jar switched on brings its keys with no name in the document, and switched off it brings none`() {
+    fun `a jar switched on brings its keys, and switched off it brings none`() {
         consumerJar.copyTo(folder.resolve("packs-consumer.jar"))
         val modules = modules()
         assertNotNull(keys(modules).sources.declarationOf(shelf), "the shelf keys of a jar that is on are in")
@@ -167,12 +163,10 @@ class JarModuleKeysTest {
             override fun declare(keys: ModuleKeys) = TODO("written later")
         }
         val data = uiDataRegistry(
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(emptyList()))
-        moduleKeys(keys, emptySet(), compiled = emptyList(), jars = listOf(JarKeys("broken", "Broken", "broken.keys") { broken })) { id, cause ->
+        val keys = HostKeys(data, uiCommandRegistry({}), launcherServices(emptyList()))
+        moduleKeys(keys, compiled = emptyList(), jars = listOf(JarKeys("broken", "Broken", "broken.keys") { broken })) { id, cause ->
             crashed += id to cause
         }
         assertEquals("broken", crashed.single().first)
@@ -228,14 +222,11 @@ class JarModuleKeysTest {
             }
         }
         val data = uiDataRegistry(
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(AccountsModule)))
+        val keys = HostKeys(data, uiCommandRegistry({}), launcherServices(listOf(AccountsModule)))
         moduleKeys(
             keys     = keys,
-            named    = setOf(AccountsApi.ID),
             compiled = listOf(AccountsModule),
             jars     = listOf(JarKeys("prying", "Prying", "prying.keys") { prying }),
         )

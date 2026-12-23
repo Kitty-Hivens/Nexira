@@ -15,7 +15,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The console page as the application carries it: compiled in, and brought in by a document that names [ID]. It brings
+ * The console page as the application carries it: compiled in. It brings
  * the widget `screen.console`, the console's own config, and [ConsoleContent], which a pack's page shows its game's
  * output in.
  */

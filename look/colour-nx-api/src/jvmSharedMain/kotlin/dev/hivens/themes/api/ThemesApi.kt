@@ -16,7 +16,7 @@ import dev.hivens.module.ApiVersion
  * not serve that one (see [ApiVersion.serves]).
  */
 object ThemesApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.themes"
 
     /**

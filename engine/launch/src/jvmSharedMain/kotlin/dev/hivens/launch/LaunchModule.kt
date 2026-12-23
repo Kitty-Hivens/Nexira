@@ -34,8 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 /**
- * Starting a game, as the application carries it: compiled in, and brought in by a document that names
- * [LaunchApi.ID] like any jar would be.
+ * Starting a game, as the application carries it: compiled in.
  *
  * It publishes where the launch stands, and what a game is launched with where its pack sets nothing, which is its
  * settings domain. What to launch is a pack, so the pack commands ask for it and this module answers for the launch
@@ -43,7 +42,7 @@ import kotlinx.coroutines.withContext
  *
  * It takes the mod loaders: a loader is a [LoaderContribution] and the launch is what resolves a runtime, so
  * every loader a module brings in is on its shelf. It brings none itself, and knows no loader's name: each is its
- * own module. A document that brings in no launch brings in no loader either, which is right, since nothing could
+ * own module. A build that carries no launch carries no loader either, which is right, since nothing could
  * start a game with one.
  */
 object LaunchModule : CompiledModule {

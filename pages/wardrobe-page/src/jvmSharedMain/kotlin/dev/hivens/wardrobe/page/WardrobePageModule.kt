@@ -23,7 +23,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The wardrobe of skins as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The wardrobe of skins as the application carries it: compiled in. It
  * contributes the screen to the pages, brings the widget `screen.wardrobe` that draws it and answers the wardrobe page's
  * API. The skins are the wardrobe module's, read and worn through its keys.
  */

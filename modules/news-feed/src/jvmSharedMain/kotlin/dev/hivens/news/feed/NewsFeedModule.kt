@@ -16,8 +16,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The news feed drawn with the kit, as the application carries it: compiled in, and brought in by a document that names
- * [ID]. It brings the widget `appshell.rightrail.compactnews`, the rows of a news channel for a rail, read from the news
+ * The news feed drawn with the kit, as the application carries it: compiled in. It brings the widget `appshell.rightrail.compactnews`, the rows of a news channel for a rail, read from the news
  * API whatever answers it.
  */
 object NewsFeedModule : CompiledModule {

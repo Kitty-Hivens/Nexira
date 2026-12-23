@@ -16,7 +16,7 @@ import dev.hivens.module.ApiVersion
  * loader refuses it where this launcher carries a version that does not serve that one.
  */
 object LookApi {
-    /** What a manifest names this API by, and what a document names the manager by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the manager by. */
     const val ID: String = "nexira.look.manager"
 
     /**

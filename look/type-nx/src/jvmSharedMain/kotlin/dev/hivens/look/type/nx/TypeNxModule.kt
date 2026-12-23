@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * ([NxTypeProvider]) and keeps nothing of the person's: nx's faces have no setting.
  */
 object TypeNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.type.nx"
 
     /** The family it answers the type axis as, which a pack names it by. */

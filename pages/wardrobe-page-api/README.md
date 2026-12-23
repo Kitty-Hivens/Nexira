@@ -9,7 +9,7 @@ show?.invoke(Show(WardrobePage.Screen))
 
 | Member                    | What it is                                                        |
 |---------------------------|-------------------------------------------------------------------|
-| `WardrobePageApi.ID`      | `nexira.wardrobe.page`, what a manifest and a document name it by |
+| `WardrobePageApi.ID`      | `nexira.wardrobe.page`, what a manifest names it by               |
 | `WardrobePageApi.VERSION` | the version, 2.0                                                  |
 | `WardrobePage.Screen`     | the screen the page is shown as, `wardrobe`                       |
 

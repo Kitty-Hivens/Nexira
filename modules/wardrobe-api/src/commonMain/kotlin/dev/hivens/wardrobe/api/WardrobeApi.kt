@@ -4,7 +4,7 @@ import dev.hivens.module.ApiVersion
 
 /** The wardrobe API: the keys in [WardrobeKeys]. */
 object WardrobeApi {
-    /** The manifest id of this API, and the id a document brings the module in by. */
+    /** The manifest id of this API, and the id a requirement names the module by. */
     const val ID: String = "nexira.wardrobe"
 
     /**

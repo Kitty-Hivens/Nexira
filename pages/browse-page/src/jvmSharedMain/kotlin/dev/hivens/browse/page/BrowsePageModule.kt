@@ -29,7 +29,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The catalogue's browse as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The catalogue's browse as the application carries it: compiled in. It
  * contributes the browse's screen to the pages, drawn by its widget `screen.browse` with the search box and the
  * results in its slots, brings the right rail's choice of what is searched and its filters, and answers the browse's
  * page API: it declares the value the page is opened with.

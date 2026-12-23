@@ -9,7 +9,6 @@ import java.io.EOFException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import java.io.IOException
 import java.nio.file.Path
 import java.util.zip.ZipException
 import java.util.zip.ZipFile

@@ -10,7 +10,7 @@ plugins {
 
 // Cleanroom as a mod loader of the launcher: Minecraft 1.12.2 modernised onto LWJGL3 and a current Java. It is
 // launchwrapper-family, and what makes it more than a Forge overlay is the LWJGL swap, which the loader contract
-// carries. It brings one loader as a contribution of that contract, so a document that does not name it cannot
+// carries. It brings one loader as a contribution of that contract, so a build without it cannot
 // install Cleanroom and says so.
 //
 // It depends on the launch API and the loader kit, and nothing of the launcher. Nothing compiles against it, so it

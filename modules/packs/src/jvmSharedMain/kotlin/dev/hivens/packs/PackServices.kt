@@ -177,7 +177,6 @@ internal fun declareServices(keys: ModuleKeys) {
             updates = services.get<PackUpdateStatusHub>().statuses,
             packs = services.get<PackRepository>(),
             iconOf = { pack -> art.published(pack)?.iconUrl },
-            openBuilds = services.get<PacksHost>()::openBuilds,
             strings = { services.packStrings() },
             scope = context.coroutineScope,
         )

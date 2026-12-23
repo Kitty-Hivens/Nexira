@@ -4,18 +4,15 @@
 package dev.hivens.ui
 
 import dev.hivens.notices.api.NotifAction
+import dev.hivens.notices.api.NoticeCall
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.ui.host.hostService
 import dev.hivens.ui.host.HostGraph
 import dev.hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
 import coil3.disk.directory
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.packs.api.PackRepository
@@ -24,10 +21,8 @@ import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
 import dev.hivens.update.sets.WholeFileUpdateLeftovers
 import dev.hivens.stores.NewerBuildData
-import dev.hivens.packs.api.PackOrigin
 import dev.hivens.stores.ReadOnlyReason
 import dev.hivens.stores.ReadOnlyStore
-import dev.hivens.auth.SessionData
 import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
@@ -69,7 +64,6 @@ import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.DesktopWindowBackend
 import dev.hivens.ui.host.HostedWindow
 import dev.hivens.ui.host.KernelLocals
-import dev.hivens.ui.host.MainWindowNavigation
 import dev.hivens.ui.host.WindowCommand
 import dev.hivens.ui.host.WindowId
 import dev.hivens.ui.host.WindowOwner
@@ -77,16 +71,12 @@ import dev.hivens.ui.host.WindowRegistry
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
-import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.logic.PostLaunchGate
 import dev.hivens.ui.logic.PostLaunchMove
 import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.notices.api.Kind
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.system.SystemNotifier
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.ThemeRevealHost
 import dev.hivens.ui.theme.rememberThemeReveal
 import dev.hivens.console.api.ConsoleKeys
@@ -111,7 +101,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -208,7 +197,7 @@ private fun ShellContent(
 
     val settings = remember { settingsService.getSettings() }
 
-    // The host's console commands, declared in ConsoleCommands, added to the console where the document brings it in,
+    // The host's console commands, declared in ConsoleCommands, added to the console where the build carries it,
     // for as long as this shell is up. The UI-debug toggle is among them only on a build that has the overlay (F9 stays
     // the primary way in). Asking for the console is also what starts it writing the launches, as the shell comes up and
     // before anything can be launched.
@@ -295,7 +284,7 @@ private fun ShellContent(
 
     // How the launcher looks and speaks is the modules'. The shell draws in the look the manager
     // answers and with the words the language module answers at the app level, and with its
-    // fallbacks where the document brings no such module (see ShellLookValues). What decides the
+    // fallbacks where the build carries no such module (see ShellLookValues). What decides the
     // look, the system's colour scheme among it, the modules read themselves.
     val words = appLevel.read(ShellLookValues.Words)
 
@@ -411,10 +400,10 @@ private fun ShellContent(
             withContext(Dispatchers.IO) { WholeFileUpdateLeftovers.tidy(dataDir) }
         }
 
-        val notificationCenter: NotificationCenter = hostService()
+        val notices = remember(appLevel) { appLevel.find(NoticesKeys.Board)?.state?.value }
         LaunchedEffect(Unit) {
             if (UiRecoverySignal.consumeRecovered()) {
-                notificationCenter.push(
+                notices?.push(
                     sourceKey = "ui-recovery",
                     sender    = AppInformation.found.name,
                     iconUrl   = null,
@@ -449,7 +438,7 @@ private fun ShellContent(
             // for whichever half the reader has.
             affected.groupBy({ it.first }, { it.second }).forEach { (reason, names) ->
                 val named = names.joinToString(", ")
-                notificationCenter.push(
+                notices?.push(
                     sourceKey = "storage-read-only-${reason.name.lowercase()}",
                     sender    = AppInformation.found.name,
                     iconUrl   = null,
@@ -471,7 +460,7 @@ private fun ShellContent(
         val crashNotice by widgetModules.crashNotice.collectAsState()
         LaunchedEffect(crashNotice) {
             val notice = crashNotice ?: return@LaunchedEffect
-            notificationCenter.push(
+            notices?.push(
                 sourceKey = "widget-module-crash",
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
@@ -489,13 +478,12 @@ private fun ShellContent(
         // nothing until asked. The check lists one directory and stops at the first
         // entry -- measuring gigabytes is the surface's job, when it is opened.
         val retiredClients: RetiredClientScanner = hostService()
-        val retiredGate: RetiredClientsGate = hostService()
         LaunchedEffect(Unit) {
             val count = withContext(Dispatchers.IO) {
                 if (retiredClients.anyLeftBehind()) retiredClients.count() else 0
             }
             if (count == 0) return@LaunchedEffect
-            notificationCenter.push(
+            notices?.push(
                 sourceKey = "retired-clients",
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
@@ -504,11 +492,7 @@ private fun ShellContent(
                 title     = s.text("retiredTitle"),
                 body      = s.text("retiredNoticeBody", count),
                 actions   = listOf(
-                    NotifAction(
-                        id = "retired-clients-open",
-                        label = s.text("retiredNoticeAction"),
-                        onClick = { retiredGate.show() },
-                    ),
+                    NotifAction(s.text("retiredNoticeAction"), NoticeCall(ShowRetiredClients.id)),
                 ),
             )
         }
@@ -713,8 +697,6 @@ private fun ShellContent(
             // The caption buttons and the drag lane offer what the window allows, read off
             // the window's level, so they stand inside it.
             ProvideDesktopWindowFrame(window, regions, onCloseChrome) {
-            // A notification action opens here, in the main window, and raises it.
-            MainWindowNavigation(raise = mainBackend::raise)
             // A press nothing under the pointer took is the window's input too, and so are the thumb buttons.
             LayerHost(
                 windowLayers,

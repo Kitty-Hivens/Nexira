@@ -11,8 +11,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.LevelServices
 
 /**
- * Cleanroom as the application carries it: compiled in, and brought in by a document that names [ID] like any jar
- * would be. A document that does not name it has no Cleanroom, and a pack asking for one is refused by name.
+ * Cleanroom as the application carries it: compiled in. A build without it has no Cleanroom, and a pack asking for one is refused by name.
  */
 object CleanroomModule : CompiledModule {
     const val ID: String = "nexira.loader.cleanroom"

@@ -67,12 +67,10 @@ import org.junit.jupiter.api.Tag
 class ScreenProvidesTest {
 
     private val data = uiDataRegistry(
-        notifications    = MutableStateFlow(emptyList()),
-        doNotDisturb     = MutableStateFlow(false),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 
-    private val commands = uiCommandRegistry({}, {}, {})
+    private val commands = uiCommandRegistry({})
 
     init {
         // A page that is a module of its own declares what it hands its widgets. This probe draws the screens without

@@ -11,7 +11,7 @@ import dev.hivens.module.ApiVersion
  * still image instead.
  */
 object MediaApi {
-    /** The manifest id of this API, and the id a document brings the media module in by. */
+    /** The manifest id of this API, and the id a requirement names the media module by. */
     const val ID: String = "nexira.media"
 
     /**

@@ -7,7 +7,6 @@ import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.SourceBuild
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.ui.levelServices
 import dev.hivens.ui.launcherServices
 import dev.hivens.ui.widgets.modules.only
 import dev.hivens.ui.widgets.modules.kindsOf
@@ -21,7 +20,6 @@ import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
@@ -33,7 +31,6 @@ import dev.hivens.auth.NameAuthProvider
 import dev.hivens.ui.accounts.NameOnly
 import dev.hivens.auth.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
-import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.PackDetails
@@ -61,7 +58,6 @@ import dev.hivens.packs.update.PackUpdateStatusHub
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.packs.InstallSnapshot
 import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
@@ -78,7 +74,6 @@ import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launch.LaunchStates
-import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -100,7 +95,6 @@ import dev.hivens.themes.ThemesModule
 import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemeInputs
 import dev.hivens.themes.api.ThemeMode
-import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.accounts.ClientAccountsHost
@@ -117,8 +111,8 @@ import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
 import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.notifications.NotifiedCoreProblems
+import dev.hivens.notices.NoticeBoard
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
@@ -454,7 +448,7 @@ class CoreKeysTest {
      * The launcher's services with stand-ins under the services the factories read, the
      * launcher's own level module, and nothing of any shell. The packs and accounts
      * modules bring their keys the way the launcher brings them, through their key
-     * contributions, for a document that names them, which [withPacks],
+     * contributions, for a build that carries them, which [withPacks],
      * [withAccounts], [withCatalogue] and [withThemes] false do not. With [withActions]
      * false the pack actions are missing, the way a broken install would leave them.
      *
@@ -486,9 +480,9 @@ class CoreKeysTest {
          * the time the call that made it returns, and nothing arrives after.
          */
         val archived = CopyOnWriteArrayList<PersistedNotification>()
-        val center = NotificationCenter(archive = { archived += it })
+        val center = NoticeBoard(archive = { archived += it })
         val reporter: CoreProblems =
-            if (notified) NotifiedCoreProblems(center, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") } else problems
+            if (notified) NotifiedCoreProblems({ center }, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") } else problems
         val packs = Packs(listOf(pack))
         val measured = AtomicInteger()
         val previews = ReattachPreviews(measure = { measured.incrementAndGet(); shownPreview }, operations = operations, scope = scope)
@@ -496,11 +490,9 @@ class CoreKeysTest {
         val indications = IndicationCenter()
         val hub = Hub()
         val data = uiDataRegistry(
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        val commands = uiCommandRegistry({}, {}, {})
+        val commands = uiCommandRegistry({})
 
         /** The modules' settings, written where the launcher writes them, under the test's data folder. */
         val domains = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), dir.resolve(SettingsService.FILE), preferences::write).also {
@@ -522,14 +514,17 @@ class CoreKeysTest {
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
                 keys     = keys,
-                named    = setOfNotNull(
-                    // The launch comes in with the packs, which require it, the way the host brings it in.
-                    PacksApi.ID.takeIf { withPacks }, LaunchApi.ID.takeIf { withPacks },
-                    AccountsApi.ID.takeIf { withAccounts },
-                    CatalogueApi.ID.takeIf { withCatalogue }, I18nApi.ID.takeIf { withI18n },
-                    ThemesApi.ID.takeIf { withThemes },
-                ),
-                compiled = compiled,
+                compiled = compiled.filter { module ->
+                    when (module) {
+                        // The launch is what the packs start a game with.
+                        PacksModule, LaunchModule -> withPacks
+                        AccountsModule -> withAccounts
+                        CatalogueModule -> withCatalogue
+                        I18nModule -> withI18n
+                        ThemesModule -> withThemes
+                        else -> true
+                    }
+                },
                 jars     = emptyList(),
                 nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
             )
@@ -538,7 +533,6 @@ class CoreKeysTest {
         val windows = CompositionWindows { StandardDocument.load() }
 
         val application: LauncherGraph = testGraph { graph ->
-            levelServices()
             single<CoroutineScope> { scope }
             single<ISettingsService> { this@Launcher.settings }
             // Answered whatever withActions says: this test's point is one notice for one service that cannot be
@@ -551,7 +545,6 @@ class CoreKeysTest {
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
-            single { center }
             single<TakenContributions> { Shelf.taken }
             single { paths }
             // Stood up and never reached: whatever a page asks of the network fails.
@@ -560,7 +553,7 @@ class CoreKeysTest {
                 ModrinthClient(offline, TransferEngine(offline))
             }
             single { indications }
-            single<PacksHost> { ClientPacksHost({ _, _ -> }, {}, indications, reporter, scope) }
+            single<PacksHost> { ClientPacksHost({ _, _ -> }, indications, reporter, scope) }
             single<AccountsHost> { ClientAccountsHost(reporter, preferences) }
             single { windows }
             single<SettingsStores> { domains }
@@ -733,9 +726,9 @@ class CoreKeysTest {
     @Test
     fun `one cause reported from many threads at once is one notice`() {
         val archived = CopyOnWriteArrayList<PersistedNotification>()
-        val center = NotificationCenter(archive = { archived += it })
+        val center = NoticeBoard(archive = { archived += it })
         // Pushed on the reporting thread, so every report has landed once its thread is joined.
-        val reporter = NotifiedCoreProblems(center, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") }
+        val reporter = NotifiedCoreProblems({ center }, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") }
         val start = CyclicBarrier(16)
         val threads = (1..16).map { n ->
             thread {
@@ -1102,7 +1095,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a document that does not name the packs module has none of its keys, and nothing is said to be broken`() {
+    fun `a build without the packs module has none of its keys, and nothing is said to be broken`() {
         val launcher = Launcher(withPacks = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         packIds.forEach { id -> assertNull(launcher.app.declarationOf(id), "$id is declared without the module") }
@@ -1114,7 +1107,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a document that does not name the accounts module has no session keys, nothing is said broken, and a launch runs as nobody`() {
+    fun `a build without the accounts module has no session keys, nothing is said broken, and a launch runs as nobody`() {
         val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), withAccounts = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (accountSources.map { it.id } + accountCommands.map { it.id }).forEach { id ->
@@ -1153,7 +1146,7 @@ class CoreKeysTest {
     )
 
     @Test
-    fun `a document that does not name the catalogue module has no catalogue keys, and nothing is said to be broken`() {
+    fun `a build without the catalogue module has no catalogue keys, and nothing is said to be broken`() {
         val launcher = Launcher(withCatalogue = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         catalogueIds.forEach { id -> assertNull(launcher.app.declarationOf(id), "$id is declared without the module") }
@@ -1379,7 +1372,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a document that does not name the themes module has none of its keys, and nothing keeps a theme`() {
+    fun `a build without the themes module has none of its keys, and nothing keeps a theme`() {
         val launcher = Launcher(withThemes = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (themeSources.map { it.id } + themeCommands.map { it.id }).forEach { id ->

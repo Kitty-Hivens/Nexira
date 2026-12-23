@@ -9,6 +9,7 @@ object ConsoleKeys {
     const val CONSOLE_ID: String = "console.game"
     const val VISIBLE_ID: String = "console.visible"
     const val SET_VISIBLE_ID: String = "console.visible.set"
+    const val SHOW_ID: String = "console.show"
     const val SETTINGS_ID: String = "console.settings"
     const val UPDATE_SETTINGS_ID: String = "console.settings.update"
 
@@ -20,6 +21,9 @@ object ConsoleKeys {
 
     /** Puts the console on screen or takes it off. */
     val SetVisible: CommandKey<Boolean> = CommandKey(SET_VISIBLE_ID, ScopeLevel.App)
+
+    /** Puts the console on screen, as [SetVisible] does. For what runs a command it holds as data, a notice's button. */
+    val Show: CommandKey<Unit> = CommandKey(SHOW_ID, ScopeLevel.App)
 
     /** How the console draws what the game prints, one choice for every surface that shows it. */
     val Settings: SourceKey<ConsoleSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)

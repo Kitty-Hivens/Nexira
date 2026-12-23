@@ -5,7 +5,7 @@ import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.DocumentCodec
 import dev.hivens.widget.model.DocumentRead
 import kotlinx.serialization.json.Json
-import dev.hivens.widget.model.DOCUMENT_SCHEMA
+import dev.hivens.widget.model.OLDEST_DOCUMENT_SCHEMA
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
@@ -100,15 +100,12 @@ class PresetRepository(
         }
     }
 
-    /**
-     * Writes [document] under [name]. Without the module list, which is the person's launcher's and not the
-     * arrangement's: applying a preset keeps the modules the launcher has.
-     */
+    /** Writes [document] under [name]. */
     fun save(name: String, document: Document) {
         val envelope = PresetEnvelope(
             name      = name,
             createdAt = System.currentTimeMillis(),
-            document  = json.parseToJsonElement(DocumentCodec.write(document.copy(modules = emptyList()))),
+            document  = json.parseToJsonElement(DocumentCodec.write(document)),
         )
         // Written whole through the host, so a power loss leaves the old file or the new one and nothing between.
         publish(pathFor(name), json.encodeToString(envelope))
@@ -209,8 +206,8 @@ class PresetRepository(
     }
 }
 
-/** Whether this preset's arrangement is in a form this build does not apply: none at all, or an older schema of the document. */
+/** Whether this preset's arrangement is in a form this build does not apply: none at all, or an older schema of the document than this build reads. */
 internal fun PresetEnvelope.isOlder(): Boolean {
     val schema = ((document ?: return true) as? JsonObject)?.get("schema")?.jsonPrimitive?.intOrNull ?: return false
-    return schema < DOCUMENT_SCHEMA
+    return schema < OLDEST_DOCUMENT_SCHEMA
 }

@@ -11,8 +11,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.LevelServices
 
 /**
- * Fabric, Quilt and Legacy Fabric as the application carries them: compiled in, and brought in by a document that
- * names [ID] like any jar would be. A document that does not name it has none of the three, and a pack asking for
+ * Fabric, Quilt and Legacy Fabric as the application carries them: compiled in. A build without it has none of the three, and a pack asking for
  * one is refused by name.
  *
  * The three are one module because they are one resolver: each answers a meta service with a ready launch profile,

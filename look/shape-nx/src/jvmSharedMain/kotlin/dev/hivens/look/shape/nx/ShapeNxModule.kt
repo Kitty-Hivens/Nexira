@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * ([NxShapeProvider]) and keeps nothing of the person's: nx's corners have no setting.
  */
 object ShapeNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.shape.nx"
 
     /** The family it answers the shape axis as, which a pack names it by. */

@@ -8,6 +8,7 @@ import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.screens.ScreenRoot
+import dev.hivens.scope.CommandKey
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.flowSource
 import dev.hivens.services.get
@@ -51,6 +52,9 @@ internal object DesktopSources {
     val Media = SourceKey<MediaParts>("desktop.media")
     val Retired = SourceKey<RetiredParts>("desktop.retired")
 }
+
+/** Opens the retired clients' reminder, which the button of its notice runs. */
+internal val ShowRetiredClients: CommandKey<Unit> = CommandKey("desktop.retired.show")
 
 /** Registers the desktop's keys into [registry], each answered by the root of its kind the app level's services hold. */
 internal fun registerDesktopSources(registry: SourceRegistry) {

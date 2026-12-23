@@ -7,8 +7,8 @@ plugins {
 }
 
 // The machine's facts as a module: the system and the runtime the launcher runs on, the processor and
-// the memory, read once a run off the thread that asks, answered as the system API's facts key. Brought
-// in by a document that names it, so a document that leaves it out shows no machine facts.
+// the memory, read once a run off the thread that asks, answered as the system API's facts key. A
+// build without it shows no machine facts.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.

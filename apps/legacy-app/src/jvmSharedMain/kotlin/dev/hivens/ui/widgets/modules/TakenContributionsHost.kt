@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.slf4j.LoggerFactory
@@ -35,17 +34,15 @@ private fun <T> readOf(moduleId: String, what: String, otherwise: T, read: () ->
     }
 
 /**
- * What the modules brought in contribute of the kinds [compiled] take, as the host keeps it: the contributions of
- * every compiled module in [brought], the ones the document names and the ones brought in since, in the build's order,
- * then those of every jar [jars] carries, in the order they loaded. Each carries what its own module sees, [viewOf]
- * its id, which it is opened with.
+ * What the modules contribute of the kinds [compiled] take, as the host keeps it: the contributions of every compiled
+ * module, in the build's order, then those of every jar [jars] carries, in the order they loaded. Each carries what its
+ * own module sees, [viewOf] its id, which it is opened with.
  *
  * A compiled module's key contributions are the host's own business and never in it, and neither is anything of a
- * kind no compiled module takes. What every compiled module carries, brought in or not, is handed over beside it as
+ * kind no compiled module takes. The compiled modules' part, which never changes, is handed over beside it as
  * [TakenContributions.compiledIn]. A module is handed only the kinds it takes, see [forModule].
  */
 internal class HostTakenContributions(
-    brought: StateFlow<Set<String>>,
     private val compiled: List<CompiledModule>,
     jars: StateFlow<WidgetModules.Snapshot>,
     scope: CoroutineScope,
@@ -56,12 +53,12 @@ internal class HostTakenContributions(
     private val view: (String) -> LevelServices = { id -> synchronized(views) { views.getOrPut(id) { LazyView { viewOf(id) } } } }
     private val everyCompiled = compiledTaken(compiled, kinds) { id -> view(id) to null }
 
-    private fun all(snapshot: WidgetModules.Snapshot, ids: Set<String>): List<TakenContribution<ModuleContribution>> =
-        everyCompiled.filter { it.moduleId in ids } +
+    private fun all(snapshot: WidgetModules.Snapshot): List<TakenContribution<ModuleContribution>> =
+        everyCompiled +
             snapshot.contributions.filter { item -> kinds.any { it.isInstance(item.item) } }.map { TakenContribution(it.moduleId, it.item, view(it.moduleId)) }
 
     override val all: StateFlow<List<TakenContribution<ModuleContribution>>> =
-        combine(jars, brought, ::all).stateIn(scope, SharingStarted.Eagerly, all(jars.value, brought.value))
+        jars.map(::all).stateIn(scope, SharingStarted.Eagerly, all(jars.value))
 
     override val compiledIn: List<TakenContribution<ModuleContribution>> = everyCompiled
 
@@ -74,16 +71,15 @@ internal class HostTakenContributions(
 }
 
 /**
- * What the host hands over before it is up, when no jar is loaded yet: the compiled modules of [named] alone, fixed,
- * each contribution carrying its own module's boot context, [bootOf] its id.
+ * What the host hands over before it is up, when no jar is loaded yet: the compiled modules' alone, fixed, each
+ * contribution carrying its own module's boot context, [bootOf] its id.
  */
 internal fun bootTakenContributions(
-    named: Set<String>,
     compiled: List<CompiledModule>,
     bootOf: (moduleId: String) -> BootContext?,
 ): TakenContributions {
     val everyCompiled = compiledTaken(compiled, takenKinds(compiled)) { id -> NoServices to bootOf(id) }
-    val fromCompiled = MutableStateFlow(everyCompiled.filter { it.moduleId in named }).asStateFlow()
+    val fromCompiled = MutableStateFlow(everyCompiled).asStateFlow()
     return object : TakenContributions {
         override val all: StateFlow<List<TakenContribution<ModuleContribution>>> = fromCompiled
         override val compiledIn: List<TakenContribution<ModuleContribution>> = everyCompiled

@@ -1,54 +1,8 @@
 package dev.hivens.ui.widgets
 
-import dev.hivens.activity.api.ActivityApi
-import dev.hivens.accounts.nx.AccountsNxModule
-import dev.hivens.activity.nx.ActivityNxModule
-import dev.hivens.worlds.nx.WorldsNxModule
 import dev.hivens.widget.api.widgets
-import dev.hivens.notices.nx.NoticesNxModule
-import dev.hivens.players.PlayersModule
-import dev.hivens.media.api.MediaApi
-import dev.hivens.news.curated.CuratedModule
-import dev.hivens.news.minecraft.MinecraftNewsModule
-import dev.hivens.news.packs.PacksNewsModule
-import dev.hivens.news.feed.NewsFeedModule
-import dev.hivens.news.syndication.SyndicationModule
-import dev.hivens.smartycraft.api.SmartyCraftApi
-import dev.hivens.console.page.ConsolePageModule
-import dev.hivens.layout.containers.LayoutContainersModule
-import dev.hivens.decor.DecorModule
-import dev.hivens.sessions.strip.SessionsStripModule
-import dev.hivens.input.bindings.InputBindingsModule
-import dev.hivens.theme.picker.page.api.ThemePickerPageApi
-import dev.hivens.about.page.api.AboutPageApi
-import dev.hivens.settings.page.api.SettingsPageApi
-import dev.hivens.profile.page.api.ProfilePageApi
-import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.background.page.api.BackgroundPageApi
-import dev.hivens.pack.ui.kit.PackUiKitModule
-import dev.hivens.library.page.LibraryPageModule
-import dev.hivens.loader.cleanroom.CleanroomModule
-import dev.hivens.loader.fabric.FabricModule
-import dev.hivens.loader.forge.ForgeModule
-import dev.hivens.loader.liteloader.LiteLoaderModule
-import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
-import dev.hivens.home.page.HomePageModule
-import dev.hivens.pack.versions.page.PackVersionsPageModule
-import dev.hivens.pack.page.PackPageModule
 import dev.hivens.pack.page.api.PackPageKeys
-import dev.hivens.pack.page.card.PackPageCardModule
-import dev.hivens.content.kit.ContentKitModule
 import dev.hivens.ui.launcherServices
-import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.i18n.api.I18nApi
-import dev.hivens.look.colour.nx.controls.ColourNxControls
-import dev.hivens.look.manager.api.LookApi
-import dev.hivens.look.motion.nx.controls.MotionNxControls
-import dev.hivens.packs.api.PacksApi
-import dev.hivens.source.mirror.MirrorSourceModule
-import dev.hivens.source.modrinth.ModrinthSourceModule
-import dev.hivens.themes.api.ThemesApi
 import dev.hivens.ui.HostKeys
 import androidx.compose.runtime.Composable
 import dev.hivens.background.api.BackgroundSettings
@@ -57,8 +11,6 @@ import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.modules.CompiledModules
-import dev.hivens.ui.widgets.modules.broughtIn
-import dev.hivens.services.ContributedServices
 import dev.hivens.scope.KeyDeclaration
 import dev.hivens.scope.KeyKind
 import dev.hivens.scope.KeyOrigin
@@ -78,21 +30,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import dev.hivens.history.api.HistoryApi
-import dev.hivens.update.api.UpdateApi
-import dev.hivens.boot.screen.BootScreenModule
-import dev.hivens.system.info.SystemInfoModule
-import dev.hivens.sessions.api.SessionsApi
-import dev.hivens.console.api.ConsoleApi
-import dev.hivens.diagnostics.api.DiagnosticsApi
-import dev.hivens.backgrounds.BackgroundsModule
-import dev.hivens.editor.EditorModule
-import dev.hivens.pages.api.PagesApi
-import dev.hivens.catalogue.kit.CatalogueKitModule
-import dev.hivens.browse.page.BrowsePageModule
-import dev.hivens.catalogue.pack.page.CataloguePackPageModule
-import dev.hivens.project.page.ProjectPageModule
-import dev.hivens.projectbuild.page.ProjectBuildPageModule
 
 /**
  * The ids widgets name in their needs, the keys the launcher declares, and the
@@ -103,19 +40,16 @@ import dev.hivens.projectbuild.page.ProjectBuildPageModule
 class KeyDeclarationDriftTest {
 
     // The registries the launcher's module builds, from stand-in flows, with the keys of
-    // the modules the bundled document names, the way the launcher brings them in.
+    // every module compiled in, the way the launcher registers them.
     private val data = uiDataRegistry(
-        notifications    = MutableStateFlow(emptyList()),
-        doNotDisturb     = MutableStateFlow(false),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 
-    private val commands = uiCommandRegistry({}, {}, {})
+    private val commands = uiCommandRegistry({})
 
     init {
         moduleKeys(
             keys     = HostKeys(data, commands, launcherServices(CompiledModules)),
-            named    = broughtIn(StandardDocument.load().modules.toSet(), CompiledModules),
             compiled = CompiledModules,
             jars     = emptyList(),
         )
@@ -126,9 +60,8 @@ class KeyDeclarationDriftTest {
     private val declared: List<KeyDeclaration> = (data.keys() + commands.keys()).mapNotNull(::declarationOf)
 
     @Test
-    fun `every need of every built-in widget and of each module the standard document names names a key the launcher declares`() {
-        val named = StandardDocument.load().modules.toSet()
-        val widgets = GeneratedWidgetRegistry.all().values + CompiledModules.filter { it.id in named }.flatMap { it.widgets.all().values }
+    fun `every need of every built-in widget and of every module names a key the launcher declares`() {
+        val widgets = GeneratedWidgetRegistry.all().values + CompiledModules.flatMap { it.widgets.all().values }
         val unknown = widgets.flatMap { descriptor ->
             descriptor.needs.filter { declarationOf(it) == null }.map { "${descriptor.kind.value} needs '$it'" }
         }
@@ -143,31 +76,6 @@ class KeyDeclarationDriftTest {
             "${descriptor.kind.value} is shown under '$condition'".takeIf { declarationOf(condition)?.kind != KeyKind.Source }
         }
         assertEquals(emptyList(), unknown, "these widgets would be hidden on every surface")
-    }
-
-    @Test
-    fun `the standard document names every module a fresh install is made of`() {
-        assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, PackPageCardModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, DiagnosticsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, ActivityApi.ID, ActivityNxModule.ID, AccountsNxModule.ID, WorldsNxModule.ID, PlayersModule.ID, SmartyCraftApi.ID, CuratedModule.ID, MinecraftNewsModule.ID, PacksNewsModule.ID, SyndicationModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID),
-            StandardDocument.load().modules,
-        )
-        assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")
-        assertTrue(CompiledModules.any { it.id == AccountsApi.ID }, "and the accounts module")
-        assertTrue(CompiledModules.any { it.id == CatalogueApi.ID }, "and the catalogue module")
-        assertTrue(CompiledModules.any { it.id == I18nApi.ID }, "and the language module")
-        assertTrue(CompiledModules.any { it.id == ThemesApi.ID }, "and the themes module")
-        assertTrue(CompiledModules.any { it.id == LookApi.ID }, "and the look manager")
-        assertTrue(CompiledModules.any { it.id == ColourNxControls.ID }, "and the colour provider's controls")
-        assertTrue(CompiledModules.any { it.id == MotionNxControls.ID }, "and the motion provider's controls")
-        assertTrue(
-            CompiledModules.map { it.id }.containsAll(listOf(ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID)),
-            "and every mod loader, without which a modded pack is refused by name",
-        )
-        assertTrue(CompiledModules.any { it.id == MirrorSourceModule.ID }, "and the mirror source")
-        assertTrue(CompiledModules.any { it.id == ModrinthSourceModule.ID }, "and the Modrinth source")
-        assertTrue(CompiledModules.any { it.id == PagesApi.ID }, "and the pages module")
-        assertTrue(CompiledModules.any { it.id == HistoryApi.ID }, "and the history module")
-        assertTrue(CompiledModules.any { it.id == UpdateApi.ID }, "and the launcher's own update")
     }
 
     @Test

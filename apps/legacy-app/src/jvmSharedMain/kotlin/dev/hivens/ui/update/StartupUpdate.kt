@@ -25,7 +25,7 @@ import kotlin.time.Duration.Companion.seconds
  * newer version, no network, a failure, or no answer within [firstAnswer], lets the launcher start as it is, and so
  * does the person pressing [skip], with the fetch going on in the background.
  *
- * Reads the update only through its keys, as a widget would, so a document without the update module waits for
+ * Reads the update only through its keys, as a widget would, so a build without the update module waits for
  * nothing.
  */
 class StartupUpdate(private val firstAnswer: Duration = 15.seconds) {

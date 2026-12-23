@@ -1,5 +1,6 @@
 package dev.hivens.ui.notifications
 
+import dev.hivens.notices.NoticeBoard
 import dev.hivens.notices.api.Severity
 import dev.hivens.notices.api.Kind
 import androidx.compose.foundation.background
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class NotificationStackRenderTest {
 
-    private fun push(center: NotificationCenter, key: String, title: String) {
+    private fun push(center: NoticeBoard, key: String, title: String) {
         center.push(
             sourceKey = key,
             sender    = key,
@@ -61,14 +62,14 @@ class NotificationStackRenderTest {
 
     @Test
     fun `a dismissed toast fades out instead of vanishing on the same frame`() {
-        val center = NotificationCenter()
+        val center = NoticeBoard()
         push(center, "a", "first")
         push(center, "b", "second")
 
         val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    NotificationStack(center = center)
+                    NotificationStack(center = center, muted = false, run = {})
                 }
             }
         }
@@ -100,11 +101,11 @@ class NotificationStackRenderTest {
 
     @Test
     fun `an empty backlog paints nothing and still composes`() {
-        val center = NotificationCenter()
+        val center = NoticeBoard()
         val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    NotificationStack(center = center)
+                    NotificationStack(center = center, muted = false, run = {})
                 }
             }
         }

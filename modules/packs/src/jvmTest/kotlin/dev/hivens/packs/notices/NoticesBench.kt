@@ -19,7 +19,6 @@ internal class PostedNotice(val sourceKey: String, val sender: String, val kind:
 internal class PostedNotices : Notices {
     val posted = mutableListOf<PostedNotice>()
     override val groups: StateFlow<List<NotificationGroup>> = MutableStateFlow(emptyList())
-    override val doNotDisturb: StateFlow<Boolean> = MutableStateFlow(false)
 
     override fun push(
         sourceKey: String,

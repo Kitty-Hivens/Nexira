@@ -11,8 +11,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.LevelServices
 
 /**
- * LiteLoader as the application carries it: compiled in, and brought in by a document that names [ID] like any jar
- * would be. A document that does not name it has no LiteLoader, and a pack asking for one is refused by name.
+ * LiteLoader as the application carries it: compiled in. A build without it has no LiteLoader, and a pack asking for one is refused by name.
  *
  * It brings one loader and nothing else: no widget, no key, no screen.
  */

@@ -4,7 +4,6 @@ import dev.hivens.ui.testGraph
 import dev.hivens.ui.launcherServices
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.I18nSettings
 import dev.hivens.i18n.api.LanguageInfo
@@ -20,7 +19,6 @@ import dev.hivens.ui.moduleKeys
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
-import dev.hivens.services.ContributedServices
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.scope.LevelScope
@@ -90,18 +88,16 @@ class SettingsDomainModulesTest {
 
     private val domains by lazy { SettingsDomainFiles(tmp.resolve(SettingsDomainFiles.DIRECTORY), tmp.resolve(SettingsService.FILE)) }
 
-    /** The host's keys and app level, the language module named and the jars [modules] has on brought in. */
+    /** The host's keys and app level, the language module compiled in and the jars [modules] has on brought in. */
     private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
         val keys = HostKeys(
             uiDataRegistry(
-                notifications = MutableStateFlow(emptyList()),
-                doNotDisturb  = MutableStateFlow(false),
                 background    = MutableStateFlow(BackgroundSettings()),
             ),
-            uiCommandRegistry({}, {}, {}),
+            uiCommandRegistry({}),
             launcherServices(listOf(I18nModule), jars = { modules.state.value }),
         ).also {
-            moduleKeys(it, setOf(I18nApi.ID), compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
+            moduleKeys(it, compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
         val app = testGraph { graph ->
             single<SettingsStores> { domains }

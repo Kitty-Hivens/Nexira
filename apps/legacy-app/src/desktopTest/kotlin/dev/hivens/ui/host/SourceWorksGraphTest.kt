@@ -1,5 +1,6 @@
 package dev.hivens.ui.host
 
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceAbility
@@ -17,7 +18,6 @@ import dev.hivens.packs.api.SourceOperation
 import dev.hivens.packs.sources.SourceStatus
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.packs.api.operations
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.uiCore
 import dev.hivens.ui.widgets.modules.NoWidgetModuleHost
 import dev.hivens.scope.LevelScope
@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
  * The sources as the launcher's own services hand them to the packs module: the engine's
  * services and the interface's, declared through the bootstrap's last step with the paths in
  * a temporary directory and the standard document. Once the app level is made, every compiled
- * source the document names is loaded with the work its module brings, which is what the
+ * source the build carries is loaded with the work its module brings, which is what the
  * startup auto-update and every pack screen read. The first read of the packs is what sets
  * going the recovery and the notices.
  */
@@ -96,7 +96,7 @@ class SourceWorksGraphTest {
         awaitTrue("the marker of the interrupted update cleared") { journal.listPending().isEmpty() }
 
         val _ = graph.get<PackInstallService>().run(key = "create:a", title = "Create") { _, _ -> throw IOException("disk full") }
-        val center = graph.get<NotificationCenter>()
+        val center = assertNotNull(app.find(NoticesKeys.Board)).state.value
         awaitTrue("the failed install told") { center.groups.value.any { it.sourceKey == "install:create:a" } }
         assertEquals("disk full", center.groups.value.single { it.sourceKey == "install:create:a" }.latest.body)
     }

@@ -31,7 +31,6 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
-import dev.hivens.services.ContributedServices
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
@@ -72,12 +71,10 @@ import org.junit.jupiter.api.Tag
 class PalettePreviewSamplesTest {
 
     private val sampled = uiDataRegistry(
-        notifications    = MutableStateFlow(emptyList()),
-        doNotDisturb     = MutableStateFlow(false),
         background       = MutableStateFlow(BackgroundSettings()),
     )
 
-    private val commands = uiCommandRegistry({}, {}, {})
+    private val commands = uiCommandRegistry({})
 
     init {
         // The themes module's keys, as the launcher brings them in: they are the app's and

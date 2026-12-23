@@ -11,8 +11,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.LevelServices
 
 /**
- * lwjgl3ify as the application carries it: compiled in, and brought in by a document that names [ID] like any jar
- * would be. A document that does not name it has no lwjgl3ify, and a pack asking for one is refused by name.
+ * lwjgl3ify as the application carries it: compiled in. A build without it has no lwjgl3ify, and a pack asking for one is refused by name.
  */
 object Lwjgl3ifyModule : CompiledModule {
     const val ID: String = "nexira.loader.lwjgl3ify"

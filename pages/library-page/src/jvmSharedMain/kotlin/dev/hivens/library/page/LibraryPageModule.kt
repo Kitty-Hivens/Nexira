@@ -22,8 +22,7 @@ import dev.hivens.ui.nx.NxUi
 import dev.hivens.widget.api.widgetsOf
 
 /**
- * The library of the player's packs as the application carries it: compiled in, and brought in by a document that
- * names [ID]. It brings the widget `library.packs`, every pack there is and the ways to add one, which the shipped
+ * The library of the player's packs as the application carries it: compiled in. It brings the widget `library.packs`, every pack there is and the ways to add one, which the shipped
  * home holds last. It was a page, and its id is still the one saved documents name.
  */
 object LibraryPageModule : CompiledModule {

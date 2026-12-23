@@ -7,10 +7,8 @@ import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.console.page.ConsolePageModule
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.ui.testGraph
-import dev.hivens.ui.levelServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hivens.scope.flowSource
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
@@ -78,7 +76,6 @@ class CompositionWindowContentTest {
 
     /** The launcher's graph as far as a window drawing widgets reaches into it. */
     private val graph = testGraph { graph ->
-        levelServices()
         single { ConsoleSettingsStore(dir.resolve("console.json"), json, scope) }
         single<Document> { StandardDocument.load() }
         single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
@@ -91,7 +88,7 @@ class CompositionWindowContentTest {
                 register(ConsoleKeys.Console, flowSource(MutableStateFlow(console)))
             }
         }
-        single { uiCommandRegistry({}, {}, {}) }
+        single { uiCommandRegistry({}) }
         single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
         single { LevelScope.app(get(), graph.app, Dispatchers.Unconfined, get()) }
 

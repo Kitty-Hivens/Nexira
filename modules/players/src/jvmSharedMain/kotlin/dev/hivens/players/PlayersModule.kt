@@ -15,7 +15,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The music players as the application carries them: compiled in, and brought in by a document that names [ID]. It
+ * The music players as the application carries them: compiled in. It
  * brings the player widgets `home.new.player.*` and the small control `home.new.playback.mini`, which read and drive the
  * one player whatever plays sound where the launcher runs answers, and keeps the copies of the tracks a player picked
  * with no path of their own under the launcher's data directory.

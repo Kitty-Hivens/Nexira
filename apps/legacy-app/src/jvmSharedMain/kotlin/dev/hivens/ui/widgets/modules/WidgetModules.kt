@@ -16,7 +16,6 @@ import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.widgets
 import dev.hivens.module.ModuleGraph
-import dev.hivens.module.ModuleWait
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -99,8 +98,6 @@ class WidgetModules(
         val widgetModules: Map<WidgetKind, String> = emptyMap(),
         /** The words each loaded module ships, by module id, for the language module. */
         val words: Map<String, ModuleStrings> = emptyMap(),
-        /** What the loaded modules do not run without, by the names they ask for it by. */
-        val requires: Set<String> = emptySet(),
         /** What each loaded module depends on, by module id: the names it asks for, which decide what of other modules it sees. */
         val dependsOn: Map<String, Set<String>> = emptyMap(),
         /** The modules of the folder by what they offer and require, which answers the jar that provides a name. */
@@ -292,7 +289,6 @@ class WidgetModules(
             contributions = contributions,
             widgetModules = widgetModules,
             words         = scan.loaded.associate { it.id to it.strings },
-            requires      = scan.loaded.flatMapTo(HashSet()) { it.requires },
             dependsOn     = scan.loaded.associate { it.id to it.requires.toSet() },
             graph         = scan.graph,
         )

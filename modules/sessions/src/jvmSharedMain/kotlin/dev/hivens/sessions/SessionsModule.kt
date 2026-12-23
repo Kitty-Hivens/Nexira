@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The games running now as the application carries them: compiled in, brought in by a document that names [SessionsApi.ID],
+ * The games running now as the application carries them: compiled in,
  * and read off the packs module's launches, which it requires.
  */
 object SessionsModule : CompiledModule {

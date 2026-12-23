@@ -4,7 +4,7 @@ import dev.hivens.scope.CommandKey
 
 /**
  * How the host and any module tell the person something without naming who shows it: a notice posted here goes to
- * whatever keeps the notices, the notices module where a document brings one in. Where nothing answers, the poster
+ * whatever keeps the notices, the notices module where the build carries one. Where nothing answers, the poster
  * says it in its log instead, so nothing it had to say is lost silently.
  */
 object NoticeKeys {

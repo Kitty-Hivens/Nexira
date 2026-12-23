@@ -15,7 +15,7 @@ import dev.hivens.module.api.ModuleStrings
  * that API carry behaviour, and before this a jar reached them by nothing at all, so a change to them
  * broke whatever was built on the old one with nothing in a manifest to have asked.
  *
- * Nothing is brought in by it and nothing waits for it: a document that names no layers still draws,
+ * Nothing is brought in by it and nothing waits for it: a build that carries no layers still draws,
  * because a modal [Layer] with no [LayerHost] above it falls back to a Compose popup over the window.
  */
 object UiLayersModule : CompiledModule {

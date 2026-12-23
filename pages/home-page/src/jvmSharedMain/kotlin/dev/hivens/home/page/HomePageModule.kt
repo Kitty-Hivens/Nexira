@@ -29,8 +29,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The home page, where the launcher opens, as the application carries it: compiled in, and brought in by a document
- * that names [ID]. It contributes the home's screen to the pages, drawn by its widget `screen.home` with the widgets
+ * The home page, where the launcher opens, as the application carries it: compiled in. It contributes the home's screen to the pages, drawn by its widget `screen.home` with the widgets
  * the home is made of in its slot, brings those widgets, `home.new.*`, and answers the home page's API.
  */
 object HomePageModule : CompiledModule {

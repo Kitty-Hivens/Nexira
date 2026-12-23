@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory
  * NSUserNotification on macOS. Pure Project Panama, same binding family as
  * [dev.hivens.tray.TrayController].
  *
- * Distinct from the in-app [dev.hivens.ui.notifications.NotificationCenter]: those
+ * Distinct from the in-app notices of `nexira.notices`: those
  * render inside the launcher window and vanish with it. These post to the
  * desktop's own notification surface and stay visible while the window is
  * hidden -- which is exactly what the "minimized to tray" hint needs.

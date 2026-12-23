@@ -8,7 +8,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The decor as the application carries it: compiled in, and brought in by a document that names [ID]. It brings the
+ * The decor as the application carries it: compiled in. It brings the
  * widget `decor.particles`.
  */
 object DecorModule : CompiledModule {

@@ -14,7 +14,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The packs place as the application carries it: compiled in, and brought in by a document that names [ID]. It brings
+ * The packs place as the application carries it: compiled in. It brings
  * the place `packs`, gathered with what is for playing and pictured as a few houses, and the book that draws it.
  */
 object PacksPlaceModule : CompiledModule {

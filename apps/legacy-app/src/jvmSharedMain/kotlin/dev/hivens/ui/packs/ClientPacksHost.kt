@@ -18,12 +18,10 @@ import kotlinx.coroutines.launch
  * What the packs module asks of the launcher around it, over the launcher's own
  * parts: [onLaunched] hands a launch and the pack's picture to the launch driver, which
  * follows it with its notices and keeps the per-pack launch state in [indications],
- * [onBuilds] shows a pack's builds in the main window, and the core problems say a
- * missing pack out loud.
+ * and the core problems say a missing pack out loud.
  */
 class ClientPacksHost(
     private val onLaunched: (pack: PackInstance, iconUrl: String?) -> Unit,
-    private val onBuilds: (packId: String) -> Unit,
     indications: IndicationCenter,
     private val problems: CoreProblems,
     scope: CoroutineScope,
@@ -35,8 +33,6 @@ class ClientPacksHost(
             .stateIn(scope, SharingStarted.Eagerly, indications.launches.value.mapValues { (_, it) -> it.toPackLaunch() })
 
     override fun launched(pack: PackInstance, iconUrl: String?) = onLaunched(pack, iconUrl)
-
-    override fun openBuilds(packId: String) = onBuilds(packId)
 
     override fun packMissing(packId: String) = problems.report(CoreProblem.PackNotInstalled(packId))
 

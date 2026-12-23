@@ -4,7 +4,7 @@ A news channel read from an RSS or Atom address the person names. No address shi
 
 ## Using it
 
-Name `nexira.news.syndication` in the document. The channel is `syndication`, and it waits until its address is set, with `NewsRequest.SetAddress` or in the launcher's settings. The address is kept in the settings domain `news.syndication`.
+Add `nexira.news.syndication` to the build. The channel is `syndication`, and it waits until its address is set, with `NewsRequest.SetAddress` or in the launcher's settings. The address is kept in the settings domain `news.syndication`.
 
 ## What to know
 

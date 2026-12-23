@@ -639,6 +639,7 @@ public final class dev/hivens/packs/api/PackKeys {
 	public static final field MEASURE_PACK_ID Ljava/lang/String;
 	public static final field OPEN_FOLDER_ID Ljava/lang/String;
 	public static final field OPERATIONS_ID Ljava/lang/String;
+	public static final field PLAY_OFFLINE_ID Ljava/lang/String;
 	public static final field PREVIEW_REATTACH_ID Ljava/lang/String;
 	public static final field REATTACH_PACK_ID Ljava/lang/String;
 	public static final field REATTACH_PREVIEWS_ID Ljava/lang/String;
@@ -670,6 +671,7 @@ public final class dev/hivens/packs/api/PackKeys {
 	public final fun getMeasurePack ()Ldev/hivens/scope/CommandKey;
 	public final fun getOpenFolder ()Ldev/hivens/scope/CommandKey;
 	public final fun getOperations ()Ldev/hivens/scope/SourceKey;
+	public final fun getPlayOffline ()Ldev/hivens/scope/CommandKey;
 	public final fun getPreviewReattach ()Ldev/hivens/scope/CommandKey;
 	public final fun getReattachPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getReattachPreviews ()Ldev/hivens/scope/SourceKey;

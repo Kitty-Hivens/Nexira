@@ -4,19 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
 import dev.hivens.boot.api.BootIdentity
@@ -42,19 +32,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import java.nio.file.Files
 import dev.hivens.i18n.api.Strings
-import dev.hivens.ui.nx.NxText
-import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.NxType
-import dev.hivens.ui.theme.Status
 import dev.hivens.ui.theme.Motion
-import dev.hivens.update.api.LinkQuality
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,7 +61,7 @@ private const val VEIL_LIFT_MS = 260
  * opens in, and on it the boot screen a module answered before the boot ([screen], see `dev.hivens.boot.api`), handed how
  * far the boot has come. Opaque while boot runs, which also masks the shell's expensive first composition, then the
  * screen settles out and the page fades, revealing the live shell beneath on the same colour. Calls [onDone] when
- * nothing is left to draw, and the host removes it. A document that names no boot screen boots behind the page alone.
+ * nothing is left to draw, and the host removes it. A build that carries no boot screen boots behind the page alone.
  *
  * The host keeps what a screen must not be able to lose: the timing of the exit, an update the start waits for
  * ([update], left at once by [onStartNow]), and a failed boot, which it draws itself as the recovery desktop whatever
@@ -99,7 +80,7 @@ fun ThresholdOverlay(
     onRestart: () -> Boolean = { false },
     update: StateFlow<UpdateView?> = MutableStateFlow(null),
     onStartNow: () -> Unit = {},
-    // The screen a module answered before the boot, null where the document names none and the boot shows the page.
+    // The screen a module answered before the boot, null where the build carries none and the boot shows the page.
     screen: BootScreen? = null,
     // What a module answers for a boot that failed, null the same way, and then a failed boot shows the page alone.
     recovery: RecoverySurface? = null,

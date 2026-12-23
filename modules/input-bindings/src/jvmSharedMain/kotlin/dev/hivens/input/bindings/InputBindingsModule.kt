@@ -7,7 +7,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The input bindings as the application carries them: compiled in, and brought in by a document that names [ID]. They
+ * The input bindings as the application carries them: compiled in. They
  * bring the widget `input.bindings`, which reads the window's input through the kernel's own key.
  */
 object InputBindingsModule : CompiledModule {

@@ -4,7 +4,7 @@ A news channel of the packs a person has: the newest build of each, with the fir
 
 ## Using it
 
-Name `nexira.news.packs` in the document. The channel is `packs`. It needs the packs and the catalogue modules.
+Add `nexira.news.packs` to the build. The channel is `packs`. It needs the packs and the catalogue modules.
 
 ## What to know
 

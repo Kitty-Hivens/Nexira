@@ -24,8 +24,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The parts the catalogue's pages share, as the application carries them: compiled in, and brought in by a document
- * that names [ID] or by a page that requires it. It brings no screen and no key: the header of a project's or a pack's
+ * The parts the catalogue's pages share, as the application carries them: compiled in. It brings no screen and no key: the header of a project's or a pack's
  * page and the facts in it, the table of builds and the changelog, the way an install asks where and says how it went,
  * the search a project's tag opens and the follower that keeps a catalogue link inside the launcher, and the blocks the
  * right rail describes a project with, which are its widgets. It carries the words they say.

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
+import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.Notices
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.Motion
@@ -39,10 +40,10 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import dev.hivens.ui.theme.NxInk
 
+/** The notices on [center], stacked and aged out. [muted] shows none of them and ages them all the same. [run] runs what a button holds. */
 @Composable
-fun NotificationStack(center: Notices) {
+fun NotificationStack(center: Notices, muted: Boolean, run: (NoticeCall) -> Unit) {
     val groups by center.groups.collectAsState()
-    val doNotDisturb by center.doNotDisturb.collectAsState()
 
     // Gate the 1Hz ticker on groups.isNotEmpty -- NotificationStack is
     // mounted in AppShell at all times, so a naive `LaunchedEffect(Unit)`
@@ -77,7 +78,7 @@ fun NotificationStack(center: Notices) {
     // present in a list's first composition arrives without an appearance
     // animation, so unmounting on empty would cost every first toast its fade-in.
     // With no items the column measures to zero and overlays nothing.
-    if (doNotDisturb) return
+    if (muted) return
 
     val strings = strings(NoticesNxModule.ID)
     // Overflow expansion: click "+N more" to show every group instead of
@@ -115,6 +116,7 @@ fun NotificationStack(center: Notices) {
                     group     = group,
                     now       = clockTick,
                     onDismiss = { center.dismiss(group.sourceKey) },
+                    run       = run,
                     modifier  = Modifier.animateItem(
                         fadeInSpec    = motion,
                         placementSpec = placement,

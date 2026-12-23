@@ -4,7 +4,7 @@
 
 ## Как пользоваться
 
-Назовите `nexira.news.syndication` в документе. Канал называется `syndication` и ждёт, пока ему зададут адрес: через `NewsRequest.SetAddress` или в настройках лаунчера. Адрес хранится в домене настроек `news.syndication`.
+Добавьте `nexira.news.syndication` в сборку. Канал называется `syndication` и ждёт, пока ему зададут адрес: через `NewsRequest.SetAddress` или в настройках лаунчера. Адрес хранится в домене настроек `news.syndication`.
 
 ## Что важно знать
 

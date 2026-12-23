@@ -36,8 +36,7 @@ import java.nio.file.Path
 import java.util.Locale
 
 /**
- * The language module as the application carries it: compiled in, and brought in by a
- * document that names [I18nApi.ID].
+ * The language module as the application carries it: compiled in.
  *
  * It makes its engine itself, as an app service over the person's own translation files in the
  * host's data directory, the language they chose in its settings domain and the words every

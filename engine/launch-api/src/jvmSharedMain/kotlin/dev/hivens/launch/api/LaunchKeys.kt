@@ -10,7 +10,7 @@ import dev.hivens.services.SettingsChange
  * widget reads.
  *
  * At the app level, because the launcher runs one launch at a time and two windows watch the same one. A widget that
- * needs it stands misplaced anywhere a document does not name the launch module.
+ * needs it stands misplaced in a build without the launch module.
  *
  * No command starts or stops one. What a launch is for is a pack, so asking for one to start, or to stop, is a pack
  * command: the packs module knows which pack, who plays it, and what to say when it is not installed.

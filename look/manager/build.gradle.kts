@@ -2,7 +2,7 @@ plugins {
     id("nexira.look")
 }
 
-// The look manager, compiled into the application and brought in by a document that names it.
+// The look manager, compiled into the application.
 // It knows no axis: the axes, their providers and the packs arrive as contributions, and it
 // answers :look:manager-api's keys with the providers the person's choice names.
 kotlin.sourceSets.named("jvmSharedMain") {

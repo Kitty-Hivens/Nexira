@@ -47,6 +47,7 @@ kotlin {
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
+                implementation(libs.slf4j.api)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
                 // A sender's picture, drawn by the image loader the host sets up.

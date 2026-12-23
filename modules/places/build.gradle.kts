@@ -10,7 +10,7 @@ plugins {
 
 // The places module: the places the modules bring, which one is open in a composition, and the widget that draws the
 // open one over everything else. For an interface laid over a scene, a navigation leading to sections that open over
-// it one at a time, with no pages and no history. A document that brings it in has places, one that does not has none.
+// it one at a time, with no pages and no history.
 // Compiled into the application for now and handed to the host as a CompiledModule.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips

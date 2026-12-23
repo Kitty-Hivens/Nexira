@@ -52,7 +52,6 @@ import java.time.Instant
 internal fun previewDataRegistry(): SourceRegistry = SourceRegistry().apply {
     register(ActivityKeys.Feed, flowSource(MutableStateFlow(SAMPLE_ACTIVITY)))
     register(NoticesKeys.History, flowSource(MutableStateFlow(SAMPLE_NOTIFICATIONS)))
-    register(NoticesKeys.DoNotDisturb, flowSource(MutableStateFlow(false)))
 }
 
 /** The project the gallery and the editor draw the project rail's widgets on. */

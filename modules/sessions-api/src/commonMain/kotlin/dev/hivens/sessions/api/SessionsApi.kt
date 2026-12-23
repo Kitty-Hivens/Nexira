@@ -6,10 +6,10 @@ import dev.hivens.scope.SourceKey
 
 /**
  * The sessions API: what another module compiles against to read the games running now ([SessionKeys]). Answered by
- * the sessions module, which a document brings in by [ID].
+ * the sessions module, [ID].
  */
 object SessionsApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.sessions"
 
     /**

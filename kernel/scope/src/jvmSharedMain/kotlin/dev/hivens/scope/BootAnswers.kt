@@ -20,8 +20,8 @@ import dev.hivens.scope.SourceKey
  * the window changes under the person as the boot ends. So a module works both out with one reading of
  * those files, and holds the two equal in its tests.
  *
- * Asked once, off the event thread, of every module compiled in that the document names, as the shell
- * brings in only those once it is up. A module answers only the app sources its keys declare and reads
+ * Asked once, off the event thread, of every module compiled
+ * in. A module answers only the app sources its keys declare and reads
  * only the settings domains it declares, the rules its keys keep at runtime, and an answer that strays
  * from them is refused whole. What a module's words, keys or answer throw costs only that module's values.
  *

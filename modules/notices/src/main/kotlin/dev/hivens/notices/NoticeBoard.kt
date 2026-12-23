@@ -1,4 +1,4 @@
-package dev.hivens.ui.notifications
+package dev.hivens.notices
 
 import dev.hivens.notices.api.Severity
 import dev.hivens.notices.api.Kind
@@ -15,35 +15,18 @@ import kotlinx.coroutines.flow.update
 import java.time.Instant
 import java.util.UUID
 
-// Mutations go through StateFlow.update (CAS retry) so concurrent
-// drivers on different coroutines do not lose events.
-class NotificationCenter(
+/**
+ * The notices on the board, one group a source, at most [historyPerGroup] of each and [maxGroups] groups. Every notice
+ * posted is handed to [archive] as well. Safe to post on from any thread.
+ */
+class NoticeBoard(
     private val historyPerGroup: Int = DEFAULT_HISTORY_PER_GROUP,
     private val maxGroups: Int = DEFAULT_MAX_GROUPS,
     private val clock: () -> Instant = Instant::now,
-    // Durable-log hook. Every push forwards a serializable projection here; the
-    // default no-op keeps the center disk-free and testable on its own.
     private val archive: (PersistedNotification) -> Unit = {},
-    // "Do not disturb" seed + persist. Default off + no-op keeps the center
-    // disk-free and testable on its own, mirroring `archive`; the app wires the
-    // seed from settings and persists the flip back.
-    initialDoNotDisturb: Boolean = false,
-    private val persistDoNotDisturb: (Boolean) -> Unit = {},
 ) : Notices {
     private val _groups = MutableStateFlow<List<NotificationGroup>>(emptyList())
     override val groups: StateFlow<List<NotificationGroup>> = _groups
-
-    // When true, the live popup stack is muted -- pushes still record to the
-    // archive (history keeps filling) and still auto-dismiss; only the toast
-    // rendering is suppressed (gated in NotificationStack).
-    private val _doNotDisturb = MutableStateFlow(initialDoNotDisturb)
-    override val doNotDisturb: StateFlow<Boolean> = _doNotDisturb
-
-    fun setDoNotDisturb(value: Boolean) {
-        if (_doNotDisturb.value == value) return
-        _doNotDisturb.value = value
-        persistDoNotDisturb(value)
-    }
 
     override fun push(
         sourceKey: String,
@@ -130,10 +113,6 @@ class NotificationCenter(
 
     override fun dismiss(sourceKey: String) {
         _groups.update { current -> current.filterNot { it.sourceKey == sourceKey } }
-    }
-
-    fun clear() {
-        _groups.value = emptyList()
     }
 
     companion object {

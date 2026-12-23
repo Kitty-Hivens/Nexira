@@ -29,7 +29,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * A catalogue pack's page as the application carries it: compiled in, and brought in by a document that names [ID].
+ * A catalogue pack's page as the application carries it: compiled in.
  * It answers the page's API: it declares the value the page is opened with and what the page hands its own widgets,
  * contributes the screen, and brings the screen's widget and the header, tabs and pane its widgets draw. A video the page
  * opens plays over the window through the media module, where one is brought in.

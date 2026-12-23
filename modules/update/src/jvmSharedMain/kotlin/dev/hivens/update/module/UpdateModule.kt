@@ -54,8 +54,7 @@ import kotlin.time.Duration.Companion.minutes
 private val log = LoggerFactory.getLogger("dev.hivens.update.module.UpdateModule")
 
 /**
- * The launcher's own update as the application carries it: compiled in, and brought in by a document that names
- * [UpdateApi.ID] like any jar would be. It finds the newest release the person's channel may take, makes its set beside
+ * The launcher's own update as the application carries it: compiled in. It finds the newest release the person's channel may take, makes its set beside
  * the running one, answers [UpdateKeys] with every step of that, and keeps what the person chose about it.
  *
  * It asks the host for nothing of its own. The sets are kept in the entry of the data directory it claims

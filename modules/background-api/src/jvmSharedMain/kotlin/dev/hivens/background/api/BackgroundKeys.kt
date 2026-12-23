@@ -23,7 +23,7 @@ object BackgroundKeys {
 
     /**
      * Every background source the modules brought in, the launcher's default first. Answered by the backgrounds module,
-     * which takes [BackgroundSource] contributions, and missing where the document does not bring it in.
+     * which takes [BackgroundSource] contributions, and missing where the build does not carry it.
      */
     val Sources: SourceKey<List<BackgroundSource>> = SourceKey(SOURCES_ID, ScopeLevel.App)
 

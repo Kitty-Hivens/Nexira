@@ -27,7 +27,7 @@ import dev.hivens.module.ApiVersion
  * the launcher's tests, since that is a bug and not a missing translation.
  */
 object I18nApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.i18n"
 
     /**

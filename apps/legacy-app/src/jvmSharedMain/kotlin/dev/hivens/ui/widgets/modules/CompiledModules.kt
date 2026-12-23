@@ -1,7 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
-import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.app.information.AppInformationModule
 import dev.hivens.app.notices.AppNoticesModule
@@ -52,8 +51,6 @@ import dev.hivens.widget.api.KernelContributions
 import dev.hivens.module.api.ModuleList
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.ApiVersion
-import dev.hivens.module.ModuleGraph
-import dev.hivens.module.ModuleNode
 import dev.hivens.pages.PagesModule
 import dev.hivens.update.module.UpdateModule
 import dev.hivens.boot.screen.BootScreenModule
@@ -100,7 +97,7 @@ import dev.hivens.news.minecraft.MinecraftNewsModule
 import dev.hivens.news.packs.PacksNewsModule
 import dev.hivens.news.syndication.SyndicationModule
 import dev.hivens.background.api.BackgroundApi
-import dev.hivens.notices.api.NoticesApi
+import dev.hivens.notices.NoticesModule
 import dev.hivens.activity.ActivityModule
 import dev.hivens.activity.nx.ActivityNxModule
 import dev.hivens.accounts.nx.AccountsNxModule
@@ -112,8 +109,8 @@ import dev.hivens.project.page.ProjectPageModule
 import dev.hivens.projectbuild.page.ProjectBuildPageModule
 
 /**
- * The modules compiled into this build. Carrying one is not using it: the host brings
- * in a module's keys only where the document names it, the same as a jar's.
+ * The modules this build is made of, and the one list that says so: all of them run. An application that wants another
+ * set is another build. A document arranges what their widgets draw and names no module.
  */
 val CompiledModules: List<CompiledModule> =
     listOf(
@@ -129,7 +126,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,
@@ -159,14 +156,9 @@ fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, Ap
 /** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document or the module list. */
 internal val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION, ModuleList.API to ModuleList.VERSION)
 
-/** [modules] by what they require of each other. */
-fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
-    ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
-
 /**
  * An API of a domain whose keys the host answers itself, the system's say: by [id] at [version], its classes in
- * [packageName], which a jar that names it is shown. The host offers it in the module graph, so a module that requires
- * it is brought in beside the host.
+ * [packageName], which a jar that names it is shown. The host offers it in the module graph.
  */
 internal class HostDomainApi(val id: String, val version: ApiVersion, val packageName: String)
 
@@ -174,27 +166,13 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
-    HostDomainApi(NoticesApi.ID, NoticesApi.VERSION, NoticesApi::class.java.name.substringBeforeLast('.')),
-)
-
-/**
- * The host in the graph: the kernel's APIs it offers under, the domain APIs it answers, and the two gates it keeps
- * over its own dangerous services, all there for whatever requires them. What it offers every module alike
- * ([HostOffers]) is not here, because nothing declares it.
- *
- * A gate is at 1.0 and stays there, since it publishes no packages and carries no contract for a version to
- * describe. See [HostGates].
- */
-private val HostNode = ModuleNode(
-    HOST_ID,
-    KernelApis + HostDomainApis.associate { it.id to it.version } +
-        listOf(HostGates.SECRETS).associateWith { ApiVersion(1, 0) },
 )
 
 /** The host's id in the module graph, which no module takes. */
 internal const val HOST_ID = LAUNCHER_HOST_ID
 
-private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
+/** What [module] is required by: the APIs it provides, and its id where it states a version. */
+internal fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides
 
 /**
@@ -209,20 +187,3 @@ internal fun dependsOn(compiled: List<CompiledModule>, jars: WidgetModules.Snaps
 /** The module that answers [name], by an API it provides or its id: one of [compiled] first, then a jar of [jars]. */
 internal fun providerOf(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, name: String): String? =
     compiled.firstOrNull { name in it.provides || it.id == name }?.id ?: jars.graph.providerOf(name)
-
-/**
- * The modules the host brings in where the document names [named] and the jars switched on do not run without
- * [jarsRequire]: those named, and of [compiled] what any of them requires, and what that requires. Nothing else: the
- * widgets compiled in force no module on a document, so one that names none of the launcher's draws none of it.
- */
-internal fun broughtIn(
-    named: Set<String>,
-    compiled: List<CompiledModule>,
-    jarsRequire: Set<String> = emptySet(),
-): Set<String> {
-    val graph = moduleGraph(compiled)
-    val asked = named + jarsRequire.mapNotNull(graph::providerOf)
-    // The host is no module to bring in: what it offers under its APIs is there already.
-    return asked + graph.requiredBy(asked) - HOST_ID
-}
-

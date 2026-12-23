@@ -5,10 +5,10 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The API of the player's profile: what another module compiles against to open it ([ProfilePage]). Answered by the
- * module that brings the page, which a document brings in by [ID].
+ * module that brings the page, [ID].
  */
 object ProfilePageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.profile.page"
 
     /**

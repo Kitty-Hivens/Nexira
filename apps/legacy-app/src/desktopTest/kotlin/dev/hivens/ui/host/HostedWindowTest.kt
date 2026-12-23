@@ -11,28 +11,19 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.OpenProjects
-import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectSource
-import dev.hivens.home.page.api.HomePage
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.pack.versions.page.api.PackVersionsPage
-import dev.hivens.pages.api.Show
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.get
 import dev.hivens.ui.HostKeys
-import dev.hivens.ui.levelServices
 import dev.hivens.ui.moduleKeys
-import dev.hivens.ui.navigation.MainWindowRequests
-import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.settle
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.Commands
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowCapabilities
@@ -51,10 +42,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import org.junit.jupiter.api.Tag
 
 /**
@@ -93,18 +82,15 @@ class HostedWindowTest {
      * the one the rail of each window describes.
      */
     private fun launcherGraph(): LauncherGraph = testGraph { graph ->
-        levelServices()
         single {
             val keys = HostKeys(
                 sources = uiDataRegistry(
-                    notifications    = MutableStateFlow(emptyList()),
-                    doNotDisturb     = MutableStateFlow(false),
                     background       = MutableStateFlow(BackgroundSettings()),
                 ),
-                commands = uiCommandRegistry({}, {}, {}),
+                commands = uiCommandRegistry({}),
                 services = ContributedServices(),
             )
-            moduleKeys(keys, named = setOf(CatalogueApi.ID), compiled = listOf(CatalogueModule), jars = emptyList())
+            moduleKeys(keys, compiled = listOf(CatalogueModule), jars = emptyList())
             LevelScope.app(
                 registry = keys.sources,
                 services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)),
@@ -113,7 +99,6 @@ class HostedWindowTest {
                 access   = LauncherHostAccess,
             )
         }
-        single { MainWindowRequests() }
     }
 
     private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): TestScene {
@@ -130,7 +115,6 @@ class HostedWindowTest {
         var maximize: (() -> Unit)? = null
         var openProject: OpenProjects? = null
         var project: OpenProject? = null
-        var nav: NavRequests? = null
         var level: LevelScope? = null
     }
 
@@ -140,7 +124,6 @@ class HostedWindowTest {
         seen.maximize = rememberScopedAction(WindowKeys.Maximize)
         seen.openProject = LocalScope.current?.launcherServices?.get<OpenProjects>()
         seen.project = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull()
-        seen.nav = LocalScope.current?.launcherServices?.get<NavRequests>()
         seen.level = LocalScope.current
     }
 
@@ -202,83 +185,8 @@ class HostedWindowTest {
                 assertEquals("Sodium", inMain.project?.title)
                 assertNull(inConsole.project, "the console's rail has no project open")
 
-                assertNotSame(inMain.nav, inConsole.nav)
             } finally {
                 scene.close()
-            }
-        }
-    }
-
-    @Test
-    fun `a notification action lands in the main window and raises it when it is not in front`() {
-        val launcherGraph = launcherGraph()
-        val registry = WindowRegistry()
-        val main = FakeWindow(1000)
-        val inMain = Seen()
-        val inConsole = Seen()
-        var raised = 0
-        val collected = CoroutineScope(Dispatchers.Unconfined)
-        val toMain = ArrayList<Show>()
-        val toConsole = ArrayList<Show>()
-        run {
-            val scene = draw(launcherGraph) {
-                HostedWindow(WindowId.Main, WindowOwner.Launcher, main, registry) {
-                    MainWindowNavigation(raise = { raised++ })
-                    Reader(inMain)
-                }
-                HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { Reader(inConsole) }
-            }
-            try {
-                collected.launch { assertNotNull(inMain.nav).requests.collect { toMain += it } }
-                collected.launch { assertNotNull(inConsole.nav).requests.collect { toConsole += it } }
-
-                launcherGraph.get<MainWindowRequests>().open(PackVersionsPage.show("industrial"))
-                scene.settle(2)
-                assertEquals(listOf(PackVersionsPage.show("industrial")), toMain)
-                assertTrue(toConsole.isEmpty(), "the console never takes what was meant for the main window")
-                assertEquals(1, raised)
-
-                main.live.value = main.live.value.copy(focused = true)
-                scene.settle(2)
-                launcherGraph.get<MainWindowRequests>().open(Show(HomePage.Screen))
-                scene.settle(2)
-                assertEquals(2, toMain.size)
-                assertEquals(1, raised, "a window already in front is not raised again")
-            } finally {
-                scene.close()
-                collected.cancel()
-            }
-        }
-    }
-
-    @Test
-    fun `a request made while no main window listens waits for one, and the raise comes after it is handed over`() {
-        val launcherGraph = launcherGraph()
-        val registry = WindowRegistry()
-        val requests = launcherGraph.get<MainWindowRequests>()
-        // Made before any shell is up, as a notification action during a restart is.
-        requests.open(PackVersionsPage.show("industrial"))
-        val inMain = Seen()
-        var raised = 0
-        val collected = CoroutineScope(Dispatchers.Unconfined)
-        val toMain = ArrayList<Show>()
-        run {
-            val scene = draw(launcherGraph) {
-                HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
-                    MainWindowNavigation(raise = { raised++ })
-                    Reader(inMain)
-                }
-            }
-            try {
-                assertEquals(0, raised, "nothing was handed over while the back stack did not listen, so nothing was raised")
-                // The back stack starts listening, the way AppRoot does once it is drawn.
-                collected.launch { assertNotNull(inMain.nav).requests.collect { toMain += it } }
-                scene.settle(2)
-                assertEquals(listOf(PackVersionsPage.show("industrial")), toMain)
-                assertEquals(1, raised)
-            } finally {
-                scene.close()
-                collected.cancel()
             }
         }
     }
@@ -338,7 +246,6 @@ class HostedWindowTest {
                 assertEquals(1000, inMain.state?.width)
                 assertEquals(500, inPicker.state?.width)
                 assertEquals(640, inConsole.state?.width)
-                assertNotSame(inMain.nav, inPicker.nav)
                 assertNotSame(inMain.openProject, inPicker.openProject)
             } finally {
                 scene.close()

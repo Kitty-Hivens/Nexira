@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * ([NxTimingProvider]) and keeps nothing of the person's: nx's waits have no setting.
  */
 object TimingNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.timing.nx"
 
     /** The family it answers the timing axis as, which a pack names it by. */

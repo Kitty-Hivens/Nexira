@@ -7,8 +7,9 @@ import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.ThemesModule
-import dev.hivens.themes.api.ThemesApi
+import dev.hivens.scope.current
 import dev.hivens.ui.ModuleAppLevel
+import dev.hivens.ui.ShellLookValues
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.widgets.modules.CompiledModules
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import dev.hivens.boot.screen.BootScreenModule
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import dev.hivens.launcher.SettingsService
 import dev.hivens.settings.files.SettingsDomainFiles
 
@@ -44,7 +47,7 @@ class BootLanguageTest {
 
     /** The words the shell speaks once the modules' keys are up, over the same files. */
     private fun shell(): Translator =
-        ModuleAppLevel(dataDir, CompiledModules, scope, named = setOf(I18nApi.ID, ThemesApi.ID)).use { it.value(I18nKeys.Words) }
+        ModuleAppLevel(dataDir, CompiledModules, scope).use { it.value(I18nKeys.Words) }
 
     private fun settingsFile() = dataDir.resolve(SettingsService.FILE)
 
@@ -101,5 +104,14 @@ class BootLanguageTest {
         assertEquals("Темы", after.strings(ThemesModule.id).text(ThemesModule.name))
         // The boot screen speaks only before the boot, so its words have to be there then.
         assertEquals("Запустить сейчас", before.strings(BootScreenModule.ID).text("boot.screen.startNow"))
+    }
+
+    @Test
+    fun `a build without the language module has the boot window and the shell show every key as itself`() {
+        settingsFile().writeText("""{"locale":"ru"}""")
+        val wordless = CompiledModules.filter { it.id != I18nApi.ID }
+
+        assertSame(Translator.KEYS, ShellLookValues.Words.atBoot(bootValues(dataDir, wordless)))
+        assertNull(ModuleAppLevel(dataDir, wordless, scope).use { it.app.current(I18nKeys.Words) })
     }
 }

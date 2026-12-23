@@ -34,14 +34,14 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * The nx colour provider's controls as the application carries them: compiled in, its widgets drawn
- * by kind wherever a layout places them, and its keys brought in by a document that names [ID].
+ * by kind wherever a layout places them, and its keys answered beside them.
  *
  * It steers the themes module through that module's own keys, and asks the look's state only whether
  * nx draws the colour, which it publishes as [NxDrawing] for its widgets to be shown under. It owns no
  * setting and decides nothing of how anything is drawn.
  */
 object ColourNxControls : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.colour.nx.controls"
 
     override val id: String = ID

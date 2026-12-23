@@ -42,7 +42,6 @@ import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.toPackView
 import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
@@ -148,7 +147,6 @@ class PackCardRenderTest {
             single<PackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
             // No source is loaded, so nothing asks the network for a cover.
             single { IndicationCenter() }
-            single { NavRequests() }
             // The card asks whether the pack may be deleted right now.
             single<RunningPackSource> {
                 object : RunningPackSource {

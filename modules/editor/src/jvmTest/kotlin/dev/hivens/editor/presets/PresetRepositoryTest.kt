@@ -13,7 +13,7 @@ import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.serialization.json.Json
-import dev.hivens.widget.model.DOCUMENT_SCHEMA
+import dev.hivens.widget.model.OLDEST_DOCUMENT_SCHEMA
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
@@ -54,8 +54,7 @@ class PresetRepositoryTest {
     private val launcher = CompositionName("launcher")
 
     /** A one-config interface holding [widgets] at its root. */
-    private fun interfaceWith(vararg widgets: WidgetInstance, modules: List<String> = emptyList()) = Document(
-        modules = modules,
+    private fun interfaceWith(vararg widgets: WidgetInstance) = Document(
         start = launcher,
         compositions = mapOf(
             launcher to Composition(
@@ -164,13 +163,13 @@ class PresetRepositoryTest {
     }
 
     @Test
-    fun `save round-trips through load, the whole interface but not the modules`() {
+    fun `save round-trips through load, the whole interface`() {
         val repo = newRepo()
-        val saved = interfaceWith(WidgetInstance(WidgetKind("notes"), "notes-1"), modules = listOf("dev.hivens.themes"))
+        val saved = interfaceWith(WidgetInstance(WidgetKind("notes"), "notes-1"))
         repo.save("Music mode", saved)
         val back = assertNotNull(repo.load("Music mode"))
         assertEquals("Music mode", back.name)
-        assertEquals(saved.copy(modules = emptyList()), back.document, "which modules run is the launcher's, not the arrangement's")
+        assertEquals(saved, back.document)
     }
 
     @Test
@@ -261,7 +260,7 @@ class PresetRepositoryTest {
         val repo = newRepo()
         Files.createDirectories(tmp.resolve("presets"))
         val current = envelope("Shaped").document as JsonObject
-        val older = envelope("Shaped").copy(document = JsonObject(current + ("schema" to JsonPrimitive(DOCUMENT_SCHEMA - 1))))
+        val older = envelope("Shaped").copy(document = JsonObject(current + ("schema" to JsonPrimitive(OLDEST_DOCUMENT_SCHEMA - 1))))
         Files.writeString(tmp.resolve("presets/Shaped.json"), json.encodeToString(PresetEnvelope.serializer(), older))
         assertNull(repo.load("Shaped"))
         assertEquals(listOf(true), repo.list().map { it.older })

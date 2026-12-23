@@ -34,8 +34,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 
 /**
- * Modrinth as a source of the catalogue, as the application carries it: compiled in,
- * and brought in by a document that names [ID] like any jar would be. It brings two
+ * Modrinth as a source of the catalogue, as the application carries it: compiled in. It brings two
  * sources, its modpacks and its project search, the second also listing the first.
  */
 object ModrinthSourceModule : CompiledModule {

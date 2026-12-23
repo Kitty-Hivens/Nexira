@@ -54,8 +54,7 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
 /**
- * The catalogue module as the application carries it: compiled in, and brought in by
- * a document that names [CatalogueApi.ID] like any jar would be.
+ * The catalogue module as the application carries it: compiled in.
  */
 object CatalogueModule : CompiledModule {
     override val id: String = CatalogueApi.ID
@@ -63,8 +62,8 @@ object CatalogueModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(CatalogueModule::class.java, CatalogueApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
-    // The record an install answers with, which the packs API publishes. Used and not required: a document
-    // that brings in no packs lists packs all the same and installs nothing.
+    // The record an install answers with, which the packs API publishes. Used and not required: a build
+    // that carries no packs module lists packs all the same and installs nothing.
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
@@ -305,7 +304,7 @@ object CatalogueKeysContribution : KeyContribution {
 
 private fun LevelContext.browse(): BrowseState = services.get<BrowseState>()
 
-/** The packs module as an install that makes a pack asks it, null where the document does not bring it in. */
+/** The packs module as an install that makes a pack asks it, null where the build does not carry it. */
 private fun LevelContext.packMaking(): PackMaking? {
     val create = findCommand(PackKeys.CreatePack) ?: return null
     val dismiss = findCommand(PackKeys.DismissInstall) ?: return null

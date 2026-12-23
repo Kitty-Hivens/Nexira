@@ -4,7 +4,7 @@ Installs, updates, repairs, detaches and deletes packs, and starts their games. 
 
 ## Putting it into an assembly
 
-Name `nexira.packs` in the document. It needs the launch module, which starts the games, and `PackRepository` and `AppFiles` on the class path. The rest it uses where it is there:
+Add `nexira.packs` to the build. It needs the launch module, which starts the games, and `PackRepository` and `AppFiles` on the class path. The rest it uses where it is there:
 
 | Module      | What it is used for                                                     | Without it                         |
 |-------------|-------------------------------------------------------------------------|------------------------------------|
@@ -14,11 +14,11 @@ Name `nexira.packs` in the document. It needs the launch module, which starts th
 | `notices`   | Where the end of an install or an update is posted                      | Nothing is posted                  |
 | `i18n`      | The language of the notices                                             | The notices show the message keys  |
 
-The application implements `PacksHost`: the launch notices it keeps, and the main window a notice opens a page in.
+The application implements `PacksHost`: the launch notices it keeps, and where a missing pack is said.
 
 ## What to know
 
-- **The first read of any pack key but the settings sets going what the packs do by themselves**, once a run: an update a crash interrupted is rolled back, then the update pass runs, where the settings allow it. A document that names the module and draws nothing of it does neither.
+- **The first read of any pack key but the settings sets going what the packs do by themselves**, once a run: an update a crash interrupted is rolled back, then the update pass runs, where the settings allow it. A build that draws nothing of the module does neither.
 - **Its settings are its own**, in `settings/packs.json`: whether packs update by themselves, and what is done with a build on another Minecraft version or loader. An older launcher still finds both in `settings.json`.
 - **The update pass never runs before the recovery ends**, and not at all after one that failed.
 - **A source is asked for at every question**, so a source module brought in while the launcher runs is found by the next one.

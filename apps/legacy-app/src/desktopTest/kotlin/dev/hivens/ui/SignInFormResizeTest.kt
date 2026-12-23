@@ -66,7 +66,6 @@ class SignInFormResizeTest {
     }
 
     private val app: LevelScope = testGraph { graph ->
-        levelServices()
         single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 

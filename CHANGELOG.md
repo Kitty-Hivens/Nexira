@@ -25,6 +25,26 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The notices are a module's, and a button on one is data
+
+- `modules/notices` keeps the board and the history and answers `NoticesKeys` and the kernel's `NoticeKeys`. The host answered them, and answers none now. The history stays in `notifications.json`.
+- `notices-api` 3.0: `NotifAction` is a label and a `NoticeCall`, the id of a command and its argument. It held a lambda, which kept the poster's class loader and could be neither logged nor told apart. `notices-nx` runs the call from where the stack stands, so a button can open a page.
+- Do Not Disturb is a setting of `notices-nx`, `settings/notices.nx.json`. What was chosen is carried over and mirrored for a build from before the move. `Notices.doNotDisturb` and its two keys are gone from the API.
+- New commands a button can name: `ConsoleKeys.Show` (`console-api` 3.1), `PackVersionsPage.Open` (`pack-versions-page-api` 2.1) and `PackKeys.PlayOffline` (`packs-api` 8.0).
+- `MainWindowRequests` and `NavRequests` are gone from the host with the way they led into the main window. The button of a waiting pack update was the only thing that used it.
+
+### A notice's button takes a press that moved
+
+- `NotificationCard` follows a swipe once the pointer has gone the touch slop, for a mouse as for a finger. `detectHorizontalDragGestures` took a mouse for swiping after a fraction of a dp and consumed the press, so a button did nothing where the hand moved by a pixel.
+
+### The modules are the build's, and a layout arranges them
+
+- `Document.modules` is gone. The list of modules lived in the interface's layout, so a layout somebody saved froze the modules of that day, and each new module needed a step that put it in. `CompiledModules` is the one list now, and every module in it runs.
+- The document's schema is 3. One of schema 2 is read with its list passed over, and written as 3. An older build takes such a document for a newer one's, leaves it alone and draws its own standard one. A preset saved now is not applied by an older build. `kernel.document` is 2.0.
+- No step changes a saved layout or a saved preset any more. `EditorCarriedIn.kt`, `PresetsCarriedOver.kt` and `interface-steps.json` are gone. What a layout of one's own lacks since an update is placed in the editor, or comes with the standard layout.
+- The recovery screen is drawn again. `recovery` was named in neither shipped layout, so the window stayed empty after a run of crashes and with `--recovery` for everybody who had not saved a layout before it became a module.
+- `HostBringIn`, `ModulesIn`, `broughtIn` and `followRequirements` of the host are gone, since nothing is left to bring in. `BringIn` answers whether a module is in with all its keys.
+
 ### A server says how many play on it
 
 - A server's tile on a pack's page shows how many play there, how far it is, and some of those who play where the server names them. It is asked by the protocol the game fills its own list with, straight and with no account, while its tile is in view in the focused window and once a minute. Nothing is asked before the section is opened, and a server joined by its address is not asked at all.
@@ -42,11 +62,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `pack-page-api` 2.1: a module brings a style (`PackPageStyleContribution`), and `PackPageKeys.Styles` and `PackPageKeys.ChooseStyle` say which there are and choose one. The choice is kept in `settings/pack.page.json`, and the row in the settings is there where there is more than one.
 - A style is compiled against that API alone, so a jar can bring one. It reads the page at the page's own level (`PackPageKeys.Page`), fires `ShowSection` and `OpenSettings`, and places the section and the note by their kinds (`PackPageWidgets`). The sections are the same in every style, and keep their place where the style changes.
 - The page's screen is its own module's. The launcher drew it, and `nexira.launcher.screens`, the module it did so with, is gone.
-- The settings page draws without the diagnostics module, which the document names by itself.
+- The settings page draws without the diagnostics module, which it uses and no longer requires.
 
 ### The accounts open beside the rail
 
-- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp. A saved document whose rail leads to the page gets the card in its place, once.
+- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp.
 - `accounts-api` 5.1: `AccountKeys.ShowAccounts`, which Play fires where nobody is signed in. The page is shown where nothing answers it.
 - The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`.
 - The offline button is gone from the sign-in form: no provider of either launcher answers it.
@@ -91,7 +111,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Repairs to the home and the page of a pack
 
-- A home that did not scroll scrolls once it gets `library.packs`, or the list would be out of reach. What stood on the library's page beside its own widgets moves to the home. A preset saved with that page is carried over at start (`carryPresetsOver`).
 - A turn of the wheel upwards opens a folded header of the pack page. A list at its top leaves the wheel alone and tells no nested scroll of it, so the header stayed folded (`unfoldsByWheel`).
 - With one pack left the library drops the filters along with the bar that sets them.
 - The kinds of content scroll beside the actions where both do not fit.
@@ -105,7 +124,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### The library is on the home
 
 - `library.packs` is every pack as a grid of covers, last on the home, with a search by name and Minecraft version, a source, a loader and an order. Each tile has its launch, its build, its source and its menu, and the first tile adds a pack from the catalogue, from nothing or from a file. The library was a page of its own that listed the packs of the home's shelf again, with nothing to find one by.
-- The page, its rail entry and `library-page-api` are removed. A document somebody arranged gets the list on its home once (`carryLibraryIn`), whatever else stands there, since there is no other list. The rail marks the home entry as active on the pages opened from a pack.
+- The page, its rail entry and `library-page-api` are removed. The rail marks the home entry as active on the pages opened from a pack.
 - The rail draws the icons of the pages not open as outlines, in the ink of the text. They were filled and dimmed twice. `navSelectionOutlineIcons` is on by default and is not read from the old customization file, which wrote the old default down for everybody. The wardrobe is a hanger and the console a terminal, where they were a palette and a wrench.
 
 ### The nx corners are nearly square
@@ -142,7 +161,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `home.stage` puts the last played packs on a shelf. The one picked stands wide among the narrow ones, its colours fill the ground behind and run down into the page, and under it are its launch as the largest control there is, its page, its folder and its facts. The colours are the pack's banner asked for at a few dozen pixels, so nothing is blurred on the GPU. A pack with no banner has a cover of its name.
 - `home.places` shows the worlds and the servers of the pack picked, `home.updates` a new launcher and the builds waiting for packs, `home.news` the news of every channel as one band by date. They follow the pick through `HomeKeys.Picked`, a key of the window.
 - The home takes the whole window: the right region is not shown on it, since the news of its rail is on the page now. It scrolls.
-- The name set in type and the table of packs (`home.new.continue`, `home.new.packlist`) leave the shipped home and stay in the palette. A home saved as it was shipped takes the new one once (`carryStageIn`), and one somebody arranged stays.
+- The name set in type and the table of packs (`home.new.continue`, `home.new.packlist`) leave the shipped home and stay in the palette.
 
 ### A wait, an empty list and a failure keep the shape of what is not there
 
@@ -189,7 +208,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The question about a refused certificate is gone with what stood behind it: `SslBypassStore`, `CertificateTrustGate` and its interceptor, the second `OkHttpClient` that skipped verification for a granted host, `net-api` with its four keys, the resident `net.certificate.prompt` and the Network category of the settings, which listed the grants and nothing else. All of it was for one host, SmartyCraft's site, and nothing in the launcher asks that site any more: the bridge answers for it, pictures included.
 - One `OkHttpClient` is under every request, with strict TLS and waits of its own. `DirectHttp`, `BypassHttp` and `DirectChannel` are gone, a service takes `HttpClientProvider`. The waits in `server-config.json` belong to the bridge and `BridgeClient` puts them on its own calls, where they were built into the client of every host and then overridden by Ktor's.
 - `AuthException.isSslError` is gone. A refused certificate is `isNetworkError`: nobody judged the credentials, so the sign-in at start tries again on its backoff, where it used to stop until the person answered.
-- A document of the person's own that holds `net.certificate.prompt` has it taken out once (`carryRetiredOut`). `ssl-bypasses.json` stays in the data folder, read by nothing.
+- `ssl-bypasses.json` stays in the data folder, read by nothing.
 
 ### What the launcher is doing is told by whoever does it
 

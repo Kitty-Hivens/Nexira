@@ -52,11 +52,10 @@ class ContributionsTest {
     }
 
     @Test
-    fun `the document names only the manager, and the look modules compiled in still reach it`() {
+    fun `the look modules compiled in reach the manager, and only what the choice needs is opened`() {
         val standard = TestProvider("shade", "standard")
         val material = TestProvider("shade", "material")
-        // The document names none of these modules, so the host's list of what the named ones carry is
-        // empty, and every compiled module's contributions are beside it.
+        // What the compiled modules carry is taken from the list of its own, and the changing one adds the jars'.
         val compiled = taken(TestAxis("shade"), standard, TestPack(LookApi.DEFAULT_PACK, mapOf("shade" to "standard")), module = "nexira.look.shade") +
             taken(material, TestPack("material", mapOf("shade" to "material")), module = "nexira.look.material")
         val jar = TestProvider("shade", "jar")

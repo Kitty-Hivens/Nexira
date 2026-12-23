@@ -14,7 +14,7 @@ import dev.hivens.module.ApiVersion
 
 /** The rounded shape provider as the application carries it: compiled in, and brought in by the look manager where it is chosen. */
 object ShapeRoundedModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.shape.rounded"
 
     /** The family it answers the shape axis as, which a pack and the person's choice name it by. */

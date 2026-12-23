@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The backgrounds as the application carries them: compiled in, brought in by a document that names [ID], taking the
+ * The backgrounds as the application carries them: compiled in, taking the
  * [BackgroundSource] contributions of every module brought in and answering them as [BackgroundKeys.Sources].
  */
 object BackgroundsModule : CompiledModule {

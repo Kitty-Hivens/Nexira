@@ -4,7 +4,7 @@ A news channel of the game itself: the releases of the Java edition and its news
 
 ## Using it
 
-Name `nexira.news.minecraft` in the document. The channel is `minecraft`.
+Add `nexira.news.minecraft` to the build. The channel is `minecraft`.
 
 ## What to know
 

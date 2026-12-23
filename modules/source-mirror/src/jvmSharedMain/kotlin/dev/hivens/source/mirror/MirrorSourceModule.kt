@@ -28,7 +28,7 @@ import dev.hivens.services.ScopeLevel
 
 /**
  * The Hivens mirror as a source of the catalogue, as the application carries it:
- * compiled in, and brought in by a document that names [ID] like any jar would be.
+ * compiled in.
  */
 object MirrorSourceModule : CompiledModule {
     const val ID: String = "nexira.source.mirror"

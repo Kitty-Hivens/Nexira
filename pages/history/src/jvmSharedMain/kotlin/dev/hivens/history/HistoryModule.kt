@@ -40,8 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
 /**
- * The history module as the application carries it: compiled in, and brought in by a document that names
- * [HistoryApi.ID] like any jar would be. It keeps what the pages module's pages showed, so it requires that module,
+ * The history module as the application carries it: compiled in. It keeps what the pages module's pages showed, so it requires that module,
  * hears of every page it opens and brings older ones back.
  */
 object HistoryModule : CompiledModule {

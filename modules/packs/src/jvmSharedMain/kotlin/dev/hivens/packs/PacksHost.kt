@@ -20,9 +20,6 @@ interface PacksHost {
     /** A launch of [pack] started, for the application to follow with its notices, under the picture at [iconUrl]. */
     fun launched(pack: PackInstance, iconUrl: String?)
 
-    /** Shows the builds of the pack [packId] in the main window: a notice was pressed, and it stands on no page to open one from. */
-    fun openBuilds(packId: String)
-
     /** A pack of id [packId] was asked for and is not installed. Said out loud by the host. */
     fun packMissing(packId: String)
 

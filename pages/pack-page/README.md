@@ -4,7 +4,7 @@ The page of an installed pack: its picture across the window with its name on it
 
 ## Using it
 
-A document that names `nexira.pack.page` brings it in. The page is opened with `PackPage.show(id)` of `pack-page-api`.
+It is there in a build that carries `nexira.pack.page`. The page is opened with `PackPage.show(id)` of `pack-page-api`.
 
 ## Adding a style
 

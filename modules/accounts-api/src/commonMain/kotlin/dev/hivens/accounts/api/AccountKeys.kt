@@ -10,7 +10,7 @@ import dev.hivens.scope.SourceKey
  *
  * All of them but the sign-out question and [ShowAccounts] live at the app level, because the
  * accounts are the app's: two windows show one session. Those live at the window level, the
- * window they were asked in. They exist only where a document names the accounts module,
+ * window they were asked in. They exist only where the build carries the accounts module,
  * and a widget that needs one stands misplaced anywhere else.
  *
  * Nothing here carries a secret. A session reads as a [SessionView], an account as an

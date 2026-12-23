@@ -18,7 +18,6 @@ import dev.hivens.themes.api.ThemeSettings
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.bootstrap.bootValues
-import dev.hivens.ui.bootstrap.documentModules
 import dev.hivens.ui.host.launcherServices
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.settings.files.SettingsDomainFiles
@@ -255,7 +254,7 @@ class ThemesHostTest {
             // The standard document, and nothing read of the themes module's keys: the look manager's
             // first pass, which the host runs before the shell first draws, opens the colour provider,
             // which makes the module's manager.
-            val shell = ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).also { levels += it }
+            val shell = ModuleAppLevel(dir, CompiledModules, scope).also { levels += it }
             shell.app.prepareLook()
             val recorded = NewerBuildData.modulesWithReason().keys.single()
             assertEquals(ThemesApi.ID, recorded.module)

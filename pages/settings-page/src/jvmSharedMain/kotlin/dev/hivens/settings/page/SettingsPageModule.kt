@@ -30,7 +30,7 @@ import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The launcher's settings as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The launcher's settings as the application carries it: compiled in. It
  * contributes the screen to the pages, brings the widget `screen.settings` that draws it with its sections, makes what
  * the page is made from ([SettingsPageKeys]), and answers the settings page's API.
  */

@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 /**
- * The game's console as the application carries it: compiled in, brought in by a document that names [ConsoleApi.ID],
+ * The game's console as the application carries it: compiled in,
  * and offering the console API, so a module that requires it brings it in. It reads the launches from the engine, and
  * prints them in the language module's words where that is brought in.
  */

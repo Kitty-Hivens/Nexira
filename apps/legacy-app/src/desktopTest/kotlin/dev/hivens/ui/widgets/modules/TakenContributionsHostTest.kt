@@ -28,9 +28,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * What the host hands the modules of the kinds the compiled modules take: a source compiled
- * in is handed over the way a jar's is, only where the document names its module, nothing of
- * a kind no compiled module takes, each with what its own module sees, and to each module
- * only the kinds it takes.
+ * in is handed over the way a jar's is, nothing of a kind no compiled module takes, each with
+ * what its own module sees, and to each module only the kinds it takes.
  */
 class TakenContributionsHostTest {
 
@@ -66,40 +65,34 @@ class TakenContributionsHostTest {
     private fun snapshot(vararg items: Contributed<ModuleContribution>) = WidgetModules.Snapshot(NoWidgets, emptyList(), items.toList())
 
     @Test
-    fun `a named compiled module's source and a jar's are handed over, in that order, and nothing else`() {
+    fun `a compiled module's source and a jar's are handed over, in that order, and nothing else`() {
         // A kind nobody takes, the way a jar can carry one meant for a module that is not here.
         val other = object : ModuleContribution {
             override val id = "other"
             override val label = "other"
         }
         val jars = MutableStateFlow(snapshot(Contributed("jar", "Jar", fromJar), Contributed("jar", "Jar", other)))
-        val brought = MutableStateFlow(setOf(CatalogueModule.id, "test.shelf"))
         val taken = HostTakenContributions(
-            brought = brought,
             compiled = listOf(CatalogueModule, Compiled("test.shelf", listOf(Keys, shelf)), Compiled("test.attic", listOf(attic))),
             jars = jars,
             scope = scope,
             viewOf = ::Seen,
         )
         assertEquals(
-            listOf("test.shelf" to shelf, "jar" to fromJar),
+            listOf("test.shelf" to shelf, "test.attic" to attic, "jar" to fromJar),
             taken.all.value.map { it.moduleId to it.item },
-            "the attic is not named, a key contribution is the host's business, and nobody takes the other kind",
+            "a key contribution is the host's business, and nobody takes the other kind",
         )
 
         assertEquals(
             listOf("test.shelf" to shelf, "test.attic" to attic),
             taken.compiledIn.map { it.moduleId to it.item },
-            "what every compiled module carries, the attic not brought in among it, so its id is kept from a jar",
+            "what the compiled modules carry, so their ids are kept from a jar",
         )
 
         jars.value = snapshot()
-        val after = runBlocking { withTimeout(5.seconds) { taken.all.first { it.size == 1 } } }
-        assertEquals(listOf(shelf), after.map { it.item }, "a jar switched off takes its source with it")
-
-        brought.value = brought.value + "test.attic"
-        val broughtIn = runBlocking { withTimeout(5.seconds) { taken.all.first { it.size == 2 } } }
-        assertEquals(listOf(shelf, attic), broughtIn.map { it.item }, "a module brought in later hands its source over in the build's order")
+        val after = runBlocking { withTimeout(5.seconds) { taken.all.first { it.size == 2 } } }
+        assertEquals(listOf(shelf, attic), after.map { it.item }, "a jar switched off takes its source with it")
     }
 
     /** What a module sees, which says whose it is when asked for a string. */
@@ -113,7 +106,7 @@ class TakenContributionsHostTest {
     fun `each contribution carries what its own module sees, and each module is handed only the kinds it takes`() {
         val jars = MutableStateFlow(snapshot(Contributed("jar", "Jar", fromJar)))
         val compiled = listOf(CatalogueModule, Compiled("test.shelf", listOf(shelf)))
-        val taken = HostTakenContributions(MutableStateFlow(setOf(CatalogueModule.id, "test.shelf")), compiled, jars, scope, ::Seen)
+        val taken = HostTakenContributions(compiled, jars, scope, ::Seen)
         assertEquals(
             listOf("test.shelf", "jar"),
             taken.all.value.map { it.services.find(String::class) },

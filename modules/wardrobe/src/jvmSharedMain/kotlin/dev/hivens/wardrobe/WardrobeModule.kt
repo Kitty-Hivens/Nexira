@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.io.path.readBytes
 
-/** The wardrobe as the application carries it: compiled in, and brought in by a document that names [WardrobeApi.ID]. */
+/** The wardrobe as the application carries it: compiled in. */
 object WardrobeModule : CompiledModule {
     override val id: String = WardrobeApi.ID
     override val name: String = "wardrobe.name"

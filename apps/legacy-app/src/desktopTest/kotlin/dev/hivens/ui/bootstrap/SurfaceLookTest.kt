@@ -18,9 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The window the launcher boots in and the shell take nx's planes from the nx surface provider, through
- * the standard document, which names the look manager and not the provider: the manager brings the
- * provider's module in before the boot as after it.
+ * The window the launcher boots in and the shell take nx's planes from the nx surface provider.
  */
 class SurfaceLookTest {
 
@@ -34,7 +32,7 @@ class SurfaceLookTest {
     fun `the boot window and the shell draw nx planes`() {
         val atBoot = requireNotNull(bootValues(dir)[LookKeys.Answers]).of(Surface)
         assertSame(nxSurfaceAnswers(), atBoot)
-        ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertEquals("nx", shell.value(LookKeys.State).axis(Surface.id)?.family)
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Surface))

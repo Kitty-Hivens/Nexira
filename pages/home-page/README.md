@@ -4,7 +4,7 @@ The page the launcher opens on, and the widgets it is made of.
 
 ## Using it
 
-Name `nexira.home.page` in the document. `screen.home` draws the page with whatever stands in its slot `main`. The shipped one holds:
+Add `nexira.home.page` to the build. `screen.home` draws the page with whatever stands in its slot `main`. The shipped one holds:
 
 | Kind             | What it draws                                                                                    |
 |------------------|--------------------------------------------------------------------------------------------------|

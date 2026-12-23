@@ -17,8 +17,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The parts the pages of packs share, as the application carries them: compiled in, and brought in by a document that
- * names [ID] or by a module that requires it. It brings no widget and no screen. It declares what its parts are made
+ * The parts the pages of packs share, as the application carries them: compiled in. It brings no widget and no screen. It declares what its parts are made
  * from over the engine, and carries the words they say.
  */
 object PackUiKitModule : CompiledModule {

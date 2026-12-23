@@ -52,7 +52,11 @@ interface InterfaceDocument {
         /** The API a module depends on to be handed the document. */
         const val API: String = "kernel.document"
 
-        /** The version of [API] this kernel offers. */
-        val VERSION: ApiVersion = ApiVersion(1, 0)
+        /**
+         * The version of [API] this kernel offers.
+         *
+         * 2.0: a [Document] carries no list of modules, which the build decides alone.
+         */
+        val VERSION: ApiVersion = ApiVersion(2, 0)
     }
 }

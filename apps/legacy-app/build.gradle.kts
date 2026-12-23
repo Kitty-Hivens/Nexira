@@ -168,7 +168,7 @@ kotlin {
                 implementation(project(":kernel:widget-api"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":pages:history-api"))
-                // The history module, compiled in and brought in by a document that names it.
+                // The history module, compiled in.
                 implementation(project(":pages:history"))
                 // The pages module, the same way: the pages host and the screens it shows.
                 implementation(project(":pages:pages"))
@@ -195,6 +195,8 @@ kotlin {
                 implementation(project(":pages:console-page"))
                 // The notices drawn with the kit: the stack over the window and the history.
                 implementation(project(":modules:notices-nx"))
+                // What was posted and what still stands.
+                implementation(project(":modules:notices"))
                 implementation(project(":modules:activity"))
                 implementation(project(":modules:activity-nx"))
                 implementation(project(":modules:accounts-nx"))
@@ -293,7 +295,7 @@ kotlin {
                 implementation(project(":modules:places"))
                 implementation(project(":modules:sky"))
                 implementation(project(":modules:packs-place"))
-                // The notices' and the activity's APIs, which the host answers.
+                // The notices' and the activity's APIs, which the host posts and reads through.
                 implementation(project(":modules:notices-api"))
                 implementation(project(":modules:activity-api"))
                 // The packs module: its API is what the built-in widgets read, and the
@@ -334,7 +336,7 @@ kotlin {
                 implementation(project(":look:manager-api"))
                 implementation(project(":look:manager"))
                 // The axes of the look and the packs that ship, compiled in for the manager to
-                // take whether a document names them or not. The shell compiles against none of
+                // take. The shell compiles against none of
                 // them beyond listing their CompiledModule.
                 implementation(project(":look:colour-api"))
                 implementation(project(":look:colour"))

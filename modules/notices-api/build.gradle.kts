@@ -10,7 +10,7 @@ plugins {
 
 // What another module compiles against to post notices and read their history: the notices board, which
 // needs the JVM's time and ids and so lives in the JVM source set, the plain values a notice is made of,
-// and the history's keys. Answered by the host. No launcher type.
+// and the history's keys. Answered by the notices module. No launcher type.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.

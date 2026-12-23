@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * axis ([GoogleRoundedProvider]) and keeps nothing of the person's.
  */
 object IconGoogleRoundedModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.icon.google.rounded"
 
     /** The family it answers the icon axis as, which a pack names it by. */

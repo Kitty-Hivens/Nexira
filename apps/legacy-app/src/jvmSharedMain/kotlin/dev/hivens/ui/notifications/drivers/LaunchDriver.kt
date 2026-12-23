@@ -2,7 +2,6 @@ package dev.hivens.ui.notifications.drivers
 
 import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.SessionData
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackAuthRequirement
@@ -16,8 +15,11 @@ import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.LaunchTarget
+import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.notices.api.NotifAction
-import dev.hivens.ui.notifications.NotificationCenter
+import dev.hivens.notices.api.NoticeCall
+import dev.hivens.notices.api.Notices
+import dev.hivens.packs.api.PackKeys
 import dev.hivens.notices.api.Severity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,12 +40,11 @@ import java.util.concurrent.ConcurrentHashMap
 // controller was handed.
 class LaunchDriver(
     private val controller: LauncherController,
-    private val notifications: NotificationCenter,
+    /** Where what the launch says is posted, null where nothing keeps notices. */
+    private val notices: () -> Notices?,
     private val indications: IndicationCenter,
-    /** Puts the console on screen. */
-    private val showConsole: () -> Unit,
     private val appScope: CoroutineScope,
-    // Offer-offline-on-failure: mint the fallback identity + resolve its name.
+    // Whether a name alone can be played under, which a launch that failed to sign in offers.
     private val byName: NameAuthProvider?,
     private val settingsService: ISettingsService,
     private val credentialStore: ICredentialStore,
@@ -156,7 +157,7 @@ class LaunchDriver(
             // Its own group and sticky: a mod that vanished without a word reads as
             // the launcher breaking the pack. Naming the files is what separates
             // "your added jar was removed" from "something ate my install".
-            notifications.push(
+            notices()?.push(
                 sourceKey = "content:${target.id}",
                 sender    = target.displayName,
                 iconUrl   = target.iconUrl,
@@ -171,7 +172,7 @@ class LaunchDriver(
             // Critical and sticky, and it names the way out: the launch looks normal
             // until the player tries to join a server, and nothing else on screen
             // would tell them why they were refused.
-            notifications.push(
+            notices()?.push(
                 sourceKey = "content:${target.id}",
                 sender    = target.displayName,
                 iconUrl   = target.iconUrl,
@@ -183,7 +184,7 @@ class LaunchDriver(
             return
         }
         val (severity, body) = staleSessionWarning(event, s) ?: return
-        notifications.push(
+        notices()?.push(
             // Own group rather than target.sourceKey: a launch that goes on to
             // fail pushes its own Critical entry, and folding the two would let
             // whichever landed last speak for both.
@@ -223,7 +224,7 @@ class LaunchDriver(
         // Informational only, and it auto-dismisses: the game just appeared on
         // screen, the toast has nothing to ask. Control (console, abort) lives
         // on the session surfaces, not as buttons racing the game for attention.
-        notifications.push(
+        notices()?.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
             iconUrl   = target.iconUrl,
@@ -251,7 +252,7 @@ class LaunchDriver(
             return
         }
         indications.setLaunchIndication(target.id, LaunchIndication.Failed)
-        notifications.push(
+        notices()?.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
             iconUrl   = target.iconUrl,
@@ -260,16 +261,13 @@ class LaunchDriver(
             title     = s.text("notifPackFailed", target.displayName),
             body      = humanReason(reason, s),
             actions   = buildList {
-                add(NotifAction("show_console", s.text("notifActionShowConsole")) { showConsole() })
+                add(NotifAction(s.text("notifActionShowConsole"), NoticeCall(ConsoleKeys.SHOW_ID)))
                 // Offer offline for a pack whose online auth failed: offline runs
                 // the modpack in singleplayer (an SC-bound pack still can't join
                 // its server offline). Only when an offline identity is resolvable.
                 if (reason.isAuthFailure()) {
-                    val name = offlineName()
-                    if (name != null && byName != null) {
-                        add(NotifAction("play_offline", s.text("notifActionPlayOffline")) {
-                            relaunchOffline(target, byName.named(name))
-                        })
+                    if (offlineName() != null && byName != null) {
+                        add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, target.id)))
                     }
                 }
             },
@@ -288,20 +286,12 @@ class LaunchDriver(
         settingsService.getSettings().offlinePlayerName?.takeIf { it.isNotBlank() }
             ?: credentialStore.load()?.playerName?.takeIf { it.isNotBlank() }
 
-    private fun relaunchOffline(target: LaunchTarget, session: SessionData) {
-        appScope.launch {
-            // Only narrate what the controller took: this action lives on a sticky
-            // notification, so it can be clicked long after another game is up.
-            if (controller.launchPackInstance(session, target.instance)) observe(target)
-        }
-    }
-
     private fun onIdle(target: LaunchTarget) {
         val s = stringsProvider()
         // Idle after non-Idle = clean exit (code 0). Group history stays
         // so the user can scroll back through the run.
         indications.setLaunchIndication(target.id, null)
-        notifications.push(
+        notices()?.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
             iconUrl   = target.iconUrl,

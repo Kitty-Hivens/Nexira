@@ -6,7 +6,6 @@ import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
 import dev.hivens.look.colour.api.Colour
@@ -28,7 +27,6 @@ import dev.hivens.look.packs.LookPacksModule
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.Themes
 import dev.hivens.themes.ThemesModule
-import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.bootstrap.bootValues
 import dev.hivens.ui.i18n.NexiraStrings
@@ -82,7 +80,7 @@ import org.junit.jupiter.api.Tag
 
 /**
  * The shell draws its windows in the look and with the words the modules' keys answer at the app level,
- * and with its own fallbacks where the document brings no module that answers them, before the boot as
+ * and with its own fallbacks where the build carries no module that answers them, before the boot as
  * after it.
  */
 @Tag("integration")
@@ -116,18 +114,18 @@ class LookValuesTest {
     private val baseDrawn = ColourAnswers.BASE.inkMain to ColourAnswers.BASE.groundPage
 
     @Test
-    fun `a document without the look manager has the shell drawn in the colour axis's base answers`() {
-        ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope, named = setOf(I18nApi.ID)).use { shell ->
+    fun `a build without the look manager has the shell drawn in the colour axis's base answers`() {
+        ModuleAppLevel(dir, listOf(I18nModule), scope).use { shell ->
             assertEquals(baseDrawn, drawn(shell), "colourless, dark as a first start opens")
         }
-        ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope, named = setOf(I18nApi.ID, ThemesApi.ID)).use { shell ->
+        ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope).use { shell ->
             assertEquals(baseDrawn, drawn(shell), "the themes module alone draws nothing: nothing reads its keys to draw")
         }
     }
 
     @Test
-    fun `a document with the look manager has the shell drawn in the nx colour provider's answers`() {
-        ModuleAppLevel(dir, CompiledModules, scope, named = setOf(I18nApi.ID, LookApi.ID)).use { shell ->
+    fun `a build with the look manager has the shell drawn in the nx colour provider's answers`() {
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             val celestia = Themes.default.dark.inks[0] to Themes.default.dark.steps[0]
             assertEquals(celestia, eventually(celestia) { drawn(shell) })
         }
@@ -135,14 +133,14 @@ class LookValuesTest {
 
     @Test
     fun `the shell's look is made and its first answers published before its first composition`() {
-        ModuleAppLevel(dir, CompiledModules, scope, named = setOf(I18nApi.ID, LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertTrue(shell.app.lookPublished(), "the manager published its first pass")
             assertEquals("nx", shell.value(LookKeys.State).axis(Colour.id)?.family)
             assertEquals(Themes.default.dark.inks[0], shell.value(LookKeys.Answers).of(Colour).inkMain, "so the first frame is drawn in the theme")
         }
-        ModuleAppLevel(dir, CompiledModules, scope, named = setOf(I18nApi.ID)).use { shell ->
-            assertTrue(shell.app.lookPublished(), "where no manager is brought in the base answers are the look, and nothing is waited for")
+        ModuleAppLevel(dir, listOf(I18nModule), scope).use { shell ->
+            assertTrue(shell.app.lookPublished(), "where there is no manager the base answers are the look, and nothing is waited for")
             val start = System.nanoTime()
             shell.app.prepareLook()
             assertTrue(System.nanoTime() - start < LOOK_BOUND.inWholeNanoseconds)
@@ -152,7 +150,7 @@ class LookValuesTest {
     @Test
     fun `a look whose first pass does not come is waited for no longer than the bound`() {
         dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("look.json").writeText("""{"schema":1,"value":{"pack":"stuck"}}""")
-        ModuleAppLevel(dir, listOf(LookManagerModule, StuckModule), scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, listOf(LookManagerModule, StuckModule), scope).use { shell ->
             try {
                 val start = System.nanoTime()
                 shell.app.prepareLook(bound = 300.milliseconds)
@@ -191,8 +189,8 @@ class LookValuesTest {
     }
 
     @Test
-    fun `a document without the language module has the shell show every key as itself`() {
-        ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope, named = setOf(ThemesApi.ID)).use { shell ->
+    fun `a build without the language module has the shell show every key as itself`() {
+        ModuleAppLevel(dir, listOf(ThemesModule), scope).use { shell ->
             var words: Translator? = null
             run {
                 val scene = TestScene(8, 8, Density(1f)) { words = shell.app.read(ShellLookValues.Words) }
@@ -239,8 +237,8 @@ class LookValuesTest {
     }
 
     @Test
-    fun `the shell reads the look through the manager's one key, and draws with none where no manager is brought in`() {
-        ModuleAppLevel(dir, listOf(LookManagerModule), scope, named = emptySet()).use { shell ->
+    fun `the shell reads the look through the manager's one key, and draws with none where there is no manager`() {
+        ModuleAppLevel(dir, emptyList(), scope).use { shell ->
             var look: LookProvision? = null
             run {
                 val scene = TestScene(8, 8, Density(1f)) { look = shell.app.read(ShellLookValues.Look) }
@@ -252,14 +250,14 @@ class LookValuesTest {
             }
             assertSame(LookProvision.NONE, look)
         }
-        ModuleAppLevel(dir, listOf(LookManagerModule), scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, listOf(LookManagerModule), scope).use { shell ->
             assertNotSame(LookProvision.NONE, shell.value(LookKeys.Provide))
         }
     }
 
     @Test
-    fun `the build carries the colour axis and the default pack, which reach the manager though the document names neither`() {
-        ModuleAppLevel(dir, CompiledModules, scope, named = setOf(LookApi.ID)).use { shell ->
+    fun `the build carries the colour axis and the default pack, which reach the manager`() {
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             assertTrue(eventually(true) { shell.value(LookKeys.State).axis(Colour.id) != null }, "the manager answers the colour axis")
             val state = shell.value(LookKeys.State)
             assertEquals(ColourApi.VERSION, state.axis(Colour.id)?.contract)
@@ -268,10 +266,9 @@ class LookValuesTest {
     }
 
     @Test
-    fun `colour is answered by the themes module's nx provider, which the manager brings in though the document names only the manager`() {
-        ModuleAppLevel(dir, CompiledModules, scope, named = setOf(LookApi.ID)).use { shell ->
+    fun `colour is answered by the themes module's nx provider, and follows the theme chosen`() {
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             assertEquals("nx", eventually("nx") { shell.value(LookKeys.State).axis(Colour.id)?.family })
-            assertTrue(ThemesApi.ID in shell.modulesIn.ids.value, "the manager brought the themes module in")
             val celestia = Themes.default.dark.inks[0]
             assertEquals(celestia, eventually(celestia) { shell.value(LookKeys.Answers).of(Colour).inkMain })
 
@@ -308,15 +305,15 @@ class LookValuesTest {
     }
 
     @Test
-    fun `a look module the document does not name reaches the manager, before the boot as after it`() {
+    fun `a look module reaches the manager, before the boot as after it`() {
         val compiled = listOf(LookManagerModule, TintModule)
-        ModuleAppLevel(dir, compiled, scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { LookChoice.build { pack = "warm" } })
         }
-        val boot = bootValues(dir, compiled = compiled, named = setOf(LookApi.ID))
+        val boot = bootValues(dir, compiled = compiled)
         val bootState = boot[LookKeys.State]
         assertEquals("warm", bootState?.axis(TintAxis.id)?.family, "the boot window opens with the chosen provider")
-        ModuleAppLevel(dir, compiled, scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             // The live manager opens its providers off this thread, so its state is read once it settled.
             assertEquals(bootState, eventually(bootState) { shell.value(LookKeys.State) })
         }
@@ -325,13 +322,12 @@ class LookValuesTest {
     @Test
     fun `outside composition every module reads the look the shell draws, the same before the boot as after it`() {
         val compiled = listOf(LookManagerModule, TintModule)
-        val named = setOf(LookApi.ID)
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { LookChoice.build { pack = "warm" } })
         }
-        val atBoot = requireNotNull(bootValues(dir, compiled = compiled, named = named)[LookKeys.Answers]) { "the boot answers no snapshot" }
+        val atBoot = requireNotNull(bootValues(dir, compiled = compiled)[LookKeys.Answers]) { "the boot answers no snapshot" }
         assertEquals(Tint("warm"), atBoot.of(TintAxis))
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             assertEquals(atBoot, eventually(atBoot) { shell.value(LookKeys.Answers) }, "the live snapshot is the boot one")
             // What a module that depends on the look sees, not the host's own view.
             val view = shell.moduleView(TintModule.id).get<LookView>()
@@ -359,7 +355,7 @@ class LookValuesTest {
     @Test
     fun `an axis brought in cannot replace what the host provides around the look`() {
         val compiled = listOf(LookManagerModule, TintModule)
-        ModuleAppLevel(dir, compiled, scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { LookChoice.build { pack = "warm" } })
             assertEquals("warm", eventually("warm") { shell.value(LookKeys.State).axis(TintAxis.id)?.family })
             var scopeInside: Any? = "unread"
@@ -457,13 +453,12 @@ class LookValuesTest {
         val tried = HashMap<String, Boolean>()
         val module = OwnTintModule(tried)
         val compiled = listOf(LookManagerModule, module)
-        val named = setOf(LookApi.ID, module.id)
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { LookChoice.build { pack = "own" } })
             shell.fire(tintUpdate, SettingsChange { TintSettings("dusk") })
         }
-        val atBoot = drawnTint(ShellLookValues.Look.atBoot(bootValues(dir, compiled = compiled, named = named)))
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        val atBoot = drawnTint(ShellLookValues.Look.atBoot(bootValues(dir, compiled = compiled)))
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             assertEquals("own", eventually("own") { shell.value(LookKeys.State).axis(TintAxis.id)?.family })
             assertEquals("dusk", atBoot)
             assertEquals(atBoot, drawnTint(shell.value(LookKeys.Provide)), "the shell draws what the boot window drew")
@@ -475,39 +470,37 @@ class LookValuesTest {
     }
 
     @Test
-    fun `a provider of a module the document does not name has its module brought in, opens once and answers`() {
+    fun `a provider with settings of its own opens once and answers by them`() {
         dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("tint.json").writeText("""{"schema":1,"value":{"name":"dusk"}}""")
         val tried = HashMap<String, Boolean>()
         val opens = AtomicInteger()
         val module = OwnTintModule(tried, opens)
         val compiled = listOf(LookManagerModule, module)
-        val named = setOf(LookApi.ID)
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { LookChoice.build { pack = "own" } })
         }
-        val atBoot = drawnTint(ShellLookValues.Look.atBoot(bootValues(dir, compiled = compiled, named = named)))
-        assertEquals("dusk", atBoot, "before the boot it reads its own files, its module brought in or not")
-        ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
+        val atBoot = drawnTint(ShellLookValues.Look.atBoot(bootValues(dir, compiled = compiled)))
+        assertEquals("dusk", atBoot, "before the boot it reads its own files")
+        ModuleAppLevel(dir, compiled, scope).use { shell ->
             assertEquals("own", eventually("own") { shell.value(LookKeys.State).axis(TintAxis.id)?.family })
-            assertEquals(named + module.id, shell.modulesIn.ids.value, "the manager brought its module in")
             assertEquals(atBoot, drawnTint(shell.value(LookKeys.Provide)))
 
             shell.fire(tintUpdate, SettingsChange { TintSettings("dawn") })
-            assertEquals("dawn", eventually("dawn") { drawnTint(shell.value(LookKeys.Provide)) }, "its own command is in, and its answers follow")
+            assertEquals("dawn", eventually("dawn") { drawnTint(shell.value(LookKeys.Provide)) }, "its answers follow its own command")
             Thread.sleep(300)
-            assertEquals(1, opens.get(), "bringing its module in started no round of opening it again")
+            assertEquals(1, opens.get(), "nothing started another round of opening it")
         }
         assertEquals(mapOf("boot" to false, "live" to false), tried)
     }
 
     @Test
     fun `the boot window opens in the look the shell then draws`() {
-        ModuleAppLevel(dir, listOf(LookManagerModule), scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, listOf(LookManagerModule), scope).use { shell ->
             shell.fire(LookKeys.UpdateSettings, SettingsChange { chosen })
         }
-        val boot = bootValues(dir, compiled = listOf(LookManagerModule), named = setOf(LookApi.ID))
+        val boot = bootValues(dir, compiled = listOf(LookManagerModule))
         assertNotSame(LookProvision.NONE, ShellLookValues.Look.atBoot(boot))
-        ModuleAppLevel(dir, listOf(LookManagerModule), scope, named = setOf(LookApi.ID)).use { shell ->
+        ModuleAppLevel(dir, listOf(LookManagerModule), scope).use { shell ->
             assertEquals(chosen, boot[LookKeys.Settings])
             assertEquals(boot[LookKeys.State], eventually(boot[LookKeys.State]) { shell.value(LookKeys.State) })
         }

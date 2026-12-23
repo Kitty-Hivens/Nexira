@@ -36,8 +36,9 @@ object DocumentCodec {
             element == null -> DocumentRead.Broken("not an object")
             schema == null -> DocumentRead.Broken("no schema")
             schema > DOCUMENT_SCHEMA -> DocumentRead.Newer(schema)
-            schema < DOCUMENT_SCHEMA -> DocumentRead.Outdated(schema)
-            else -> DocumentRead.Whole(json.decodeFromJsonElement(Document.serializer(), element))
+            schema < OLDEST_DOCUMENT_SCHEMA -> DocumentRead.Outdated(schema)
+            // Of this build's schema from here on, whatever it was read as, so it is written as what it now is.
+            else -> DocumentRead.Whole(json.decodeFromJsonElement(Document.serializer(), element).copy(schema = DOCUMENT_SCHEMA))
         }
     } catch (e: SerializationException) {
         DocumentRead.Broken(e.message.orEmpty())

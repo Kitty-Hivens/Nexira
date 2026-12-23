@@ -8,10 +8,10 @@ import kotlinx.serialization.builtins.serializer
 
 /**
  * The API of an installed pack's page: what another module compiles against to open it ([PackPage]). Answered by the
- * module that brings the page, which a document brings in by [ID].
+ * module that brings the page, [ID].
  */
 object PackPageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.pack.page"
 
     /**

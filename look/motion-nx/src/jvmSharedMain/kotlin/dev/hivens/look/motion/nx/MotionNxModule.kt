@@ -51,7 +51,7 @@ import kotlin.io.path.readText
  * change. Nothing of it is the host's.
  */
 object MotionNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.motion.nx"
 
     /** The family it answers the motion axis as, which a pack names it by. */
