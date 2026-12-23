@@ -25,6 +25,16 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A Modrinth build is told apart from its siblings, and a loader swap with no baseline is refused
+
+- `ArchivePackUpdater` compared builds by their label only, though Modrinth publishes one version per loader and Minecraft version under one number. The installed build asked for by its key previewed as a move, and `applyUpdate` with the key of a sibling answered `AlreadyCurrent`, so a switch the versions screen asked for did nothing. `previewSwitch` and an `applyUpdate` with a target now find the installed build the way `installedBuildOf` in `pack-versions-page` does: `installedBuildKey`, then the label and the Minecraft version and loader in `cachedManifest`. A row of the installed number is `UpdateDirection.Unknown`, neither newer nor older. `checkForUpdate` and an unattended `applyUpdate` still read the label, so the auto-updater never moves sideways between the rows of one version.
+- `compatOf` took the first loader a build lists, so a build for `[quilt, fabric]` graded a Fabric instance as `LoaderSwap` and held its update. It takes the installed loader where the build lists it.
+- Builds were ranked by the text of `datePublished`, which puts `10:30:00+03:00` above a later `10:00:00Z` and `10:00:00Z` above `10:00:00.500Z`. They rank by instant, the text breaking ties and ranking a date that does not parse last.
+- `MrpackInstaller.update` retires nothing when neither a `PackFileRecord` nor the installed version's archive says what the pack placed. Across a loader swap that left every Forge jar beside the Fabric build and a game that will not start. It now throws before anything is written when the loader family changes without a baseline; a strict update, which holds `mods/` to the build, is not refused.
+- Across a `LoaderSwap` the jars the player added to `mods/` stay where they are. `ArchivePackUpdater.keptForeignMods` names them for a preview to warn with, and the apply logs them. It is kept off `UpdateCheck` so the packs API (7.1) keeps its shape.
+- `LauncherVersions.compare` turned each suffix digit run into a `Long`, so a run past 19 digits threw `NumberFormatException` and the update check with it. Runs compare by length and then by text, leading zeros dropped. Build metadata after `+` is stripped first, so `2.5.1+build` no longer reads as `2.5.0`.
+- Tests: `ArchivePackUpdaterTest` (new, Forge to Fabric end to end with the rollback), `InstanceScanTest` and `ModArchivesTest` (new), and wider `LauncherVersionsTest`, `GitHubReleasesTest` and `UpdateRunnerTest`. `SmrtSyncServiceTest`'s undeletable-jar case skips where mode bits do not bind, as under root in a container.
+
 ### Dispatchers.Main runs on the platform's thread
 
 - `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.
