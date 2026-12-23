@@ -13,8 +13,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
-import dev.hivens.draw.gl.GlDrawTargets
-import dev.hivens.draw.software.SdlSurfaceDrawTargets
+import dev.hivens.draw.api.DrawsWith
 import dev.hivens.filedialog.api.FileDialogs
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
@@ -419,12 +418,16 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
     // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
-    val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
-    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
+    val drawing = DrawTargets.found(dataDir.resolve("cache").resolve("gl-probe.attempt"))
     // What it draws with. Which windowing system it talks to is the provider's own word for its own backends, and
     // nothing above a provider reads one, so the provider says it in the log and this says what was drawn through.
-    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
-    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    RenderBackend.publish(if (drawing.drawsWith == DrawsWith.Processor) RenderBackend.SOFTWARE else drawing.drawsWith.name.uppercase())
+    val surface = when (drawing.drawsWith) {
+        DrawsWith.Processor -> WindowSurface.None
+        DrawsWith.OpenGL -> WindowSurface.OpenGL
+        DrawsWith.Vulkan -> WindowSurface.Vulkan
+        DrawsWith.Metal -> WindowSurface.Metal
+    }
     // Taken once, here, so the toolkit and every consumer hold the same clipboard: asked for twice they would hold
     // two, and the toolkit would keep its own whatever the services held. Absent where the assembly brought nothing
     // that holds a clipboard, and then nothing copies, which every caller already allows for.

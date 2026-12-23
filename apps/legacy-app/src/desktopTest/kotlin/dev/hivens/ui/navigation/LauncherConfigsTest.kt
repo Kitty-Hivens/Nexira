@@ -8,12 +8,12 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.history.api.History
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
@@ -130,17 +130,29 @@ class LauncherConfigsTest {
         assertEquals(targets.size, targets.map { ProjectPage.show(it).entry().page }.toSet().size, "each target is a page of its own")
     }
 
+    private val screens = contributed.map { (module, it) ->
+        ScreenView(ScreenId(it.id), it.label, module.id, it.icon, it.kind, it.presentation)
+    }
+
+    private fun section(screen: ScreenId, start: ScreenId?) = LauncherScreens.section(screen, start, screens)
+
     @Test
     fun `a section stands over the screen the composition starts on`() {
-        val history = History(HomePage.Screen).show(PackPage.show("a")).show(LauncherScreens.section(SettingsPage.Screen, HomePage.Screen))
-        assertEquals(listOf(HomePage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
-        val profile = History(ProfilePage.Screen).show(LauncherScreens.section(SettingsPage.Screen, ProfilePage.Screen))
-        assertEquals(listOf(ProfilePage.Screen, AboutPage.Screen), profile.show(LauncherScreens.section(AboutPage.Screen, ProfilePage.Screen)).entries.map { it.screen }, "sections do not pile up")
+        val history = History(HomePage.Screen).show(PackPage.show("a")).show(section(AboutPage.Screen, HomePage.Screen))
+        assertEquals(listOf(HomePage.Screen, AboutPage.Screen), history.entries.map { it.screen })
+        val again = history.show(section(BrowsePage.Screen, HomePage.Screen))
+        assertEquals(listOf(HomePage.Screen, BrowsePage.Screen), again.entries.map { it.screen }, "sections do not pile up")
+    }
+
+    @Test
+    fun `a section shown over the page leaves that page under it`() {
+        val history = History(HomePage.Screen).show(PackPage.show("a")).show(section(SettingsPage.Screen, HomePage.Screen))
+        assertEquals(listOf(HomePage.Screen, PackPage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
     }
 
     @Test
     fun `a section where nothing says where the composition starts goes on top`() {
-        val history = History(HomePage.Screen).show(LauncherScreens.section(SettingsPage.Screen, start = null))
-        assertEquals(listOf(HomePage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
+        val history = History(HomePage.Screen).show(PackPage.show("a")).show(section(AboutPage.Screen, start = null))
+        assertEquals(listOf(HomePage.Screen, PackPage.Screen, AboutPage.Screen), history.entries.map { it.screen })
     }
 }

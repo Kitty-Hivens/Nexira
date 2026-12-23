@@ -179,7 +179,7 @@ it. Its code names contracts only and its providers are `runtimeOnly` lines of i
 plugin: `apps/andromeda-desktop` and `apps/mottie-desktop`. The module that is the application is one of the list, and
 `assembly { application = ... }` names its main class. `apps/boot` starts every one of them: it reads `boot.conf` and hands
 control over. The modules are on the class path by then, named in the manifest of `boot.jar`, so the JVM's own loader
-takes them all: one loader, and one whose classes can be kept ready in a class archive. It depends on nothing. `layout` lays a launcher out under `build/launcher`, `run` starts it from there. `legacy-app` still constructs its drawing targets by class.
+takes them all: one loader, and one whose classes can be kept ready in a class archive. It depends on nothing. `layout` lays a launcher out under `build/launcher`, `run` starts it from there.
 
 An assembly is held to a budget. `assembly { budgets { } }` names a screen and the frames, the processor time and the
 memory it may take at rest, and `budget` starts the launcher as it is laid out, leaves it alone and fails where one of
@@ -420,7 +420,7 @@ Structural mutations of an instance serialise on a per-directory lock, so a sync
 
 A module brings a screen as a `ScreenContribution`: an id, a label in its words, the widget that draws it, and since `pages-api` 1.2 how it is shown, its `presentation`. A screen is a page of the history either way, opened by `PagesKeys.Show` and left by going back. `Page` shows it in place of the page before it. `Overlay` shows it over that page, which stays drawn and as it was under it, for a page a person opens, finishes with and closes, such as the settings and a pack's builds.
 
-The pages host draws an overlay screen in `NxOverlay` of the kit (`nexira.nx.ui` 1.4), sized by the window: the whole window below 600 dp, with its title and a close button and nothing of the page in sight, and over a scrim on a wider window, 90 % of it below 1200 dp, 75 % below 1800 dp and 60 % above, the steps being named in one place in the kit. Its close button, Escape, back and a press beside it go back where something keeps a history, so the history stays as the person moved through it. An overlay screen goes on top of the page shown whatever `Show.over` names, so a rail entry that cuts the history back to home for a page leaves it alone for an overlay, and closing comes back to the page drawn under it. Taking the whole window, the overlay's plane runs under the system bars and the camera cutout and its content keeps clear of the bars and the keyboard, as the shell does.
+The pages host draws an overlay screen in `NxOverlay` of the kit (`nexira.nx.ui` 1.4), sized by the window: the whole window below 600 dp, with its title and a close button and nothing of the page in sight, and over a scrim on a wider window, 90 % of it below 1200 dp, 75 % below 1800 dp and 60 % above, the steps being named in one place in the kit. Its close button, Escape, back and a press beside it go back where something keeps a history, so the history stays as the person moved through it. `Show.over` cuts the history back for an overlay screen as for any other, so whoever opens one leaves it out: a rail entry cuts back to home for a page and not for an overlay, and closing comes back to the page drawn under it. Taking the whole window, the overlay's plane runs under the system bars and the camera cutout and its content keeps clear of the bars and the keyboard, as the shell does.
 
 ## Widget kernel
 

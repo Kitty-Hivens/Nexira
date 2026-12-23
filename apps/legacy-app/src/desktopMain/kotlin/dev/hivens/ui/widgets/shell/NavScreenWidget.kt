@@ -35,7 +35,8 @@ data class ScreenLinkProps(
 fun NavScreenLink(instance: WidgetInstance) {
     val p = instance.rememberProps<ScreenLinkProps>()
     val id = ScreenId(p.screen)
-    val screen = rememberScopedSource(PagesKeys.Screens).valueOrNull()?.firstOrNull { it.id == id } ?: return
+    val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull() ?: return
+    val screen = screens.firstOrNull { it.id == id } ?: return
     val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
@@ -43,6 +44,6 @@ fun NavScreenLink(instance: WidgetInstance) {
         icon        = ScreenIcons.of(screen.icon.orEmpty()),
         outlineSwap = true,
         active      = shown == id,
-        onClick     = { show(LauncherScreens.section(id, start)) },
+        onClick     = { show(LauncherScreens.section(id, start, screens)) },
     )
 }

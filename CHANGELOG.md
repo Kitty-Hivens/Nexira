@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The launcher asks for a way to draw, and the rail says where a screen goes
+
+- `Launcher.kt` takes its drawing target from `DrawTargets.found`. It named `GlDrawTargets` and `SdlSurfaceDrawTargets`, so no assembly could leave one out or bring another. Both are `runtimeOnly` lines of the build now.
+- `Show.over` means the same for every screen again. The pages module dropped it for one shown over the page, which changed what `pages-api` says with no version of its own. `LauncherScreens.section` leaves it out for such a screen instead, so closing the settings comes back to the page under them as before.
+
 ### The notices are a module's, and a button on one is data
 
 - `modules/notices` keeps the board and the history and answers `NoticesKeys` and the kernel's `NoticeKeys`. The host answered them, and answers none now. The history stays in `notifications.json`.
@@ -42,7 +47,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `Document.modules` is gone. The list of modules lived in the interface's layout, so a layout somebody saved froze the modules of that day, and each new module needed a step that put it in. `CompiledModules` is the one list now, and every module in it runs.
 - The document's schema is 3. One of schema 2 is read with its list passed over, and written as 3. An older build takes such a document for a newer one's, leaves it alone and draws its own standard one. A preset saved now is not applied by an older build. `kernel.document` is 2.0.
 - No step changes a saved layout or a saved preset any more. `EditorCarriedIn.kt`, `PresetsCarriedOver.kt` and `interface-steps.json` are gone. What a layout of one's own lacks since an update is placed in the editor, or comes with the standard layout.
-- The recovery screen is drawn again. `recovery` was named in neither shipped layout, so the window stayed empty after a run of crashes and with `--recovery` for everybody who had not saved a layout before it became a module.
+- The recovery screen is drawn again. `recovery` was named in neither shipped layout, so the window stayed empty after a run of crashes and with `--recovery` for everybody who had not saved a layout before it became a module. It is drawn in the person's language: `RecoveryScreen` handed the words to its own part and not to the composition, so the module's surface showed its keys.
 - `HostBringIn`, `ModulesIn`, `broughtIn` and `followRequirements` of the host are gone, since nothing is left to bring in. `BringIn` answers whether a module is in with all its keys.
 
 ### A server says how many play on it

@@ -8,6 +8,8 @@ import dev.hivens.home.page.api.HomePage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenPresentation
+import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.Show
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
@@ -44,7 +46,9 @@ object LauncherScreens {
 
     /**
      * [screen] the way an entry of a rail opens it: over [start], the screen the composition starts on, so back from
-     * it comes there and sections do not pile up. On top of what is shown where nothing says which screen that is.
+     * it comes there and sections do not pile up. On top of what is shown where nothing says which screen that is, and
+     * where [screens] have it shown over the page, so closing it comes back to that page.
      */
-    fun section(screen: ScreenId, start: ScreenId?): Show = Show(screen, over = start)
+    fun section(screen: ScreenId, start: ScreenId?, screens: List<ScreenView>): Show =
+        Show(screen, over = start.takeUnless { screens.any { it.id == screen && it.presentation == ScreenPresentation.Overlay } })
 }

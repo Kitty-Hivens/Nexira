@@ -97,8 +97,9 @@ fun NavEntry(instance: WidgetInstance) {
     val entry = rememberScopedSource(PagesKeys.Shown).valueOrNull() ?: return
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
+    val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty()
     val config = entry.screen
-    fun section(screen: ScreenId) = show(LauncherScreens.section(screen, start))
+    fun section(screen: ScreenId) = show(LauncherScreens.section(screen, start, screens))
 
     when (p.target) {
         NavTarget.Home -> NavSlot(

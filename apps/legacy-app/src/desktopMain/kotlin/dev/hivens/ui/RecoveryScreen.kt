@@ -1,9 +1,11 @@
 package dev.hivens.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.I18nKeys
+import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.look.manager.api.LookProvision
@@ -45,8 +47,9 @@ fun RecoveryScreen(
     crash: Throwable?,
     onExit: () -> Unit,
     /**
-     * The words the launcher's own part of this is named in, see [recoveryWords]. A parameter rather than a lookup so
-     * it still renders with no settings at all, which is the case a user-requested recovery boot is.
+     * The words this is drawn in, the surface's and the launcher's own part of it, see [recoveryWords]. A parameter
+     * rather than a lookup so it still renders with no settings at all, which is the case a user-requested recovery
+     * boot is.
      */
     words: Translator,
     /** What the modules answered before the boot: the look it is drawn in, and the surface that draws it. */
@@ -58,24 +61,26 @@ fun RecoveryScreen(
     val surface = remember(boot) { boot[RecoveryKeys.Surface] }
     // No page under it and no frame around it: the surface fills the window and paints its own. What is decided
     // here is which look is in force, which is not a drawing.
-    look.Provide {
-        surface?.Draw(
-            Recovery(
-                reason = if (crashed) RecoveryReason.CrashLoop else RecoveryReason.Asked,
-                identity = RecoveryIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
-                crash = crash,
-                dataDir = dataDir,
-                logsDir = logsDir,
-                actions = remember(dataDir, strings) {
-                    LauncherRecoveryActions(
-                        dataDir = dataDir,
-                        strings = strings,
-                        onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
-                        onQuit = onExit,
-                    )
-                },
-            ),
-        )
+    CompositionLocalProvider(LocalTranslator provides words) {
+        look.Provide {
+            surface?.Draw(
+                Recovery(
+                    reason = if (crashed) RecoveryReason.CrashLoop else RecoveryReason.Asked,
+                    identity = RecoveryIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
+                    crash = crash,
+                    dataDir = dataDir,
+                    logsDir = logsDir,
+                    actions = remember(dataDir, strings) {
+                        LauncherRecoveryActions(
+                            dataDir = dataDir,
+                            strings = strings,
+                            onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
+                            onQuit = onExit,
+                        )
+                    },
+                ),
+            )
+        }
     }
 }
 

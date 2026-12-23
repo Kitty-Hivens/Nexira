@@ -42,9 +42,6 @@ object RenderBackend {
 
     internal const val UNKNOWN = "unknown"
 
-    /** Drawn through OpenGL, which is what the desktop host draws with where the machine allows it. */
-    const val OPENGL = "OPENGL"
-
     /**
      * Drawn by the processor, into the window's own surface.
      *

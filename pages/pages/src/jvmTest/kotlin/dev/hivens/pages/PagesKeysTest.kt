@@ -106,14 +106,14 @@ class PagesKeysTest {
     }
 
     @Test
-    fun `a screen shown over the page goes on top of the page shown, whatever it was asked to go over`() {
+    fun `what was asked for is told as it was asked, a screen shown over the page included`() {
         val settings = ScreenId("settings")
         taken.value = brought(listOf(home, library, pack)) +
             TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
         val main = composition(listening = true)
         main.show(Show(library))
         main.show(Show(settings, over = home))
-        assertEquals(Opening(Show(settings), left = HistoryEntry(library)), heard.last(), "closing it comes back to the page drawn under it")
+        assertEquals(Opening(Show(settings, over = home), left = HistoryEntry(library)), heard.last(), "where it goes in the history is the asker's to say")
     }
 
     @Test
