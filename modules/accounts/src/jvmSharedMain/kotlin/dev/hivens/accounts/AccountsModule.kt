@@ -190,6 +190,8 @@ object AccountKeysContribution : KeyContribution {
             val question = window.services.get<SignOutQuestion>()
             command { question.ask() }
         }
+        // Answered by whatever draws the accounts in the window.
+        keys.owned(AccountKeys.ShowAccounts)
         keys.command(AccountKeys.AnswerSignOut) { window -> command(window.services.get<SignOutQuestion>()::answer) }
     }
 }

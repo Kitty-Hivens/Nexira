@@ -2,7 +2,7 @@ package dev.hivens.ui.components
 
 import androidx.compose.runtime.Composable
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.profile.page.ConfirmCodeDialog
+import dev.hivens.accounts.nx.ConfirmCodeDialog
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource

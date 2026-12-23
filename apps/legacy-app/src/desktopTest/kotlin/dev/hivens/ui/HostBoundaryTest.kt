@@ -41,6 +41,7 @@ class HostBoundaryTest {
         "import dev.hivens.look.motion.nx.controls.MotionNxControls",
         "import dev.hivens.look.shape.ShapeModule",
         "import dev.hivens.look.shape.nx.ShapeNxModule",
+        "import dev.hivens.look.shape.rounded.ShapeRoundedModule",
         "import dev.hivens.look.stroke.StrokeModule",
         "import dev.hivens.look.stroke.nx.StrokeNxModule",
         "import dev.hivens.look.surface.SurfaceModule",

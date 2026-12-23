@@ -105,6 +105,7 @@ fun rememberLaunchControl(
     val controller = kit.controller
     val settingsService = kit.settings
     val show = rememberScopedCommand(PagesKeys.Show)
+    val accounts = rememberScopedCommand(AccountKeys.ShowAccounts)
     val paths = kit.paths
     val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
@@ -195,7 +196,7 @@ fun rememberLaunchControl(
             },
             progress = if (block is LaunchBlock.Busy) workProgress else null,
             onClick = if (block == LaunchBlock.NoIdentity && appState != null) {
-                { show?.invoke(Show(ProfilePage.Screen)) }
+                { if (accounts != null) accounts(Unit) else show?.invoke(Show(ProfilePage.Screen)) }
             } else {
                 {}
             },

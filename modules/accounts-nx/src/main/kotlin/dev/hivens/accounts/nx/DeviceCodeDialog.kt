@@ -1,4 +1,4 @@
-package dev.hivens.profile.page
+package dev.hivens.accounts.nx
 
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -44,7 +44,7 @@ fun DeviceCodeDialog(
     onCancel: () -> Unit,
     errorMessage: String? = null,
 ) {
-    val s = strings(ProfilePageModule.ID)
+    val s = strings(AccountsNxModule.ID)
 
     NxDialog(onDismissRequest = onCancel, defaultWidth = false, paneTitle = s.text("msaTitle")) {
         NxSurface(

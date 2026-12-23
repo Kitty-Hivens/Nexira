@@ -41,6 +41,8 @@ object AccountsApi {
      *
      * 5.0: [AccountView] has no balance and no clan. They are SmartyCraft's alone and have an API of their own,
      * `nexira.smartycraft`.
+     *
+     * 5.1: [AccountKeys.ShowAccounts].
      */
-    val VERSION: ApiVersion = ApiVersion(5, 0)
+    val VERSION: ApiVersion = ApiVersion(5, 1)
 }

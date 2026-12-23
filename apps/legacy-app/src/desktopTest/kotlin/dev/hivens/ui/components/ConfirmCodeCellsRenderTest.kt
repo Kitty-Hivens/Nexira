@@ -1,6 +1,6 @@
 package dev.hivens.ui.components
 
-import dev.hivens.profile.page.ConfirmCodeCellsForTest
+import dev.hivens.accounts.nx.ConfirmCodeCellsForTest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize

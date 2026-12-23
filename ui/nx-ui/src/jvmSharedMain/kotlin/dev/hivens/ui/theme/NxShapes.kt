@@ -5,6 +5,8 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.look.shape.api.ShapeAnswers
 import dev.hivens.look.shape.api.Shape as ShapeAxis
@@ -34,11 +36,19 @@ object NxShapes {
      * end and a barely touched corner at the large one. The share keeps a mark in step with the
      * controls and the cards beside it.
      */
-    val mark: CornerBasedShape @Composable @ReadOnlyComposable get() = card.copy(CornerSize(MARK_SHARE))
+    val mark: CornerBasedShape @Composable @ReadOnlyComposable get() = card.let { it.copy(MarkCorner(it.topStart)) }
 }
 
-/** The share of a mark's side its corner takes, as a percentage. */
-private const val MARK_SHARE = 8
+/** The corner of a mark: the share of its side that [card], the corner of a card, takes of a side of [MARK_REFERENCE]. */
+private data class MarkCorner(private val card: CornerSize) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float {
+        val side = with(density) { MARK_REFERENCE.toPx() }
+        return shapeSize.minDimension * card.toPx(Size(side, side), density) / side
+    }
+}
+
+/** The side at which a mark is cut exactly as a card is. */
+private val MARK_REFERENCE = 50.dp
 
 private fun androidx.compose.ui.graphics.Shape.corners(base: androidx.compose.ui.graphics.Shape): CornerBasedShape =
     this as? CornerBasedShape ?: base as? CornerBasedShape ?: RoundedCornerShape(0.dp)

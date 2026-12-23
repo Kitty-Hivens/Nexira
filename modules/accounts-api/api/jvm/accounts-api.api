@@ -19,6 +19,7 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public static final field SESSION_ID Ljava/lang/String;
 	public static final field SET_FACE_ID Ljava/lang/String;
 	public static final field SET_REMEMBER_ID Ljava/lang/String;
+	public static final field SHOW_ACCOUNTS_ID Ljava/lang/String;
 	public static final field SIGN_INS_ID Ljava/lang/String;
 	public static final field SIGN_IN_CODE_ID Ljava/lang/String;
 	public static final field SIGN_IN_MICROSOFT_ID Ljava/lang/String;
@@ -46,6 +47,7 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public final fun getSession ()Ldev/hivens/scope/SourceKey;
 	public final fun getSetFace ()Ldev/hivens/scope/CommandKey;
 	public final fun getSetRemember ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowAccounts ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInCode ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInMicrosoft ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInOffline ()Ldev/hivens/scope/CommandKey;

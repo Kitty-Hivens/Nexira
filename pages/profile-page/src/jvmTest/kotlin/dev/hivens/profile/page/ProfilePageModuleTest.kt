@@ -22,7 +22,7 @@ class ProfilePageModuleTest {
         assertEquals(listOf("nav", "skin", "account", "signin"), screen.slots.map { it.value })
         assertFalse(screen.removable)
         assertEquals(
-            setOf("screen.profile", "profile.nav", "profile.skin.section", "profile.account.section", "profile.signin"),
+            setOf("screen.profile", "profile.nav", "profile.skin.section", "profile.balance", "profile.account.section", "profile.signin"),
             ProfilePageModule.widgets.all().keys.map { it.value }.toSet(),
         )
     }

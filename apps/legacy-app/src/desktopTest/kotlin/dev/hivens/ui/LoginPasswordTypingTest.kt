@@ -9,8 +9,8 @@ import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.i18n.api.LocalTranslator
-import dev.hivens.profile.page.LoginPanel
-import dev.hivens.profile.page.ProfilePageModule
+import dev.hivens.accounts.nx.AccountsNxModule
+import dev.hivens.accounts.nx.LoginPanel
 import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layers.LayerHost
@@ -52,7 +52,6 @@ class LoginPasswordTypingTest {
 
     private val commands = CommandRegistry().apply {
         register(AccountKeys.SignInSmartyCraft, command { request -> signIns += request })
-        register(AccountKeys.SignInOffline, command { })
         register(AccountKeys.SignInCode, command { })
         register(AccountKeys.CancelSignIn, command { })
         register(AccountKeys.SetRemember, command { })
@@ -65,7 +64,7 @@ class LoginPasswordTypingTest {
 
     // The form's words are its module's own, taken in the way the language module takes them.
     private val words = NexiraStrings.engine(null, "en").apply {
-        contribute(ProfilePageModule.ID, mapOf(ProfilePageModule.ID to ProfilePageModule.strings.tables))
+        contribute(AccountsNxModule.ID, mapOf(AccountsNxModule.ID to AccountsNxModule.strings.tables))
     }
 
     private fun form(body: TypingScene.() -> Unit) = run {
@@ -141,7 +140,7 @@ class LoginPasswordTypingTest {
     // says so. A desktop run cannot see that difference, so the call itself is read.
     @Test
     fun `the password field is set to keep every letter hidden on every platform`() {
-        val form = File("../../pages/profile-page/src/jvmSharedMain/kotlin/dev/hivens/profile/page/LoginPanel.kt")
+        val form = File("../../modules/accounts-nx/src/main/kotlin/dev/hivens/accounts/nx/LoginPanel.kt")
         assertTrue(form.isFile, "this test reads the sign-in form's source at ${form.absolutePath}")
         assertTrue(Regex("""secure\s*=\s*true""").containsMatchIn(form.readText()), "the password is not asked of the kit as a secure field")
         val field = File("../../ui/nx-ui/src/jvmSharedMain/kotlin/dev/hivens/ui/nx/NxField.kt")

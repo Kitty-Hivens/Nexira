@@ -25,6 +25,7 @@ import dev.hivens.look.motion.nx.controls.MotionNxControls
 import dev.hivens.look.packs.LookPacksModule
 import dev.hivens.look.shape.ShapeModule
 import dev.hivens.look.shape.nx.ShapeNxModule
+import dev.hivens.look.shape.rounded.ShapeRoundedModule
 import dev.hivens.look.stroke.StrokeModule
 import dev.hivens.look.stroke.nx.StrokeNxModule
 import dev.hivens.look.surface.SurfaceModule
@@ -102,6 +103,7 @@ import dev.hivens.background.api.BackgroundApi
 import dev.hivens.notices.api.NoticesApi
 import dev.hivens.activity.ActivityModule
 import dev.hivens.activity.nx.ActivityNxModule
+import dev.hivens.accounts.nx.AccountsNxModule
 import dev.hivens.sessions.SessionsModule
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.browse.page.BrowsePageModule
@@ -117,7 +119,7 @@ val CompiledModules: List<CompiledModule> =
     listOf(
         AppInformationModule, AppNoticesModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
         MotionModule, MotionNxModule, MotionNxControls,
-        ShapeModule, ShapeNxModule,
+        ShapeModule, ShapeNxModule, ShapeRoundedModule,
         StrokeModule, StrokeNxModule,
         SurfaceModule, SurfaceNxModule,
         TimingModule, TimingNxModule,
@@ -127,7 +129,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,

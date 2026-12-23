@@ -8,9 +8,9 @@ import dev.hivens.scope.SourceKey
  * Every key the accounts module answers: the id as a constant, for `needs` and for
  * the document, and the typed key a widget reads or fires.
  *
- * All of them but the sign-out question live at the app level, because the accounts are
- * the app's: two windows show one session. The question lives at the window level, the
- * window it was asked in. They exist only where a document names the accounts module,
+ * All of them but the sign-out question and [ShowAccounts] live at the app level, because the
+ * accounts are the app's: two windows show one session. Those live at the window level, the
+ * window they were asked in. They exist only where a document names the accounts module,
  * and a widget that needs one stands misplaced anywhere else.
  *
  * Nothing here carries a secret. A session reads as a [SessionView], an account as an
@@ -53,6 +53,7 @@ object AccountKeys {
     const val SIGN_OUT_ASKED_ID: String = "accounts.signOut.asked"
     const val ASK_SIGN_OUT_ID: String = "accounts.signOut.ask"
     const val ANSWER_SIGN_OUT_ID: String = "accounts.signOut.answer"
+    const val SHOW_ACCOUNTS_ID: String = "accounts.show"
 
     /** Who the launcher is signed in as, that nobody is, or that startup is still finding out. */
     val Session: SourceKey<SessionState> = SourceKey(SESSION_ID)
@@ -161,4 +162,10 @@ object AccountKeys {
 
     /** Answers this window's question: yes signs out as [SignOut] does, no leaves everything as it is. Either closes it. */
     val AnswerSignOut: CommandKey<Boolean> = CommandKey(ANSWER_SIGN_OUT_ID, ScopeLevel.Window)
+
+    /**
+     * Shows the accounts and the sign-in in this window, for a part that needs somebody signed in. Answered by whatever
+     * draws them there for as long as it is drawn, so a caller with no answer leads the person another way.
+     */
+    val ShowAccounts: CommandKey<Unit> = CommandKey(SHOW_ACCOUNTS_ID, ScopeLevel.Window)
 }

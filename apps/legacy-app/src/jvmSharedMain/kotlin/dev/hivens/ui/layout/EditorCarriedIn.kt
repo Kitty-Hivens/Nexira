@@ -5,6 +5,7 @@ import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.console.page.ConsolePageModule
 import dev.hivens.activity.api.ActivityApi
 import dev.hivens.activity.nx.ActivityNxModule
+import dev.hivens.accounts.nx.AccountsNxModule
 import dev.hivens.notices.nx.NoticesNxModule
 import dev.hivens.layout.containers.LayoutContainersModule
 import dev.hivens.input.bindings.InputBindingsModule
@@ -123,6 +124,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "notices-nx" to NoticesNxModule.ID,
     "activity" to ActivityApi.ID,
     "activity-nx" to ActivityNxModule.ID,
+    "accounts-nx" to AccountsNxModule.ID,
     "worlds-nx" to WorldsNxModule.ID,
     "layout-containers" to LayoutContainersModule.ID,
     "input-bindings" to InputBindingsModule.ID,

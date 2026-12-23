@@ -1,6 +1,6 @@
 package dev.hivens.ui.components
 
-import dev.hivens.profile.page.ConfirmCodeDialog
+import dev.hivens.accounts.nx.ConfirmCodeDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key

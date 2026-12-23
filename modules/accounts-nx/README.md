@@ -1,0 +1,26 @@
+# accounts-nx
+
+The accounts drawn with the kit over [`accounts-api`](../accounts-api/README.md): the player's face on the rail, the card it opens, and the sign-in forms.
+
+## Using it
+
+Name `nexira.accounts.nx` in the document and place its widget:
+
+| Kind            | What it draws                                                                                                                                                                      |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `accounts.menu` | Who is playing, as their face. A press opens the card: the player as a figure, the other accounts with the chosen one of each provider starred, adding an account and signing out. |
+
+What only one provider has of an account is a widget the document puts in its slot `extras`, SmartyCraft's balance say.
+
+A page draws the same forms: `LoginPanel`, `MicrosoftSignInButton`, and `PlayerHead` for a face, whose skin `AskForSkins` asks for.
+
+## What to know
+
+- **Another part opens the card by `AccountKeys.ShowAccounts`.** The widget answers it while it is drawn, so a caller with no answer leads elsewhere.
+- **A window narrower than 640 dp shows the profile page instead**, where one is brought in.
+- **A card closed over a sign-in opens again by itself** where the provider refuses or asks for a code.
+- **A press on an account is `PlayAs`**: it becomes its provider's chosen one, and the others stay as they are.
+- **Only the chosen account of a provider can be signed out of**, since that is the one the API removes.
+- **The figure stands on the colours of its own skin** and covers its eyes while a password is typed. A player with no skin is shown in one of the game's own.
+- **A sign-in is offered for the kinds there is a form for**: a password and a device code. A provider of another kind is left out.
+- **The face is drawn from 64 colours read off the skin** the wardrobe keeps, so it is sharp at any size. Without a skin it is the sign of a person.

@@ -50,6 +50,7 @@
         "nexira.notices.nx",
         "nexira.activity",
         "nexira.activity.nx",
+        "nexira.accounts.nx",
         "nexira.worlds.nx",
         "nexira.players",
         "nexira.smartycraft",
@@ -658,10 +659,17 @@
                                     }
                                 },
                                 {
-                                    "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-profile",
-                                    "props": {
-                                        "target": "Profile"
+                                    "kind": "accounts.menu",
+                                    "instance_id": "appshell-leftrail-accounts",
+                                    "children": {
+                                        "extras": {
+                                            "widgets": [
+                                                {
+                                                    "kind": "profile.balance",
+                                                    "instance_id": "accounts-menu-balance"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 {

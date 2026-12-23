@@ -1,4 +1,4 @@
-package dev.hivens.profile.page
+package dev.hivens.accounts.nx
 
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -89,7 +89,7 @@ fun ConfirmCodeDialog(
     errorMessage: String? = null,
     isSubmitting: Boolean = false,
 ) {
-    val s = strings(ProfilePageModule.ID)
+    val s = strings(AccountsNxModule.ID)
     var code by remember { mutableStateOf("") }
 
     val codeFocus = remember { FocusRequester() }

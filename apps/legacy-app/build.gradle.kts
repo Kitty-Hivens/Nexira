@@ -197,6 +197,7 @@ kotlin {
                 implementation(project(":modules:notices-nx"))
                 implementation(project(":modules:activity"))
                 implementation(project(":modules:activity-nx"))
+                implementation(project(":modules:accounts-nx"))
                 // The music players and the small control, over the player the host answers.
                 implementation(project(":modules:players"))
                 // The news feed for a rail, over the news the host answers.
@@ -359,6 +360,7 @@ kotlin {
                 // colour one.
                 implementation(project(":look:motion-nx"))
                 implementation(project(":look:shape-nx"))
+                implementation(project(":look:shape-rounded"))
                 implementation(project(":look:stroke-nx"))
                 implementation(project(":look:surface-nx"))
                 implementation(project(":look:timing-nx"))

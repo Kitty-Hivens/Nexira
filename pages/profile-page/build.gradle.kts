@@ -10,10 +10,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The player's profile: the page with a section per sign-in provider, the sign-in form, the Microsoft sign-in and the
-// code dialogs they open, the face picker, the skin upload, and the screen widget screen.profile the pages draw it
-// with. It answers the profile page's API and contributes the screen. Over the accounts API, and the wardrobe's skins
-// for the player's skin, drawn with the kit.
+// The player's profile: the page with a section per sign-in provider, the face picker, the skin upload, and the screen
+// widget screen.profile the pages draw it with. It answers the profile page's API and contributes the screen. Over the
+// accounts API and the sign-in forms of :modules:accounts-nx, and the wardrobe's skins for the player's skin, drawn with
+// the kit.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -47,6 +47,8 @@ kotlin {
                 api(project(":pages:profile-page-api"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:accounts-api"))
+                // The sign-in forms of its sections, which the card of accounts opens as well.
+                implementation(project(":modules:accounts-nx"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:i18n-api"))
                 // The skins the profile shows are the wardrobe's, and so is the 3D view they are drawn in.

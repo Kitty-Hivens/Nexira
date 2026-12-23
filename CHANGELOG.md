@@ -25,6 +25,28 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The accounts open beside the rail
+
+- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp and for the documents people saved.
+- `accounts-api` 5.1: `AccountKeys.ShowAccounts`, which Play fires where nobody is signed in. The page is shown where nothing answers it.
+- The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`. The Microsoft sign-in keeps the account only where the person chose so, where it always kept it.
+- The offline button is gone from the sign-in form: no provider of either launcher answers it.
+- `NxField` takes the room inside it as `inset`.
+- `profile.balance`, the balance of the SmartyCraft account that is playing, stands in the card's slot `extras`.
+
+### Soft corners are a provider of their own
+
+- `shape-rounded` answers the shape axis with the corners the launcher had before `shape-nx` became nearly square: 8 dp for a control, 12 for a card, a menu and a plate, 16 for a sheet, 24 for a dialog. It is chosen by `LookChoice.withOverride("shape", "rounded")`, or by the same line in `settings/look.json`. `shape-nx` stays the default.
+- `NxShapes.mark` takes the share of its side that a card's corner takes of 50 dp. The share was a number of the kit, set for the nx corners, so another provider would have changed everything but the marks. Under nx it is 8 percent as before.
+
+### Installs, updates and recovery are services of the packs module
+
+- `PackInstallService`, `PackOperationService`, `PackInstanceService`, `InstanceSizeService`, `PackArtResolver`, `RoutingPackUpdater`, `SourceWorks`, `PackAutoUpdateService` and `ApplyRecovery` moved from `client-launcher` to `modules/packs` with their tests, and the host offers none of them. `PackUpdater` is a service of the packs module.
+- `SourceWorks` asks the catalogue's `PackSources` at every question. The host handed it a lookup once the app level was made, and an update pass that ran before that saw every source as missing and skipped every pack.
+- The recovery of an interrupted update and the update pass start with the first read of a pack key, in that order. The host started them with the process.
+- The packs module posts how an install or an update ended, with strings of its own (`PackNotices`). `InstallDriver` and `PackUpdateDriver` of the host are gone.
+- `autoUpdatePacks` and `amberUpdatePolicy` are the packs module's settings domain, `settings/packs.json`, with `PackKeys.Settings` and `PackKeys.UpdateSettings`. What was chosen is carried over and mirrored for a build from before the move.
+
 ### A pack is made and imported by the packs module
 
 - `packs-api` 8.0: `PackKeys.CreatePack` and `PackKeys.ImportPack`, each under a key the caller chooses and followed in `Installs`. The library and the catalogue's install dialog each drove the engine's creator and install service themselves. `InstallStatus.Failed.archive` says what is wrong with the file of an import, and `ArchiveFault` moved here from the engine.

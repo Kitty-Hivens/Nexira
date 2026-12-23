@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.look.preview.NeutralTheme
@@ -76,6 +77,29 @@ class NxShapeTest {
         assertSame(ShapeAnswers.BASE.card, shapes[2])
         assertSame(ShapeAnswers.BASE.dialog, shapes[4])
         assertSame(ShapeAnswers.BASE.control, shapes[1])
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `a mark is cut by the share a card's corner makes, whatever its own size`() {
+        val density = Density(2f)
+        fun markCorner(card: RoundedCornerShape, side: Float): Float {
+            var corner = -1f
+            val scene = TestScene(width = 8, height = 8, density = density) {
+                CompositionLocalProvider(Shape.local provides ShapeAnswers.build { this.card = card }) {
+                    corner = NxShapes.mark.topStart.toPx(Size(side, side), density)
+                }
+            }
+            try {
+                scene.render(0L)
+            } finally {
+                scene.close()
+            }
+            return corner
+        }
+        assertEquals(8f, markCorner(RoundedCornerShape(4.dp), 100f), 0.001f)
+        assertEquals(16f, markCorner(RoundedCornerShape(4.dp), 200f), 0.001f)
+        assertEquals(24f, markCorner(RoundedCornerShape(12.dp), 100f), 0.001f)
     }
 
     @Test

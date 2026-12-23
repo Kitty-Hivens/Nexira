@@ -8,6 +8,7 @@
 :modules:activity
 :modules:activity-api
 :modules:activity-nx
+:modules:accounts-nx
 :modules:app-files
 :modules:app-files-api
 :modules:app-information
@@ -111,6 +112,7 @@
 :look:shape
 :look:shape-api
 :look:shape-nx
+:look:shape-rounded
 :look:sound
 :look:sound-api
 :look:sound-pixel

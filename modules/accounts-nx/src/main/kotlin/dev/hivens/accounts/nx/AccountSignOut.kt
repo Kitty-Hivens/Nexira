@@ -1,4 +1,4 @@
-package dev.hivens.profile.page
+package dev.hivens.accounts.nx
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -30,7 +30,7 @@ import java.util.UUID
  * Null where a key it needs or the window's question has no answer.
  */
 @Composable
-internal fun rememberAccountSignOut(providerKey: String, othersLeft: Boolean): (() -> Unit)? {
+fun rememberAccountSignOut(providerKey: String, othersLeft: Boolean): (() -> Unit)? {
     val remove = rememberScopedCommand(AccountKeys.RemoveAccount) ?: return null
     val signOutAll = rememberSignOutRequest() ?: return null
     val level = LocalScope.current
@@ -59,4 +59,4 @@ internal fun rememberAccountSignOut(providerKey: String, othersLeft: Boolean): (
 
 /** Asks the window's sign-out question, null where the accounts module does not answer it. */
 @Composable
-internal fun rememberSignOutRequest(): (() -> Unit)? = rememberScopedAction(AccountKeys.AskSignOut)
+fun rememberSignOutRequest(): (() -> Unit)? = rememberScopedAction(AccountKeys.AskSignOut)

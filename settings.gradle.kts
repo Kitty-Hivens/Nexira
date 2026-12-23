@@ -357,6 +357,7 @@ include(":modules:news-feed")
 include(":modules:activity-api")
 include(":modules:activity")
 include(":modules:activity-nx")
+include(":modules:accounts-nx")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
@@ -461,6 +462,8 @@ include(":look:shape-api")
 include(":look:shape")
 // The nx shape provider: nx's corners, with no settings of its own.
 include(":look:shape-nx")
+// The rounded shape provider: the softer corners, for whoever prefers them to nx's.
+include(":look:shape-rounded")
 include(":look:stroke-api")
 include(":look:stroke")
 // The nx stroke provider: nx's strokes, with no settings of its own.
