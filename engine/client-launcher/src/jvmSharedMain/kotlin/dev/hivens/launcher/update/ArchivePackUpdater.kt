@@ -20,10 +20,13 @@ import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
 import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.launcher.util.ModArchives
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
@@ -134,7 +137,7 @@ class ArchivePackUpdater(
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
         feed.builds(instance.packRef.id)
-            .sortedByDescending { it.datePublished }
+            .newestFirst()
             .map { it.toPackBuild() }
     }
 
@@ -146,6 +149,11 @@ class ArchivePackUpdater(
     override fun availableBuildsStream(instance: PackInstance): Flow<List<PackBuild>> =
         flow { emit(availableBuilds(instance)) }.flowOn(Dispatchers.IO)
 
+    /**
+     * The newest build, by label: a newest build that carries the installed label is the version
+     * the instance is on, whichever loader's row it is, so the unattended pass never offers a
+     * sideways move between the rows of one version as an update.
+     */
     override suspend fun checkForUpdate(instance: PackInstance, forceRefresh: Boolean): UpdateCheck =
         withContext(Dispatchers.IO) {
             val newest = versionsNewestFirst(instance).firstOrNull() ?: return@withContext UpdateCheck.UpToDate
@@ -155,21 +163,49 @@ class ArchivePackUpdater(
 
     override suspend fun previewSwitch(instance: PackInstance, targetVersion: String): UpdateCheck =
         withContext(Dispatchers.IO) {
-            if (currentVersionOf(instance) == targetVersion) return@withContext UpdateCheck.UpToDate
             val ordered = versionsNewestFirst(instance)
             val target = ordered.resolve(targetVersion) ?: return@withContext UpdateCheck.UpToDate
+            // By build, not by label: Modrinth publishes one version per loader and
+            // Minecraft version under one number, and the screen hands back the build
+            // it drew. Compared by label, every row of the installed number read as
+            // the installed one, so a switch to its sibling was refused as current.
+            val installed = ordered.installedOf(instance)
+            if (isInstalled(instance, installed, target)) return@withContext UpdateCheck.UpToDate
             // Direction by the listing's own order, never by comparing version
             // strings: a pack numbering its builds by date, or by anything else
-            // that does not tuple-compare, would rank backwards.
-            val here = ordered.indexOfFirst { it.versionNumber == currentVersionOf(instance) }
+            // that does not tuple-compare, would rank backwards. A row of the same
+            // version is neither newer nor older.
+            val here = installed?.let(ordered::indexOf) ?: -1
             val there = ordered.indexOf(target)
             val direction = when {
                 here < 0 -> UpdateDirection.Unknown
+                installed?.versionNumber == target.versionNumber -> UpdateDirection.Unknown
                 there < here -> UpdateDirection.Newer
                 else -> UpdateDirection.Older
             }
             available(instance, target, direction)
         }
+
+    /**
+     * Which of these builds the instance is on: the recorded build key first, then the label,
+     * and where several rows share the label, the one whose Minecraft version and loader the
+     * instance was installed with. The same answer the versions screen draws.
+     */
+    private fun List<ArchiveBuild>.installedOf(instance: PackInstance): ArchiveBuild? {
+        instance.installedBuildKey?.let { key -> firstOrNull { it.id == key }?.let { return it } }
+        val label = currentVersionOf(instance) ?: return null
+        val sharing = filter { it.versionNumber == label }
+        if (sharing.size <= 1) return sharing.firstOrNull()
+        val manifest = instance.cachedManifest ?: return sharing.first()
+        return sharing.firstOrNull { build ->
+            manifest.minecraftVersion in build.gameVersions &&
+                (build.loaders.isEmpty() || build.loaders.any { it.equals(manifest.loaderName, ignoreCase = true) })
+        } ?: sharing.first()
+    }
+
+    /** Whether [target] is the build the instance is on; by label where the listing no longer carries it. */
+    private fun isInstalled(instance: PackInstance, installed: ArchiveBuild?, target: ArchiveBuild): Boolean =
+        if (installed != null) installed.id == target.id else currentVersionOf(instance) == target.versionNumber
 
     override suspend fun applyUpdate(
         instance: PackInstance,
@@ -183,7 +219,12 @@ class ArchivePackUpdater(
         } else {
             ordered.firstOrNull() ?: throw IOException("${feed.sourceName} lists no versions of pack ${instance.packRef.id}")
         }
-        if (currentVersionOf(instance) == target.versionNumber) return UpdateOutcome.AlreadyCurrent
+        // A build asked for by the player is compared as a build, so the sibling row of the installed
+        // number is a switch and not "already current"; an unattended update compares by label, as
+        // [checkForUpdate] offered it.
+        val alreadyOn = if (targetVersion != null) isInstalled(instance, ordered.installedOf(instance), target)
+        else currentVersionOf(instance) == target.versionNumber
+        if (alreadyOn) return UpdateOutcome.AlreadyCurrent
 
         val clientDir = clientDirOf(instance)
         val compat = compatOf(instance, target)
@@ -261,6 +302,10 @@ class ArchivePackUpdater(
                     }
                 }
                 log.info("{} update: {} -> {}", feed.sourceName, instance.instanceDirName, target.versionNumber)
+                if (compat == CompatChange.LoaderSwap) {
+                    val kept = foreignMods(clientDir)
+                    if (kept.isNotEmpty()) log.warn("{} update: the loader changed and the player's {} stay in mods/ as they were", feed.sourceName, kept)
+                }
                 UpdateOutcome.Applied(target.versionNumber, compat, plan = null)
             }
         }
@@ -403,7 +448,7 @@ class ArchivePackUpdater(
      * pinned and the source still lists it, and the newest where it is not.
      */
     private suspend fun reattachTarget(instance: PackInstance, source: PackReference): ArchiveBuild {
-        val ordered = feed.builds(source.id).sortedByDescending { it.datePublished }
+        val ordered = feed.builds(source.id).newestFirst()
         val pin = instance.reattachPin { pin -> ordered.resolve(pin) != null }
         return pin?.let { ordered.resolve(it) }
             ?: ordered.firstOrNull()
@@ -495,8 +540,16 @@ class ArchivePackUpdater(
     private fun List<ArchiveBuild>.resolve(target: String): ArchiveBuild? =
         firstOrNull { it.id == target } ?: firstOrNull { it.versionNumber == target }
 
+    /**
+     * Newest first by the moment each was published. Compared as instants, not as text: text
+     * ranks `10:00:00Z` above `10:00:00.5Z` and any `+03:00` above a later `Z`. A date that does
+     * not parse sorts by its text below every one that does.
+     */
+    private fun List<ArchiveBuild>.newestFirst(): List<ArchiveBuild> =
+        sortedWith(compareByDescending<ArchiveBuild> { publishedAt(it.datePublished) }.thenByDescending { it.datePublished })
+
     private suspend fun versionsNewestFirst(instance: PackInstance): List<ArchiveBuild> =
-        feed.builds(instance.packRef.id).sortedByDescending { it.datePublished }
+        feed.builds(instance.packRef.id).newestFirst()
 
     private fun available(instance: PackInstance, target: ArchiveBuild, direction: UpdateDirection) =
         UpdateCheck.Available(
@@ -510,6 +563,36 @@ class ArchivePackUpdater(
             plan = null,
             targetKey = target.id,
         )
+
+    /**
+     * The jars [check] would leave in `mods/` under a loader they were not made for: on a
+     * [CompatChange.LoaderSwap], what the player added there, which an update does not touch. For a
+     * preview to warn with before the move. Empty where the loader stays or no record tells the
+     * player's files from the pack's. Kept off [UpdateCheck], whose shape is the packs API's.
+     */
+    fun keptForeignMods(instance: PackInstance, check: UpdateCheck.Available): List<String> =
+        if (check.compat == CompatChange.LoaderSwap) foreignMods(clientDirOf(instance)) else emptyList()
+
+    /**
+     * Loadable files at the top of `mods/` that the pack's record does not name: what the player
+     * added. An update retires only the pack's own files, so across a loader swap these stay under
+     * a loader they were not made for, and the preview names them. Only read, never moved. Empty
+     * without a record, which cannot tell the player's files from the pack's.
+     */
+    private fun foreignMods(clientDir: Path): List<String> {
+        val record = PackFileRecord.read(clientDir)
+        val mods = clientDir.resolve("mods")
+        if (record.isEmpty() || !Files.isDirectory(mods)) return emptyList()
+        return runCatching {
+            Files.list(mods).use { entries ->
+                entries.filter { Files.isRegularFile(it) && ModArchives.isLoadable(it.fileName.toString()) }
+                    .map { "mods/${it.fileName}" }
+                    .filter { it !in record.keys }
+                    .sorted()
+                    .collect(Collectors.toList())
+            }
+        }.getOrDefault(emptyList())
+    }
 
     /**
      * Grades the change from what the version object already says.
@@ -526,7 +609,10 @@ class ArchivePackUpdater(
         return classifyCompat(
             installed = installed,
             targetMinecraft = target.gameVersions.firstOrNull() ?: installed?.minecraftVersion.orEmpty(),
-            targetLoaderName = target.loaders.firstOrNull() ?: "vanilla",
+            // The installed loader where the build lists it among several: a build for
+            // ["quilt", "fabric"] runs a Fabric instance, it does not swap it.
+            targetLoaderName = target.loaders.firstOrNull { it.equals(installed?.loaderName, ignoreCase = true) }
+                ?: target.loaders.firstOrNull() ?: "vanilla",
             targetLoaderVersion = installed?.loaderVersion.orEmpty(),
         )
     }
@@ -553,3 +639,7 @@ private const val PREVIEW_PREFIX = "preview-"
 
 /** A reattach's own archive folder, under the instance's reattach folder. */
 private const val APPLY_PREFIX = "apply-"
+
+/** [date] as an instant, or null where it is not ISO-8601 with an offset. */
+private fun publishedAt(date: String): Instant? =
+    runCatching { OffsetDateTime.parse(date).toInstant() }.getOrNull()
