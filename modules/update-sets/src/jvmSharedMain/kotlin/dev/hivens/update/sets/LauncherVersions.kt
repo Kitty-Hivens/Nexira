@@ -43,8 +43,12 @@ object LauncherVersions {
      *      so the natural-order path is the load-bearing one.
      */
     fun compare(v1: String, v2: String): Int {
-        val base1 = v1.substringBefore('-')
-        val base2 = v2.substringBefore('-')
+        // Build metadata after `+` takes no part in the order (SemVer 10), and left on it read the last base
+        // segment as not a number: `2.5.1+build` ranked as 2.5.0.
+        val a = v1.substringBefore('+')
+        val b = v2.substringBefore('+')
+        val base1 = a.substringBefore('-')
+        val base2 = b.substringBefore('-')
         val parts1 = base1.split('.').map { it.toIntOrNull() ?: 0 }
         val parts2 = base2.split('.').map { it.toIntOrNull() ?: 0 }
 
@@ -55,8 +59,8 @@ object LauncherVersions {
         }
 
         // Bases equal -- break the tie on prerelease suffix.
-        val suffix1 = v1.substringAfter('-', missingDelimiterValue = "")
-        val suffix2 = v2.substringAfter('-', missingDelimiterValue = "")
+        val suffix1 = a.substringAfter('-', missingDelimiterValue = "")
+        val suffix2 = b.substringAfter('-', missingDelimiterValue = "")
         return when {
             suffix1.isEmpty() && suffix2.isEmpty() -> 0
             suffix1.isEmpty() -> 1   // v1 = final, v2 = prerelease -> v1 wins
@@ -99,7 +103,8 @@ object LauncherVersions {
     }
 
     private sealed class SuffixToken {
-        data class Num(val value: Long) : SuffixToken()
+        /** A digit run as written, its leading zeros dropped: compared by length and then by text, any length. */
+        data class Num(val value: String) : SuffixToken()
         data class Text(val value: String) : SuffixToken()
     }
 
@@ -110,7 +115,8 @@ object LauncherVersions {
             val start = i
             if (s[i].isDigit()) {
                 while (i < s.length && s[i].isDigit()) i++
-                tokens.add(SuffixToken.Num(s.substring(start, i).toLong()))
+                // Not toLong(): a run past 19 digits threw, and with it the whole update check.
+                tokens.add(SuffixToken.Num(s.substring(start, i).trimStart('0')))
             } else {
                 while (i < s.length && !s[i].isDigit()) i++
                 tokens.add(SuffixToken.Text(s.substring(start, i)))
@@ -120,7 +126,7 @@ object LauncherVersions {
     }
 
     private fun compareTokens(a: SuffixToken, b: SuffixToken): Int = when (a) {
-        is SuffixToken.Num if b is SuffixToken.Num -> a.value.compareTo(b.value)
+        is SuffixToken.Num if b is SuffixToken.Num -> compareValuesBy(a, b, { it.value.length }, { it.value })
         is SuffixToken.Text if b is SuffixToken.Text -> a.value.compareTo(b.value)
         is SuffixToken.Num if b is SuffixToken.Text -> -1
         is SuffixToken.Text if b is SuffixToken.Num -> 1
