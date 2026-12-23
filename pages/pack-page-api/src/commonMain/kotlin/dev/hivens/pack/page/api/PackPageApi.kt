@@ -20,8 +20,10 @@ object PackPageApi {
      * this.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 2.1: a module brings a style of the page ([PackPageStyleContribution]), and the person chooses one ([PackPageKeys]).
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 }
 
 /** An installed pack's page: the screen it is shown as, the values it is opened with and how to open it. */

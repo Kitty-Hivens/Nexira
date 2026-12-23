@@ -184,6 +184,8 @@ class WidgetRegistryConsistencyTest {
                 "places.host",                   // the places module's frame over the composition
                 "theme.picker.header",           // the colour controls' apply bar of the theme picker
                 "media.fullscreen",              // the window's video, without which no video opens over the window
+                "pack.page.stage",               // the styles of a pack's page, which only that page draws
+                "pack.page.card",
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +

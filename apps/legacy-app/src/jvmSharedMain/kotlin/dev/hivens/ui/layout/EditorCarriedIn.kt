@@ -2,6 +2,7 @@ package dev.hivens.ui.layout
 
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.page.card.PackPageCardModule
 import dev.hivens.console.page.ConsolePageModule
 import dev.hivens.activity.api.ActivityApi
 import dev.hivens.activity.nx.ActivityNxModule
@@ -120,6 +121,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "project-page" to ProjectPageApi.ID,
     "project-build-page" to ProjectBuildPageApi.ID,
     "pack-page" to PackPageApi.ID,
+    "pack-page-card" to PackPageCardModule.ID,
     "console-page" to ConsolePageModule.ID,
     "notices-nx" to NoticesNxModule.ID,
     "activity" to ActivityApi.ID,

@@ -128,8 +128,7 @@ fun PackFacts(
 ) {
     val s = strings(PackUiKitModule.ID)
     Fact(s.text("packFactLastSession"), lastPlayedLabel(lastPlayedEpochSecond), small)
-    val minutes = playtimeSeconds / 60
-    if (minutes > 0) Fact(s.text("packFactPlaytime"), if (minutes >= 60) s.text("packPlaytimeHours", minutes / 60) else s.text("packPlaytimeMinutes", minutes), small)
+    playtimeLabel(playtimeSeconds)?.let { Fact(s.text("packFactPlaytime"), it, small) }
     gameVersion?.takeIf { it.isNotBlank() }?.let { Fact("Minecraft", it, small) }
     loader?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }?.let {
         Fact(s.text("packFactLoader"), listOfNotNull(loaderLabel(it), loaderVersion?.takeIf(String::isNotBlank)).joinToString(" "), small)

@@ -84,6 +84,7 @@ import dev.hivens.library.page.LibraryPageModule
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.pack.versions.page.PackVersionsPageModule
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.pack.page.card.PackPageCardModule
 import dev.hivens.content.kit.ContentKitModule
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.places.PlacesModule
@@ -128,7 +129,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
+        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,

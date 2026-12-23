@@ -141,6 +141,7 @@
 :ui:nx-ui
 :ui:nx-ui-testing
 :pages:pack-page
+:pages:pack-page-card
 :pages:pack-page-api
 :pages:pack-ui-kit
 :pages:pack-versions-page

@@ -25,6 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
+import dev.hivens.pack.page.api.PackPageKeys
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxChoiceItem
@@ -134,6 +138,8 @@ fun AppearanceSection(
         )
 
         SlotRenderer(instance, SlotId("theme.daynight"), gap)
+
+        PackPageStyleRow(gap)
     }
 
     Spacer(Modifier.height(16.dp))
@@ -155,6 +161,39 @@ fun AppearanceSection(
             form.isOfflineMode = it; save()
         }
     }
+}
+
+/** Which of the styles brought in every pack's page is drawn in. Nothing where there is no choice of one. */
+@Composable
+private fun PackPageStyleRow(modifier: Modifier) {
+    val styles = rememberScopedSource(PackPageKeys.Styles).valueOrNull()?.takeIf { it.offered.size > 1 } ?: return
+    val choose = rememberScopedCommand(PackPageKeys.ChooseStyle) ?: return
+    val s = strings(SettingsPageModule.ID)
+    var open by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.tap, label = "packPageStyleChevron")
+    NxRow(
+        modifier = modifier,
+        title    = s.text("settingsPackPageStyle"),
+        subtitle = s.text("settingsPackPageStyleSub"),
+        icon     = NxIcon.Widgets,
+        iconTint = NxColor.lead(),
+        onClick  = { open = true },
+        highlighted = shown,
+        trailing = {
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    styles.drawn?.let { NxText(strings(it.module).text(it.label), color = NxColor.lead(), fontWeight = FontWeight.Bold) }
+                    Symbol(NxIcon.ExpandMore, null, tint = NxColor.lead(), modifier = Modifier.rotate(turn))
+                }
+                NxChoiceMenu(expanded = open, onDismissRequest = { open = false }, align = NxMenuAlign.End, onShownChange = { shown = it }) {
+                    styles.offered.forEach { style ->
+                        NxChoiceItem(label = strings(style.module).text(style.label), selected = style == styles.drawn, onClick = { open = false; choose(style.id) })
+                    }
+                }
+            }
+        },
+    )
 }
 
 /**

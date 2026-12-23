@@ -16,12 +16,29 @@ import dev.hivens.media.api.MediaApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.page.api.PackPageKeys
+import dev.hivens.pack.page.api.PackPageStyle
+import dev.hivens.pack.page.api.PackPageStyleContribution
+import dev.hivens.pack.page.api.PackPageStyles
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.pageValue
 import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.module.api.ofKind
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
+import dev.hivens.scope.command
+import dev.hivens.services.SettingsChange
+import dev.hivens.services.SettingsDomain
+import dev.hivens.services.SettingsStores
+import dev.hivens.services.find
+import dev.hivens.services.get
+import dev.hivens.widget.api.widgetsOf
+import dev.hivens.widget.model.WidgetKind
 import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeys
@@ -31,19 +48,24 @@ import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /**
  * An installed pack's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
  * answers the pack page's API: it declares the values the page is opened with and which packs it may still be about,
- * and brings [PackDetailScreen], the page with its hero, its tabs and its settings. The launcher's screens module still
- * contributes the screen and draws it with [PackDetailScreen], since where its content tab says what it has selected is
- * the window's. A banner's video plays through the media module, where one is brought in.
+ * and brings [PackDetailScreen], which the launcher's screens module draws the screen with. The page is drawn in a style,
+ * and any module may bring one ([PackPageStyleContribution]): the stage is this module's own. A banner's video plays
+ * through the media module, where one is brought in.
  */
 object PackPageModule : CompiledModule {
     const val ID: String = PackPageApi.ID
+
+    /** The style the page has until the person chooses another. */
+    internal const val STAGE: String = "stage"
 
     override val id: String = ID
     override val name: String = "pack.page.name"
@@ -76,14 +98,32 @@ object PackPageModule : CompiledModule {
         SurfaceApi.ID to SurfaceApi.VERSION,
         IconApi.ID to IconApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(PackPageKeys)
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackPageStyleContribution::class.java)
+    override val contributions: List<ModuleContribution> = listOf(
+        PackPageDeclares,
+        PackPageStyleContribution(STAGE, "pack.page.style.stage", WidgetKind("pack.page.stage")),
+        widgetsOf(packPageWidgets),
+    )
 }
+
+/** The style chosen, in `settings/pack.page.json`. One no module brings is kept, since the module may come back. */
+@Serializable
+internal data class PackPageSettings(val style: String = PackPageModule.STAGE)
+
+internal object PackPageSettingsDomain : SettingsDomain<PackPageSettings>("pack.page", PackPageSettings.serializer()) {
+    override fun defaults(): PackPageSettings = PackPageSettings()
+}
+
+/** The styles [taken] brings, the first of an id where two modules name theirs alike. */
+internal fun stylesOf(taken: List<TakenContribution<ModuleContribution>>, chosen: String): PackPageStyles = PackPageStyles(
+    taken.ofKind<PackPageStyleContribution>().map { (module, it) -> PackPageStyle(it.id, it.label, module, it.kind) }.distinctBy { it.id }, chosen,
+)
 
 /**
  * The page's keys: the values it is opened with, read on the page, the packs it may still be about, and what it is made
- * from, over the engine's services the host offers this module.
+ * from, over the engine's services the host offers this module, and the styles it can be drawn in.
  */
-private object PackPageKeys : KeyContribution {
+private object PackPageDeclares : KeyContribution {
     override val id: String = "pack.page.keys"
     override val label: String = "Pack page"
 
@@ -96,6 +136,18 @@ private object PackPageKeys : KeyContribution {
             val library = app.find(PackKeys.Library)?.state ?: return@source flowSource(MutableStateFlow(emptySet()))
             fun ids(packs: List<PackView>): Set<JsonElement> = packs.mapTo(HashSet()) { PackPage.Pack.json(it.id) }
             flowSource(library.map(::ids).stateIn(app.coroutineScope, SharingStarted.Eagerly, ids(library.value)))
+        }
+        // The choice stays in here: the page's API names the styles, and the one chosen is read and set through that.
+        keys.settings(PackPageSettingsDomain, SourceKey("pack.page.settings.kept"), CommandKey("pack.page.settings.kept.update"))
+        keys.source(PackPageKeys.Styles, sample = { PackPageStyles(emptyList(), PackPageModule.STAGE) }) { app ->
+            val taken = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
+            val kept = app.services.get<SettingsStores>().of(PackPageSettingsDomain).value
+            fun now() = stylesOf(taken.value, kept.value.style)
+            flowSource(combine(taken, kept) { all, choice -> stylesOf(all, choice.style) }.stateIn(app.coroutineScope, SharingStarted.Eagerly, now()))
+        }
+        keys.command(PackPageKeys.ChooseStyle) { app ->
+            val store = app.services.get<SettingsStores>().of(PackPageSettingsDomain)
+            command { style -> store.update(SettingsChange { it.copy(style = style) }) }
         }
         keys.source(PackPageEngineSource) { app -> flowSource(MutableStateFlow(PackPageEngine(app.services, app.coroutineScope))) }
     }

@@ -74,3 +74,15 @@ fun lastPlayedLabel(lastPlayedEpoch: Long): String {
         else                  -> s.text("packCardPlayedLongAgo")
     }
 }
+
+/** How long a pack was played, in hours, or in minutes under one, and null where it was not. */
+@Composable
+fun playtimeLabel(seconds: Long): String? {
+    val s = strings(PackUiKitModule.ID)
+    val minutes = seconds / 60
+    return when {
+        minutes <= 0 -> null
+        minutes < 60 -> s.text("packPlaytimeMinutes", minutes)
+        else         -> s.text("packPlaytimeHours", minutes / 60)
+    }
+}

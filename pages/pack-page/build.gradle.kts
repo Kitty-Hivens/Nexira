@@ -5,11 +5,13 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
 }
 
-// An installed pack's page: its hero with the launch control, the tabs of its content, files, worlds and logs, the
-// version picker of a mod, and the settings sheet with its sections. It answers the pack page's API, over the pages,
+// An installed pack's page: its content, files, worlds and logs, the version picker of a mod, the settings sheet with its
+// sections, and the stage, the style they are drawn in unless another module's is chosen. It answers the pack page's API, over the pages,
 // the packs, the console and the engine the host offers, drawn with the kit and the pack kit. What it plays videos with
 // and where its content tab says what it has selected are the window's, which whoever draws the page hands it.
 kotlin {
@@ -94,4 +96,16 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// The host's registry, one per target, under a name of this module's own: two modules emitting
+// the processor's default object would collide on the classpath and one would lose its widgets.
+dependencies {
+    add("kspJvm", project(":kernel:widget-processor"))
+    add("kspAndroid", project(":kernel:widget-processor"))
+}
+
+ksp {
+    arg("widgetRegistryPackage", "dev.hivens.pack.page.generated")
+    arg("widgetRegistryName", "PackPageWidgetRegistry")
 }

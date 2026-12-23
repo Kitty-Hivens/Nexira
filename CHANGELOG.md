@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A pack's page has styles
+
+- `pack-page-card` draws an installed pack's page the way 2.5.2 did, as a card with the pack's banner, plates and small chips. It is chosen in the settings, under Interface. The page keeps its stage until then.
+- `pack-page-api` 2.1: a module brings a style (`PackPageStyleContribution`), and `PackPageKeys.Styles` and `PackPageKeys.ChooseStyle` say which there are and choose one. The choice is kept in `settings/pack.page.json`, and the row in the settings is there where there is more than one.
+- The page gives a style its parts (`packPageParts()`): the pack, its launch, its sections and the ways into its settings and folder. The sections are the same in every style.
+
 ### The accounts open beside the rail
 
 - `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp and for the documents people saved.
