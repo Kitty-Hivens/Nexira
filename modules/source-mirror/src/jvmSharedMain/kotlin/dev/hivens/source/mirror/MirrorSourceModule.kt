@@ -12,7 +12,7 @@ import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.SourcePackWork
+import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution

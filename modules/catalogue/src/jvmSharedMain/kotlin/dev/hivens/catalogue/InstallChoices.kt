@@ -9,9 +9,10 @@ import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.NewPackRequest
 import dev.hivens.catalogue.api.NewPackState
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.packs.api.CreatePackRequest
+import dev.hivens.packs.api.InstallStatus
+import dev.hivens.packs.api.InstallView
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.InstallPhase
-import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.launcher.instance.ModInstaller
@@ -34,19 +35,11 @@ import java.util.UUID
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.InstallChoice")
 
-/** What the install that asks where needs of the launcher: the project's builds, every pack's answer, the installer and a new pack. */
+/** What the install that asks where needs of the launcher: the project's builds, every pack's answer and the installer. */
 interface InstallWork {
     suspend fun listVersions(projectId: String): List<ModrinthVersion>
     suspend fun candidates(projectId: String, listing: List<ModrinthVersion>): List<InstallTargets.Candidate>
     suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String): ModInstaller.Outcome
-
-    /** Every pack install there is, the new pack's among them, as the install service keeps them. */
-    val installs: StateFlow<Map<String, InstallSnapshot>>
-
-    /** Starts making a pack under [key], the way the install service runs any pack job. */
-    fun createPack(key: String, name: String, mcVersion: String, loader: String?)
-
-    fun dismiss(key: String)
 
     suspend fun packOf(id: String): PackInstance?
 
@@ -55,6 +48,13 @@ interface InstallWork {
     /** Whether the launcher installs a project the project source [source] found, null for a project page's. */
     fun installsFrom(source: String?): Boolean = true
 }
+
+/** How the packs module makes a pack: its commands and what it says of the packs being added. */
+class PackMaking(
+    val create: (CreatePackRequest) -> Unit,
+    val installs: StateFlow<Map<String, InstallView>>,
+    val dismiss: (key: String) -> Unit,
+)
 
 /**
  * The window's install that asks where, as [InstallChoiceView]: a project found from the
@@ -168,33 +168,34 @@ class InstallChoices(
         }
     }
 
-    /** Makes a pack for the open choice's project as [request] says, and installs the project there. */
-    fun installNewPack(request: NewPackRequest) {
+    /** Makes a pack for the open choice's project as [request] says, and installs the project there. Fails where nothing makes packs, [packs] null. */
+    fun installNewPack(request: NewPackRequest, packs: PackMaking?) {
         scope.launch {
             val opened = session ?: return@launch
+            if (packs == null) return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
             val key = "create:${UUID.randomUUID()}"
             val builds = listing
             edit(opened) { it.copy(newPack = NewPackState.Creating()) }
             work.launch {
                 try {
-                    launcher.createPack(key, request.name, request.mcVersion, request.loader)
+                    packs.create(CreatePackRequest(key, request.name, request.mcVersion, request.loader))
                     // The pack job's progress, while it runs, for the dialog to say how far it is.
                     val progress = work.launch {
-                        launcher.installs.collect { all ->
-                            val phase = all[key]?.phase as? InstallPhase.Running ?: return@collect
-                            edit(opened) { it.copy(newPack = NewPackState.Creating(phase.current, phase.total)) }
+                        packs.installs.collect { all ->
+                            val at = all[key]?.status as? InstallStatus.Running ?: return@collect
+                            edit(opened) { it.copy(newPack = NewPackState.Creating(at.done, at.total)) }
                         }
                     }
-                    val phase = launcher.installs.first { all -> all[key]?.phase.let { it != null && it !is InstallPhase.Running } }[key]?.phase
+                    val end = packs.installs.first { all -> all[key]?.status.let { it != null && it !is InstallStatus.Running } }[key]?.status
                     progress.cancel()
-                    if (phase !is InstallPhase.Succeeded) {
-                        val failed = phase as? InstallPhase.Failed
+                    if (end !is InstallStatus.Succeeded) {
+                        val failed = end as? InstallStatus.Failed
                         edit(opened) { it.copy(newPack = NewPackState.Failed(failed?.message.orEmpty(), failed?.refusedLoader)) }
                         return@launch
                     }
-                    launcher.dismiss(key)
+                    packs.dismiss(key)
                     edit(opened) { it.copy(newPack = NewPackState.Installing) }
-                    val pack = withContext(Dispatchers.IO) { launcher.packOf(phase.instanceId) }
+                    val pack = withContext(Dispatchers.IO) { launcher.packOf(end.packId) }
                         ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
                     val target = ContentDestination.Pack.of(pack, launcher.instancesDir)
                     val build = chooseBuild(builds, target.mcVersion, target.loader)

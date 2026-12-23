@@ -73,6 +73,8 @@ kotlin {
                 // A runtime the tests ask for leaves its libc at the default, which names the type.
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:client-core-testing"))
+                // What installs and updates a source's packs, run over the source under test.
+                implementation(project(":modules:packs"))
             }
         }
     }

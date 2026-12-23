@@ -1,6 +1,8 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.ReattachBasis
+import dev.hivens.packs.api.ReattachPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

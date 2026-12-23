@@ -1,3 +1,27 @@
+public final class dev/hivens/packs/api/ArchiveFault : java/lang/Enum {
+	public static final field Damaged Ldev/hivens/packs/api/ArchiveFault;
+	public static final field NotAPack Ldev/hivens/packs/api/ArchiveFault;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/ArchiveFault;
+	public static fun values ()[Ldev/hivens/packs/api/ArchiveFault;
+}
+
+public final class dev/hivens/packs/api/BuildDownload {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)Ldev/hivens/packs/api/BuildDownload;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/BuildDownload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Ldev/hivens/packs/api/BuildDownload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSha1 ()Ljava/lang/String;
+	public final fun getSize ()Ljava/lang/Long;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/packs/api/CachedManifestSnapshot {
 	public static final field Companion Ldev/hivens/packs/api/CachedManifestSnapshot$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;)V
@@ -79,6 +103,32 @@ public final class dev/hivens/packs/api/ContentToggle$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/hivens/packs/api/CreatePackRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/CreatePackRequest;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/CreatePackRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/CreatePackRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGameVersion ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getLoaderVersion ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/ImportPackRequest {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/PackArchive;)V
+	public final fun getArchive ()Ldev/hivens/packs/api/PackArchive;
+	public final fun getKey ()Ljava/lang/String;
+}
+
 public final class dev/hivens/packs/api/InstallRequest {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -105,13 +155,15 @@ public final class dev/hivens/packs/api/InstallStatus$Cancelled : dev/hivens/pac
 }
 
 public final class dev/hivens/packs/api/InstallStatus$Failed : dev/hivens/packs/api/InstallStatus {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/ArchiveFault;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/ArchiveFault;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/InstallStatus$Failed;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/InstallStatus$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/InstallStatus$Failed;
+	public final fun component3 ()Ldev/hivens/packs/api/ArchiveFault;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/ArchiveFault;)Ldev/hivens/packs/api/InstallStatus$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/InstallStatus$Failed;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/ArchiveFault;ILjava/lang/Object;)Ldev/hivens/packs/api/InstallStatus$Failed;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArchive ()Ldev/hivens/packs/api/ArchiveFault;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getRefusedLoader ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -228,7 +280,26 @@ public final class dev/hivens/packs/api/InstanceRuntime$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/hivens/packs/api/InstanceWork : java/lang/Enum {
+	public static final field ContentInstall Ldev/hivens/packs/api/InstanceWork;
+	public static final field ContentUpdate Ldev/hivens/packs/api/InstanceWork;
+	public static final field Delete Ldev/hivens/packs/api/InstanceWork;
+	public static final field Recovery Ldev/hivens/packs/api/InstanceWork;
+	public static final field Repair Ldev/hivens/packs/api/InstanceWork;
+	public static final field Update Ldev/hivens/packs/api/InstanceWork;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/InstanceWork;
+	public static fun values ()[Ldev/hivens/packs/api/InstanceWork;
+}
+
 public abstract interface class dev/hivens/packs/api/OperationStatus {
+}
+
+public final class dev/hivens/packs/api/OperationStatus$Cancelled : dev/hivens/packs/api/OperationStatus {
+	public static final field INSTANCE Ldev/hivens/packs/api/OperationStatus$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/packs/api/OperationStatus$Done : dev/hivens/packs/api/OperationStatus {
@@ -245,30 +316,145 @@ public final class dev/hivens/packs/api/OperationStatus$Done : dev/hivens/packs/
 }
 
 public final class dev/hivens/packs/api/OperationStatus$Failed : dev/hivens/packs/api/OperationStatus {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/OperationStatus$Failed;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Failed;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/OperationStatus$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Failed;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCode ()Ljava/lang/String;
 	public final fun getMessage ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/hivens/packs/api/OperationStatus$Running : dev/hivens/packs/api/OperationStatus {
-	public fun <init> (II)V
+public final class dev/hivens/packs/api/OperationStatus$GameRunning : dev/hivens/packs/api/OperationStatus {
+	public static final field INSTANCE Ldev/hivens/packs/api/OperationStatus$GameRunning;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$Incomplete : dev/hivens/packs/api/OperationStatus {
+	public static final field INSTANCE Ldev/hivens/packs/api/OperationStatus$Incomplete;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$PreviewStale : dev/hivens/packs/api/OperationStatus {
+	public static final field INSTANCE Ldev/hivens/packs/api/OperationStatus$PreviewStale;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$Refused : dev/hivens/packs/api/OperationStatus {
+	public fun <init> (Ldev/hivens/packs/api/InstanceWork;)V
+	public final fun component1 ()Ldev/hivens/packs/api/InstanceWork;
+	public final fun copy (Ldev/hivens/packs/api/InstanceWork;)Ldev/hivens/packs/api/OperationStatus$Refused;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Refused;Ldev/hivens/packs/api/InstanceWork;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Ldev/hivens/packs/api/InstanceWork;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$Repaired : dev/hivens/packs/api/OperationStatus {
+	public fun <init> (IILjava/util/List;)V
+	public synthetic fun <init> (IILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun copy (II)Ldev/hivens/packs/api/OperationStatus$Running;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Running;IIILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Running;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Ldev/hivens/packs/api/OperationStatus$Repaired;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Repaired;IILjava/util/List;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Repaired;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()I
+	public final fun getFailed ()Ljava/util/List;
+	public final fun getRepaired ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$Running : dev/hivens/packs/api/OperationStatus {
+	public fun <init> (IILjava/lang/String;)V
+	public synthetic fun <init> (IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Ldev/hivens/packs/api/OperationStatus$Running;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$Running;IILjava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$Running;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDone ()I
+	public final fun getFile ()Ljava/lang/String;
 	public final fun getTotal ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/OperationStatus$SourceRefused : dev/hivens/packs/api/OperationStatus {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/SourceOperation;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/SourceOperation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/packs/api/SourceOperation;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/packs/api/SourceOperation;)Ldev/hivens/packs/api/OperationStatus$SourceRefused;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/OperationStatus$SourceRefused;Ljava/lang/String;Ldev/hivens/packs/api/SourceOperation;ILjava/lang/Object;)Ldev/hivens/packs/api/OperationStatus$SourceRefused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOperation ()Ldev/hivens/packs/api/SourceOperation;
+	public final fun getOrigin ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/PackAbilities {
+	public fun <init> ()V
+	public fun <init> (ZLdev/hivens/packs/api/ReattachTarget;Z)V
+	public synthetic fun <init> (ZLdev/hivens/packs/api/ReattachTarget;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/hivens/packs/api/ReattachTarget;
+	public final fun component3 ()Z
+	public final fun copy (ZLdev/hivens/packs/api/ReattachTarget;Z)Ldev/hivens/packs/api/PackAbilities;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackAbilities;ZLdev/hivens/packs/api/ReattachTarget;ZILjava/lang/Object;)Ldev/hivens/packs/api/PackAbilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetachUndoable ()Z
+	public final fun getReattach ()Ldev/hivens/packs/api/ReattachTarget;
+	public final fun getRepair ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/PackArchive {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getPath ()Ljava/lang/String;
+	public abstract fun openStream ()Ljava/io/InputStream;
+}
+
+public final class dev/hivens/packs/api/PackArt {
+	public static final field Companion Ldev/hivens/packs/api/PackArt$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/PackArt;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackArt;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/PackArt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBannerUrl ()Ljava/lang/String;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/packs/api/PackArt$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/packs/api/PackArt$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/packs/api/PackArt;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/packs/api/PackArt;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/packs/api/PackArt$Companion {
+	public final fun getNONE ()Ldev/hivens/packs/api/PackArt;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public abstract interface class dev/hivens/packs/api/PackAuthRequirement {
@@ -428,41 +614,69 @@ public final class dev/hivens/packs/api/PackInstance$Companion {
 }
 
 public final class dev/hivens/packs/api/PackKeys {
+	public static final field ABILITIES_ID Ljava/lang/String;
 	public static final field CANCEL_INSTALL_ID Ljava/lang/String;
+	public static final field CHECK_PACK_ID Ljava/lang/String;
+	public static final field CREATE_PACK_ID Ljava/lang/String;
 	public static final field DELETE_PACK_ID Ljava/lang/String;
+	public static final field DETACH_PACK_ID Ljava/lang/String;
 	public static final field DISMISS_INSTALL_ID Ljava/lang/String;
+	public static final field DISMISS_OPERATION_ID Ljava/lang/String;
 	public static final field FORGET_REATTACH_PREVIEW_ID Ljava/lang/String;
+	public static final field IMPORT_PACK_ID Ljava/lang/String;
 	public static final field INSTALLS_ID Ljava/lang/String;
 	public static final field INSTALL_PACK_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/packs/api/PackKeys;
 	public static final field LAUNCHES_ID Ljava/lang/String;
 	public static final field LAUNCH_PACK_ID Ljava/lang/String;
 	public static final field LIBRARY_ID Ljava/lang/String;
+	public static final field MEASURE_PACK_ID Ljava/lang/String;
 	public static final field OPEN_FOLDER_ID Ljava/lang/String;
 	public static final field OPERATIONS_ID Ljava/lang/String;
 	public static final field PREVIEW_REATTACH_ID Ljava/lang/String;
 	public static final field REATTACH_PACK_ID Ljava/lang/String;
 	public static final field REATTACH_PREVIEWS_ID Ljava/lang/String;
+	public static final field REPAIR_PACK_ID Ljava/lang/String;
+	public static final field ROLLBACK_PACK_ID Ljava/lang/String;
+	public static final field SETTINGS_ID Ljava/lang/String;
+	public static final field SIZES_ID Ljava/lang/String;
 	public static final field STOP_PACK_ID Ljava/lang/String;
+	public static final field SWITCH_PACK_ID Ljava/lang/String;
 	public static final field UPDATES_ID Ljava/lang/String;
 	public static final field UPDATE_PACK_ID Ljava/lang/String;
+	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
+	public static final field WORK_ID Ljava/lang/String;
+	public final fun getAbilities ()Ldev/hivens/scope/SourceKey;
 	public final fun getCancelInstall ()Ldev/hivens/scope/CommandKey;
+	public final fun getCheckPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getCreatePack ()Ldev/hivens/scope/CommandKey;
 	public final fun getDeletePack ()Ldev/hivens/scope/CommandKey;
+	public final fun getDetachPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getDismissInstall ()Ldev/hivens/scope/CommandKey;
+	public final fun getDismissOperation ()Ldev/hivens/scope/CommandKey;
 	public final fun getForgetReattachPreview ()Ldev/hivens/scope/CommandKey;
+	public final fun getImportPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getInstallPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getInstalls ()Ldev/hivens/scope/SourceKey;
 	public final fun getLaunchPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getLaunches ()Ldev/hivens/scope/SourceKey;
 	public final fun getLibrary ()Ldev/hivens/scope/SourceKey;
+	public final fun getMeasurePack ()Ldev/hivens/scope/CommandKey;
 	public final fun getOpenFolder ()Ldev/hivens/scope/CommandKey;
 	public final fun getOperations ()Ldev/hivens/scope/SourceKey;
 	public final fun getPreviewReattach ()Ldev/hivens/scope/CommandKey;
 	public final fun getReattachPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getReattachPreviews ()Ldev/hivens/scope/SourceKey;
+	public final fun getRepairPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getRollbackPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getSizes ()Ldev/hivens/scope/SourceKey;
 	public final fun getStopPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getSwitchPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getUpdatePack ()Ldev/hivens/scope/CommandKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
 	public final fun getUpdates ()Ldev/hivens/scope/SourceKey;
+	public final fun getWork ()Ldev/hivens/scope/SourceKey;
 }
 
 public abstract interface class dev/hivens/packs/api/PackLaunch {
@@ -507,16 +721,29 @@ public final class dev/hivens/packs/api/PackLaunch$Stopping : dev/hivens/packs/a
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/packs/api/PackOperationKind : java/lang/Enum {
+	public static final field Check Ldev/hivens/packs/api/PackOperationKind;
+	public static final field Delete Ldev/hivens/packs/api/PackOperationKind;
+	public static final field Detach Ldev/hivens/packs/api/PackOperationKind;
+	public static final field Reattach Ldev/hivens/packs/api/PackOperationKind;
+	public static final field Repair Ldev/hivens/packs/api/PackOperationKind;
+	public static final field Update Ldev/hivens/packs/api/PackOperationKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/PackOperationKind;
+	public static fun values ()[Ldev/hivens/packs/api/PackOperationKind;
+}
+
 public final class dev/hivens/packs/api/PackOperationView {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/OperationStatus;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ldev/hivens/packs/api/PackOperationKind;Ldev/hivens/packs/api/OperationStatus;)V
+	public final fun component1 ()Ldev/hivens/packs/api/PackOperationKind;
 	public final fun component2 ()Ldev/hivens/packs/api/OperationStatus;
-	public final fun copy (Ljava/lang/String;Ldev/hivens/packs/api/OperationStatus;)Ldev/hivens/packs/api/PackOperationView;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackOperationView;Ljava/lang/String;Ldev/hivens/packs/api/OperationStatus;ILjava/lang/Object;)Ldev/hivens/packs/api/PackOperationView;
+	public final fun copy (Ldev/hivens/packs/api/PackOperationKind;Ldev/hivens/packs/api/OperationStatus;)Ldev/hivens/packs/api/PackOperationView;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackOperationView;Ldev/hivens/packs/api/PackOperationKind;Ldev/hivens/packs/api/OperationStatus;ILjava/lang/Object;)Ldev/hivens/packs/api/PackOperationView;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getKind ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/packs/api/PackOperationKind;
 	public final fun getStatus ()Ldev/hivens/packs/api/OperationStatus;
 	public fun hashCode ()I
+	public final fun isRunning ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -551,6 +778,17 @@ public final class dev/hivens/packs/api/PackOriginSerializer : kotlinx/serializa
 	public fun serialize-J2QU2rM (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
 }
 
+public abstract interface class dev/hivens/packs/api/PackReattacher {
+	public fun discardPreview (Ldev/hivens/packs/api/PackInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun previewReattach (Ldev/hivens/packs/api/PackInstance;Ldev/hivens/packs/api/PackReference;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun reattach (Ldev/hivens/packs/api/PackInstance;Ldev/hivens/packs/api/PackReference;Ldev/hivens/packs/api/ReattachConfirmation;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun sourceName (Ldev/hivens/packs/api/PackReference;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/PackReattacher$DefaultImpls {
+	public static fun discardPreview (Ldev/hivens/packs/api/PackReattacher;Ldev/hivens/packs/api/PackInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class dev/hivens/packs/api/PackReference {
 	public static final field Companion Ldev/hivens/packs/api/PackReference$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -581,6 +819,26 @@ public final synthetic class dev/hivens/packs/api/PackReference$$serializer : ko
 
 public final class dev/hivens/packs/api/PackReference$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/packs/api/PackRepair {
+	public fun <init> (IILjava/util/List;)V
+	public synthetic fun <init> (IILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Ldev/hivens/packs/api/PackRepair;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackRepair;IILjava/util/List;ILjava/lang/Object;)Ldev/hivens/packs/api/PackRepair;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()I
+	public final fun getFailed ()Ljava/util/List;
+	public final fun getRepaired ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/PackRepairer {
+	public abstract fun repair (Ldev/hivens/packs/api/PackInstance;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/hivens/packs/api/PackRepository {
@@ -632,6 +890,37 @@ public final class dev/hivens/packs/api/PackSource {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/packs/api/PackUpdateSettings {
+	public static final field Companion Ldev/hivens/packs/api/PackUpdateSettings$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLdev/hivens/packs/api/RuntimeChangePolicy;)V
+	public synthetic fun <init> (ZLdev/hivens/packs/api/RuntimeChangePolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public final fun copy (ZLdev/hivens/packs/api/RuntimeChangePolicy;)Ldev/hivens/packs/api/PackUpdateSettings;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackUpdateSettings;ZLdev/hivens/packs/api/RuntimeChangePolicy;ILjava/lang/Object;)Ldev/hivens/packs/api/PackUpdateSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuto ()Z
+	public final fun getRuntimeChange ()Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/packs/api/PackUpdateSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/packs/api/PackUpdateSettings$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/packs/api/PackUpdateSettings;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/packs/api/PackUpdateSettings;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/packs/api/PackUpdateSettings$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class dev/hivens/packs/api/PackUpdateView {
 }
 
@@ -654,28 +943,23 @@ public final class dev/hivens/packs/api/PackUpdateView$Failed : dev/hivens/packs
 }
 
 public final class dev/hivens/packs/api/PackUpdateView$Pending : dev/hivens/packs/api/PackUpdateView {
-	public static final field Companion Ldev/hivens/packs/api/PackUpdateView$Pending$Companion;
-	public static final field NEWER Ljava/lang/String;
-	public static final field OLDER Ljava/lang/String;
-	public static final field UNKNOWN Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/UpdateDirection;Ldev/hivens/packs/api/CompatChange;ZLdev/hivens/packs/api/UpdatePlan;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/UpdateDirection;Ldev/hivens/packs/api/CompatChange;ZLdev/hivens/packs/api/UpdatePlan;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/packs/api/UpdateDirection;
+	public final fun component3 ()Ldev/hivens/packs/api/CompatChange;
 	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/packs/api/PackUpdateView$Pending;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackUpdateView$Pending;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/packs/api/PackUpdateView$Pending;
+	public final fun component5 ()Ldev/hivens/packs/api/UpdatePlan;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/packs/api/UpdateDirection;Ldev/hivens/packs/api/CompatChange;ZLdev/hivens/packs/api/UpdatePlan;)Ldev/hivens/packs/api/PackUpdateView$Pending;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackUpdateView$Pending;Ljava/lang/String;Ldev/hivens/packs/api/UpdateDirection;Ldev/hivens/packs/api/CompatChange;ZLdev/hivens/packs/api/UpdatePlan;ILjava/lang/Object;)Ldev/hivens/packs/api/PackUpdateView$Pending;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCompat ()Ljava/lang/String;
-	public final fun getDirection ()Ljava/lang/String;
+	public final fun getCompat ()Ldev/hivens/packs/api/CompatChange;
+	public final fun getDirection ()Ldev/hivens/packs/api/UpdateDirection;
 	public final fun getHeld ()Z
+	public final fun getPlan ()Ldev/hivens/packs/api/UpdatePlan;
 	public final fun getToVersion ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/packs/api/PackUpdateView$Pending$Companion {
 }
 
 public final class dev/hivens/packs/api/PackUpdateView$UpToDate : dev/hivens/packs/api/PackUpdateView {
@@ -694,6 +978,27 @@ public final class dev/hivens/packs/api/PackUpdateView$Updated : dev/hivens/pack
 	public final fun getToVersion ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/PackUpdater {
+	public abstract fun applyUpdate (Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun applyUpdate$default (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun availableBuilds (Ldev/hivens/packs/api/PackInstance;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun availableBuildsStream (Ldev/hivens/packs/api/PackInstance;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun checkForUpdate (Ldev/hivens/packs/api/PackInstance;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun checkForUpdate$default (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun describesBuildContents (Ldev/hivens/packs/api/PackInstance;)Z
+	public fun handles (Ldev/hivens/packs/api/PackInstance;)Z
+	public abstract fun listSnapshots (Ldev/hivens/packs/api/PackInstance;)Ljava/util/List;
+	public abstract fun previewSwitch (Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun rollback (Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/PackUpdater$DefaultImpls {
+	public static synthetic fun applyUpdate$default (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun checkForUpdate$default (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun describesBuildContents (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;)Z
+	public static fun handles (Ldev/hivens/packs/api/PackUpdater;Ldev/hivens/packs/api/PackInstance;)Z
 }
 
 public final class dev/hivens/packs/api/PackView {
@@ -742,6 +1047,15 @@ public final class dev/hivens/packs/api/PacksApi {
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
+public final class dev/hivens/packs/api/ReattachBasis : java/lang/Enum {
+	public static final field Full Ldev/hivens/packs/api/ReattachBasis;
+	public static final field NamesOnly Ldev/hivens/packs/api/ReattachBasis;
+	public static final field NoBaseline Ldev/hivens/packs/api/ReattachBasis;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/ReattachBasis;
+	public static fun values ()[Ldev/hivens/packs/api/ReattachBasis;
+}
+
 public final class dev/hivens/packs/api/ReattachConfirmation {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -756,35 +1070,43 @@ public final class dev/hivens/packs/api/ReattachConfirmation {
 }
 
 public final class dev/hivens/packs/api/ReattachPreview {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ldev/hivens/packs/api/ReattachConfirmation;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ldev/hivens/packs/api/ReattachConfirmation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/CompatChange;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/hivens/packs/api/ReattachBasis;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/CompatChange;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/hivens/packs/api/ReattachBasis;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Ljava/util/List;
-	public final fun component11 ()Ldev/hivens/packs/api/ReattachConfirmation;
+	public final fun component10 ()Ldev/hivens/packs/api/ReattachBasis;
+	public final fun component11 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/util/List;
+	public final fun component3 ()Ldev/hivens/packs/api/CompatChange;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/util/List;
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/util/List;
-	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ldev/hivens/packs/api/ReattachConfirmation;)Ldev/hivens/packs/api/ReattachPreview;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/ReattachPreview;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ldev/hivens/packs/api/ReattachConfirmation;ILjava/lang/Object;)Ldev/hivens/packs/api/ReattachPreview;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/CompatChange;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/hivens/packs/api/ReattachBasis;Ljava/util/List;)Ldev/hivens/packs/api/ReattachPreview;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/ReattachPreview;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/CompatChange;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/hivens/packs/api/ReattachBasis;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/packs/api/ReattachPreview;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBasis ()Ljava/lang/String;
-	public final fun getCompat ()Ljava/lang/String;
+	public final fun getBasis ()Ldev/hivens/packs/api/ReattachBasis;
+	public final fun getBuild ()Ljava/lang/String;
+	public final fun getCompat ()Ldev/hivens/packs/api/CompatChange;
 	public final fun getConfirmation ()Ldev/hivens/packs/api/ReattachConfirmation;
+	public final fun getFingerprint ()Ljava/lang/String;
 	public final fun getKept ()Ljava/util/List;
 	public final fun getRemoved ()Ljava/util/List;
 	public final fun getReplaced ()Ljava/util/List;
 	public final fun getRestored ()Ljava/util/List;
+	public final fun getReturned ()Ljava/util/List;
 	public final fun getToVersion ()Ljava/lang/String;
 	public final fun getTurnedOff ()Ljava/util/List;
 	public final fun getTurnedOn ()Ljava/util/List;
 	public final fun getUnreadable ()Ljava/util/List;
 	public fun hashCode ()I
+	public final fun isEmpty ()Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/ReattachPreviewStaleException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;)V
 }
 
 public abstract interface class dev/hivens/packs/api/ReattachPreviewView {
@@ -827,6 +1149,125 @@ public final class dev/hivens/packs/api/ReattachRequest {
 	public static synthetic fun copy$default (Ldev/hivens/packs/api/ReattachRequest;Ljava/lang/String;Ldev/hivens/packs/api/ReattachConfirmation;ILjava/lang/Object;)Ldev/hivens/packs/api/ReattachRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getConfirmation ()Ldev/hivens/packs/api/ReattachConfirmation;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/ReattachTarget {
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Ldev/hivens/packs/api/ReattachTarget;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/ReattachTarget;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/packs/api/ReattachTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLoaded ()Z
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/ReattachUnreadableException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun getPaths ()Ljava/util/List;
+}
+
+public final class dev/hivens/packs/api/RollbackRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/RollbackRequest;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/RollbackRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/RollbackRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getSnapshotId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/RuntimeChangePolicy : java/lang/Enum {
+	public static final field Ask Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public static final field Companion Ldev/hivens/packs/api/RuntimeChangePolicy$Companion;
+	public static final field Hold Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public static final field SnapshotThenApply Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/RuntimeChangePolicy;
+	public static fun values ()[Ldev/hivens/packs/api/RuntimeChangePolicy;
+}
+
+public final class dev/hivens/packs/api/RuntimeChangePolicy$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/packs/api/SourceBuild {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/BuildDownload;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/BuildDownload;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-h5HQAy4 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ldev/hivens/packs/api/BuildDownload;
+	public final fun copy-XodTX0A (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/BuildDownload;)Ldev/hivens/packs/api/SourceBuild;
+	public static synthetic fun copy-XodTX0A$default (Ldev/hivens/packs/api/SourceBuild;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/BuildDownload;ILjava/lang/Object;)Ldev/hivens/packs/api/SourceBuild;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBannerUrl ()Ljava/lang/String;
+	public final fun getDownload ()Ldev/hivens/packs/api/BuildDownload;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getOrigin-h5HQAy4 ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/SourceInstaller {
+	public abstract fun install (Ldev/hivens/packs/api/SourceBuild;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/SourceOperation : java/lang/Enum {
+	public static final field Install Ldev/hivens/packs/api/SourceOperation;
+	public static final field Reattach Ldev/hivens/packs/api/SourceOperation;
+	public static final field Repair Ldev/hivens/packs/api/SourceOperation;
+	public static final field Update Ldev/hivens/packs/api/SourceOperation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/packs/api/SourceOperation;
+	public static fun values ()[Ldev/hivens/packs/api/SourceOperation;
+}
+
+public abstract interface class dev/hivens/packs/api/SourcePackWork {
+	public fun art (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getInstaller ()Ldev/hivens/packs/api/SourceInstaller;
+	public fun getReattacher ()Ldev/hivens/packs/api/PackReattacher;
+	public fun getRepairer ()Ldev/hivens/packs/api/PackRepairer;
+	public fun getUpdater ()Ldev/hivens/packs/api/PackUpdater;
+}
+
+public final class dev/hivens/packs/api/SourcePackWork$DefaultImpls {
+	public static fun art (Ldev/hivens/packs/api/SourcePackWork;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getInstaller (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/SourceInstaller;
+	public static fun getReattacher (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackReattacher;
+	public static fun getRepairer (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackRepairer;
+	public static fun getUpdater (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackUpdater;
+}
+
+public final class dev/hivens/packs/api/SourcePackWorkKt {
+	public static final fun getOperations (Ldev/hivens/packs/api/SourcePackWork;)Ljava/util/Set;
+}
+
+public final class dev/hivens/packs/api/SwitchRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/SwitchRequest;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/SwitchRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/SwitchRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuild ()Ljava/lang/String;
 	public final fun getPackId ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

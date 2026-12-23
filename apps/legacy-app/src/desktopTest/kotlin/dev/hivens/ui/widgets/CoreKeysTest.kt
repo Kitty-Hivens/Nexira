@@ -1,6 +1,10 @@
 package dev.hivens.ui.widgets
 
 import dev.hivens.console.api.ConsoleKeys
+import dev.hivens.packs.api.CreatePackRequest
+import dev.hivens.packs.api.ImportPackRequest
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.SourceBuild
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.levelServices
@@ -40,8 +44,6 @@ import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
@@ -54,29 +56,23 @@ import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.packs.api.CompatChange
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
+import dev.hivens.packs.update.PackStartup
+import dev.hivens.packs.update.PackUpdateStatusHub
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
+import dev.hivens.packs.InstallSnapshot
+import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ReattachConfirmation
-import dev.hivens.launcher.update.ReattachPreview
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.PackActions
 import dev.hivens.packs.PackOutcomes
 import dev.hivens.packs.PacksHost
 import dev.hivens.packs.PacksModule
-import dev.hivens.packs.ReattachPreviewState
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.OperationStatus
@@ -90,11 +86,11 @@ import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
 import dev.hivens.packs.api.PacksApi
-import dev.hivens.packs.api.ReattachConfirmation as ConfirmationView
 import dev.hivens.packs.api.ReattachPreviewView
 import dev.hivens.packs.api.ReattachRequest
+import dev.hivens.packs.api.RollbackRequest
+import dev.hivens.packs.api.SwitchRequest
 import dev.hivens.packs.toPackView
-import dev.hivens.packs.toView
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.SystemScheme
 import dev.hivens.themes.ThemeLibraryFile
@@ -111,7 +107,6 @@ import dev.hivens.ui.accounts.ClientAccountsHost
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostWords
-import dev.hivens.ui.host.LauncherFiles
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.launcherServices
 import dev.hivens.ui.i18n.NexiraStrings
@@ -136,8 +131,6 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.modules.fixedTakenWords
 import dev.hivens.ui.widgets.modules.launcherWords
-import dev.hivens.services.ContributedServices
-import dev.hivens.module.api.HostFiles
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.KeyOrigin
 import dev.hivens.services.LevelServices
@@ -153,7 +146,6 @@ import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowKeys
 import dev.hivens.scope.current
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
@@ -297,11 +289,18 @@ class CoreKeysTest {
     private class RecordingActions : PackActions {
         val launched = CopyOnWriteArrayList<Pair<SessionData, PackInstance>>()
         val stopped = CopyOnWriteArrayList<String>()
-        val installed = CopyOnWriteArrayList<Pair<CataloguePack, CataloguePackVersion>>()
+        val installed = CopyOnWriteArrayList<SourceBuild>()
+        val created = CopyOnWriteArrayList<CreatePackRequest>()
+        val imported = CopyOnWriteArrayList<ImportPackRequest>()
         val dismissed = CopyOnWriteArrayList<String>()
         val cancelled = CopyOnWriteArrayList<String>()
         val updated = CopyOnWriteArrayList<PackInstance>()
         val deleted = CopyOnWriteArrayList<PackInstance>()
+        val switched = CopyOnWriteArrayList<Pair<String, String>>()
+        val repaired = CopyOnWriteArrayList<PackInstance>()
+        val detached = CopyOnWriteArrayList<PackInstance>()
+        val checked = CopyOnWriteArrayList<PackInstance>()
+        val forgotten = CopyOnWriteArrayList<String>()
         val reattached = CopyOnWriteArrayList<Pair<PackInstance, ReattachConfirmation>>()
         override val launchState = MutableStateFlow<LaunchState>(LaunchState.Idle)
         override val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
@@ -312,8 +311,14 @@ class CoreKeysTest {
         override fun stop(packId: String) {
             stopped += packId
         }
-        override fun install(pack: CataloguePack, version: CataloguePackVersion) {
-            installed += pack to version
+        override fun install(build: SourceBuild) {
+            installed += build
+        }
+        override fun create(request: CreatePackRequest) {
+            created += request
+        }
+        override fun import(request: ImportPackRequest) {
+            imported += request
         }
         override fun dismissInstall(key: String) {
             dismissed += key
@@ -323,6 +328,25 @@ class CoreKeysTest {
         }
         override fun update(pack: PackInstance) {
             updated += pack
+        }
+        override fun switchTo(pack: PackInstance, build: String) {
+            switched += pack.id to build
+        }
+        override fun rollback(pack: PackInstance, snapshotId: String) {
+            switched += pack.id to "snapshot $snapshotId"
+        }
+        override fun repair(pack: PackInstance) {
+            repaired += pack
+        }
+        override suspend fun detach(pack: PackInstance): OperationStatus {
+            detached += pack
+            return OperationStatus.Done()
+        }
+        override suspend fun check(pack: PackInstance) {
+            checked += pack
+        }
+        override fun dismissOperation(packId: String) {
+            forgotten += packId
         }
         override suspend fun delete(pack: PackInstance): DeleteOutcome {
             deleted += pack
@@ -373,9 +397,6 @@ class CoreKeysTest {
 
         val BUILD = ProjectBuild("v5", "5", "5", "release", emptyList(), emptyList(), "")
 
-        /** The build as the engine's installer is handed it. */
-        val INSTALLED = CataloguePackVersion("v5", "5", "5")
-
         /** What the module that brings it is called by: the namespace of its words. */
         const val MODULE = "test.shelf"
 
@@ -399,9 +420,12 @@ class CoreKeysTest {
     }
 
     private class Hub : PackUpdateStatusHub {
-        override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-        override fun report(id: String, status: PackUpdateStatus) {
+        override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+        override fun report(id: String, status: PackUpdateView) {
             statuses.value += id to status
+        }
+        override fun forget(id: String) {
+            statuses.value = statuses.value - id
         }
     }
 
@@ -416,7 +440,7 @@ class CoreKeysTest {
     )
 
     /** Work on the packs as the operation service would publish it. */
-    private val operations = MutableStateFlow<Map<String, PackOperation>>(emptyMap())
+    private val operations = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
 
     private val pack = PackInstance(
         id = "p1",
@@ -492,6 +516,8 @@ class CoreKeysTest {
             if (withActions) standIn(PackActions::class, actions)
             standIn(ReattachPreviews::class, previews)
             standIn(PackOutcomes::class, PackOutcomes(operations, scope))
+            standIn(PackUpdateStatusHub::class, hub)
+            standIn(PackStartup::class, PackStartup({}, {}))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
@@ -525,8 +551,7 @@ class CoreKeysTest {
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
-            single { PackArtResolver(SourceWorks()) }
-            single<PackUpdateStatusHub> { hub }
+            single { center }
             single<TakenContributions> { Shelf.taken }
             single { paths }
             // Stood up and never reached: whatever a page asks of the network fails.
@@ -535,7 +560,7 @@ class CoreKeysTest {
                 ModrinthClient(offline, TransferEngine(offline))
             }
             single { indications }
-            single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
+            single<PacksHost> { ClientPacksHost({ _, _ -> }, {}, indications, reporter, scope) }
             single<AccountsHost> { ClientAccountsHost(reporter, preferences) }
             single { windows }
             single<SettingsStores> { domains }
@@ -998,7 +1023,7 @@ class CoreKeysTest {
     fun `stop, install, update, delete and reattach reach the launcher's actions with the pack they name`() {
         val launcher = Launcher()
         val app = launcher.app
-        val confirmation = ConfirmationView(shownPreview.confirmation.build, shownPreview.confirmation.fingerprint)
+        val confirmation = shownPreview.confirmation
         launcher.fire(app, PackKeys.StopPack, pack.id)
         val opened = Shelf.opened.get()
         // A source that cannot link while answering is logged, and nothing reaches the
@@ -1025,15 +1050,20 @@ class CoreKeysTest {
         launcher.fire(app, PackKeys.DismissInstall, "k1")
         launcher.fire(app, PackKeys.CancelInstall, "k2")
         launcher.fire(app, PackKeys.UpdatePack, pack.id)
+        launcher.fire(app, PackKeys.DismissOperation, pack.id)
         launcher.fire(app, PackKeys.DeletePack, pack.id)
         launcher.fire(app, PackKeys.ReattachPack, ReattachRequest(pack.id, confirmation))
+        launcher.fire(app, PackKeys.SwitchPack, SwitchRequest(pack.id, "b7"))
+        launcher.fire(app, PackKeys.RollbackPack, RollbackRequest(pack.id, "s1"))
+        launcher.fire(app, PackKeys.RepairPack, pack.id)
+        launcher.fire(app, PackKeys.RepairPack, "not-installed")
         launcher.fire(app, PackKeys.UpdatePack, "not-installed")
         launcher.fire(app, PackKeys.DeletePack, "not-installed")
         launcher.fire(app, PackKeys.ReattachPack, ReattachRequest("not-installed", confirmation))
         launcher.drain()
         assertEquals(listOf(pack.id), launcher.actions.stopped)
         assertEquals(
-            listOf(CataloguePack(PackOrigin(Shelf.id), "industrial", "Industrial", "A pack") to Shelf.INSTALLED),
+            listOf(SourceBuild(PackOrigin(Shelf.id), "industrial", "Industrial", "v5", "5")),
             launcher.actions.installed.toList(),
             "the build the request names, looked up in its source, and nothing for a request the source cannot answer",
         )
@@ -1043,8 +1073,11 @@ class CoreKeysTest {
         assertEquals(listOf(pack), launcher.actions.updated)
         assertEquals(listOf(pack to shownPreview.confirmation), launcher.actions.reattached, "with the preview the player agreed to")
         assertEquals(listOf(pack), launcher.actions.deleted)
+        assertEquals(listOf(pack.id to "b7", pack.id to "snapshot s1"), launcher.actions.switched)
+        assertEquals(listOf(pack), launcher.actions.repaired)
+        assertEquals(listOf(pack.id), launcher.actions.forgotten)
         assertEquals(
-            PackOperationView("delete", OperationStatus.Done()),
+            PackOperationView(PackOperationKind.Delete, OperationStatus.Done()),
             launcher.source(app, PackKeys.Operations)[pack.id],
             "the delete's outcome is read back, since the command gives none",
         )
@@ -1054,18 +1087,18 @@ class CoreKeysTest {
     fun `waiting updates and the work on each pack read as the packs API's plain data`() {
         val launcher = Launcher()
         val app = launcher.app
-        launcher.hub.report(pack.id, PackUpdateStatus.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true))
+        launcher.hub.report(pack.id, PackUpdateView.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true))
         awaitTrue("the waiting build") { launcher.source(app, PackKeys.Updates)[pack.id] != null }
         assertEquals(
-            PackUpdateView.Pending("6", PackUpdateView.Pending.OLDER, "mc-bump", held = true),
+            PackUpdateView.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true),
             launcher.source(app, PackKeys.Updates)[pack.id],
         )
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Update, PackOperationPhase.Running(3, 9, "a.jar")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Update, OperationStatus.Running(3, 9, "a.jar")))
         awaitTrue("the update under way") { launcher.source(app, PackKeys.Operations)[pack.id] != null }
-        assertEquals(PackOperationView("update", OperationStatus.Running(3, 9)), launcher.source(app, PackKeys.Operations)[pack.id])
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Update, PackOperationPhase.Failed("disk full")))
+        assertEquals(PackOperationView(PackOperationKind.Update, OperationStatus.Running(3, 9, "a.jar")), launcher.source(app, PackKeys.Operations)[pack.id])
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Update, OperationStatus.Failed("disk full")))
         awaitTrue("the update's failure") { launcher.source(app, PackKeys.Operations)[pack.id]?.status is OperationStatus.Failed }
-        assertEquals(PackOperationView("update", OperationStatus.Failed("failed", "disk full")), launcher.source(app, PackKeys.Operations)[pack.id])
+        assertEquals(PackOperationView(PackOperationKind.Update, OperationStatus.Failed("disk full")), launcher.source(app, PackKeys.Operations)[pack.id])
     }
 
     @Test
@@ -1203,16 +1236,16 @@ class CoreKeysTest {
         launcher.fire(app, PackKeys.PreviewReattach, "not-installed")
         awaitTrue("the preview") { launcher.source(app, PackKeys.ReattachPreviews)[pack.id] is ReattachPreviewView.Ready }
         assertEquals(
-            mapOf(pack.id to ReattachPreviewState.Ready(shownPreview).toView()),
+            mapOf(pack.id to ReattachPreviewView.Ready(shownPreview)),
             launcher.source(app, PackKeys.ReattachPreviews),
         )
 
         assertEquals(1, launcher.measured.get())
 
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(0, 0, "")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(0, 0, "")))
         awaitTrue("comparing while the work runs") { launcher.source(app, PackKeys.ReattachPreviews)[pack.id] == ReattachPreviewView.Comparing }
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(5, 9, "a.jar")))
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Repaired(1, 0)))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(5, 9, "a.jar")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Repaired(1, 0)))
         // The end is the last change sent, and the collector takes changes in order, so
         // once the end has been measured nothing is left that could measure again.
         awaitTrue("measured again once it ended") {
@@ -1230,7 +1263,7 @@ class CoreKeysTest {
      */
     @Test
     fun `work dismissed early still ends, and a preview nobody forgets goes with what it kept`() {
-        val ops = MutableStateFlow<Map<String, PackOperation>>(emptyMap())
+        val ops = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
         val measured = AtomicInteger()
         val discarded = CopyOnWriteArrayList<String>()
         val store = ReattachPreviews(
@@ -1241,13 +1274,13 @@ class CoreKeysTest {
             keepFor  = 600.milliseconds,
         )
         store.request(pack)
-        awaitTrue("the preview") { store.previews.value[pack.id] is ReattachPreviewState.Ready }
+        awaitTrue("the preview") { store.previews.value[pack.id] is ReattachPreviewView.Ready }
 
-        ops.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(0, 0, "")))
-        awaitTrue("comparing while it runs") { store.previews.value[pack.id] == ReattachPreviewState.Comparing }
+        ops.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(0, 0, "")))
+        awaitTrue("comparing while it runs") { store.previews.value[pack.id] == ReattachPreviewView.Comparing }
         ops.value = emptyMap()
         awaitTrue("measured again though its end was never seen") {
-            measured.get() == 2 && store.previews.value[pack.id] is ReattachPreviewState.Ready
+            measured.get() == 2 && store.previews.value[pack.id] is ReattachPreviewView.Ready
         }
 
         awaitTrue("gone a while after it answered") { store.previews.value.isEmpty() }

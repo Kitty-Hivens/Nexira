@@ -1,6 +1,7 @@
 package dev.hivens.catalogue
 
 import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseView
@@ -24,9 +25,6 @@ import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -52,7 +50,6 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
@@ -249,7 +246,10 @@ object CatalogueKeysContribution : KeyContribution {
         keys.command(CatalogueKeys.InstallResult) { window -> command(window.services.get<SearchService>()::install) }
         keys.command(CatalogueKeys.ChooseInstall) { window -> command(window.services.get<InstallChoices>()::choose) }
         keys.command(CatalogueKeys.InstallInto) { window -> command(window.services.get<InstallChoices>()::installInto) }
-        keys.command(CatalogueKeys.InstallNewPack) { window -> command(window.services.get<InstallChoices>()::installNewPack) }
+        keys.command(CatalogueKeys.InstallNewPack) { window ->
+            val choices = window.services.get<InstallChoices>()
+            command { request -> choices.installNewPack(request, window.packMaking()) }
+        }
         keys.command(CatalogueKeys.RetryChoice) { window ->
             val choices = window.services.get<InstallChoices>()
             command { choices.retry() }
@@ -305,6 +305,14 @@ object CatalogueKeysContribution : KeyContribution {
 
 private fun LevelContext.browse(): BrowseState = services.get<BrowseState>()
 
+/** The packs module as an install that makes a pack asks it, null where the document does not bring it in. */
+private fun LevelContext.packMaking(): PackMaking? {
+    val create = findCommand(PackKeys.CreatePack) ?: return null
+    val dismiss = findCommand(PackKeys.DismissInstall) ?: return null
+    val installs = find(PackKeys.Installs) ?: return null
+    return PackMaking(create::run, installs.state, dismiss::run)
+}
+
 /** The folder every pack's folder sits in. */
 private fun LevelServices.instancesDir(): Path = InstanceFolders.under(get<PlatformPaths>().dataDir)
 
@@ -348,7 +356,6 @@ internal class ShelfProjects(private val shelf: SourceShelf, private val host: L
 /** The engine as the install that asks where needs it. */
 internal class EngineInstallWork(private val host: LevelServices) : InstallWork {
     private val modrinth get() = host.get<ModrinthClient>()
-    private val installService get() = host.get<PackInstallService>()
 
     override suspend fun listVersions(projectId: String): List<ModrinthVersion> = modrinth.listVersions(projectId)
 
@@ -357,15 +364,6 @@ internal class EngineInstallWork(private val host: LevelServices) : InstallWork 
 
     override suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String): ModInstaller.Outcome =
         host.get<ModInstaller>().install(dir, version, mc, loader)
-
-    override val installs: StateFlow<Map<String, InstallSnapshot>> get() = installService.installs
-
-    override fun createPack(key: String, name: String, mcVersion: String, loader: String?) {
-        val creator = host.get<LocalPackCreator>()
-        val _ = installService.run(key = key, title = name) { reserve, progress -> creator.create(name, mcVersion, loader, "", reserve, progress) }
-    }
-
-    override fun dismiss(key: String) = installService.dismiss(key)
 
     override suspend fun packOf(id: String): PackInstance? = host.get<PackRepository>().get(id)
 

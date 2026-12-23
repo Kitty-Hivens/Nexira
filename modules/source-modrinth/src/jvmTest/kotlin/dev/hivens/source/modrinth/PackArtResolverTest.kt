@@ -7,10 +7,10 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.PackArt
-import dev.hivens.launcher.sources.PackArtMemory
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
+import dev.hivens.packs.api.PackArt
+import dev.hivens.packs.sources.PackArtMemory
+import dev.hivens.packs.sources.PackArtResolver
+import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -207,7 +207,7 @@ class PackArtResolverTest {
             val art = resolver(AtomicInteger(), folder = folder) {}
             val local = instance.copy(packRef = PackReference(PackOrigin.Local, "AABBCCDD"))
 
-            assertEquals(own, art.cached(local), "with nothing asked")
+            assertEquals(null, art.cached(local), "the disk is read by a resolve and never by whoever draws")
             assertEquals(own, art.resolve(local))
             assertEquals(own, art.cached(local))
             assertEquals(PackArt.NONE, art.published(local), "a detach writes no path of this machine into the record")

@@ -2,18 +2,18 @@ package dev.hivens.source.modrinth
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.mrpack.MrpackSource
-import dev.hivens.launcher.sources.PackArt
-import dev.hivens.launcher.sources.SourceInstaller
-import dev.hivens.launcher.sources.SourcePackWork
+import dev.hivens.packs.api.PackArt
+import dev.hivens.packs.api.SourceInstaller
+import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.launcher.update.ArchiveBuild
 import dev.hivens.launcher.update.ArchiveFeed
 import dev.hivens.launcher.update.ArchiveFile
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.PackReattacher
+import dev.hivens.packs.api.PackReattacher
 import java.io.IOException
 import java.nio.file.Path
 
@@ -30,19 +30,17 @@ class ModrinthPackWork(
 ) : SourcePackWork {
     private val origin = PackOrigin(ModrinthPackSource.ID)
 
-    override val installer: SourceInstaller = SourceInstaller { pack, version, onReserveDir, progress ->
-        val url = version.downloadUrl
-            ?: throw IOException("Modrinth version ${version.id} carries no .mrpack download URL")
-        val sha1 = version.downloadSha1
-            ?: throw IOException("Modrinth version ${version.id} publishes no digest for its .mrpack")
+    override val installer: SourceInstaller = SourceInstaller { build, onReserveDir, progress ->
+        val archive = build.download ?: throw IOException("Modrinth version ${build.key} carries no .mrpack download URL")
+        val sha1 = archive.sha1 ?: throw IOException("Modrinth version ${build.key} publishes no digest for its .mrpack")
         mrpack.installFromUrl(
-            url = url,
+            url = archive.url,
             sha1 = sha1,
-            size = version.downloadSize,
+            size = archive.size ?: -1L,
             // Stamped so the update flow finds newer versions of this project later.
-            source = MrpackSource(origin, pack.id, version.versionNumber, buildKey = version.id),
-            iconUrl = pack.iconUrl,
-            bannerUrl = pack.bannerUrl,
+            source = MrpackSource(origin, build.packId, build.version, buildKey = build.key),
+            iconUrl = build.iconUrl,
+            bannerUrl = build.bannerUrl,
             onReserveDir = onReserveDir,
             progress = progress,
         )

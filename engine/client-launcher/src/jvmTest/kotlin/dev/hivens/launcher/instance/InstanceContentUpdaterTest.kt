@@ -9,9 +9,9 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

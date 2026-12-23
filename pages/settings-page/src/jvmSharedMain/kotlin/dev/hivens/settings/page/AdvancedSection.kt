@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.actions.ActionRing
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
@@ -34,6 +33,9 @@ import dev.hivens.scope.valueOrNull
 import dev.hivens.services.SettingsChange
 import dev.hivens.news.api.NewsKeys
 import dev.hivens.news.api.NewsRequest
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackUpdateSettings
+import dev.hivens.packs.api.RuntimeChangePolicy
 import dev.hivens.update.api.LauncherUpdateMode
 import dev.hivens.update.api.LauncherUpdateSettings
 import dev.hivens.update.api.ReleaseChannel
@@ -88,78 +90,85 @@ internal fun AdvancedSection(
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
     val update = rememberScopedSource(UpdateKeys.Settings).valueOrNull()
     val changeUpdate = rememberScopedCommand(UpdateKeys.UpdateSettings)
+    // The same for the packs' own update.
+    val packs = rememberScopedSource(PackKeys.Settings).valueOrNull()
+    val changePacks = rememberScopedCommand(PackKeys.UpdateSettings)
     fun changed(next: (LauncherUpdateSettings) -> LauncherUpdateSettings) {
         changeUpdate?.invoke(SettingsChange { next(it) })
     }
 
-    NxSection(s.text("settingsSectionUpdates")) {
-        if (update != null) {
-            // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
-            NxToggle(s.text("settingsPreReleases"), update.channel != ReleaseChannel.Release, description = s.text("settingsPreReleasesDesc")) { on ->
-                changed { it.copy(channel = if (on) ReleaseChannel.Beta else ReleaseChannel.Release) }
-            }
+    // Nothing here updates by itself where neither module is brought in, and an empty plane is not drawn for it.
+    if (update != null || packs != null || host.menuEntrySupported) {
+        NxSection(s.text("settingsSectionUpdates")) {
+            if (update != null) {
+                // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
+                NxToggle(s.text("settingsPreReleases"), update.channel != ReleaseChannel.Release, description = s.text("settingsPreReleasesDesc")) { on ->
+                    changed { it.copy(channel = if (on) ReleaseChannel.Beta else ReleaseChannel.Release) }
+                }
 
-            PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
-                NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), update.mode == LauncherUpdateMode.Ask) {
-                    changed { it.copy(mode = LauncherUpdateMode.Ask) }
-                }
-                NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), update.mode == LauncherUpdateMode.Background) {
-                    changed { it.copy(mode = LauncherUpdateMode.Background) }
-                }
-                NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), update.mode == LauncherUpdateMode.AtStart) {
-                    changed { it.copy(mode = LauncherUpdateMode.AtStart) }
-                }
-            }
-
-            NxToggle(s.text("settingsMandatoryUpdates"), update.mandatory, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) { on ->
-                changed { it.copy(mandatory = on) }
-            }
-        }
-
-        NxToggle(s.text("settingsAutoUpdatePacks"), form.autoUpdatePacks, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) {
-            form.autoUpdatePacks = it; save()
-        }
-
-        // Only shown while the unattended pass can run: with auto-update off nothing
-        // classifies a build, so the policy governs nothing. Sits flush with the rest
-        // of the plane, like every other PickerBlock.
-        if (form.autoUpdatePacks) {
-            PickerBlock(s.text("settingsAmberPolicy"), s.text("settingsAmberPolicyDesc")) {
-                NxChoiceChip(s.text("settingsAmberPolicyAsk"), form.amberUpdatePolicy == AmberUpdatePolicy.Ask) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.Ask; save()
-                }
-                NxChoiceChip(s.text("settingsAmberPolicyApply"), form.amberUpdatePolicy == AmberUpdatePolicy.SnapshotThenApply) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.SnapshotThenApply; save()
-                }
-                NxChoiceChip(s.text("settingsAmberPolicyHold"), form.amberUpdatePolicy == AmberUpdatePolicy.Hold) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.Hold; save()
-                }
-            }
-            AmberUpdatePolicy.entries.forEach { policy ->
-            }
-        }
-
-        // Carry-over from the removed update-manager window: install a .desktop menu
-        // entry (Linux/AppImage). A plain relocated action, NOT a designed OS-
-        // integration feature: that redesign is a separate task.
-        if (host.menuEntrySupported) {
-            NxButton(
-                label   = if (desktopDone) s.text("updateManagerDesktopDone") else s.text("updateManagerInstallDesktop"),
-                style   = NxButtonStyle.Secondary,
-                compact = true,
-                enabled = !desktopDone,
-                onClick = {
-                    moveScope.launch {
-                        withContext(Dispatchers.IO) { host.installMenuEntry() }
-                            .onSuccess { desktopDone = true }
-                            .onFailure { log.warn("desktop entry install failed", it) }
+                PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
+                    NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), update.mode == LauncherUpdateMode.Ask) {
+                        changed { it.copy(mode = LauncherUpdateMode.Ask) }
                     }
-                },
-            )
-        }
-    }
+                    NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), update.mode == LauncherUpdateMode.Background) {
+                        changed { it.copy(mode = LauncherUpdateMode.Background) }
+                    }
+                    NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), update.mode == LauncherUpdateMode.AtStart) {
+                        changed { it.copy(mode = LauncherUpdateMode.AtStart) }
+                    }
+                }
 
-    Spacer(Modifier.height(16.dp))
+                NxToggle(s.text("settingsMandatoryUpdates"), update.mandatory, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) { on ->
+                    changed { it.copy(mandatory = on) }
+                }
+            }
+
+            if (packs != null) {
+                fun packsChanged(next: (PackUpdateSettings) -> PackUpdateSettings) {
+                    changePacks?.invoke(SettingsChange { next(it) })
+                }
+                NxToggle(s.text("settingsAutoUpdatePacks"), packs.auto, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) { on ->
+                    packsChanged { it.copy(auto = on) }
+                }
+
+                // The policy governs the pass alone, so it is shown only while the pass can run.
+                if (packs.auto) {
+                    PickerBlock(s.text("settingsAmberPolicy"), s.text("settingsAmberPolicyDesc")) {
+                        NxChoiceChip(s.text("settingsAmberPolicyAsk"), packs.runtimeChange == RuntimeChangePolicy.Ask) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.Ask) }
+                        }
+                        NxChoiceChip(s.text("settingsAmberPolicyApply"), packs.runtimeChange == RuntimeChangePolicy.SnapshotThenApply) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.SnapshotThenApply) }
+                        }
+                        NxChoiceChip(s.text("settingsAmberPolicyHold"), packs.runtimeChange == RuntimeChangePolicy.Hold) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.Hold) }
+                        }
+                    }
+                }
+            }
+
+            // Carry-over from the removed update-manager window: install a .desktop menu
+            // entry (Linux/AppImage). A plain relocated action, NOT a designed OS-
+            // integration feature: that redesign is a separate task.
+            if (host.menuEntrySupported) {
+                NxButton(
+                    label   = if (desktopDone) s.text("updateManagerDesktopDone") else s.text("updateManagerInstallDesktop"),
+                    style   = NxButtonStyle.Secondary,
+                    compact = true,
+                    enabled = !desktopDone,
+                    onClick = {
+                        moveScope.launch {
+                            withContext(Dispatchers.IO) { host.installMenuEntry() }
+                                .onSuccess { desktopDone = true }
+                                .onFailure { log.warn("desktop entry install failed", it) }
+                        }
+                    },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
 
     NxSection(s.text("settingsSectionLaunch")) {
         NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {

@@ -8,10 +8,9 @@ import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.launcher.sources.SourceOperation
-import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.sources.operations
+import dev.hivens.packs.api.SourceOperation
+import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.api.operations
 import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.TakenContribution
@@ -64,9 +63,8 @@ class OpenProjectSource(val id: String, val searcher: ProjectSearcher)
  * that could not be opened is not opened again, and not logged again, until its module
  * brings another instance of it.
  *
- * What the launcher does to a source's packs beyond listing them is the source's work
- * ([SourcePackWork]), taken from whatever source's listing does that work ([work]), whichever
- * module brought it. A view says what the work holds ([SourceView.abilities]), which is why a
+ * What is done to a source's packs beyond listing them is the source's work ([SourcePackWork]),
+ * which its listing does, whichever module brought it. A view says what the work holds ([SourceView.abilities]), which is why a
  * source is opened as soon as it is listed.
  */
 class SourceShelf(
@@ -140,17 +138,6 @@ class SourceShelf(
     }
 
     override fun listing(id: String): PackListing? = pack(id)?.listing
-
-    /**
-     * What the launcher may do to the packs of the source [id]: the work on what the source
-     * opened, and nothing beyond listing for a source that brings no work. Null where no such
-     * source is brought in or it could not be opened.
-     */
-    fun work(id: String): SourcePackWork? {
-        val found = declaredOf(taken.value).firstOrNull { it.view.id == id } ?: return null
-        val opened = open(found.source, id, found.view.module, found.paged, found.services) ?: return null
-        return opened.listing as? SourcePackWork ?: SourceWorks.ListingOnly
-    }
 
     /**
      * What searches projects of [type], opened: the first project source brought in that

@@ -2,32 +2,31 @@ package dev.hivens.source.mirror
 
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.SourceBuild
 import dev.hivens.packs.api.UpdateCheck
-import dev.hivens.launcher.PackInstallCoordinator
+import dev.hivens.packs.PackInstallCoordinator
 import dev.hivens.launcher.PackInstaller
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.sources.PackArt
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceWorks
+import dev.hivens.packs.api.PackArt
+import dev.hivens.packs.sources.PackArtResolver
+import dev.hivens.packs.sources.RoutingPackUpdater
+import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.launcher.update.ReattachPreview
+import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -176,7 +175,7 @@ class MirrorPackWorkTest {
         }
 
         suspend fun install(): PackInstance =
-            installs.install(CataloguePack(PackOrigin(MirrorPackSource.ID), "test", "Test", "t"), CataloguePackVersion("1.0.0", "1.0.0", "1.0.0"))
+            installs.install(SourceBuild(PackOrigin(MirrorPackSource.ID), "test", "Test", "1.0.0", "1.0.0"))
     }
 
     @Test

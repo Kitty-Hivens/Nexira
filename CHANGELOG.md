@@ -25,6 +25,36 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A pack is made and imported by the packs module
+
+- `packs-api` 8.0: `PackKeys.CreatePack` and `PackKeys.ImportPack`, each under a key the caller chooses and followed in `Installs`. The library and the catalogue's install dialog each drove the engine's creator and install service themselves. `InstallStatus.Failed.archive` says what is wrong with the file of an import, and `ArchiveFault` moved here from the engine.
+- `launch-api` 1.5: `RuntimeChoices`, the versions of Minecraft, the loaders for one and the builds of a loader. The pack kit and the library read `RuntimeProvisioner` for them. `library-page` depends on no part of the engine now but the API of the launch.
+- `PackCovers` in the packs module resolves the pictures of every pack, and `PackView` carries the result. The kit, the warm-up of the host and the activities each asked the resolver themselves, and a `PackView` kept its first answer until the library changed. A source that did not answer is asked again after five minutes, then ten, twenty and forty. `PackArtResolver.cached` no longer reads a pack's folder, which it did while the page was drawn.
+- Several packs can be created and imported at once, and a page left and opened again does not jump to a pack that ended meanwhile.
+- An archive damaged inside is named as damaged. Only one that did not open at all was (`readingArchive`).
+- The notices keep a pack's published picture and never a path of this machine.
+
+### Everything done to a pack is a command of the packs module
+
+- `PackKeys` has `CheckPack`, `SwitchPack`, `RollbackPack`, `RepairPack`, `DetachPack`, `DismissOperation` and `MeasurePack`, and the sources `Work`, `Sizes` and `Abilities`. The pack's settings and the page of its builds drove the operation service, the instance service, the size service and the update hub of the engine themselves.
+- `OperationStatus` and `PackUpdateView` say what happened by types. The engine had `PackOperationPhase` and `PackUpdateStatus` beside them, and the packs module translated one into the other with the reasons as strings. `InstanceWork` moved to `packs-api`.
+- `PackOperationLine` in `pack-ui-kit` words and draws an operation. Both pages had their own copy with their own strings.
+- A delete that left files behind, a delete while the game runs and a detach refused by other work are said in the footer. The first two closed the question and said nothing.
+- The settings of a pack show a build found at start, and what a check found stays after the sheet is closed.
+
+### What a source does to its packs is a contract of the packs API
+
+- `SourcePackWork` with `SourceInstaller`, `PackUpdater`, `PackReattacher` and `PackRepairer` moved from `client-launcher` and `client-core` to `packs-api`. The two source modules name no engine type for it.
+- `SourceBuild` is what an installer takes. It replaces `CataloguePack` and `CataloguePackVersion`, most of whose fields no installer read.
+- There is one `ReattachPreview`. The API had a copy of the engine's with the grade and the basis as strings.
+
+### Repairs to the home and the page of a pack
+
+- A home that did not scroll scrolls once it gets `library.packs`, or the list would be out of reach. What stood on the library's page beside its own widgets moves to the home. A preset saved with that page is carried over at start (`carryPresetsOver`).
+- A turn of the wheel upwards opens a folded header of the pack page. A list at its top leaves the wheel alone and tells no nested scroll of it, so the header stayed folded (`unfoldsByWheel`).
+- With one pack left the library drops the filters along with the bar that sets them.
+- The kinds of content scroll beside the actions where both do not fit.
+
 ### Fewer checks, in one workflow
 
 - Removed: `check-kdoc-links.py`, `check-ci-suites.py`, `check-comments.py`, `check-cursor.py`, `check-motion.py` and `check-artifact-deps.py`. They enforced style or guarded lists that no longer exist, and two of them made the look mandatory where a widget may draw without it.

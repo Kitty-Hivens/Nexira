@@ -90,8 +90,10 @@ fun LibraryPacks(instance: WidgetInstance) {
 
     val origins = remember(all) { all.map { it.source.origin }.distinct().sorted() }
     val loaders = remember(all) { all.map { it.loaderId }.distinct().sorted() }
-    // A source or a loader whose last pack is gone has no chip to be let go with.
-    val listing = PackListing(query, origin?.takeIf { it in origins }, loader?.takeIf { it in loaders }, order)
+    // One pack is found without looking for it.
+    val searched = all.size > 1
+    // A source or a loader whose last pack is gone has no chip to be let go with, and nothing narrows without the bar.
+    val listing = if (searched) PackListing(query, origin?.takeIf { it in origins }, loader?.takeIf { it in loaders }, order) else PackListing(order = order)
     val packs = remember(all, listing) { all.listed(listing) }
 
     Column(Modifier.fillMaxWidth().padding(start = StageEdge, end = StageEdge, top = 28.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -99,8 +101,7 @@ fun LibraryPacks(instance: WidgetInstance) {
             NxText(s.text("libraryAllTitle"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
             NxText(all.size.toString(), fontSize = 18.sp, color = NxInk.quiet)
         }
-        // One pack is found without looking for it.
-        if (all.size > 1) {
+        if (searched) {
             ListingBar(
                 listing = listing,
                 origins = origins,

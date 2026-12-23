@@ -15,6 +15,7 @@ import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.packs.api.PackReattacher
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileManifest
@@ -24,9 +25,12 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.fileManifestOf
 import dev.hivens.manifest.flatten
 import dev.hivens.files.DirectoryLock
+import dev.hivens.packs.api.ReattachBasis
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.transfer.RepairReport
 import dev.hivens.packs.api.PackSnapshot
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.packs.api.UpdateOutcome

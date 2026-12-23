@@ -10,6 +10,7 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileData
@@ -17,7 +18,6 @@ import dev.hivens.manifest.fileManifestOf
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient

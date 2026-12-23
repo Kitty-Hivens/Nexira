@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.pack.ui.kit.LoaderPicker
 import dev.hivens.pack.ui.kit.loaderNeedsVersion
 import dev.hivens.pack.ui.kit.noLoaderLabel
+import dev.hivens.pack.ui.kit.rememberGameVersions
 import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -44,8 +44,6 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Name + Minecraft version (picked from Mojang's list) + loader, for a from-scratch local pack. */
 @Composable
@@ -54,14 +52,13 @@ internal fun NewLocalPackDialog(
     onCreate: (name: String, mc: String, loader: String?, loaderVersion: String) -> Unit,
 ) {
     val s = strings(LibraryPageModule.ID)
-    val provisioner = libraryEngine().provisioner
+    val versions = rememberGameVersions()
 
     var name by remember { mutableStateOf("") }
     var mc by remember { mutableStateOf("") }
     var mcMenuOpen by remember { mutableStateOf(false) }
     var showSnapshots by remember { mutableStateOf(false) }
     var loaderVersion by remember { mutableStateOf("") }
-    var versions by remember { mutableStateOf<List<String>>(emptyList()) }
     var loaderId by remember { mutableStateOf<String?>(null) }
     // The loaders the modules brought for this Minecraft version, which the picker draws and which say which
     // of them needs a build named: one published as a release page has no index to ask for a latest.
@@ -78,9 +75,6 @@ internal fun NewLocalPackDialog(
     val effectiveName = name.ifBlank { defaultName }
     val canCreate = mc.isNotBlank() && (!versionRequired || loaderVersion.isNotBlank())
 
-    LaunchedEffect(Unit) {
-        versions = runCatching { withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() } }.getOrDefault(emptyList())
-    }
     // Releases only by default (a plain a.b or a.b.c id); snapshots / rc / pre are
     // behind a toggle, so the common case is not buried under nightly builds.
     val matches = remember(mc, versions, showSnapshots) {

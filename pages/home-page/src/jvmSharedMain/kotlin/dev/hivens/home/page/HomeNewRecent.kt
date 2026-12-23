@@ -60,7 +60,6 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -199,7 +198,6 @@ internal fun tileBudget(columns: Int, rows: Int, maxTiles: Int): Int {
 @Composable
 private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Unit, modifier: Modifier) {
     val (hueA, hueB) = decorativePair(pack.id)
-    val art = rememberPackArt(pack)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val lift by animateFloatAsState(
@@ -226,9 +224,9 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
     ) {
         val roomy = maxWidth >= ROOMY_TILE
         Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, hueA, hueB))
-        if (art.bannerUrl != null) {
+        if (pack.bannerUrl != null) {
             AsyncImage(
-                model              = art.bannerUrl,
+                model              = pack.bannerUrl,
                 contentDescription = null,
                 contentScale       = ContentScale.Crop,
                 modifier           = Modifier.fillMaxSize(),

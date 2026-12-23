@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWork
+
 /**
  * Why a launch control cannot start a game right now.
  *

@@ -6,10 +6,10 @@ import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ScrollMark
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.launcher.instance.ModInstaller

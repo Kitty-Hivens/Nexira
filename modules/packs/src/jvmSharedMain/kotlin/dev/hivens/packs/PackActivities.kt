@@ -6,17 +6,15 @@ import dev.hivens.activity.api.ActivityKind
 import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.activity.api.ActivityReport
 import dev.hivens.activity.api.ActivitySource
-import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.launch.api.LaunchView
-import dev.hivens.launcher.InstallPhase
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.InstanceContentUpdater
+import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -37,9 +35,9 @@ internal object PackActivitySource : ActivitySource {
 internal class PackWork(
     val installs: StateFlow<Map<String, InstallSnapshot>>,
     /** Updates, repairs and reattaches somebody asked for, by pack id. */
-    val operations: StateFlow<Map<String, PackOperation>>,
+    val operations: StateFlow<Map<String, PackOperationView>>,
     /** What the background updater last did to each pack, by pack id. */
-    val updates: StateFlow<Map<String, PackUpdateStatus>>,
+    val updates: StateFlow<Map<String, PackUpdateView>>,
     /** Batches of updates to a pack's own files, by the pack's folder. */
     val content: StateFlow<Map<String, InstanceContentUpdater.Run>>,
     /** Where the launch of each pack stands, by pack id. */
@@ -55,7 +53,7 @@ internal class PackWork(
 internal fun packActivities(work: PackWork, scope: CoroutineScope): StateFlow<List<ActivityReport>> {
     val parts: List<Flow<List<ActivityReport>>> = listOf(
         work.installs.map { all -> all.values.map(::installed) },
-        combine(work.operations, work.packs) { all, packs -> all.values.mapNotNull { operated(it, packs, work.iconOf) } },
+        combine(work.operations, work.packs) { all, packs -> all.mapNotNull { (id, operation) -> operated(id, operation, packs, work.iconOf) } },
         combine(work.updates, work.packs) { all, packs -> all.mapNotNull { (id, status) -> updated(id, status, packs, work.iconOf) } },
         work.content.map { all -> all.map { (folder, run) -> contentUpdated(folder, run) } },
         combine(work.launches, work.launch, work.packs) { all, launch, packs -> all.mapNotNull { (id, at) -> launched(id, at, launch, packs, work.iconOf) } },
@@ -81,27 +79,29 @@ private fun installed(install: InstallSnapshot): ActivityReport {
 }
 
 /** Null for one that was refused and touched nothing: whoever asked is told why where they asked. */
-private fun operated(operation: PackOperation, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
-    val phase = when (val at = operation.phase) {
-        is PackOperationPhase.Running -> ActivityPhase.Running(at.current.toLong(), at.total.toLong(), at.path)
-        is PackOperationPhase.Updated -> ActivityPhase.Succeeded
-        is PackOperationPhase.Repaired -> if (at.failed.isEmpty()) ActivityPhase.Succeeded else ActivityPhase.Failed(at.failed.joinToString())
-        is PackOperationPhase.Failed -> ActivityPhase.Failed(at.message)
-        is PackOperationPhase.Refused, PackOperationPhase.PreviewStale, is PackOperationPhase.SourceRefused -> return null
+private fun operated(id: String, operation: PackOperationView, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
+    val phase = when (val at = operation.status) {
+        is OperationStatus.Running -> ActivityPhase.Running(at.done.toLong(), at.total.toLong(), at.file)
+        is OperationStatus.Done -> ActivityPhase.Succeeded
+        is OperationStatus.Repaired -> if (at.failed.isEmpty()) ActivityPhase.Succeeded else ActivityPhase.Failed(at.failed.joinToString())
+        is OperationStatus.Failed -> ActivityPhase.Failed(at.message)
+        is OperationStatus.Refused, OperationStatus.GameRunning, OperationStatus.PreviewStale, OperationStatus.Incomplete,
+        OperationStatus.Cancelled, is OperationStatus.SourceRefused,
+        -> return null
     }
     val kind = if (operation.kind == PackOperationKind.Repair) ActivityKind.Repair else ActivityKind.Update
-    return packs.report("operation", operation.instanceId, kind, phase, iconOf)
+    return packs.report("operation", id, kind, phase, iconOf)
 }
 
 /**
  * Null for a check, under way or settled: it usually answers from a cache, and a surface that flashed for every one
  * would be noise. A check that settles takes an earlier failure with it, which is why these do not last.
  */
-private fun updated(id: String, status: PackUpdateStatus, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
+private fun updated(id: String, status: PackUpdateView, packs: List<PackInstance>, iconOf: (PackInstance) -> String?): ActivityReport? {
     val phase = when (status) {
-        is PackUpdateStatus.Updated -> ActivityPhase.Succeeded
-        is PackUpdateStatus.Failed -> ActivityPhase.Failed(status.reason)
-        PackUpdateStatus.Checking, PackUpdateStatus.UpToDate, is PackUpdateStatus.Pending -> return null
+        is PackUpdateView.Updated -> ActivityPhase.Succeeded
+        is PackUpdateView.Failed -> ActivityPhase.Failed(status.reason)
+        PackUpdateView.Checking, PackUpdateView.UpToDate, is PackUpdateView.Pending -> return null
     }
     return packs.report("update", id, ActivityKind.Update, phase, iconOf).copy(lasting = false)
 }

@@ -9,23 +9,23 @@ import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.launch.IJavaManager
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.SourceBuild
+import dev.hivens.packs.api.BuildDownload as InstallDownload
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateOutcome
-import dev.hivens.launcher.PackInstallCoordinator
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.PackInstallCoordinator
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
@@ -35,21 +35,21 @@ import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.content.ModRoster
-import dev.hivens.launcher.sources.PackArt
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceInstaller
-import dev.hivens.launcher.sources.SourceMissingException
-import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.sources.SourceWorks
+import dev.hivens.packs.api.PackArt
+import dev.hivens.packs.sources.PackArtResolver
+import dev.hivens.packs.sources.RoutingPackUpdater
+import dev.hivens.packs.api.SourceInstaller
+import dev.hivens.packs.sources.SourceMissingException
+import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchiveBuild
 import dev.hivens.launcher.update.ArchiveFeed
 import dev.hivens.launcher.update.ArchiveFile
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.PackReattacher
+import dev.hivens.packs.api.PackReattacher
 import dev.hivens.pack.apply.PackSnapshotService
-import dev.hivens.launcher.update.ReattachConfirmation
+import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.pack.apply.SnapshotRollback
 import dev.hivens.test.testTransferEngine
 import dev.hivens.services.ContributedServices
@@ -196,13 +196,13 @@ class ThirdSourceWorkTest {
             )
         }
 
-        override val installer: SourceInstaller = SourceInstaller { pack, version, onReserveDir, progress ->
+        override val installer: SourceInstaller = SourceInstaller { build, onReserveDir, progress ->
             mrpack.installFromUrl(
-                url = assertNotNull(version.downloadUrl),
-                sha1 = assertNotNull(version.downloadSha1),
-                size = version.downloadSize,
-                source = MrpackSource(PackOrigin(CRATE), pack.id, version.versionNumber, buildKey = version.id),
-                iconUrl = pack.iconUrl,
+                url = assertNotNull(build.download).url,
+                sha1 = assertNotNull(build.download?.sha1),
+                size = -1L,
+                source = MrpackSource(PackOrigin(CRATE), build.packId, build.version, buildKey = build.key),
+                iconUrl = build.iconUrl,
                 onReserveDir = onReserveDir,
                 progress = progress,
             )
@@ -329,7 +329,7 @@ class ThirdSourceWorkTest {
         val shelf: SourceShelf get() = assertNotNull(access.servicesOf(app)).get<SourceShelf>()
 
         /** Handed over as the host hands it: the work the catalogue holds for the id, if any. */
-        val works = SourceWorks { origin -> shelf.work(origin.id) }
+        val works = SourceWorks.listedBy { shelf }
         val installs = PackInstallCoordinator(works)
         val updater = RoutingPackUpdater(works, SnapshotRollback(snapshots, repo, dataDir))
         val art = PackArtResolver(works)
@@ -353,8 +353,10 @@ class ThirdSourceWorkTest {
             val page = assertNotNull(shelf.listing(CRATE)).details("box")
             val build = page.versions.first { it.id == "box-1" }
             return installs.install(
-                CataloguePack(PackOrigin(page.origin), page.id, page.title, page.tagline, iconUrl = page.iconUrl),
-                CataloguePackVersion(build.id, build.name, build.versionNumber, downloadUrl = build.download?.url, downloadSha1 = build.download?.sha1),
+                SourceBuild(
+                    PackOrigin(page.origin), page.id, page.title, build.id, build.versionNumber, iconUrl = page.iconUrl,
+                    download = build.download?.let { InstallDownload(it.url, it.sha1) },
+                ),
             )
         }
     }
@@ -428,7 +430,7 @@ class ThirdSourceWorkTest {
         assertEquals(PackOrigin.Local, h.repo.get(reattachable.id)?.packRef?.origin)
 
         val missingInstall = assertFailsWith<SourceMissingException> {
-            h.installs.install(CataloguePack(PackOrigin(CRATE), "box", "Box", ""), CataloguePackVersion("box-1", V1, V1))
+            h.installs.install(SourceBuild(PackOrigin(CRATE), "box", "Box", "box-1", V1))
         }
         assertEquals(PackOrigin(CRATE), missingInstall.origin)
 

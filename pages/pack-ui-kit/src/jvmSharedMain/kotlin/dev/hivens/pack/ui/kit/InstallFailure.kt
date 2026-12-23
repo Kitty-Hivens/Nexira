@@ -3,7 +3,7 @@ package dev.hivens.pack.ui.kit
 import androidx.compose.runtime.Composable
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
-import dev.hivens.launcher.ArchiveFault
+import dev.hivens.packs.api.ArchiveFault
 
 /**
  * Why a pack was not installed, as a page says it. [refusedLoader] is the loader this device cannot install, or null
@@ -17,8 +17,8 @@ fun installFailureText(refusedLoader: String?): String = strings(PackUiKitModule
 fun importFailureText(refusedLoader: String?, archive: ArchiveFault?): String =
     strings(PackUiKitModule.ID).installFailure(refusedLoader, archive)
 
-/** [importFailureText] outside a composition, for a notification. The receiver is the localized strings of this module. */
-fun Strings.installFailure(refusedLoader: String?, archive: ArchiveFault? = null): String = when {
+/** [importFailureText] outside a composition. The receiver is the localized strings of this module. */
+internal fun Strings.installFailure(refusedLoader: String?, archive: ArchiveFault? = null): String = when {
     refusedLoader != null -> text("packInstallLoaderRefused", loaderLabel(refusedLoader))
     archive == ArchiveFault.Damaged -> text("packInstallArchiveDamaged")
     archive == ArchiveFault.NotAPack -> text("packInstallNotAPack")

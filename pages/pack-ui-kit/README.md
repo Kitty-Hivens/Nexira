@@ -12,12 +12,12 @@ dependencies {
 
 ```kotlin
 val control = rememberLaunchControl(pack, session)   // what Play says and does now, and why not
-val art = rememberPackArt(pack)                      // icon and banner, from the source or the pack's own folder
 
-PackColours(pack.id, art.bannerUrl, Modifier.fillMaxSize())
+PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
+PackOperationLine(operation)                         // how far an update, a repair or a delete is and how it ended
 ```
 
 ## What to know

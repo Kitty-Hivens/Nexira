@@ -1,5 +1,6 @@
 package dev.hivens.launcher.curseforge
 
+import dev.hivens.launcher.readingArchive
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.curseforge.CfManifest
@@ -56,7 +57,7 @@ class CurseForgeZipInstaller(
                 ?: throw IOException("not a CurseForge export: no $MANIFEST at the archive root")
             val manifest = json.decodeFromString(
                 CfManifest.serializer(),
-                z.getInputStream(manifestEntry).readBytes().decodeToString(),
+                readingArchive(z.name) { z.getInputStream(manifestEntry).readBytes() }.decodeToString(),
             )
             val mcVersion = manifest.minecraft.version.ifBlank {
                 throw IOException("CurseForge manifest has no minecraft.version")
@@ -133,7 +134,7 @@ class CurseForgeZipInstaller(
             val dest = safeResolve(clientDir, relative)
             Files.createDirectories(dest.parent)
             budget.entry()
-            zip.getInputStream(entry).use { input -> budget.copyTo(input, dest) }
+            readingArchive(entry.name) { zip.getInputStream(entry).use { input -> budget.copyTo(input, dest) } }
         }
     }
 

@@ -1,29 +1,22 @@
 package dev.hivens.pack.page.settings
 
-import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.hivens.packs.api.PackAbilities
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceBusyException
-import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.sources.PackRepairer
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.ui.kit.humanSize
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.pack.ui.kit.rememberPackDeleteBlock
-import dev.hivens.pack.ui.kit.label
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
@@ -33,50 +26,25 @@ import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.ReattachRequest
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.nio.file.Path
 
 /**
- * Storage + lifecycle: open the instance folder (with its on-disk size), verify
- * and repair its files, detach a remote instance into a Local copy or reattach a
- * detached one to its source, and the destructive delete. The delete, detach and
- * reattach all go through [PackInstanceService] so file/registry ordering lives in
- * one place; deleting closes the sheet since the pack is gone.
+ * Storage and lifecycle: the pack's folder with what it takes on the disk, a repair of its files, a detach from its
+ * source and the way back, and the delete.
  *
- * Repair sits here rather than under Version because it is an operation on the
- * files, not on which build is installed: it measures the instance against the
- * build it is already pinned to and restores only what does not match. Files the
- * manifest never named -- a jar the user dropped in, a config they edited -- are
- * not touched, so it is a repair rather than a reset.
- *
- * It runs through [PackOperationService], which owns it for as long as it takes:
- * a repair walks the whole pack and outlives the sheet that asked for it, and
- * only one operation at a time may rewrite an instance.
+ * Everything here is a command of the packs module, which runs it for as long as it takes, so closing the sheet stops
+ * none of it, and the sheet's footer says how it goes. A repair sits here and not under Version because it changes no
+ * build: it restores what does not match the one installed, and leaves files the build never named alone.
  */
 @Composable
-internal fun PackDataSection(
-    pack: PackInstance,
-    instanceDir: Path,
-    operation: PackOperation?,
-    onDismiss: () -> Unit,
-    /** Says something in the sheet's footer, for a refusal that has no operation of its own. */
-    onNotice: (String) -> Unit = {},
-) {
+internal fun PackDataSection(pack: PackInstance, instanceDir: Path, operation: PackOperationView?) {
     val s = strings(PackPageModule.ID)
-    val service = packPageEngine().instances
-    val sources = packPageEngine().sources
-    val operations = packPageEngine().operations
-    // Through the packs module's command, the same reattach any widget fires.
+    val repair = rememberScopedCommand(PackKeys.RepairPack)
+    val detach = rememberScopedCommand(PackKeys.DetachPack)
     val reattach = rememberScopedCommand(PackKeys.ReattachPack)
+    val delete = rememberScopedCommand(PackKeys.DeletePack)
+    val measure = rememberScopedCommand(PackKeys.MeasurePack)
     val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
-    val sizes = packPageEngine().sizes
-    // Both actions here rewrite the instance and outlive this sheet: deleting it
-    // makes the screen behind resolve to a dead end, which disposes the sheet --
-    // and on the composition's scope that cancelled the delete's own tail, so the
-    // size entry for an instance that no longer exists was left behind.
-    val scope = packPageEngine().appScope
 
     // A repair rewrites whatever does not match, so it is one of the operations
     // that must not surprise a live session.
@@ -85,69 +53,23 @@ internal fun PackDataSection(
     var pendingDelete by remember(pack.id) { mutableStateOf(false) }
     val busy = operation?.isRunning == true
     // Everything that holds the pack, not only the operations this sheet starts: an
-    // auto-update, a content install or update, a recovery at start all claim it
-    // through the registry, and a detach is refused while any of them does.
-    val registry = packPageEngine().work
-    val works by registry.current.collectAsState()
-    val held = busy || works[pack.id] != null
+    // auto-update, a content install or update, a recovery at start.
+    val held = busy || rememberScopedSource(PackKeys.Work).valueOrNull()?.get(pack.id) != null
     val deleteBlock = rememberPackDeleteBlock(pack.id)
 
-    // Asks for a measurement rather than taking one: the service walks the tree
-    // only when what it holds is too old to serve, so moving between sections
-    // costs nothing.
-    val measured by sizes.sizes.collectAsState()
-    LaunchedEffect(pack.id) { sizes.measure(pack) }
-    val sizeText = measured[pack.id]?.let { humanSize(it.bytes, s) }
+    LaunchedEffect(pack.id, measure) { measure?.invoke(pack.id) }
+    val sizeText = rememberScopedSource(PackKeys.Sizes).valueOrNull()?.get(pack.id)?.let { humanSize(it, s) }
 
-    // What the pack's sources let this section offer, read once per pack and source and
-    // off the event thread, since the first question may open the source. A repair
-    // measures the instance against the build its source publishes, so it is offered
-    // where the pack's source can repair: a local or imported pack has no build to
-    // measure against, and one whose source is not loaded has none to read it from.
-    val offer by produceState(SourceOffer(), pack.id, pack.packRef, pack.forkedFrom) {
-        value = withContext(Dispatchers.IO) {
-            SourceOffer(
-                repairer = sources.work(pack.packRef.origin)?.repairer,
-                canReattach = service.canReattach(pack),
-                missingSource = service.reattachSourceMissing(pack),
-                detachUndoable = service.canReattachAfterDetach(pack),
-            )
-        }
-    }
-    val repairer = offer.repairer
+    val can = rememberScopedSource(PackKeys.Abilities).valueOrNull()?.get(pack.id) ?: PackAbilities()
 
-    fun runRepair(repairer: PackRepairer) {
-        operations.start(pack, PackOperationKind.Repair) { progress ->
-            val report = repairer.repair(pack) { current, total, path ->
-                progress(current, total, path.substringAfterLast('/'))
-            }
-            PackOperationPhase.Repaired(report.checked, report.repaired.size, report.failed.keys.toList())
-        }
-    }
-
-    // Detaching costs the instance its update source until it is reattached, and the
-    // browsing surface refuses to carry the action at all. One click and no question
-    // was not much better.
+    // Detaching costs the pack its update source until it is reattached, so it asks. A way back is promised only where
+    // there is one: an old record of the former SmartyCraft server sync has none.
     var confirmDetach by remember { mutableStateOf(false) }
-    // Reattaching is promised only where a reattach can happen. In practice the one
-    // origin without a source that takes a pack back is an old record from the
-    // former SmartyCraft server sync: packs for a game server now come from the mirror.
-    val detachDesc = if (offer.detachUndoable) s.text("packSettingsDetachDesc") else s.text("packSettingsDetachDescFinal")
+    val detachDesc = if (can.detachUndoable) s.text("packSettingsDetachDesc") else s.text("packSettingsDetachDescFinal")
 
     // Reattaching drops what the player changed in the pack's mods, so it asks with
-    // the list of what goes and what comes back. It rewrites files like an update
-    // does, so it runs as an operation and must not surprise a live session.
-    val reattachSource = pack.forkedFrom?.takeIf { offer.canReattach }
-    // A pack detached from a source that is not loaded says so where its reattach would
-    // be, and cannot be reattached until the source's module is.
-    val missingSource = offer.missingSource
+    // the list of what goes and what comes back.
     var confirmReattach by remember(pack.id) { mutableStateOf(false) }
-    // The source as its source names it. A Modrinth project id reads as a code, so
-    // the pack's own name stands in until the source answers, if it ever does.
-    val sourceName by produceState(pack.displayName.ifBlank { reattachSource?.id.orEmpty() }, pack.id, reattachSource) {
-        if (reattachSource == null) return@produceState
-        withContext(Dispatchers.IO) { service.reattachSourceName(pack) }?.let { value = it }
-    }
 
     NxSettingGroup(s.text("packSettingsStorage")) {
         NxSettingRow(s.text("packSettingsFolder"), detail = sizeText ?: s.text("packSettingsSizeComputing")) {
@@ -159,35 +81,26 @@ internal fun PackDataSection(
                 compact = true,
             )
         }
-        if (repairer != null) {
+        if (can.repair) {
             NxSettingRow(s.text("packSettingsRepair"), detail = s.text("packSettingsRepairDesc")) {
                 NxButton(
                     s.text("packSettingsRepairAction"),
-                    onClick = { runningGuard.run { runRepair(repairer) } },
+                    onClick = { runningGuard.run { repair?.invoke(pack.id) } },
                     style = NxButtonStyle.Secondary,
                     enabled = !busy,
                     compact = true,
                 )
             }
         }
-        reattachSource?.let { source ->
-            NxSettingRow(s.text("packSettingsReattach", sourceName.ifBlank { source.id }), detail = s.text("packSettingsReattachDesc")) {
+        // A pack detached from a source that is not loaded says so where its reattach would be.
+        can.reattach?.let { target ->
+            val source = if (target.loaded) target.source else s.text("packSourceMissing", target.source)
+            NxSettingRow(s.text("packSettingsReattach", source), detail = s.text("packSettingsReattachDesc")) {
                 NxButton(
                     s.text("packSettingsReattachAction"),
                     onClick = { runningGuard.run { confirmReattach = true } },
                     style = NxButtonStyle.Secondary,
-                    enabled = !held,
-                    compact = true,
-                )
-            }
-        }
-        missingSource?.let { origin ->
-            NxSettingRow(s.text("packSettingsReattach", s.text("packSourceMissing", origin.id)), detail = s.text("packSettingsReattachDesc")) {
-                NxButton(
-                    s.text("packSettingsReattachAction"),
-                    onClick = {},
-                    style = NxButtonStyle.Secondary,
-                    enabled = false,
+                    enabled = target.loaded && !held,
                     compact = true,
                 )
             }
@@ -228,31 +141,18 @@ internal fun PackDataSection(
             body         = detachDesc,
             confirmLabel = s.text("packSettingsDetachAction"),
             dismissLabel = s.text("editorCancel"),
-            onConfirm    = {
-                scope.launch {
-                    // Work that started between the click and the write holds the
-                    // pack, and the launcher refuses with nothing changed. Said the
-                    // way any refused operation is said, in the footer.
-                    try {
-                        service.detachToLocal(pack)
-                    } catch (e: InstanceBusyException) {
-                        onNotice(s.text("packOperationRefused", e.work.label(s)))
-                    }
-                }
-            },
+            onConfirm    = { detach?.invoke(pack.id) },
             onDismiss    = { confirmDetach = false },
         )
     }
 
-    reattachSource?.let { source ->
-        if (confirmReattach) {
-            ReattachConfirmDialog(
-                packId     = pack.id,
-                sourceName = sourceName.ifBlank { source.id },
-                onConfirm  = { confirmed -> reattach?.invoke(ReattachRequest(pack.id, confirmed)) },
-                onDismiss  = { confirmReattach = false },
-            )
-        }
+    can.reattach?.takeIf { confirmReattach }?.let { target ->
+        ReattachConfirmDialog(
+            packId     = pack.id,
+            sourceName = target.source,
+            onConfirm  = { confirmed -> reattach?.invoke(ReattachRequest(pack.id, confirmed)) },
+            onDismiss  = { confirmReattach = false },
+        )
     }
 
     if (pendingDelete) {
@@ -263,23 +163,9 @@ internal fun PackDataSection(
             dismissLabel = s.text("editorCancel"),
             onConfirm = {
                 pendingDelete = false
-                scope.launch {
-                    if (service.deleteCompletely(pack) == PackInstanceService.DeleteOutcome.Deleted) onDismiss()
-                }
+                delete?.invoke(pack.id)
             },
             onDismiss = { pendingDelete = false },
         )
     }
 }
-
-/**
- * What the pack's sources let the data section offer: a repair, a reattach, a reattach
- * that waits for a source to be loaded, and whether a detach could be undone. Until it is
- * read, nothing is offered and a detach reads as undoable, as it is for nearly every pack.
- */
-private data class SourceOffer(
-    val repairer: PackRepairer? = null,
-    val canReattach: Boolean = false,
-    val missingSource: PackOrigin? = null,
-    val detachUndoable: Boolean = true,
-)

@@ -1,8 +1,10 @@
 package dev.hivens.launcher
 
+import dev.hivens.packs.api.ArchiveFault
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -54,6 +56,21 @@ class PackImportServiceTest {
         Files.write(cut, whole.copyOf(whole.size / 2))
 
         val refused = assertFailsWith<PackArchiveRefused> { PackImportService(mockk(), mockk()).import(cut) }
+        assertEquals(ArchiveFault.Damaged, refused.fault)
+    }
+
+    @Test
+    fun `an archive whose contents do not read is refused as damaged`() {
+        val bytes = Files.readAllBytes(zipWith("overrides/config/x.txt"))
+        val name = "overrides/config/x.txt"
+        // The first byte of the entry's deflated data, right after its local header and its name.
+        bytes[30 + name.length] = 0x07
+        val broken = Files.createTempFile("import-test", ".mrpack").also { temps.add(it) }
+        Files.write(broken, bytes)
+
+        val refused = assertFailsWith<PackArchiveRefused> {
+            ZipFile(broken.toFile()).use { zip -> readingArchive(zip.name) { zip.getInputStream(zip.getEntry(name)).readBytes() } }
+        }
         assertEquals(ArchiveFault.Damaged, refused.fault)
     }
 

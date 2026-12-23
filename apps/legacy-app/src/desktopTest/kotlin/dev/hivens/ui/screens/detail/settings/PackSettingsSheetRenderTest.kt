@@ -1,5 +1,8 @@
 package dev.hivens.ui.screens.detail.settings
 
+import androidx.compose.runtime.remember
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
@@ -7,7 +10,6 @@ import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.page.settings.PackSettingsSheet
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.hivens.toolkit.compose.TestScene
@@ -21,12 +23,8 @@ import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceSizeService
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.themes.Themes
 import dev.hivens.ui.components.loadedSources
 import dev.hivens.ui.theme.NxThemed
@@ -35,7 +33,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
@@ -113,13 +110,10 @@ class PackSettingsSheetRenderTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
             single<PackRepository> { FakeRepo() }
-            single { PackArtResolver(SourceWorks()) }
             single<IMirrorPackClient> { OfflineMirror }
-            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
             // The sheet persists an edit on the app scope, so the graph has
             // to hold one -- a write must outlive the sheet that made it.
             single<CoroutineScope> { scope }
-            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
             single<PackUpdater> { VersionedSource }
 
         }
@@ -129,7 +123,7 @@ class PackSettingsSheetRenderTest {
         val scene = TestScene(width, height, density = Density(1f)) {
             HostGraph(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
-                CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources())) {
+                CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources()), LocalCommandRegistry provides remember { CommandRegistry() }) {
                     NxThemed(Themes.default, dark = true) {
                         // A vivid backdrop so any bleed-through of the sheet shows up as a
                         // pink tint, which proves the sheet is opaque and the page beside it is not.

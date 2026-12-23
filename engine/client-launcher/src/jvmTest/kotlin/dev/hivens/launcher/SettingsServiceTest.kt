@@ -87,35 +87,17 @@ class SettingsServiceTest {
     }
 
     @Test
-    fun `unknown enum value coerces to default and preserves other fields`() {
-        // Scenario: launcher A writes settings with a new enum variant
-        // (AmberUpdatePolicy.Gamble, say), and launcher B (older binary, no Gamble
-        // variant) reads the same file. Without coerceInputValues this
-        // crashes reload(), which then silently resets EVERY OTHER
-        // field to defaults -- the user loses the name, the language,
-        // etc. because of one unknown enum string.
+    fun `a value of the wrong kind costs itself and no other field`() {
+        // A null where this build keeps a value, which a build that made the field optional would write. Without
+        // coerceInputValues it fails the whole file, and every other setting goes back to its default.
         val file = workDir / "settings.json"
-        Files.writeString(
-            file,
-            """
-            {
-              "offlinePlayerName": "Steve",
-              "locale": "de",
-              "amberUpdatePolicy": "Gamble"
-            }
-            """.trimIndent(),
-        )
+        Files.writeString(file, """{"offlinePlayerName":"Steve","locale":"de","amberUpdatePolicy":null}""")
 
-        val svc = SettingsService(json, file)
-        val loaded = svc.getSettings()
+        val loaded = SettingsService(json, file).getSettings()
 
-        assertEquals("Steve", loaded.offlinePlayerName, "non-enum fields must survive the coercion")
-        assertEquals("de", loaded.locale, "non-enum fields must survive the coercion")
-        assertEquals(
-            SettingsData().amberUpdatePolicy,
-            loaded.amberUpdatePolicy,
-            "unknown enum value must coerce to the field default",
-        )
+        assertEquals("Steve", loaded.offlinePlayerName)
+        assertEquals("de", loaded.locale)
+        assertEquals(SettingsData().amberUpdatePolicy, loaded.amberUpdatePolicy)
     }
 
     @Test

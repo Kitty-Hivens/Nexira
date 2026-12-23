@@ -128,6 +128,8 @@ kotlin {
 
                 // MockClientFactory and other test utilities from client-core
                 implementation(project(":engine:client-core-testing"))
+                // The detach and the reattach the mirror's updater is run through.
+                implementation(project(":modules:packs"))
             }
         }
     }

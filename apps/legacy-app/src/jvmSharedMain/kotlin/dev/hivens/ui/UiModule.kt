@@ -11,21 +11,14 @@ import dev.hivens.background.api.IdleWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
-import dev.hivens.pack.ui.kit.PackUiKitModule
+import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyRecovery
-import dev.hivens.launcher.update.PackAutoUpdateService
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.packs.PacksHost
@@ -45,7 +38,6 @@ import dev.hivens.system.api.NoHostActions
 import dev.hivens.ui.accounts.ClientAccountsHost
 import dev.hivens.ui.background.BackgroundManager
 import dev.hivens.ui.background.BackgroundWrites
-import dev.hivens.ui.bootstrap.PackStartup
 import dev.hivens.ui.customization.CustomizationManager
 import dev.hivens.ui.customization.CustomizationStore
 import dev.hivens.ui.customization.carryPresetsOver
@@ -59,7 +51,6 @@ import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.WindowPolicy
 import dev.hivens.ui.host.WindowRegistry
 import dev.hivens.ui.host.loadersOf
-import dev.hivens.ui.host.sourceWorksOf
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
@@ -83,15 +74,12 @@ import dev.hivens.ui.notifications.LaunchTarget
 import dev.hivens.ui.notifications.NotificationArchiveStore
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.notifications.NotifiedCoreProblems
-import dev.hivens.ui.notifications.drivers.InstallDriver
 import dev.hivens.ui.notifications.drivers.LaunchDriver
-import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.platform.SystemActions
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
-import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.Backdrop
@@ -155,7 +143,6 @@ import dev.hivens.widget.model.instanceIdsIn
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.coroutines.CoroutineContext
 import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -243,18 +230,10 @@ fun Declarations.uiCore(
     single { MainWindowRequests() }
 
 
-    // What the process does with the launches and the packs whatever the interface draws, started with it: the
-    // account a second factor guards, and the packs' repair and update on the way up. The console's lines are the
-    // console module's.
+    // What the process does with the launches whatever the interface draws, started with it: the account a second
+    // factor guards. The console's lines are the console module's, and the packs' repair and update the packs module's.
     single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
     single(eager = true) { BackgroundWrites(get()).also { it.start(get()) } }
-    single(eager = true) {
-        PackStartup(
-            autoUpdate         = get<ISettingsService>().getSettings().autoUpdatePacks,
-            recoverInterrupted = { get<ApplyRecovery>().recoverInterrupted() },
-            autoUpdatePacks    = { get<PackAutoUpdateService>().runOnce() },
-        ).also { it.start(get()) }
-    }
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
     single(eager = true) {
@@ -405,12 +384,13 @@ fun Declarations.uiCore(
     single { WidgetServiceRegistry() }
 
     // What the packs module needs from the application around it: the launch notices,
-    // and where a missing pack is said.
+    // the main window a notice opens a page in, and where a missing pack is said.
     single<PacksHost> {
         val driver: LaunchDriver = get()
-        val art: PackArtResolver = get()
+        val requests: MainWindowRequests = get()
         ClientPacksHost(
-            onLaunched  = { pack -> driver.observe(LaunchTarget(pack, art.cached(pack)?.iconUrl)) },
+            onLaunched  = { pack, iconUrl -> driver.observe(LaunchTarget(pack, iconUrl)) },
+            onBuilds    = { packId -> requests.open(PackVersionsPage.show(packId)) },
             indications = get(),
             problems    = get(),
             scope       = get(),
@@ -502,8 +482,8 @@ fun Declarations.uiCore(
     // A jar module read again while the launcher runs answers its keys with its new
     // code, and what its old code made is dropped here as it does.
     //
-    // The engine installs, updates and reattaches through the sources the catalogue
-    // opened under this level, so it is handed them here, before anything is drawn.
+    // The launch installs a loader through the ones the modules brought under this level,
+    // so it is handed them here, before anything is drawn.
     single {
         val appScope: CoroutineScope = get()
         val keys: HostKeys = get()
@@ -518,7 +498,6 @@ fun Declarations.uiCore(
         ).also { app ->
             followModuleReloads(get<WidgetModules>().state, keys, app, appScope)
             followRequirements(get<WidgetModules>().state, compiled, get(), appScope)
-            get<SourceWorks>().attach(sourceWorksOf(app))
             get<LoaderRegistry>().attach(loadersOf(app))
         }
     }
@@ -611,40 +590,6 @@ fun Declarations.uiCore(
             stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
         )
     }
-    // Surfaces app-scoped installs (PackInstallService) into the notification
-    // center. createdAtStart so its collector is live before the first install
-    // can fire; start() launches on the shared app scope.
-    single(eager = true) {
-        val words: HostWords = get()
-        InstallDriver(
-            service         = get(),
-            notifications   = get(),
-            appScope        = get(),
-            packStrings     = { words.strings(PackUiKitModule.ID) },
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        ).also { it.start() }
-    }
-    // What the screens of packs are made from, their composition root, which they read through a key.
-    single {
-        val host: Maker = this
-        PackScreens { type -> host.get(type) }
-    }
-    // Surfaces pack-update outcomes (background auto-updater + manual flows via
-    // the status hub) into the notification center. Same lifecycle rationale as
-    // InstallDriver.
-    single(eager = true) {
-        val words: HostWords = get()
-        val art: PackArtResolver = get()
-        PackUpdateDriver(
-            hub             = get(),
-            repository      = get(),
-            notifications   = get(),
-            nav             = get(),
-            appScope        = get(),
-            iconOf          = { pack -> art.cached(pack)?.iconUrl },
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        ).also { it.start() }
-    }
 }
 
 /** The widgets the arrangement an older build saved at [file] names, none where there is no such file or it will not parse. */
@@ -724,7 +669,6 @@ internal fun uiDataRegistry(
     // gallery draws one on a player that is idle and does nothing.
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
-    registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }

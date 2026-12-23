@@ -59,6 +59,7 @@ kotlin {
                 implementation(project(":modules:diagnostics-api"))
                 implementation(project(":artifacts:action-ring"))
                 implementation(project(":modules:news-api"))
+                implementation(project(":modules:packs-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))

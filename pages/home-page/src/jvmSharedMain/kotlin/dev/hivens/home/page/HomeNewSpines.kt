@@ -55,7 +55,6 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
@@ -137,7 +136,6 @@ private fun Spine(
     modifier: Modifier,
 ) {
     val s = strings(HomePageModule.ID)
-    val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
     val shape = NxShapes.card
     // The open face fades in only once there is width to set it in, so the spring
@@ -149,9 +147,9 @@ private fun Spine(
             .clickable(enabled = !open, onClick = onChoose)
             .pixelArtBackground(pack.id, hueA, hueB),
     ) {
-        if (art.bannerUrl != null) {
+        if (pack.bannerUrl != null) {
             AsyncImage(
-                model              = art.bannerUrl,
+                model              = pack.bannerUrl,
                 contentDescription = null,
                 contentScale       = ContentScale.Crop,
                 modifier           = Modifier.fillMaxSize(),

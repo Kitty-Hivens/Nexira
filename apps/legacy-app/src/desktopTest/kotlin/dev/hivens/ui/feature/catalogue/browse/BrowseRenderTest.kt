@@ -44,8 +44,6 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.modrinth.acceptedLoaders
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.source.mirror.MirrorPackSource
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthPackSource
@@ -266,7 +264,6 @@ class BrowseRenderTest {
         services = testGraph { graph ->
             single<PackRepository> { FakeRepo(listOf(local)) }
             single { data }
-            single { PackArtResolver(SourceWorks()) }
             single { LevelScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }
 
         }

@@ -11,9 +11,11 @@ plugins {
 // module jar does, so a document that does not name it has none of them. Compiled
 // into the application for now and handed to the host as a CompiledModule.
 //
-// It knows the engine (client-core, client-launcher, client-auth) and the kernel, and
-// never app: what it needs from the application around it, the launch notices,
-// comes in through PacksHost, which the host implements. Who a launch runs as is the
+// Installs, updates, repairs, detaches and deletes are its own services, and so is what a
+// pack's source is asked. It knows the engine (client-core, client-launcher, client-auth)
+// for what a pack's files are changed with, and the kernel, and never app: what it needs
+// from the application around it, the launch notices, comes in through PacksHost, which
+// the host implements. Who a launch runs as is the
 // accounts module's, read through the service it keeps for the modules that use its API.
 // A catalogue pack is installed from the source that lists it, as the catalogue module
 // opened it and hands it to the modules that use the catalogue API, by its contract.
@@ -42,6 +44,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":artifacts:transfers"))
+                implementation(project(":artifacts:files"))
+                implementation(project(":artifacts:clock"))
                 api(project(":modules:packs-api"))
                 // The package a pack's record carries, which this module publishes to a jar that reads one.
                 implementation(project(":artifacts:file-manifest"))
@@ -51,11 +55,15 @@ kotlin {
                 implementation(project(":modules:activity-api"))
                 // What a pack is installed from: the sources the catalogue lists from.
                 implementation(project(":modules:catalogue-api"))
+                // Where the end of an install or an update is posted, in the person's language.
+                implementation(project(":modules:notices-api"))
+                implementation(project(":modules:i18n-api"))
                 implementation(project(":engine:launch"))
                 api(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:client-auth"))
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }
@@ -63,8 +71,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
-                // The size service these tests build leaves its clock at the default, which names the type.
-                implementation(project(":artifacts:clock"))
+                // The strings of the notices, read in each language.
+                implementation(project(":modules:i18n"))
                 implementation(libs.kotlinx.coroutines.test)
                 // The launch controller stands behind the pack actions and is not what a reattach test is about.
                 implementation(libs.mockk)

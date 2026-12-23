@@ -26,6 +26,20 @@ update?.invoke(SettingsChange { it.copy(memoryMb = 4096) })
 
 All three are at the app level. Starting and stopping a pack are commands of the packs API, since what is launched is a pack.
 
+## What a pack can run on
+
+`RuntimeChoices` is a service of the launch at the app level. A module that uses this API reads it where it makes its own services:
+
+```kotlin
+val runtimes = services.find<RuntimeChoices>()   // null where the document does not bring the launch in
+
+runtimes?.gameVersions()                         // every version of Minecraft, newest first
+runtimes?.loaders("1.20.1")                      // the loaders the modules brought for it
+runtimes?.loaderVersions("forge", "1.20.1")      // the builds one of them publishes
+```
+
+`gameVersions` and `loaderVersions` ask the network and throw where it does not answer.
+
 ## Worth knowing
 
 - **What a pack sets itself wins.** To show what a pack will be launched with, put its record and the defaults together rather than showing either.
@@ -51,4 +65,4 @@ object MyLoader : LoaderContribution {
 
 ## Who answers it
 
-[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.4`.
+[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.5`.

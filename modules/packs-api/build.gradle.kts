@@ -49,7 +49,6 @@ kotlin {
             }
         }
 
-        // The record names a file manifest, which is not common code, and the keys stay common.
         val jvmSharedMain = create("jvmSharedMain") {
             dependsOn(getByName("commonMain"))
         }

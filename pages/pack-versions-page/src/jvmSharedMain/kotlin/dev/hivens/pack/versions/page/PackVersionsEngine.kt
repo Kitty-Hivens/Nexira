@@ -4,9 +4,7 @@ import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.PackOperationService
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
 import dev.hivens.scope.KeyContribution
@@ -19,17 +17,15 @@ import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * What the builds of a pack are made from: the packs, the updater and its statuses, the mirror the changes between two
- * builds are read off, the pictures of mods and the operations on packs. One for the app, each member taken from the
- * engine the first time the page reads it.
+ * What the builds of a pack are made from: the packs, the updater that lists their builds, the mirror the changes between
+ * two builds are read off and the pictures of mods. One for the app, each member taken from the
+ * engine, and the updater from the packs module, the first time the page reads it.
  */
 internal class PackVersionsEngine(private val services: LevelServices) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
     val mirror: IMirrorPackClient by lazy { services.get<IMirrorPackClient>() }
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
-    val hub: PackUpdateStatusHub by lazy { services.get<PackUpdateStatusHub>() }
-    val operations: PackOperationService by lazy { services.get<PackOperationService>() }
 }
 
 /** The builds page's own key: what it is made from, read by its screen alone. In no API. */

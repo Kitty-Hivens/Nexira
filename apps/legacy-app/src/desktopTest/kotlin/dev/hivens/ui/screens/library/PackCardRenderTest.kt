@@ -1,5 +1,7 @@
 package dev.hivens.ui.screens.library
 
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.ui.testGraph
 import dev.hivens.library.page.PackTile
 import dev.hivens.library.page.tileHeight
@@ -35,8 +37,6 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.PlayTone
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.toPackView
@@ -135,7 +135,7 @@ class PackCardRenderTest {
 
     /** The packs module's update statuses, as it would answer them: a build waiting for the plain pack. */
     private val keys = SourceRegistry().apply {
-        register(PackKeys.Updates, flowSource(MutableStateFlow(mapOf("inst-1" to PackUpdateView.Pending("2.8.1", PackUpdateView.Pending.NEWER, "same")))))
+        register(PackKeys.Updates, flowSource(MutableStateFlow(mapOf("inst-1" to PackUpdateView.Pending("2.8.1", UpdateDirection.Newer, CompatChange.Same)))))
         // The two sources the build carries, brought in. The orphan's is not among them.
         register(
             CatalogueKeys.Sources,
@@ -147,7 +147,6 @@ class PackCardRenderTest {
         return testGraph { graph ->
             single<PackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
             // No source is loaded, so nothing asks the network for a cover.
-            single { PackArtResolver(SourceWorks()) }
             single { IndicationCenter() }
             single { NavRequests() }
             // The card asks whether the pack may be deleted right now.

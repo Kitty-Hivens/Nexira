@@ -8,6 +8,11 @@ import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.pack.apply.ApplyGuard
 import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.pack.apply.requireSameProvenance
+import dev.hivens.packs.api.PackReattacher
+import dev.hivens.packs.api.ReattachBasis
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
+import dev.hivens.packs.api.ReattachPreviewStaleException
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
 import dev.hivens.packs.api.PackRepository
@@ -18,7 +23,7 @@ import dev.hivens.files.deleteTree
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackSnapshot
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.packs.api.UpdateOutcome

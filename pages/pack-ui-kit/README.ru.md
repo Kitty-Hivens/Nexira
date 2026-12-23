@@ -12,12 +12,12 @@ dependencies {
 
 ```kotlin
 val control = rememberLaunchControl(pack, session)   // что сейчас делает кнопка запуска, а если не запускает, то почему
-val art = rememberPackArt(pack)                      // значок и баннер, из источника или из папки самой сборки
 
-PackColours(pack.id, art.bannerUrl, Modifier.fillMaxSize())
+PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
+PackOperationLine(operation)                         // как идёт обновление, починка или удаление и чем кончилось
 ```
 
 ## Что важно знать

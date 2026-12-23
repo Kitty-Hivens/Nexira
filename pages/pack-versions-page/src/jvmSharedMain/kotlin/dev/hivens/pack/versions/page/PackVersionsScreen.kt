@@ -1,5 +1,15 @@
 package dev.hivens.pack.versions.page
 
+import androidx.compose.runtime.rememberUpdatedState
+import dev.hivens.pack.ui.kit.PackOperationLine
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.RollbackRequest
+import dev.hivens.packs.api.SwitchRequest
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -56,21 +66,14 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.smrt.PackVersionDiff
 import dev.hivens.core.smrt.groupRebuildRuns
 import dev.hivens.packs.api.PackSnapshot
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
-import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTime
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
-import dev.hivens.pack.ui.kit.label
-import dev.hivens.pack.ui.kit.text
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.CenteredProgress
@@ -84,7 +87,6 @@ import dev.hivens.ui.nx.NxDiffRowKind
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
-import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxSteadyText
@@ -96,7 +98,6 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.humanSize
-import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -123,8 +124,6 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     val updater = engine.updater
     val mirror = engine.mirror
     val icons = engine.modIcons
-    val hub = engine.hub
-    val operations = engine.operations
     val s = strings(PackVersionsPageModule.ID)
 
     // Follows the registry rather than reading it once: an apply started in the
@@ -132,13 +131,17 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     // the auto-update pass at startup. Both used to leave the "current" marker,
     // the switch banner and the restore points describing the build before them.
     val instances by remember { repo.observe() }.collectAsState()
-    val inFlight by operations.operations.collectAsState()
+    // A check asked for in the settings changes nothing here and holds nothing up.
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(instanceId)?.takeIf { it.kind != PackOperationKind.Check }
+    val switchTo = rememberScopedCommand(PackKeys.SwitchPack)
+    val rollBack = rememberScopedCommand(PackKeys.RollbackPack)
+    val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
     val pack = instances.firstOrNull { it.id == instanceId }
 
     // A finished outcome is read here and nowhere else once the screen goes; a
     // running operation is left alone, since leaving is not what ends it.
     DisposableEffect(instanceId) {
-        onDispose { operations.dismiss(instanceId) }
+        onDispose { forget.value?.invoke(instanceId) }
     }
 
     if (pack == null) {
@@ -149,7 +152,6 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
         return
     }
     val installedVersion = pack.installedVersion
-    val operation = inFlight[instanceId]
     val busy = operation?.isRunning == true
 
     var builds by remember(pack.id) { mutableStateOf<List<PackBuild>?>(null) }
@@ -162,37 +164,6 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     // A switch and a rollback both rewrite the instance on disk. Warned about,
     // not blocked, when that instance is the one currently playing.
     val runningGuard = rememberRunningPackGuard(pack.id)
-
-    // Both rewrite the whole instance and outlive this screen: Back, the corner
-    // close and a click on a breadcrumb all dispose it, and on the composition's
-    // scope every one of those cancelled the apply mid-flight -- the rollback put
-    // the files back and the user was left with a switch that silently did not
-    // happen. Same owner the settings window's apply already uses.
-    fun doSwitch(targetVersion: String) {
-        operations.start(pack, PackOperationKind.Update) { progress ->
-            val fresh = repo.get(pack.id) ?: pack
-            val outcome = updater.applyUpdate(fresh, targetVersion) { current, total, path ->
-                progress(current, total, path.substringAfterLast('/'))
-            }
-            // The user just handled this instance's version by hand: clear any
-            // stale Pending so the ambient badges agree with reality.
-            hub.report(pack.id, PackUpdateStatus.UpToDate)
-            // The build that ended up installed, which is not the asked-for one
-            // when the apply found it already in place.
-            PackOperationPhase.Updated((outcome as? UpdateOutcome.Applied)?.toVersion ?: targetVersion)
-        }
-    }
-
-    fun doRestore(snapshotId: String) {
-        operations.start(pack, PackOperationKind.Update) { _ ->
-            val fresh = repo.get(pack.id) ?: pack
-            val restored = updater.rollback(fresh, snapshotId)
-            hub.report(pack.id, PackUpdateStatus.UpToDate)
-            PackOperationPhase.Updated(
-                restored.installedVersion ?: snapshotId,
-            )
-        }
-    }
 
     // Re-listed when the installed build changes and when an operation ends: an
     // apply writes a restore point and the retention sweep drops the oldest, and
@@ -272,7 +243,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                                 if (preview.compat.isSafe) {
                                     // The identity, as the confirm path already does:
                                     // the build applied must be the row's own.
-                                    runningGuard.run { doSwitch(sel.key) }
+                                    runningGuard.run { switchTo?.invoke(SwitchRequest(pack.id, sel.key)) }
                                 } else {
                                     confirmTarget = preview
                                 }
@@ -282,7 +253,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             SnapshotsSection(
                                 snapshots = snapshots,
                                 busy      = busy,
-                                onRestore = { snap -> runningGuard.run { doRestore(snap.id) } },
+                                onRestore = { snap -> runningGuard.run { rollBack?.invoke(RollbackRequest(pack.id, snap.id)) } },
                             )
                         }
                     } else if (builds != null && builds!!.isEmpty() && !loadFailed) {
@@ -314,7 +285,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                 // Two gates in sequence, because they answer different questions:
                 // this one asked whether a structural change is wanted at all, the
                 // next asks whether it is wanted right now, mid-session.
-                runningGuard.run { doSwitch(target) }
+                runningGuard.run { switchTo?.invoke(SwitchRequest(pack.id, target)) }
             },
             onDismiss    = { confirmTarget = null },
         )
@@ -885,78 +856,9 @@ private fun SnapshotsSection(
  * started it -- an apply begun in the settings window carries on underneath.
  */
 @Composable
-private fun StatusRow(operation: PackOperation?) {
-    val s = strings(PackVersionsPageModule.ID)
+private fun StatusRow(operation: PackOperationView?) {
     Box(Modifier.fillMaxWidth().height(34.dp).padding(top = 8.dp), contentAlignment = Alignment.CenterStart) {
-        when (val phase = operation?.phase) {
-            null -> Unit
-            is PackOperationPhase.Running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val measured = phase.total > 0
-                NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(160.dp))
-                if (measured) {
-                    NxText(
-                        text  = s.text("packVersionsApplying", phase.current, phase.total, phase.path),
-                        style = NxType.labelSmall,
-                        color = NxInk.quiet,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            is PackOperationPhase.Updated -> NxText(
-                // Said the way the settings sheet says it, so one outcome reads the same on both.
-                text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            // Green is for a repair that resolved everything it looked at. One that
-            // could not is reported as such here too, or the same run reads as a
-            // success on this screen and as a shortfall on the settings one.
-            is PackOperationPhase.Repaired -> NxText(
-                text     = if (phase.failed.isEmpty()) {
-                    s.text("packSettingsRepairDone", phase.checked, phase.repaired)
-                } else {
-                    s.text("packSettingsRepairIncomplete", 
-                        phase.checked,
-                        phase.repaired,
-                        phase.failed.size,
-                        shortNameList(phase.failed),
-                    )
-                },
-                style    = NxType.labelSmall,
-                color    = if (phase.failed.isEmpty()) NxColor.status(Status.Success) else NxColor.status(Status.Warning),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.Failed -> NxText(
-                text     = s.text("packVersionsFailed", phase.message),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.Refused -> NxText(
-                text     = s.text("packOperationRefused", phase.work.label(s)),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            PackOperationPhase.PreviewStale -> NxText(
-                text     = s.text("packSettingsReattachStale"),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.SourceRefused -> NxText(
-                text     = phase.text(s),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (operation != null) PackOperationLine(operation)
     }
 }
 

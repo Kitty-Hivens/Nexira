@@ -1,8 +1,10 @@
 package dev.hivens.launcher
 
+import dev.hivens.packs.api.ArchiveFault
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.mrpack.MrpackInstaller
+import java.io.EOFException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -44,22 +46,22 @@ class PackImportService(
     }
 }
 
-/** Why a file picked for an import is no pack to import. */
-enum class ArchiveFault {
-    /** It does not open as an archive: cut short, still being written, or damaged. */
-    Damaged,
-
-    /** It opens, and holds no pack. */
-    NotAPack,
-}
-
-/** An import refused for the file itself, before anything of it was unpacked. */
+/** An import refused for the file itself. */
 class PackArchiveRefused(val fault: ArchiveFault, message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/** [read] of the archive called [name], where bytes that do not read as an archive's are its damage and not a failure of the disk. */
+internal inline fun <T> readingArchive(name: String, read: () -> T): T = try {
+    read()
+} catch (e: ZipException) {
+    throw PackArchiveRefused(ArchiveFault.Damaged, "'$name' is damaged: ${e.message}", e)
+} catch (e: EOFException) {
+    throw PackArchiveRefused(ArchiveFault.Damaged, "'$name' is cut short: ${e.message}", e)
+}
 
 internal enum class PackArchiveKind { Mrpack, CurseForge, Unknown }
 
 /** Classify a pack archive by the index file at its root (extension-agnostic). */
-internal fun detectPackArchiveKind(file: Path): PackArchiveKind = try {
+internal fun detectPackArchiveKind(file: Path): PackArchiveKind = readingArchive(file.fileName.toString()) {
     ZipFile(file.toFile()).use { zip ->
         when {
             zip.getEntry("modrinth.index.json") != null -> PackArchiveKind.Mrpack
@@ -67,6 +69,4 @@ internal fun detectPackArchiveKind(file: Path): PackArchiveKind = try {
             else -> PackArchiveKind.Unknown
         }
     }
-} catch (e: ZipException) {
-    throw PackArchiveRefused(ArchiveFault.Damaged, "'${file.fileName}' does not open as an archive: ${e.message}", e)
 }

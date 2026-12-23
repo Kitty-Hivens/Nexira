@@ -73,7 +73,6 @@ import androidx.compose.ui.draw.alpha
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -570,9 +569,8 @@ private fun Label(text: String) {
 @Composable
 fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
-    val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
     val alpha = if (dimmed) 0.5f else 1f
-    Picture(iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
+    Picture(pack?.iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
 }
 
 /**

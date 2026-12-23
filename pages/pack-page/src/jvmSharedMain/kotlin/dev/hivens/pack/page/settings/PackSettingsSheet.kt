@@ -2,6 +2,12 @@ package dev.hivens.pack.page.settings
 
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.pack.ui.kit.PackOperationLine
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
@@ -29,7 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,29 +53,19 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pack.ui.kit.ChannelChip
-import dev.hivens.pack.ui.kit.label
-import dev.hivens.pack.ui.kit.text
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
-import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxSideSheet
 import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.Motion
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.nio.file.Path
@@ -109,7 +104,7 @@ private const val EDIT_SETTLE_MS = 250L
  * the whole window ([NxSideSheet]), keeps one width whatever the display, and widens
  * on request.
  *
- * The long operations it narrates belong to [PackOperationService], not to this
+ * The long operations it narrates belong to the packs module, not to this
  * composition: reopening the sheet over a repair that is still running finds it
  * and picks the narration back up, where sheet-local state would have shown an
  * idle footer and offered to start a second one.
@@ -196,19 +191,15 @@ fun PackSettingsSheet(
     if (selected !in categories) selected = PackSettingsCategory.General
     var expanded by remember(pack.id) { mutableStateOf(false) }
 
-    val operations = packPageEngine().operations
-    val inFlight by operations.operations.collectAsState()
-    val operation = inFlight[pack.id]
-    // A check is short and belongs to the sheet, so its failure is a sheet-local
-    // line rather than an entry in the app-scoped registry.
-    var notice by remember(pack.id) { mutableStateOf<String?>(null) }
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(pack.id)
+    val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
 
     // The result of a finished operation is read here and nowhere else, so it is
     // dropped when the sheet goes: a repair from twenty minutes ago has nothing to
     // say to the next visit. A running one is left alone -- closing the sheet is
     // not what ends it.
     DisposableEffect(pack.id) {
-        onDispose { operations.dismiss(pack.id) }
+        onDispose { forget.value?.invoke(pack.id) }
     }
 
     NxSideSheet(onDismissRequest = onDismiss, expanded = expanded) { close ->
@@ -219,8 +210,6 @@ fun PackSettingsSheet(
             onExpand   = { expanded = !expanded },
             onClose    = close,
         )
-        categories.forEach { category ->
-        }
         NxTabRow(
             tabs     = categories.map { it.label(s) },
             selected = categories.indexOf(selected),
@@ -267,16 +256,16 @@ fun PackSettingsSheet(
                     PackSettingsCategory.Runtime ->
                         PackRuntimeSection(shown, instanceDir, save)
                     PackSettingsCategory.Version ->
-                        PackVersionSection(shown, operation, save, onOpenVersions, onNotice = { notice = it })
+                        PackVersionSection(shown, operation, save, onOpenVersions)
                     PackSettingsCategory.Content ->
                         PackContentSection(shown, adopt)
                     PackSettingsCategory.Data ->
-                        PackDataSection(shown, instanceDir, operation, onDismiss, onNotice = { notice = it })
+                        PackDataSection(shown, instanceDir, operation)
                 }
             }
         }
 
-        FooterStatus(operation, notice)
+        FooterStatus(operation)
     }
 }
 
@@ -369,78 +358,13 @@ private fun HeaderAvatar(pack: PackInstance) {
     Picture(rememberPackArt(pack).iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
 }
 
-/**
- * Layout-stable footer strip: the instance's long operation, or -- when it has
- * none -- whatever the sheet itself has to report.
- */
+/** Layout-stable footer strip: what is being done to the pack, or how the last of it ended. */
 @Composable
-private fun FooterStatus(operation: PackOperation?, notice: String?) {
-    val s = strings(PackPageModule.ID)
+private fun FooterStatus(operation: PackOperationView?) {
     Box(
         modifier = Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 24.dp, vertical = 6.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        val phase = operation?.phase
-        when {
-            phase is PackOperationPhase.Running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val measured = phase.total > 0
-                NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(140.dp))
-                if (measured) {
-                    NxText(
-                        text     = when (operation.kind) {
-                            PackOperationKind.Update -> s.text("packVersionsApplying", phase.current, phase.total, phase.path)
-                            PackOperationKind.Repair -> s.text("packSettingsRepairProgress", phase.current, phase.total, phase.path)
-                            PackOperationKind.Reattach -> s.text("packSettingsReattachProgress", phase.current, phase.total, phase.path)
-                        },
-                        style    = NxType.labelSmall,
-                        color    = NxInk.quiet,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            phase is PackOperationPhase.Updated -> NxText(
-                text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            // A repair that left something unresolved is not a success line. The
-            // instance is short of a file the pack names either way, and saying so
-            // in the same green as "all intact" is what let a half-finished repair
-            // read as a finished one.
-            phase is PackOperationPhase.Repaired && phase.failed.isNotEmpty() -> NxText(
-                text  = s.text("packSettingsRepairIncomplete", 
-                    phase.checked,
-                    phase.repaired,
-                    phase.failed.size,
-                    shortNameList(phase.failed),
-                ),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Warning),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            phase is PackOperationPhase.Repaired -> NxText(
-                text  = s.text("packSettingsRepairDone", phase.checked, phase.repaired),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            phase is PackOperationPhase.Failed -> FooterError(s.text("packVersionsFailed", phase.message))
-            phase is PackOperationPhase.Refused -> FooterError(s.text("packOperationRefused", phase.work.label(s)))
-            phase is PackOperationPhase.PreviewStale -> FooterError(s.text("packSettingsReattachStale"))
-            phase is PackOperationPhase.SourceRefused -> FooterError(phase.text(s))
-            notice != null -> FooterError(notice)
-        }
+        if (operation != null) PackOperationLine(operation)
     }
-}
-
-@Composable
-private fun FooterError(text: String) {
-    NxText(
-        text     = text,
-        style    = NxType.labelSmall,
-        color    = NxColor.status(Status.Error),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }

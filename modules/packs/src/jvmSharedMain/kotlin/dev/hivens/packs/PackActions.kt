@@ -2,28 +2,39 @@ package dev.hivens.packs
 
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.auth.NameAuthProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
+import dev.hivens.launcher.PackImportService
+import dev.hivens.launcher.imports.LocalPackCreator
+import dev.hivens.packs.instance.InstanceBusyException
+import dev.hivens.packs.sources.SourceCannotException
+import dev.hivens.packs.sources.SourceMissingException
+import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.packs.api.CreatePackRequest
+import dev.hivens.packs.api.ImportPackRequest
+import dev.hivens.packs.api.OperationStatus
+import dev.hivens.packs.api.PackArchive
+import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.LaunchState
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.update.PackUpdateStatusHub
+import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.SourceBuild
+import dev.hivens.packs.api.SourceOperation
+import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateOutcome
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
+import dev.hivens.packs.instance.PackInstanceService
+import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.sources.SourceStatus
-import dev.hivens.launcher.update.ReattachConfirmation
-import dev.hivens.launcher.update.ReattachPreviewStaleException
+import dev.hivens.packs.sources.SourceStatus
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreviewStaleException
+import dev.hivens.widget.api.PickedCopies
+import dev.hivens.widget.api.PickedFile
+import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +65,14 @@ interface PackActions {
     /** Asks the game of the pack [packId] to end. */
     fun stop(packId: String)
 
-    /** Installs a catalogue pack, or does nothing when the same build is already being installed. */
-    fun install(pack: CataloguePack, version: CataloguePackVersion)
+    /** Installs a build of a source's pack, or does nothing when it is already being installed. */
+    fun install(build: SourceBuild)
+
+    /** Makes a pack from nothing, or does nothing while one under the same key is being made. */
+    fun create(request: CreatePackRequest)
+
+    /** Installs a pack out of a file, or does nothing while one under the same key is. */
+    fun import(request: ImportPackRequest)
 
     /** Forgets a finished install. */
     fun dismissInstall(key: String)
@@ -65,6 +82,24 @@ interface PackActions {
 
     /** Moves [pack] to its latest build, or does nothing when other work on it is under way. */
     fun update(pack: PackInstance)
+
+    /** Moves [pack] to the build [build] of its source, or does nothing when other work on it is under way. */
+    fun switchTo(pack: PackInstance, build: String)
+
+    /** Puts [pack] back as the snapshot [snapshotId] has it, or does nothing when other work on it is under way. */
+    fun rollback(pack: PackInstance, snapshotId: String)
+
+    /** Puts the files of [pack] right against its build. A source that cannot is the operation's outcome. */
+    fun repair(pack: PackInstance)
+
+    /** Makes [pack] its player's own, and says how it went. */
+    suspend fun detach(pack: PackInstance): OperationStatus
+
+    /** Asks the source of [pack] for another build and tells the updates what it learned. A failure is thrown. */
+    suspend fun check(pack: PackInstance)
+
+    /** Forgets the ended operation of the operation service on the pack [packId]. */
+    fun dismissOperation(packId: String)
 
     /** Deletes [pack] and its files, or leaves it when its game is running or other work on it is under way, and says which. */
     suspend fun delete(pack: PackInstance): DeleteOutcome
@@ -88,6 +123,14 @@ class LauncherPackActions(
     private val updater: PackUpdater,
     private val hub: PackUpdateStatusHub,
     private val instances: PackInstanceService,
+    private val packs: PackRepository,
+    private val sources: SourceWorks,
+    private val creator: LocalPackCreator,
+    private val imports: PackImportService,
+    /** The picture of a pack, where it has one, for the notices of its launch. */
+    private val iconOf: (PackInstance) -> String?,
+    /** Where a file without a path is copied for its import. */
+    private val copies: PickedCopies,
 ) : PackActions {
 
     override val launchState: StateFlow<LaunchState> get() = controller.state
@@ -96,14 +139,33 @@ class LauncherPackActions(
 
     override fun launch(session: SessionData, pack: PackInstance): Boolean {
         val started = controller.launchPackInstance(session, pack)
-        if (started) host.launched(pack)
+        if (started) host.launched(pack, iconOf(pack))
         return started
     }
 
     override fun stop(packId: String) = controller.abort(packId)
 
-    override fun install(pack: CataloguePack, version: CataloguePackVersion) {
-        val _ = installService.start(pack, version)
+    override fun install(build: SourceBuild) {
+        val _ = installService.start(build)
+    }
+
+    override fun create(request: CreatePackRequest) {
+        val _ = installService.run(key = request.key, title = request.name) { reserve, progress ->
+            creator.create(request.name, request.gameVersion, request.loader, request.loaderVersion, reserve, progress)
+        }
+    }
+
+    override fun import(request: ImportPackRequest) {
+        val archive = request.archive
+        val _ = installService.run(key = request.key, title = archive.name) { reserve, progress ->
+            val local = copies.onDisk(listOf(PickedArchive(archive)))
+            try {
+                val file = local.paths.firstOrNull() ?: throw IOException("${archive.name} could not be read")
+                imports.import(file, reserve, progress)
+            } finally {
+                local.discard()
+            }
+        }
     }
 
     override fun dismissInstall(key: String) = installService.dismiss(key)
@@ -113,8 +175,52 @@ class LauncherPackActions(
     }
 
     override fun update(pack: PackInstance) {
-        val _ = operations.startLatestUpdate(pack, updater, hub)
+        val _ = operations.startUpdate(pack, updater, hub)
     }
+
+    override fun switchTo(pack: PackInstance, build: String) {
+        val _ = operations.startUpdate(pack, updater, hub, build)
+    }
+
+    override fun rollback(pack: PackInstance, snapshotId: String) {
+        val _ = operations.start(pack, PackOperationKind.Update) { _ ->
+            val restored = updater.rollback(packs.get(pack.id) ?: pack, snapshotId)
+            hub.forget(pack.id)
+            OperationStatus.Done(restored.installedVersion ?: snapshotId)
+        }
+    }
+
+    override fun repair(pack: PackInstance) {
+        val origin = pack.packRef.origin
+        val _ = operations.start(pack, PackOperationKind.Repair) { progress ->
+            val repairer = when (val status = sources.status(origin)) {
+                is SourceStatus.Loaded -> status.work.repairer
+                is SourceStatus.Missing -> throw SourceMissingException(origin)
+                SourceStatus.None -> null
+            } ?: throw SourceCannotException(origin, SourceOperation.Repair)
+            val report = repairer.repair(pack) { done, total, path -> progress(done, total, path.substringAfterLast('/')) }
+            OperationStatus.Repaired(report.checked, report.repaired, report.failed)
+        }
+    }
+
+    override suspend fun detach(pack: PackInstance): OperationStatus = try {
+        val _ = instances.detachToLocal(pack)
+        hub.forget(pack.id)
+        OperationStatus.Done()
+    } catch (e: InstanceBusyException) {
+        OperationStatus.Refused(e.work)
+    }
+
+    override suspend fun check(pack: PackInstance) {
+        // Asked for by the player, so past the cache: a minutes-old answer to "check now" is no check.
+        when (val found = updater.checkForUpdate(pack, forceRefresh = true)) {
+            UpdateCheck.UpToDate -> hub.report(pack.id, PackUpdateView.UpToDate)
+            is UpdateCheck.Available ->
+                hub.report(pack.id, PackUpdateView.Pending(found.toVersion, found.direction, found.compat, plan = found.plan))
+        }
+    }
+
+    override fun dismissOperation(packId: String) = operations.dismiss(packId)
 
     override suspend fun delete(pack: PackInstance): DeleteOutcome {
         val outcome = instances.deleteCompletely(pack)
@@ -131,12 +237,20 @@ class LauncherPackActions(
             log.info("Pack {} was not detached from a source that can take it back", pack.id)
             return
         }
-        val _ = operations.startReattach(pack, instances, confirmed)
+        val _ = operations.startReattach(pack, instances, confirmed, hub)
     }
 }
 
+/** [archive] as the window's picker hands a file over, which is what puts one on the disk. */
+private class PickedArchive(private val archive: PackArchive) : PickedFile {
+    override val name: String get() = archive.name
+    override val extension: String get() = archive.name.substringAfterLast('.', "")
+    override val path: String? get() = archive.path
+    override fun openStream(): InputStream = archive.openStream()
+}
+
 /**
- * Starts moving [pack] to its latest build as an operation of this service, which
+ * Starts moving [pack] to [build], its source's latest where null, as an operation of this service, which
  * owns it for as long as it takes, so closing whatever started it does not cancel
  * it. False when the service refused, other work on the pack being under way.
  *
@@ -144,14 +258,15 @@ class LauncherPackActions(
  * than by whoever started it, so they agree with the files whether or not that
  * surface is still open.
  */
-fun PackOperationService.startLatestUpdate(pack: PackInstance, updater: PackUpdater, hub: PackUpdateStatusHub): Boolean {
-    val current = pack.installedVersion ?: "?"
+fun PackOperationService.startUpdate(pack: PackInstance, updater: PackUpdater, hub: PackUpdateStatusHub, build: String? = null): Boolean {
+    val current = build ?: pack.installedVersion ?: "?"
     return start(pack, PackOperationKind.Update) { progress ->
-        val outcome = updater.applyUpdate(pack, null) { c, t, p ->
+        val outcome = updater.applyUpdate(pack, build) { c, t, p ->
             progress(c, t, p.substringAfterLast('/'))
         }
-        hub.report(pack.id, PackUpdateStatus.UpToDate)
-        PackOperationPhase.Updated((outcome as? UpdateOutcome.Applied)?.toVersion ?: current)
+        // The latest was asked for and is in. A build picked by hand says nothing of the latest.
+        if (build == null) hub.report(pack.id, PackUpdateView.UpToDate) else hub.forget(pack.id)
+        OperationStatus.Done((outcome as? UpdateOutcome.Applied)?.toVersion ?: current)
     }
 }
 
@@ -162,13 +277,14 @@ fun PackOperationService.startLatestUpdate(pack: PackInstance, updater: PackUpda
  * preview the player agreed to. False when the service refused, other work on the
  * pack being under way.
  */
-fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstanceService, confirmed: ReattachConfirmation): Boolean =
+fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstanceService, confirmed: ReattachConfirmation, hub: PackUpdateStatusHub): Boolean =
     start(pack, PackOperationKind.Reattach) { progress ->
         try {
             val back = instances.reattach(pack, confirmed) { c, t, p -> progress(c, t, p.substringAfterLast('/')) }
-            PackOperationPhase.Updated(back.installedVersion ?: confirmed.build)
+            hub.forget(pack.id)
+            OperationStatus.Done(back.installedVersion ?: confirmed.build)
         } catch (_: ReattachPreviewStaleException) {
-            PackOperationPhase.PreviewStale
+            OperationStatus.PreviewStale
         }
     }
 
@@ -220,40 +336,31 @@ internal fun launchPack(
 }
 
 /**
- * Deletes the pack [packId] on [scope], the way the pack's own delete does, and
- * tells [outcomes] how it went. A pack that is not installed is left alone.
+ * Runs [work] on the pack [packId] on [scope] as an operation of [kind] the operation service does not run, and tells
+ * [outcomes] how it went. A pack that is not installed is left alone.
  */
-internal fun deletePack(packId: String, packs: PackRepository, actions: PackActions, outcomes: PackOutcomes, scope: CoroutineScope) {
-    val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
-    outcomes.deleting(packId)
+internal fun runOn(
+    packId: String,
+    kind: PackOperationKind,
+    packs: PackRepository,
+    outcomes: PackOutcomes,
+    scope: CoroutineScope,
+    work: suspend (PackInstance) -> OperationStatus,
+) {
+    val pack = installed(packId, packs) ?: return
+    val shown = outcomes.started(packId, kind)
     scope.launch {
-        val outcome = try {
-            actions.delete(pack)
+        val status = try {
+            work(pack)
         } catch (e: CancellationException) {
-            outcomes.deleteFailed(packId, e)
+            outcomes.ended(packId, shown, OperationStatus.Cancelled)
             throw e
         } catch (e: Exception) {
-            outcomes.deleteFailed(packId, e)
-            throw e
+            log.warn("{} of pack {} failed", kind, packId, e)
+            OperationStatus.Failed(e.message ?: e.javaClass.simpleName)
         }
-        outcomes.deleted(packId, outcome)
+        outcomes.ended(packId, shown, status)
     }
 }
 
-/** Updates the pack [packId] to its latest build. A pack that is not installed is left alone. */
-internal fun updatePack(packId: String, packs: PackRepository, actions: PackActions) {
-    val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
-    actions.update(pack)
-}
-
-/** Puts the detached pack [packId] back on its source as [confirmed] said. A pack that is not installed is left alone. */
-internal fun reattachPack(packId: String, confirmed: ReattachConfirmation, packs: PackRepository, actions: PackActions) {
-    val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
-    actions.reattach(pack, confirmed)
-}
-
-/** Measures the pack [packId] against its source for a reattach. A pack that is not installed is left alone. */
-internal fun previewReattach(packId: String, packs: PackRepository, previews: ReattachPreviews) {
-    val pack = packs.observe().value.firstOrNull { it.id == packId } ?: return
-    previews.request(pack)
-}
+internal fun installed(packId: String, packs: PackRepository): PackInstance? = packs.observe().value.firstOrNull { it.id == packId }

@@ -5,6 +5,8 @@ import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueTags
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallSubject
+import dev.hivens.catalogue.api.NewPackRequest
+import dev.hivens.catalogue.api.NewPackState
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
@@ -18,11 +20,13 @@ import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.packs.api.CreatePackRequest
+import dev.hivens.packs.api.InstallStatus
+import dev.hivens.packs.api.InstallView
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.launcher.instance.ModInstaller
@@ -30,13 +34,13 @@ import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.TakenContribution
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -258,9 +262,6 @@ class SourceShelfTest {
         override suspend fun listVersions(projectId: String): List<ModrinthVersion> = emptyList<ModrinthVersion>().also { asked.incrementAndGet() }
         override suspend fun candidates(projectId: String, listing: List<ModrinthVersion>): List<InstallTargets.Candidate> = emptyList()
         override suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String): ModInstaller.Outcome = error("not installed here")
-        override val installs: StateFlow<Map<String, InstallSnapshot>> = MutableStateFlow(emptyMap())
-        override fun createPack(key: String, name: String, mcVersion: String, loader: String?) = Unit
-        override fun dismiss(key: String) = Unit
         override suspend fun packOf(id: String): PackInstance? = null
         override val instancesDir: Path = Path.of("/nonexistent")
         override fun installsFrom(source: String?): Boolean = source == null || source == ownSource
@@ -279,6 +280,26 @@ class SourceShelfTest {
         val offered = withTimeout(5.seconds) { choices.view.first { it?.subject?.projectId == "engine-project" && it.candidates != null } }
         assertEquals(false, offered?.unsupported)
         assertEquals(1, work.asked.get(), "its own source's project is read as before")
+    }
+
+    @Test
+    fun `a pack for a project is asked of the packs module, and what it says of it is what the dialog says`() = runBlocking {
+        val choices = InstallChoices(Work(ownSource = "Engine"), scope, scope)
+        choices.choose(InstallSubject("engine-project", "Own", source = "Engine"))
+        val request = NewPackRequest("Mine", "1.20.1", "fabric")
+        choices.installNewPack(request, packs = null)
+        val _ = withTimeout(5.seconds) { choices.view.first { it?.newPack is NewPackState.Failed } }
+
+        val installs = MutableStateFlow<Map<String, InstallView>>(emptyMap())
+        fun at(asked: CreatePackRequest, status: InstallStatus) {
+            installs.value = mapOf(asked.key to InstallView(asked.key, "Local", asked.key, "", asked.name, status = status))
+        }
+        val asked = CompletableDeferred<CreatePackRequest>()
+        choices.installNewPack(request, PackMaking(create = { asked.complete(it); at(it, InstallStatus.Running(1, 4, "a.jar")) }, installs = installs, dismiss = {}))
+        val _ = withTimeout(5.seconds) { choices.view.first { it?.newPack == NewPackState.Creating(1, 4) } }
+        at(asked.await(), InstallStatus.Failed("no", refusedLoader = "forge"))
+        assertEquals(NewPackState.Failed("no", "forge"), withTimeout(5.seconds) { choices.view.first { it?.newPack is NewPackState.Failed } }?.newPack)
+        assertEquals(CreatePackRequest(asked.await().key, "Mine", "1.20.1", "fabric"), asked.await())
     }
 
     @Test

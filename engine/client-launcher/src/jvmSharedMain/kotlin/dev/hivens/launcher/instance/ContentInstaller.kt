@@ -9,10 +9,10 @@ import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.content.relativePath
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient

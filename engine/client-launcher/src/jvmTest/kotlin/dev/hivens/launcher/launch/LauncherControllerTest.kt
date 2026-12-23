@@ -12,8 +12,8 @@ import dev.hivens.launch.LauncherController
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.PrepareStage
 import dev.hivens.launch.SpawnResult
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWork
 
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry

@@ -13,6 +13,7 @@ import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -90,7 +91,7 @@ private fun HomeNewWhatsNewBody(instance: WidgetInstance) {
                 title    = pack.name,
                 subtitle = when (status) {
                     is PackUpdateView.Pending ->
-                        if (status.direction == PackUpdateView.Pending.OLDER) s.text("homeWhatsNewPackRollback", status.toVersion)
+                        if (status.direction == UpdateDirection.Older) s.text("homeWhatsNewPackRollback", status.toVersion)
                         else s.text("homeWhatsNewPackReady", status.toVersion)
                     is PackUpdateView.Updated -> s.text("homeWhatsNewPackUpdated", status.toVersion)
                     else -> null
@@ -98,7 +99,7 @@ private fun HomeNewWhatsNewBody(instance: WidgetInstance) {
                 icon     = when (status) {
                     is PackUpdateView.Updated -> NxIcon.CheckCircle
                     is PackUpdateView.Pending ->
-                        if (status.direction == PackUpdateView.Pending.OLDER) NxIcon.History else NxIcon.Update
+                        if (status.direction == UpdateDirection.Older) NxIcon.History else NxIcon.Update
                     else -> NxIcon.Update
                 },
                 iconTint = NxColor.lead(),

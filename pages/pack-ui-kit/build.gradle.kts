@@ -65,6 +65,7 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                implementation(project(":modules:i18n"))
             }
         }
     }

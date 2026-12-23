@@ -1,6 +1,5 @@
 package dev.hivens.settings.page
 
-import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.core.data.SettingsData
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,19 +8,13 @@ import kotlin.test.assertTrue
 
 class SettingsFormStateTest {
 
+    // The page keeps no copy of what a module owns, so a save of it leaves the module's fields as the file holds them.
     @Test
-    fun `amber policy seeds from settings and round-trips through mergeInto`() {
-        val form = SettingsFormState(SettingsData())
-        assertEquals(AmberUpdatePolicy.Ask, form.amberUpdatePolicy, "the cautious default seeds")
-
-        form.amberUpdatePolicy = AmberUpdatePolicy.Hold
-        assertEquals(AmberUpdatePolicy.Hold, form.mergeInto(SettingsData()).amberUpdatePolicy)
-
-        form.amberUpdatePolicy = AmberUpdatePolicy.SnapshotThenApply
-        assertEquals(
-            AmberUpdatePolicy.SnapshotThenApply,
-            form.mergeInto(SettingsData(amberUpdatePolicy = AmberUpdatePolicy.Hold)).amberUpdatePolicy,
-        )
+    fun `a save keeps what the packs module wrote of its own settings`() {
+        val written = SettingsData(autoUpdatePacks = false, amberUpdatePolicy = "Hold")
+        val merged = SettingsFormState(SettingsData()).mergeInto(written)
+        assertFalse(merged.autoUpdatePacks)
+        assertEquals("Hold", merged.amberUpdatePolicy)
     }
 
     // Whose frame the window wears is the interface document's. The old switch stays in the file for an older build,

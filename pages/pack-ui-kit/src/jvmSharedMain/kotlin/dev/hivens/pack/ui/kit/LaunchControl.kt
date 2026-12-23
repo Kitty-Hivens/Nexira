@@ -10,13 +10,13 @@ import androidx.compose.runtime.remember
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.LaunchBlock
 import dev.hivens.launch.LaunchControlMode
 import dev.hivens.launch.LaunchState
 import dev.hivens.launch.launchBlockFor
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperationPhase
+import dev.hivens.packs.api.InstanceWork
+import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackView
@@ -103,11 +103,9 @@ fun rememberLaunchControl(
     val s = strings(PackUiKitModule.ID)
     val kit = packKit()
     val controller = kit.controller
-    val registry = kit.work
     val settingsService = kit.settings
     val show = rememberScopedCommand(PagesKeys.Show)
     val paths = kit.paths
-    val operations = kit.operations
     val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
@@ -116,8 +114,7 @@ fun rememberLaunchControl(
 
     // Where this pack's launch stands, as the packs module tells it: none where nothing is in flight.
     val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(packId)
-    val works by registry.current.collectAsState()
-    val work = works[packId]
+    val work = rememberScopedSource(PackKeys.Work).valueOrNull()?.get(packId)
     // Collapsed to the one question asked of it: Downloading republishes per
     // progress callback, and no control here repaints at frame rate for another
     // pack's download.
@@ -140,7 +137,7 @@ fun rememberLaunchControl(
         }
     }
 
-    val runningOperations by operations.operations.collectAsState()
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(packId)
     val contentRuns by contentUpdater.runs.collectAsState()
 
     val mode = indication.controlMode()
@@ -164,8 +161,8 @@ fun rememberLaunchControl(
     // as work of unknown size.
     val workProgress: Float? = when (work) {
         InstanceWork.Update, InstanceWork.Repair ->
-            (runningOperations[packId]?.phase as? PackOperationPhase.Running)
-                ?.takeIf { it.total > 0 }?.let { it.current.toFloat() / it.total }
+            (operation?.status as? OperationStatus.Running)
+                ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         InstanceWork.ContentUpdate ->
             contentRuns[contentUpdater.keyOf(InstanceFolders.of(paths.dataDir, folder))]
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }

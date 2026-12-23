@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWork
+
 /**
  * Semantic reasons a launch can terminate with [LaunchState.Error].
  *

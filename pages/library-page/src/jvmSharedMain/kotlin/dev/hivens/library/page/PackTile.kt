@@ -34,7 +34,6 @@ import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.SourceBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.loaderLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.pack.ui.kit.rememberPackDeleteBlock
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -75,13 +74,12 @@ fun PackTile(
     onOpenFolder: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
-    val art = rememberPackArt(pack)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val launch = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(pack.id)
     Column(Modifier.size(width, height).clip(NxShapes.card).hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            val banner = art.bannerUrl
+            val banner = pack.bannerUrl
             if (banner == null) NameCover(pack.id, pack.name, height * 0.7f) else Picture(banner, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, height * 0.7f) }
             // Dark where the marks and the menu are, and nowhere else.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to NxMedia.scrim.copy(alpha = 0.55f), 0.4f to Color.Transparent)))
@@ -99,7 +97,7 @@ fun PackTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Picture(art.iconUrl, pack.name, Modifier.size(44.dp).clip(NxShapes.mark))
+            Picture(pack.iconUrl, pack.name, Modifier.size(44.dp).clip(NxShapes.mark))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 NxText(runsOn(pack), fontSize = 13.sp, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -40,7 +40,6 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -94,7 +93,6 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val pack = quickLaunch.target
-    val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
     val openDetail = { show(PackPage.show(pack.id)) }
     val nameHover = remember { MutableInteractionSource() }
@@ -140,8 +138,8 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
             }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                if (art.iconUrl != null) {
-                    Picture(art.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
+                if (pack.iconUrl != null) {
+                    Picture(pack.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
                         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
                     }
                 } else {

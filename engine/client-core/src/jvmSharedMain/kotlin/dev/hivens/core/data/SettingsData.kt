@@ -5,18 +5,6 @@ import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.Serializable
 
 /**
- * What the auto-updater does when a pending pack update is graded amber (a
- * Minecraft or loader change that could invalidate worlds/configs). Green
- * updates always apply automatically; this governs only the risky ones.
- *
- * - [Ask] -- do not auto-apply; surface it so the user applies it deliberately.
- * - [SnapshotThenApply] -- apply automatically (a snapshot is always taken first).
- * - [Hold] -- never auto-apply amber; leave the instance on its current build.
- */
-@Serializable
-enum class AmberUpdatePolicy { Ask, SnapshotThenApply, Hold }
-
-/**
  * Folds the retired experimental master into the knobs it used to suppress.
  *
  * That master was read at several launch-path sites, so a user who switched it
@@ -112,19 +100,11 @@ data class SettingsData(
     val launcherUpdates: String = "Background",
 
     /**
-     * Auto-update installed mirror packs to the latest build in the background.
-     * A green (safe re-sync) update applies silently; an amber (MC/loader change)
-     * update follows [amberUpdatePolicy]. On by default -- a stale pack desyncs
-     * from the live server. Per-instance opt-out is `PackInstance.followLatest`.
+     * The two fields below are the packs module's now, kept here the same way: whether the packs update by themselves,
+     * and what is done with a build that changes Minecraft or the loader, by the name of the module's own policy.
      */
     val autoUpdatePacks: Boolean = true,
-
-    /**
-     * How the unattended pass treats a pending update that changes Minecraft or the
-     * loader family, as graded by `classifyCompat` against the installed manifest.
-     * See [AmberUpdatePolicy].
-     */
-    val amberUpdatePolicy: AmberUpdatePolicy = AmberUpdatePolicy.Ask,
+    val amberUpdatePolicy: String = "Ask",
 
     /**
      * Reveals the visual JVM-args builder in a pack's settings.

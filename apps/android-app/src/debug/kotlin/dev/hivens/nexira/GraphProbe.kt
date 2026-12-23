@@ -8,8 +8,6 @@ import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.GameHost
 import dev.hivens.launcher.platform.PlatformPaths
@@ -34,8 +32,6 @@ object GraphProbe {
         probe("settings") { graph.get<ISettingsService>().also { it.getSettings() } }
         probe("launcher service") { graph.get<ILauncherService>() }
         probe("launcher controller") { graph.get<LauncherController>() }
-        probe("pack updater") { graph.get<PackUpdater>() }
-        probe("pack install service") { graph.get<PackInstallService>() }
         probe("auth providers") { graph.get<AuthProviderRegistry>() }
         probe("account store") { graph.get<AccountStore>().also { Log.i(TAG, "graph accounts=${it.listAccounts().size}") } }
         probe("game host") { graph.get<GameHost>() }

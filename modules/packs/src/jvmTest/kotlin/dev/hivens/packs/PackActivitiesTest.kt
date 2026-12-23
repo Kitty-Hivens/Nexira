@@ -5,20 +5,18 @@ import dev.hivens.activity.api.ActivityCall
 import dev.hivens.activity.api.ActivityKind
 import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.activity.api.ActivityReport
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.api.LaunchView
-import dev.hivens.launcher.InstallPhase
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.InstanceContentUpdater
+import dev.hivens.packs.api.InstanceWork
+import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
+import dev.hivens.packs.api.PackUpdateView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -34,8 +32,8 @@ import kotlin.test.assertTrue
 class PackActivitiesTest {
 
     private val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
-    private val operations = MutableStateFlow<Map<String, PackOperation>>(emptyMap())
-    private val updates = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
+    private val operations = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
+    private val updates = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
     private val content = MutableStateFlow<Map<String, InstanceContentUpdater.Run>>(emptyMap())
     private val launches = MutableStateFlow<Map<String, PackLaunch>>(emptyMap())
     private val launch = MutableStateFlow<LaunchView>(LaunchView.Idle)
@@ -68,34 +66,34 @@ class PackActivitiesTest {
     @Test
     fun `an update and a repair somebody asked for are told under the pack's name and picture`() = runTest {
         val told = told()
-        operations.value = mapOf("p" to PackOperation("p", PackOperationKind.Repair, PackOperationPhase.Running(2, 9, "a.jar")))
+        operations.value = mapOf("p" to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(2, 9, "a.jar")))
         val repair = told().single()
         assertEquals(ActivityKind.Repair, repair.kind)
         assertEquals("Industrial" to "https://x/i.png", repair.title to repair.iconUrl)
 
-        operations.value = mapOf("p" to PackOperation("p", PackOperationKind.Repair, PackOperationPhase.Repaired(9, 1, listOf("b.jar"))))
+        operations.value = mapOf("p" to PackOperationView(PackOperationKind.Repair, OperationStatus.Repaired(9, 1, listOf("b.jar"))))
         assertEquals(ActivityPhase.Failed("b.jar"), told().single().phase, "a repair that left a file missing did not succeed")
 
-        operations.value = mapOf("p" to PackOperation("p", PackOperationKind.Reattach, PackOperationPhase.Updated("2")))
+        operations.value = mapOf("p" to PackOperationView(PackOperationKind.Reattach, OperationStatus.Done("2")))
         assertEquals(ActivityKind.Update to ActivityPhase.Succeeded, told().single().let { it.kind to it.phase })
     }
 
     @Test
     fun `an operation that was refused did nothing and is not told`() = runTest {
         val told = told()
-        operations.value = mapOf("p" to PackOperation("p", PackOperationKind.Update, PackOperationPhase.Refused(InstanceWork.Repair)))
+        operations.value = mapOf("p" to PackOperationView(PackOperationKind.Update, OperationStatus.Refused(InstanceWork.Repair)))
         assertTrue(told().isEmpty())
     }
 
     @Test
     fun `a background update is told by its end, and a check takes the end back`() = runTest {
         val told = told()
-        updates.value = mapOf("p" to PackUpdateStatus.Failed("offline"))
+        updates.value = mapOf("p" to PackUpdateView.Failed("offline"))
         val failed = told().single()
         assertEquals(ActivityPhase.Failed("offline"), failed.phase)
         assertFalse(failed.lasting)
 
-        updates.value = mapOf("p" to PackUpdateStatus.UpToDate)
+        updates.value = mapOf("p" to PackUpdateView.UpToDate)
         assertTrue(told().isEmpty())
     }
 

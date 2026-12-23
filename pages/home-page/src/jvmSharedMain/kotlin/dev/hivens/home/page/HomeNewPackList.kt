@@ -54,7 +54,6 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -289,9 +288,8 @@ private fun RowPlay(quickLaunch: QuickLaunchTarget, visible: Boolean) {
 /** The pack's icon when it has one, a square of its fill when it does not. */
 @Composable
 private fun PackMark(pack: PackView, modifier: Modifier) {
-    val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
-    Picture(art.iconUrl, modifier.clip(NxShapes.mark)) {
+    Picture(pack.iconUrl, modifier.clip(NxShapes.mark)) {
         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
     }
 }

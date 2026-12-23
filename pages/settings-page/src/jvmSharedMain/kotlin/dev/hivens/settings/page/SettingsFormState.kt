@@ -24,8 +24,6 @@ import dev.hivens.core.data.SettingsData
 class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
-    var autoUpdatePacks        by mutableStateOf(initial.autoUpdatePacks)
-    var amberUpdatePolicy      by mutableStateOf(initial.amberUpdatePolicy)
     var jvmBuilderEnabled      by mutableStateOf(initial.jvmBuilderEnabled)
     var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
     var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
@@ -40,8 +38,6 @@ class SettingsFormState(initial: SettingsData) {
         return current.copy(
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
-            autoUpdatePacks             = autoUpdatePacks,
-            amberUpdatePolicy           = amberUpdatePolicy,
             jvmBuilderEnabled           = jvmBuilderEnabled,
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
             useNetworkAgent             = useNetworkAgent,

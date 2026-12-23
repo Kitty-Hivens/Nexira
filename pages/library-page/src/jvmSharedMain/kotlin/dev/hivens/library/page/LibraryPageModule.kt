@@ -33,7 +33,7 @@ object LibraryPageModule : CompiledModule {
     override val name: String = "library.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(LibraryPageModule::class.java, ID)
 
-    // It opens pages, the engine makes and imports packs, and the kit draws them.
+    // It opens pages, and the kit draws the packs.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
@@ -41,7 +41,7 @@ object LibraryPageModule : CompiledModule {
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 
-    // Each read where it is brought in: the packs it lists and acts on, the pages it opens, the words by the language
+    // Each read where it is brought in: the packs it lists, adds and acts on, the pages it opens, the words by the language
     // module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
@@ -59,8 +59,5 @@ object LibraryPageModule : CompiledModule {
         StrokeApi.ID to StrokeApi.VERSION,
     )
 
-    override val contributions: List<ModuleContribution> = listOf(
-        LibraryKeys,
-        widgetsOf(libraryPageWidgets),
-    )
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(libraryPageWidgets))
 }

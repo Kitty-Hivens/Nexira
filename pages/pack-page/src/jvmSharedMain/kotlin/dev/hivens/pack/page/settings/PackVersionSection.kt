@@ -2,18 +2,20 @@ package dev.hivens.pack.page.settings
 
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,12 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.i18n.api.strings
@@ -44,7 +42,6 @@ import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.theme.NxInk
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /**
  * Compact version panel for a tracked instance (a local pack gets
@@ -59,10 +56,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PackVersionSection(
     pack: PackInstance,
-    operation: PackOperation?,
+    operation: PackOperationView?,
     save: (PackEdit) -> Unit,
     onOpenVersions: () -> Unit = {},
-    onNotice: (String?) -> Unit = {},
 ) {
     // A pack the player owns has no builds to move between. What it does have is
     // the loader it was made with, and this is the section where a version is set.
@@ -71,25 +67,13 @@ internal fun PackVersionSection(
         return
     }
     val s = strings(PackPageModule.ID)
-    val updater = packPageEngine().updater
     val mirror = packPageEngine().mirror
-    val hub = packPageEngine().hub
     val updatePack = rememberScopedCommand(PackKeys.UpdatePack)
-    // A check is cheap and belongs to the window; an apply outlives it and is the
-    // registry's. See applyLatest.
-    val scope = rememberCoroutineScope()
-
-    var checking by remember(pack.id) { mutableStateOf(false) }
-    var check by remember(pack.id) { mutableStateOf<UpdateCheck?>(null) }
-    val busy = checking || operation?.isRunning == true
+    val checkPack = rememberScopedCommand(PackKeys.CheckPack)
+    val found = rememberScopedSource(PackKeys.Updates).valueOrNull()?.get(pack.id)
+    val busy = operation?.isRunning == true
 
     val current = pack.installedVersion ?: "?"
-
-    // The banner offers a build that is now installed. The instance record itself
-    // is refreshed a level up, by whoever holds it -- see PackDetailScreen.
-    LaunchedEffect(operation?.phase) {
-        if (operation?.phase is PackOperationPhase.Updated) check = null
-    }
 
     // Both reads are best-effort: offline settings stay usable, the lines just
     // do not render. Asked of the mirror only for a mirror pack: the section also
@@ -109,52 +93,9 @@ internal fun PackVersionSection(
         }
     }
 
-    fun runCheck() {
-        if (busy) return
-        scope.launch {
-            checking = true
-            onNotice(null)
-            // Explicit action: go past the cache. Answering "check now" out of a
-            // four-minute-old entry is what made this button feel like a coin flip.
-            // A cancellation is passed on, as bestEffort below does: switching the
-            // sheet's tab mid-check cancels this scope, and caught here it wrote a
-            // red "failed: cancelled" into the footer, which outlives the section.
-            check = try {
-                updater.checkForUpdate(pack, forceRefresh = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onNotice(s.text("packVersionsFailed", e.message ?: s.text("packVersionCheckFailed")))
-                null
-            }
-            // Feed the shared hub so the ambient badges (card, hero) reflect what
-            // this manual check just learned.
-            when (val c = check) {
-                is UpdateCheck.Available -> hub.report(pack.id, PackUpdateStatus.Pending(c.toVersion, c.direction, c.compat))
-                UpdateCheck.UpToDate -> hub.report(pack.id, PackUpdateStatus.UpToDate)
-                null -> Unit
-            }
-            checking = false
-        }
-    }
-
     // An apply rewrites the instance's files, so it is warned about when that
     // instance is the one currently playing.
     val runningGuard = rememberRunningPackGuard(pack.id)
-
-    fun applyLatest() {
-        if (busy) return
-        onNotice(null)
-        // The registry's scope, not the composition's: this window is dismissed by
-        // Esc, by the scrim and by its own close button, and on the composition
-        // scope every one of those cancels the apply mid-flight. The rollback does
-        // run (it is blocking, so cancellation cannot stop it) and the files come
-        // back, but the user is left with an update that silently did not happen
-        // and a snapshot nobody cleans up. The same lesson is already written down
-        // on LauncherController.setOptionalModsAsync. The pack command does exactly
-        // that, the same as from any other widget.
-        updatePack?.invoke(pack.id)
-    }
 
     NxSettingGroup(s.text("packVersionSection")) {
         NxSettingRow(
@@ -168,12 +109,12 @@ internal fun PackVersionSection(
         }
         NxSettingRow(
             title  = s.text("packVersionCheckTitle"),
-            detail = if (check == UpdateCheck.UpToDate) s.text("packVersionUpToDate") else null,
+            detail = if (found == PackUpdateView.UpToDate) s.text("packVersionUpToDate") else null,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxButton(
                     label   = s.text("packVersionCheck"),
-                    onClick = { runCheck() },
+                    onClick = { checkPack?.invoke(pack.id) },
                     style   = NxButtonStyle.Secondary,
                     enabled = !busy,
                     compact = true,
@@ -194,10 +135,9 @@ internal fun PackVersionSection(
     // Only an actual available update earns a prominent banner. Green applies in
     // place; amber (structural) opens the versions screen where the full diff,
     // the snapshot notice and the confirm flow live.
-    // Held across the reveal so the banner can play its way out after the check
-    // that raised it is cleared by an applied update.
-    val available = check as? UpdateCheck.Available
-    var shownCheck by remember(pack.id) { mutableStateOf<UpdateCheck.Available?>(null) }
+    // Held across the reveal so the banner can play its way out once the build is in.
+    val available = found as? PackUpdateView.Pending
+    var shownCheck by remember(pack.id) { mutableStateOf<PackUpdateView.Pending?>(null) }
     if (available != null) shownCheck = available
     NxReveal(visible = available != null) {
         shownCheck?.let { c ->
@@ -224,7 +164,7 @@ internal fun PackVersionSection(
                     if (c.compat.isSafe) {
                         NxButton(
                             label   = if (isRollback) s.text("packVersionSwitchNow") else s.text("packVersionUpdateNow"),
-                            onClick = { runningGuard.run(::applyLatest) },
+                            onClick = { runningGuard.run { updatePack?.invoke(pack.id) } },
                             enabled = !busy,
                             compact = true,
                         )

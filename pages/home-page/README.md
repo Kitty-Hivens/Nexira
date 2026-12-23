@@ -13,13 +13,14 @@ Name `nexira.home.page` in the document. `screen.home` draws the page with whate
 | `home.places`    | The worlds and the servers of the pack picked. Not there for a pack with neither.                |
 | `home.updates`   | A new launcher and the builds waiting for packs. Not there while nothing is new.                 |
 | `home.news`      | The entries of the first news channel that have a picture.                                       |
+| `library.packs`  | Every pack there is, from [`library-page`](../library-page/README.md).                           |
 
 The other `home.new.*` widgets are for a home somebody arranges: the last pack as a name or as a banner, the library as a list, a shelf or spines.
 
 ## What to know
 
 - **The bands follow the pick.** A click on the shelf picks a pack, a click on the picked one opens its page.
-- **`HomeParts.kt` holds the parts**: the heading of a band with its arrows, the big launch, a fact, the card in two tones, the card with a picture. A new band is a `Band` with cards in it.
+- **`HomeParts.kt` holds the parts of a band**: its heading with the arrows, the card in two tones, the card with a picture. A new band is a `Band` with cards in it. The big launch, the facts and the colours of a pack are in `pack-ui-kit`.
 - **A pack with no banner has a cover of its name** on its two colours. The player's screenshots are not used for it: they hold the F3 screen, with the machine and the coordinates on it.
 - **The order is the last played first**, one comparator (`RecentFirst`) for every widget here.
 - **A saved home takes the stage once**, where it was still the home as shipped. An arranged one stays.

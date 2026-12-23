@@ -52,7 +52,6 @@ import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
 import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.pack.ui.kit.rememberLaunchControl
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
 import dev.hivens.pages.api.PagesKeys
@@ -159,7 +158,7 @@ private fun Ground(pack: PackView) {
         arrayOf(0f to NxMedia.scrim.copy(alpha = 0.34f), 0.55f to NxMedia.scrim.copy(alpha = 0.46f), 1f to NxMedia.scrim.copy(alpha = 0.74f))
     }
     Box(Modifier.fillMaxSize()) {
-        PackColours(pack.id, rememberPackArt(pack).bannerUrl, Modifier.fillMaxSize())
+        PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*shade)))
     }
 }
@@ -167,7 +166,6 @@ private fun Ground(pack: PackView) {
 /** A pack on the shelf: narrow until it is [picked], then as wide as its picture. */
 @Composable
 private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit) {
-    val art = rememberPackArt(pack)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val width by animateDpAsState(if (picked) tall * 1.9f else tall * 0.68f, Motion.panelSlide.of())
@@ -179,13 +177,13 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
-        if (art.bannerUrl == null) NameCover(pack.id, pack.name, tall) else Picture(art.bannerUrl, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, tall) }
+        if (pack.bannerUrl == null) NameCover(pack.id, pack.name, tall) else Picture(pack.bannerUrl, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, tall) }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = light)))
         if (!picked) {
-            if (art.bannerUrl != null) {
+            if (pack.bannerUrl != null) {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to NxMedia.scrim.copy(alpha = 0.85f))))
                 Row(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (art.iconUrl != null) Picture(art.iconUrl, pack.name, Modifier.size(34.dp).clip(NxShapes.mark))
+                    if (pack.iconUrl != null) Picture(pack.iconUrl, pack.name, Modifier.size(34.dp).clip(NxShapes.mark))
                     NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -193,5 +191,5 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
     }
 }
 
-/** How many packs the shelf holds. All of them are on the library's page. */
+/** How many packs the shelf holds. All of them are in the grid under it. */
 private const val SHELF = 12

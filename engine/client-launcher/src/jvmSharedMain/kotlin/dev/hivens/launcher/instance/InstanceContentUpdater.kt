@@ -6,9 +6,9 @@ import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.ContentRef
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.launcher.content.ModUpdateChannel

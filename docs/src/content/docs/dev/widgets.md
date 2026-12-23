@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=2.0, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=7.3, nexira.accounts=5.0, nexira.catalogue=7.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.0, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=5.0, nexira.catalogue=7.0",
 ```
 
 | API id                 | Artifact                   | Package                        | What it is for                                                                                                     |
@@ -161,7 +161,7 @@ Each entry is an API id and the version you compiled against. An API you name is
 
 ```kotlin
 "Nexira-Module-Requires" to "nexira.catalogue=7.0",
-"Nexira-Module-Uses" to "nexira.packs=7.3",
+"Nexira-Module-Uses" to "nexira.packs=8.0",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.
@@ -466,7 +466,7 @@ and list it in `META-INF/services/dev.hivens.catalogue.api.PackSourceContributio
 
 `filters` are the ways your source splits its own list. Browse shows each as a block of switches, titled and worded by your labels, while your packs are listed, every option on until the person turns it off. A card says which option it falls under in `facets`, by the filter's id, and turning an option off hides those cards where the list is shown without asking your source again. What the person turned off is kept per window.
 
-`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, which is the launcher engine's own type, and the engine's classes are not shared with a jar yet, so a third source from a jar lists and shows its packs but does not install them yet.
+`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, `SourcePackWork` in the packs API. The launcher takes it only from the sources compiled into it for now, so a third source from a jar lists and shows its packs but does not install them yet.
 
 The catalogue refuses a source, and says why in the log, when its id is one the launcher keeps for itself (`Local`, `Smartycraft` and `Unknown`), one that a source compiled into the launcher declares, whether or not that module is switched on, or one a module listed before yours already brought. Of two modules bringing the same id the first keeps it, and the log names both. Ids are compared exactly, so `shelf` and `Shelf` are two sources.
 

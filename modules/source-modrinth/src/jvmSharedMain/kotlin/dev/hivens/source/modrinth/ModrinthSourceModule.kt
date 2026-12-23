@@ -18,7 +18,7 @@ import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.SourcePackWork
+import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.pack.apply.PackSnapshotService

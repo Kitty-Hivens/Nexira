@@ -1,24 +1,20 @@
 package dev.hivens.packs
 
+import dev.hivens.catalogue.api.BuildDownload as CatalogueDownload
+import dev.hivens.catalogue.api.PackDetails
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.packs.api.BuildDownload
 import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWork
-import dev.hivens.launch.LaunchError
-import dev.hivens.launch.LaunchState
-import dev.hivens.launch.PrepareStage
-import dev.hivens.packs.api.CompatChange
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.packs.api.UpdateDirection
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
+import dev.hivens.packs.api.SourceBuild
+import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackSource
-import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,47 +93,67 @@ class PackViewsTest {
     }
 
     @Test
-    fun `a waiting build says its direction and its grade in the API's words`() {
-        assertEquals(
-            PackUpdateView.Pending("6", PackUpdateView.Pending.OLDER, "loader-swap", held = false),
-            PackUpdateStatus.Pending("6", UpdateDirection.Older, CompatChange.LoaderSwap).toView(),
+    fun `a build is installed by its id, and a size the source does not give is none`() {
+        val build = ProjectBuild(
+            id = "b1", name = "One", versionNumber = "1.0", versionType = "release", gameVersions = emptyList(), loaders = emptyList(),
+            datePublished = "", download = CatalogueDownload("https://shelf/one.zip", "sha", -1L),
         )
-        assertEquals(PackUpdateView.Pending.NEWER, (PackUpdateStatus.Pending("6", UpdateDirection.Newer, CompatChange.Same).toView() as PackUpdateView.Pending).direction)
+        val asked = PackDetails("Shelf", "old", "Old", "", iconUrl = "icon").toInstall(build)
+        assertEquals(SourceBuild(PackOrigin("Shelf"), "old", "Old", "b1", "1.0", iconUrl = "icon", download = BuildDownload("https://shelf/one.zip", "sha", null)), asked)
     }
 
     @Test
-    fun `an operation says how it ended, and a refusal or a stale preview is not a success`() {
-        fun op(phase: PackOperationPhase) = PackOperation("p", PackOperationKind.Reattach, phase).toView()
-        assertEquals(PackOperationView("reattach", OperationStatus.Done("7")), op(PackOperationPhase.Updated("7")))
-        assertEquals(PackOperationView("reattach", OperationStatus.Failed("preview-stale")), op(PackOperationPhase.PreviewStale))
-        assertEquals(PackOperationView("reattach", OperationStatus.Failed("busy", "update")), op(PackOperationPhase.Refused(InstanceWork.Update)))
-        assertEquals(OperationStatus.Failed("incomplete", "a.jar"), op(PackOperationPhase.Repaired(3, 2, listOf("a.jar"))).status)
-        assertEquals(OperationStatus.Failed("game-running"), DeleteOutcome.GameRunning.toStatus())
+    fun `a delete says how it ended, and one that left the pack is not a success`() {
+        assertEquals(OperationStatus.Done(), DeleteOutcome.Deleted.toStatus())
+        assertEquals(OperationStatus.GameRunning, DeleteOutcome.GameRunning.toStatus())
+        assertEquals(OperationStatus.Refused(InstanceWork.Repair), DeleteOutcome.Busy(InstanceWork.Repair).toStatus())
+        assertEquals(OperationStatus.Incomplete, DeleteOutcome.Incomplete.toStatus())
     }
 
     @Test
     fun `the last operation per pack is whichever changed last, a delete or the service's`() = runBlocking {
-        val operations = MutableStateFlow(mapOf("p" to PackOperation("p", PackOperationKind.Update, PackOperationPhase.Updated("2"))))
+        val updated = PackOperationView(PackOperationKind.Update, OperationStatus.Done("2"))
+        val operations = MutableStateFlow(mapOf("p" to updated))
         val outcomes = PackOutcomes(operations, scope)
-        assertEquals(PackOperationView("update", OperationStatus.Done("2")), outcomes.all.value["p"])
+        assertEquals(updated, outcomes.all.value["p"])
 
-        outcomes.deleting("p")
-        outcomes.deleted("p", DeleteOutcome.Busy(InstanceWork.Repair))
-        assertEquals(PackOperationView("delete", OperationStatus.Failed("busy", "repair")), outcomes.all.value["p"])
+        val refused = OperationStatus.Refused(InstanceWork.Repair)
+        val delete = outcomes.started("p", PackOperationKind.Delete)
+        outcomes.dismiss("p")
+        assertEquals(true, outcomes.all.value["p"]?.isRunning, "what still runs is not forgotten")
+        outcomes.ended("p", delete, refused)
+        assertEquals(PackOperationView(PackOperationKind.Delete, refused), outcomes.all.value["p"])
 
-        operations.value = mapOf("p" to PackOperation("p", PackOperationKind.Repair, PackOperationPhase.Running(1, 4, "x")))
-        withTimeout(5.seconds) { outcomes.all.first { it["p"]?.kind == "repair" } }
-        assertEquals(PackOperationView("repair", OperationStatus.Running(1, 4)), outcomes.all.value["p"])
+        val running = PackOperationView(PackOperationKind.Repair, OperationStatus.Running(1, 4, "x"))
+        operations.value = mapOf("p" to running)
+        withTimeout(5.seconds) { outcomes.all.first { it["p"] == running } }
 
         // The service dropping its entry takes away what it showed, and leaves a delete written since.
-        operations.value = mapOf(
-            "p" to PackOperation("p", PackOperationKind.Repair, PackOperationPhase.Repaired(4, 4)),
-            "r" to PackOperation("r", PackOperationKind.Update, PackOperationPhase.Updated("3")),
-        )
+        operations.value = mapOf("p" to PackOperationView(PackOperationKind.Repair, OperationStatus.Repaired(4, 4)), "r" to updated)
         withTimeout(5.seconds) { outcomes.all.first { "r" in it } }
-        outcomes.deleted("p", DeleteOutcome.Deleted)
+        outcomes.ended("p", outcomes.started("p", PackOperationKind.Delete), OperationStatus.Done())
         operations.value = emptyMap()
         withTimeout(5.seconds) { outcomes.all.first { "r" !in it } }
-        assertEquals(PackOperationView("delete", OperationStatus.Done()), outcomes.all.value["p"])
+        assertEquals(PackOperationView(PackOperationKind.Delete, OperationStatus.Done()), outcomes.all.value["p"])
+        outcomes.dismiss("p")
+        assertEquals(null, outcomes.all.value["p"])
+    }
+
+    @Test
+    fun `a check covers no running update, and one nobody waits for is forgotten`() = runBlocking {
+        val running = PackOperationView(PackOperationKind.Update, OperationStatus.Running(1, 4, "x"))
+        val operations = MutableStateFlow(emptyMap<String, PackOperationView>())
+        val outcomes = PackOutcomes(operations, scope)
+        val check = outcomes.started("p", PackOperationKind.Check)
+        operations.value = mapOf("p" to running)
+        withTimeout(5.seconds) { outcomes.all.first { it["p"] == running } }
+        outcomes.ended("p", check, OperationStatus.Failed("offline"))
+        assertEquals(running, outcomes.all.value["p"])
+        assertEquals(null, outcomes.started("p", PackOperationKind.Check))
+
+        val left = outcomes.started("q", PackOperationKind.Check)
+        outcomes.dismiss("q")
+        outcomes.ended("q", left, OperationStatus.Failed("offline"))
+        assertEquals(null, outcomes.all.value["q"])
     }
 }

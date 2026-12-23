@@ -6,6 +6,7 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
@@ -34,7 +35,7 @@ fun PendingUpdateBadge(
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
     val pending = statuses[packId] as? PackUpdateView.Pending ?: return
     UpdateBadgePill(
-        isRollback = pending.direction == PackUpdateView.Pending.OLDER,
+        isRollback = pending.direction == UpdateDirection.Older,
         onClick    = { show?.invoke(PackVersionsPage.show(packId)) },
         modifier   = modifier,
         tone       = tone,

@@ -60,14 +60,10 @@ import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
-import dev.hivens.core.data.ModuleId
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.PackInstallCoordinator
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
@@ -75,8 +71,6 @@ import dev.hivens.launcher.cache.ModIconCaches
 import dev.hivens.launcher.cache.ModIconLookups
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.pack.scan.ContentScanCache
 import dev.hivens.launcher.instance.InstalledIndex
@@ -86,22 +80,13 @@ import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.content.ModRoster
-import dev.hivens.launcher.sources.FilePackArtMemory
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
-import dev.hivens.launcher.update.ApplyRecovery
-import dev.hivens.launcher.update.PackAutoUpdateService
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.pack.apply.SnapshotRollback
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -335,30 +320,6 @@ fun Declarations.mirror() {
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
 
-    // What each source does to the packs it installs, by the id the records carry: the
-    // source modules bring it, and the host hands it in once they are taken. Until then
-    // every source is missing.
-    single { SourceWorks() }
-
-    // Resolves an installed instance's native cover from its source when the
-    // install didn't capture one (pre-field instances), so Library cards and the
-    // PackDetail hero show real art instead of the pixel placeholder.
-    single {
-        val dataDir: Path = get()
-        PackArtResolver(
-            sources  = get(),
-            memory   = FilePackArtMemory(dataDir.resolve("cache").resolve("pack-art.json"), get()),
-            folderOf = { it.folderIn(dataDir) },
-        )
-    }
-
-    // Install write side: hands a (pack, version) to the installer of the source it
-    // came from.
-    single { PackInstallCoordinator(sources = get()) }
-    // App-scoped owner of catalogue installs: runs the install on the shared
-    // process scope (get<CoroutineScope>()) so navigating away from Browse does
-    // not cancel a download mid-flight.
-    single { PackInstallService(runInstall = get<PackInstallCoordinator>()::install, scope = get(), kept = get()) }
     single {
         CurseForgeZipInstaller(
             json = get(),
@@ -378,30 +339,6 @@ fun Declarations.mirror() {
     // SC-bound pack authlib swap: the patched jar is pulled from the SC client distribution, the same
     // source the pack's own sync reads.
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
-    // Instance-level mutations that reach past the registry (full delete, detach,
-    // reattach). A detach keeps the cover the resolver already knows, and a reattach
-    // goes back through the updater of the source the pack was detached from.
-    single {
-        val art: PackArtResolver = get()
-        PackInstanceService(
-            repository = get(),
-            dataDir = get(),
-            running = get(),
-            work = get(),
-            snapshots = get(),
-            journal = get(),
-            sizes = get(),
-            knownArt = art::published,
-            sources = get(),
-        )
-    }
-    // On-disk size of an instance, measured on the app scope and shared, so a
-    // surface that asks again does not re-walk a tree the size of a world save.
-    single { InstanceSizeService(dataDir = get(), scope = get(), clock = get()) }
-    // App-scoped owner of the operations that rewrite an installed instance
-    // (an update apply, a repair): one per instance, outliving the surface that
-    // started it -- see PackOperationService.
-    single { PackOperationService(scope = get(), sizes = get(), work = get()) }
     // Update write side: moves an installed mirror instance to another build
     // (forward update or version switch) via the reconcile engine. Concrete
     // SmrtPackClient for the summary/version-list poll the interface slice lacks.
@@ -410,8 +347,6 @@ fun Declarations.mirror() {
     // that must not start a game over files being rewritten.
     single { InstanceWorkRegistry() }
     single { ApplyJournal(dataDir = get(), json = get()) }
-    // Startup rollback for updates a hard crash interrupted (journal + snapshot).
-    single { ApplyRecovery(snapshotService = get(), repository = get(), journal = get(), dataDir = get(), work = get()) }
     single {
         val settings = get<ISettingsService>()
         val reading = find<ReadingLanguage>()
@@ -426,28 +361,8 @@ fun Declarations.mirror() {
             languages = { reading?.tags() ?: listOf(settings.getSettings().locale) },
         )
     }
-    // One PackUpdater above, routing to the updater of the source each instance came
-    // from. The UI injects the interface and knows nothing of the split, which is the
-    // point, since the alternative was every caller testing the origin itself. A pack
-    // whose source cannot be asked keeps its snapshots, rolled back with nothing from it.
-    single<PackUpdater> { RoutingPackUpdater(sources = get(), snapshots = SnapshotRollback(get(), get(), get())) }
     // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
     single { ModRoster() }
-    // Background auto-updater over installed mirror instances. Reads the current
-    // auto-update policy each pass via the settings service. Also bound as the
-    // status hub so UI badges and manual flows share one state.
-    single {
-        val settings = get<ISettingsService>()
-        val running = get<RunningPackSource>()
-        PackAutoUpdateService(
-            repository = get(),
-            updater = get<PackUpdater>(),
-            settingsProvider = { settings.getSettings() },
-            work = get(),
-            runningPackId = { running.runningPackInstanceId.value },
-        )
-    }
-    single<PackUpdateStatusHub> { get<PackAutoUpdateService>() }
     single {
         MrpackInstaller(
             transfers = get(),

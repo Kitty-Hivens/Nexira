@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,10 +21,12 @@ import dev.hivens.ui.nx.NxChoiceChip
 import dev.hivens.ui.nx.NxChoiceItem
 import dev.hivens.ui.nx.NxChoiceMenu
 import dev.hivens.ui.nx.NxField
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger("dev.hivens.pack.ui.kit.LoaderPicker")
 
 /**
  * The loaders a pack can be made with for [mcVersion], as the modules brought them, with no loader at the front
@@ -35,8 +38,26 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Composable
 fun rememberLoaderChoices(mcVersion: String): List<LoaderChoice> {
-    val provisioner = packKit().provisioner
-    return remember(mcVersion, provisioner) { provisioner.availableLoaders(mcVersion) }
+    val runtimes = packKit().runtimes
+    return remember(mcVersion, runtimes) { runtimes?.loaders(mcVersion).orEmpty() }
+}
+
+/** Every version of Minecraft a pack can be made with, newest first, snapshots among them. Empty until they are read. */
+@Composable
+fun rememberGameVersions(): List<String> {
+    val runtimes = packKit().runtimes
+    val versions by produceState(emptyList<String>(), runtimes) { value = listed { runtimes?.gameVersions() } }
+    return versions
+}
+
+/** What [read] answers, or nothing to pick from where it cannot: the fields these lists hang off take typed text too. */
+private suspend fun <T> listed(read: suspend () -> List<T>?): List<T> = try {
+    read().orEmpty()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log.warn("Could not list what a pack can run on", e)
+    emptyList()
 }
 
 /** What a pack with no loader at all is called, which is the kit's own word, since no module brings the absence. */
@@ -73,7 +94,7 @@ fun LoaderPicker(
     label: @Composable (String) -> Unit,
 ) {
     val s = strings(PackUiKitModule.ID)
-    val provisioner = packKit().provisioner
+    val runtimes = packKit().runtimes
 
     var loaderVersions by remember { mutableStateOf<List<LoaderVersionOption>>(emptyList()) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -81,9 +102,7 @@ fun LoaderPicker(
         loaderVersions = emptyList()
         if (loaderId == null || !mcKnown) return@LaunchedEffect
         delay(300.milliseconds)
-        loaderVersions = runCatching {
-            withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loaderId, mcVersion) }
-        }.getOrDefault(emptyList())
+        loaderVersions = listed { runtimes?.loaderVersions(loaderId, mcVersion) }
     }
     val matches = remember(loaderVersion, loaderVersions) {
         val typed = loaderVersion.trim()

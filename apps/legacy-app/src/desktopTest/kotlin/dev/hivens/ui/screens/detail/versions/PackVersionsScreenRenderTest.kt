@@ -1,5 +1,8 @@
 package dev.hivens.ui.screens.detail.versions
 
+import androidx.compose.runtime.remember
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
@@ -8,7 +11,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.versions.page.PackVersionsScreen
 import androidx.compose.foundation.background
-import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.hivens.toolkit.compose.TestScene
@@ -33,15 +35,11 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackSnapshot
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.api.UpdatePlan
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
@@ -175,11 +173,6 @@ class PackVersionsScreenRenderTest {
         )
     }
 
-    private object FakeHub : PackUpdateStatusHub {
-        override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-        override fun report(id: String, status: PackUpdateStatus) {}
-    }
-
     /** Nothing is playing, so the running-pack guard stays out of the way. */
     private object IdleLaunches : RunningPackSource {
         override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
@@ -191,13 +184,8 @@ class PackVersionsScreenRenderTest {
             single<PackRepository> { FakeRepo(pack) }
             single<PackUpdater> { FakeUpdater }
             single<IMirrorPackClient> { FakeMirror }
-            single<PackUpdateStatusHub> { FakeHub }
             single<RunningPackSource> { IdleLaunches }
             single { ModIconResolver(resolveProjectIcon = { null }) }
-            // The screen narrates whatever operation the instance is running,
-            // its own switch included, so it reaches for the app-scoped owner.
-            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
-            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
 
         }
         services = app
@@ -207,7 +195,7 @@ class PackVersionsScreenRenderTest {
             HostGraph(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
-                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
+                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app), LocalCommandRegistry provides remember { CommandRegistry() }) { PackVersionsScreen(instanceId = "1", onBack = {}) }
                     }
                 }
             }

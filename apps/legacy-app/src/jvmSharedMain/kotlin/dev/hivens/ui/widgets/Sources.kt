@@ -1,6 +1,5 @@
 package dev.hivens.ui.widgets
 
-import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.scope.SourceKey
 
@@ -14,9 +13,6 @@ import dev.hivens.scope.SourceKey
  * A composition's history is the kernel's key, in `dev.hivens.widget.api.CompositionKeys`.
  */
 internal object Sources {
-    /** What the screens of packs are made from, for them alone. */
-    val PackScreens = SourceKey<PackScreens>("packs.screens")
-
     /** The module list, for what draws and adjusts the screen effects the modules brought. */
     val ScreenEffects = SourceKey<WidgetModules>("modules.effects")
 }

@@ -10,9 +10,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The library of the player's packs as a page: its screen, the header over the list and the list of packs that fill its
-// slots, and the way a pack is made from scratch or imported from an archive. It answers the library's page API, over
-// the pages, the packs and the engine the host offers, drawn with the kit and the pack kit.
+// Every pack the player has, as the widget the shipped home holds last, with the ways to add one. Over the packs' and
+// the pages' APIs, drawn with the kit and the pack kit.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -49,22 +48,15 @@ kotlin {
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":pages:pack-page-api"))
-                implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:i18n-api"))
-                // Not named here, and unavoidable: what the install and the import services of the launcher
-                // hand back is an instance of the engine's own, so the type arrives by inference.
-                implementation(project(":engine:client-core"))
-                implementation(project(":engine:launch"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:launch-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
                 implementation(libs.kotlinx.serialization.json)
-                // A pack's banner and icon, drawn by the image loader the host sets up.
-                implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
             }
         }
 

@@ -12,6 +12,7 @@ import dev.hivens.auth.SkinUploaders
 import dev.hivens.auth.smartycraft.SmartyCraftNews
 import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.launch.IJavaManager
+import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
@@ -19,21 +20,15 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launch.ProfilerProfileStore
-import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
@@ -44,8 +39,6 @@ import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.smrt.SmrtPackClient
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
@@ -97,7 +90,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
     ReadingLanguage::class,
     PlatformPaths::class,
 
-    // The packs: the library, an instance's files, installs, updates, snapshots, sources and the launch.
+    // The packs: their records, an instance's files, snapshots, what the sources install and update with, and the launch.
     PacksHost::class,
     // Where the clients of the game are, which the standard skins are read out of.
     WardrobeHost::class,
@@ -107,13 +100,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // What a mod loader a module brings is opened with, which the launch hands each of them.
     LoaderSetups::class,
     PackRepository::class,
-    PackInstanceService::class,
-    PackInstallService::class,
     PackImportService::class,
-    PackOperationService::class,
     PackInstaller::class,
-    PackUpdater::class,
-    PackUpdateStatusHub::class,
     PackUpdateService::class,
     PackSnapshotService::class,
     ApplyJournal::class,
@@ -125,14 +113,11 @@ internal val HostOffers: List<KClass<*>> = listOf(
     InstanceContentUpdater::class,
     InstanceWorkRegistry::class,
     RunningPackSource::class,
-    PackArtResolver::class,
     RuntimeProvisioner::class,
     LocalPackCreator::class,
     ModrinthClient::class,
     IMirrorPackClient::class,
     ModIconResolver::class,
-    InstanceSizeService::class,
-    SourceWorks::class,
     ProfilerProfileStore::class,
     IJavaManager::class,
     CacheFactory::class,
@@ -140,6 +125,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
     HttpClientProvider::class,
     TransferEngine::class,
+    // What a download that did not finish left behind, which an install takes up again.
+    KeptDownloads::class,
 
     // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
     // of the sign-in machinery is.

@@ -1,5 +1,6 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.launcher.readingArchive
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.PackFileEntry
@@ -334,7 +335,7 @@ class MrpackInstaller(
             ?: throw IOException("not a .mrpack: no $INDEX_NAME at the archive root")
         return json.decodeFromString(
             MrpackIndex.serializer(),
-            zip.getInputStream(indexEntry).readBytes().decodeToString(),
+            readingArchive(zip.name) { zip.getInputStream(indexEntry).readBytes() }.decodeToString(),
         )
     }
 
@@ -398,7 +399,7 @@ class MrpackInstaller(
             // back the very bytes it was meant to undo.
             val staged = dest.resolveSibling("${dest.fileName}$STAGING_SUFFIX")
             try {
-                zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) }
+                readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) } }
                 moveAtomic(staged, dest)
             } catch (e: Throwable) {
                 val _ = runCatching { Files.deleteIfExists(staged) }

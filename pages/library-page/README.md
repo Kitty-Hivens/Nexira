@@ -16,4 +16,4 @@ A document that names `nexira.library.page` brings it in. The shipped home holds
 - **What is asked of the packs is `PackListing`**, a value with no composition in it, and `listed` answers it.
 - **The list is not lazy**, since the page around it scrolls. It draws 48 packs and offers the rest.
 - **The widget declares a ceiling of its own.** A page that scrolls holds a widget that declares none to one window, and the list would be cut there.
-- **A create and an import run on the app's scope**, through `PackInstallService`, so leaving the page stops neither.
+- **It adds packs by the commands of `packs-api`** (`CreatePack`, `ImportPack`) and follows them in `Installs`, so leaving the page stops neither. Several can run at once.

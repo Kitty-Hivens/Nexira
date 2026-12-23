@@ -4,7 +4,11 @@ import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
+import dev.hivens.launch.api.RuntimeChoices
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.packs.api.PacksApi
@@ -21,11 +25,13 @@ import dev.hivens.services.ScopeLevel
 import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
 import dev.hivens.services.get
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /**
  * Starting a game, as the application carries it: compiled in, and brought in by a document that names
@@ -91,6 +97,7 @@ object LaunchKeysContribution : KeyContribution {
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
+        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
@@ -101,6 +108,16 @@ object LaunchKeysContribution : KeyContribution {
             )
         }
     }
+}
+
+/** What [provisioner] can prepare. */
+private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : RuntimeChoices {
+    override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
+
+    override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
+
+    override suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption> =
+        withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loader, gameVersion) }
 }
 
 /**

@@ -19,11 +19,11 @@ import dev.hivens.news.api.NewsOrder
 import dev.hivens.news.api.NewsRequest
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.ui.kit.NameCover
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
@@ -99,7 +99,7 @@ fun HomeNews(instance: WidgetInstance) {
         items(entries, key = { (channel, entry) -> "${channel.id}/${entry.id}" }) { (channel, entry) ->
             val pack = entry.packId?.let { id -> packs.firstOrNull { it.id == id } }
             PictureCard(
-                picture = pack?.let { rememberPackArt(it).bannerUrl } ?: entry.imageUrl ?: entry.thumbnailUrl,
+                picture = pack?.bannerUrl ?: entry.imageUrl ?: entry.thumbnailUrl,
                 title = entry.title,
                 text = entry.text,
                 foot = "${s.day(entry.dateEpochSeconds)}  ·  ${strings(channel.module).text(channel.label)}",
@@ -148,10 +148,10 @@ fun HomeUpdates(instance: WidgetInstance) {
             }
         }
         items(news, key = { it.first.id }) { (pack, status) ->
-            TwoToneCard(pack.name, { show(PackVersionsPage.show(pack.id)) }, picture = { Picture(rememberPackArt(pack).iconUrl, pack.name, Modifier.fillMaxSize()) }) {
+            TwoToneCard(pack.name, { show(PackVersionsPage.show(pack.id)) }, picture = { Picture(pack.iconUrl, pack.name, Modifier.fillMaxSize()) }) {
                 Quiet(
                     when (status) {
-                        is PackUpdateView.Pending -> s.text(if (status.direction == PackUpdateView.Pending.OLDER) "homeWhatsNewPackRollback" else "homeWhatsNewPackReady", status.toVersion)
+                        is PackUpdateView.Pending -> s.text(if (status.direction == UpdateDirection.Older) "homeWhatsNewPackRollback" else "homeWhatsNewPackReady", status.toVersion)
                         is PackUpdateView.Updated -> s.text("homeWhatsNewPackUpdated", status.toVersion)
                         else -> ""
                     },

@@ -125,6 +125,12 @@ public final class dev/hivens/launch/api/LaunchView$Stopping : dev/hivens/launch
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/hivens/launch/api/RuntimeChoices {
+	public abstract fun gameVersions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun loaderVersions (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun loaders (Ljava/lang/String;)Ljava/util/List;
+}
+
 public abstract interface class dev/hivens/launch/api/loader/InstallerRunner {
 	public abstract fun installClient (Ljava/lang/Integer;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

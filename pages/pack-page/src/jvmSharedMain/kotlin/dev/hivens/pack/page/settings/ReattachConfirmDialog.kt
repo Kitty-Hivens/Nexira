@@ -1,6 +1,8 @@
 package dev.hivens.pack.page.settings
 
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.ReattachBasis
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -46,11 +48,7 @@ import dev.hivens.scope.valueOrNull
  * loader. An unknown grade is not that, and the dialog says what it does not know
  * through the basis line instead of claiming a move nobody measured.
  */
-private val ReattachPreview.movesRuntime: Boolean get() = compat == "mc-bump" || compat == "loader-swap"
-
-/** Whether reattaching changes no file, only the record. */
-private val ReattachPreview.isEmpty: Boolean
-    get() = removed.isEmpty() && restored.isEmpty() && replaced.isEmpty() && turnedOn.isEmpty() && turnedOff.isEmpty() && kept.isEmpty()
+private val ReattachPreview.movesRuntime: Boolean get() = compat == CompatChange.McBump || compat == CompatChange.LoaderSwap
 
 /** How many paths a list shows before it folds the rest behind a toggle. */
 private const val FOLDED_ROWS = 6
@@ -164,9 +162,9 @@ private fun PreviewBody(preview: ReattachPreview) {
         CalloutBanner(body = s.text("packSettingsReattachUnreadable", shortNameList(preview.unreadable.map { it.substringAfterLast('/') })), tone = CalloutTone.Warning)
     }
     when (preview.basis) {
-        "no-baseline" -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
-        "names-only" -> NxText(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
-        else -> Unit
+        ReattachBasis.NoBaseline -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
+        ReattachBasis.NamesOnly -> NxText(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
+        ReattachBasis.Full -> Unit
     }
     if (preview.isEmpty) {
         NxText(s.text("packSettingsReattachNothing"), style = NxType.bodyMedium)
@@ -174,7 +172,7 @@ private fun PreviewBody(preview: ReattachPreview) {
     }
     NxText(s.text("packSettingsReattachBody", preview.toVersion), style = NxType.bodyMedium)
     if (preview.removed.isNotEmpty()) PathList(s.text("packSettingsReattachRemoved", preview.removed.size), preview.removed)
-    val returned = (preview.restored + preview.replaced).sorted()
+    val returned = preview.returned
     if (returned.isNotEmpty()) PathList(s.text("packSettingsReattachReturned", returned.size), returned)
     if (preview.turnedOn.isNotEmpty()) PathList(s.text("packSettingsReattachTurnedOn", preview.turnedOn.size), preview.turnedOn)
     if (preview.turnedOff.isNotEmpty()) PathList(s.text("packSettingsReattachTurnedOff", preview.turnedOff.size), preview.turnedOff)

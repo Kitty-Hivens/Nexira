@@ -73,6 +73,8 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 // The engine's transfers over the mock engine, for an install and an update run end to end.
                 implementation(project(":engine:client-core-testing"))
+                // What installs and updates a source's packs, run over the source under test.
+                implementation(project(":modules:packs"))
             }
         }
     }

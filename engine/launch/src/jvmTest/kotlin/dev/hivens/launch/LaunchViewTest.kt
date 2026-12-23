@@ -1,6 +1,7 @@
 package dev.hivens.launch
 
 import dev.hivens.launch.api.LaunchView
+import dev.hivens.packs.api.InstanceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

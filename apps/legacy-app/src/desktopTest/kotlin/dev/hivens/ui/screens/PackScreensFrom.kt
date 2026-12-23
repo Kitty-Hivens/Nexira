@@ -9,7 +9,6 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.scope.CommandFactory
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -17,7 +16,6 @@ import dev.hivens.scope.LevelContext
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.SourceFactory
 import dev.hivens.scope.SourceRegistry
-import dev.hivens.scope.flowSource
 import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.Command
@@ -26,25 +24,18 @@ import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.reflect.KClass
 
 /** The modules the screens of packs are drawn with, whose own app sources a test answers from its graph. */
 internal val PackScreenModules: List<CompiledModule> = listOf(PackUiKitModule, LibraryPageModule, PackVersionsPageModule, PackPageModule)
 
 /**
- * [into] answering the screens of packs made from [application], a test's own graph of what the screen it draws takes,
- * the way the host answers them: through [Sources.PackScreens], and the app sources the modules the screens of packs
- * are drawn with declare, each made over the graph's services as the module's factory makes it.
+ * [into] answering the app sources the modules the screens of packs are drawn with declare, each made over the services
+ * of [application], a test's own graph of what the screen it draws takes, as the module's factory makes it.
  */
 internal fun packScreensFrom(application: LauncherGraph, into: SourceRegistry = SourceRegistry()): SourceRegistry =
-    into.apply {
-        // A registry a test shares across its scenes answers the screens of the first.
-        if (declarationOf(Sources.PackScreens.id) == null) {
-            register(Sources.PackScreens, flowSource(MutableStateFlow(PackScreens { application.app.hostServices.get(it) })))
-            answerAppSources(PackScreenModules, application.app.hostServices, this)
-        }
-    }
+    // What a registry shared across a test's scenes answers already stays the first scene's.
+    into.apply { answerAppSources(PackScreenModules, application.app.hostServices, this) }
 
 /**
  * Registers into [into] the app sources [modules] declare, each made at once by its factory over [services]. For a
