@@ -41,8 +41,9 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // The gate a link goes through before the browser, and what counts as a video.
-                implementation(project(":pages:pack-ui-kit"))
+                // Opening a link, and which addresses are opened at all.
+                implementation(project(":modules:system-api"))
+                implementation(project(":kernel:scope"))
                 // Which links are videos, marked with a play badge.
                 implementation(project(":modules:media-api"))
                 implementation(project(":ui:nx-ui"))

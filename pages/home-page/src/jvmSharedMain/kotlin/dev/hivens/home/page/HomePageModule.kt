@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
@@ -52,6 +53,7 @@ object HomePageModule : CompiledModule {
     // runs as and the greeting names, the launcher's own update, the news, the worlds of the pack on stage, the pages it opens, the words by the language module
     // and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         UpdateApi.ID to UpdateApi.VERSION,

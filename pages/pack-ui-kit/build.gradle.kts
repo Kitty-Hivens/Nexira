@@ -49,6 +49,7 @@ kotlin {
                 implementation(project(":pages:profile-page-api"))
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))

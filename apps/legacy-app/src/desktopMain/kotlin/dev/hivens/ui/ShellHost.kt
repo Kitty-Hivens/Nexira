@@ -26,7 +26,6 @@ import dev.hivens.recovery.api.RecoveryKeys
 import dev.hivens.i18n.api.LocalTranslator
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.flow.StateFlow
@@ -68,14 +67,12 @@ class WindowChromeHooks(defaultClose: () -> Unit) {
 @Composable
 fun ShellHost(
     window: Window,
-    regions: FrameRegions,
     pre: GuiBootstrap.PreBoot,
     outcomeFlow: StateFlow<BootOutcome?>,
     stageFlow: StateFlow<BootStage>,
     startupUpdate: StartupUpdate,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     chrome: WindowChromeHooks,
     quit: () -> Unit,
     isRestart: Boolean = false,
@@ -124,11 +121,9 @@ fun ShellHost(
                 AppShellContent(
                     boot = ready.result,
                     window = window,
-                    regions = regions,
                     chrome = chrome,
                     opening = opening,
                     frame = frame,
-                    ownFrame = ownFrame,
                     look = look,
                     quitApp = quit,
                 )

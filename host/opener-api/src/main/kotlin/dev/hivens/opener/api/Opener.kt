@@ -16,7 +16,13 @@ interface Opener {
     /** Hands [url] to the system. */
     fun open(url: String)
 
-    /** Hands a file or folder to the system, as a `file:` address. */
+    /**
+     * False where the system opens no file and no folder of this application's, as on a phone, whose other applications
+     * cannot see them. A caller then offers neither.
+     */
+    val opensFiles: Boolean get() = true
+
+    /** Hands a file or folder to the system, as a `file:` address. Only where [opensFiles]. */
     fun open(path: Path): Unit = open(path.toUri().toString())
 
     companion object {

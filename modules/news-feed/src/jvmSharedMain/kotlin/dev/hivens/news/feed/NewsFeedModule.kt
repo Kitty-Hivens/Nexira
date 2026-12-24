@@ -1,5 +1,6 @@
 package dev.hivens.news.feed
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
@@ -35,6 +36,7 @@ object NewsFeedModule : CompiledModule {
 
     // The words by the language module and the look the kit reads, each read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

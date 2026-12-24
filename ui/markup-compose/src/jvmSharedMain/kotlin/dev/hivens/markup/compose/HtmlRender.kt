@@ -1,7 +1,8 @@
 package dev.hivens.markup.compose
 
-import dev.hivens.pack.ui.kit.isBrowsableUrl
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
+import dev.hivens.system.api.SystemKeys
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.system.api.isWebAddress
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -154,13 +155,13 @@ private fun parseMarkdown(markdown: String): String {
 /**
  * True when [url] is safe for the page to fetch by itself.
  *
- * The same http/https restriction [isBrowsableUrl] applies to a link, plus the
+ * The same http/https restriction [isWebAddress] applies to a link, plus the
  * `data:` form, which carries its own bytes and reaches nothing. An image source
  * differs from a link in that nobody clicks it -- the fetch happens because the
  * description said so -- which is the argument for the gate, not against it.
  */
 fun isFetchableUrl(url: String): Boolean =
-    isBrowsableUrl(url) || url.startsWith("data:", ignoreCase = true)
+    isWebAddress(url) || url.startsWith("data:", ignoreCase = true)
 
 /**
  * Markdown -> HTML -> [HtmlBody], one path (Modrinth bodies are md with embedded
@@ -175,7 +176,7 @@ fun isFetchableUrl(url: String): Boolean =
 fun MarkdownHtml(
     markdown: String,
     modifier: Modifier = Modifier,
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     // Carried with the source it was parsed from. produceState keeps its last
     // value across a key change, so switching packs left the previous pack's
@@ -215,7 +216,7 @@ fun MarkdownPage(
     contentPadding: PaddingValues = PaddingValues(),
     baseColor: Color = NxInk.main,
     state: LazyListState = rememberLazyListState(),
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     // Both parses and the split into blocks off the composition, for the reason the other
     // two paths do it: all three walk the whole document.
@@ -258,7 +259,7 @@ fun HtmlBody(
     html: String,
     modifier: Modifier = Modifier,
     baseColor: Color = NxInk.main,
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     val parsed by produceState<Pair<String, Element>?>(null, html) {
         value = html to withContext(Dispatchers.Default) { Jsoup.parse(html).body() }
@@ -1078,7 +1079,7 @@ private const val THUMB_BASE = "https://i.ytimg.com/vi"
  * would be.
  */
 private fun youtubeId(src: String): String? {
-    if (!isBrowsableUrl(src)) return null
+    if (!isWebAddress(src)) return null
     val host = runCatching { URI(src).host }.getOrNull()?.removePrefix("www.")?.lowercase() ?: return null
     val id = when (host) {
         "youtube.com", "youtube-nocookie.com" ->

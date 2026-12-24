@@ -3,7 +3,8 @@ package dev.hivens.window.sdl
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.window.api.WindowChrome
-import dev.hivens.window.api.WindowRegion
+import dev.hivens.window.api.FrameArea
+import dev.hivens.window.api.FramePart
 import dev.hivens.window.api.WindowSpec
 import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayContentScale
@@ -78,7 +79,7 @@ class LiveUnitsProbe {
                         title = "nexira-units-probe",
                         width = asked.first,
                         height = asked.second,
-                        chrome = WindowChrome.None,
+                        chrome = WindowChrome.Own,
                     ),
                 )
                 opened.set(window)
@@ -88,9 +89,11 @@ class LiveUnitsProbe {
                 val fresh = SDL_GetWindowFromID(window.handle.id.toInt())
                 println("pixel density the moment the window exists: ${SDL_GetWindowPixelDensity(fresh)}")
                 println("display scale the moment the window exists: ${SDL_GetWindowDisplayScale(fresh)}")
-                window.hitTest { x, y ->
+                // Asked of the content only inside a bar, so the whole window is one.
+                window.frame(FramePart("all", FrameArea(0f, 0f, 100_000f, 100_000f)))
+                window.takesPress { x, y ->
                     lastHitTest.set("$x x $y")
-                    WindowRegion.Content
+                    true
                 }
             }
         }, 200, TimeUnit.MILLISECONDS)

@@ -3,9 +3,10 @@ package dev.hivens.window
 import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.FramePart
+import dev.hivens.window.api.PressTest
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowAllows
-import dev.hivens.window.api.WindowHitTest
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -204,7 +205,9 @@ class WindowSessionTest {
         override fun visible(visible: Boolean) = Unit
         override fun raise() = Unit
         override fun title(title: String) = Unit
-        override fun hitTest(test: WindowHitTest?) = Unit
+        override fun frame(part: FramePart) = Unit
+        override fun takesPress(test: PressTest?) = Unit
+        override fun requestClose() = Unit
         override fun close() = Unit
     }
 }

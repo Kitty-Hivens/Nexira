@@ -252,6 +252,7 @@ include(":modules:recovery")
 include(":modules:boot-screen")
 // The system the launcher runs on: what its host can do, and the machine's facts as a module.
 include(":modules:system-api")
+include(":modules:window-input-api")
 include(":modules:vector-api")
 include(":modules:vector-resvg")
 include(":modules:raster-api")
@@ -428,6 +429,11 @@ include(":host:cursor-sdl")
 include(":host:cursor-compose")
 include(":host:opener-api")
 include(":host:opener-sdl")
+
+// What a phone brings for the same contracts, over the application's context.
+include(":host:android-context")
+include(":host:opener-android")
+include(":host:clipboard-android")
 include(":host:main-dispatcher")
 // Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
 // up to and what none of them answers on its own.

@@ -1,5 +1,6 @@
 package dev.hivens.input.bindings
 
+import dev.hivens.window.input.api.WindowInputApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
@@ -17,6 +18,8 @@ object InputBindingsModule : CompiledModule {
     override val name: String = "input.bindings.name"
     override val strings: ModuleStrings = ModuleStrings.resources(InputBindingsModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = emptyMap()
-    override val uses: Map<String, ApiVersion> = emptyMap()
+
+    // What nothing in the window took, which it maps to commands.
+    override val uses: Map<String, ApiVersion> = mapOf(WindowInputApi.ID to WindowInputApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(widgetsOf(inputBindingsWidgets))
 }

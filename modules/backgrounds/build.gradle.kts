@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.compose.runtime)
     api(project(":modules:background-api"))
     api(project(":kernel:widget-api"))
+    implementation(project(":modules:window-input-api"))
     api(project(":kernel:module-api"))
     api(project(":kernel:module-model"))
     api(project(":kernel:scope"))

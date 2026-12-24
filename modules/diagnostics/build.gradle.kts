@@ -15,6 +15,7 @@ dependencies {
     // What the bundle is shown, opened and copied with, and what the window is drawn by, all the kernel's own keys.
     implementation(project(":kernel:widget-api"))
     implementation(project(":modules:i18n-api"))
+    implementation(project(":modules:system-api"))
     implementation(project(":modules:app-files-api"))
     implementation(project(":modules:app-information-api"))
     implementation(project(":artifacts:action-ring"))

@@ -44,7 +44,7 @@ import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.module.api.BringIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.InterfaceDocument

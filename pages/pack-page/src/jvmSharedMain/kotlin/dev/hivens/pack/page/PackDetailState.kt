@@ -9,7 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

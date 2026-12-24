@@ -57,6 +57,7 @@
 :host:client-window
 :host:clipboard-api
 :host:clipboard-sdl
+:host:clipboard-android
 :artifacts:clock
 # The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
 # repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
@@ -81,6 +82,7 @@
 :host:cursor-sdl
 :host:opener-api
 :host:opener-sdl
+:host:opener-android
 :host:main-dispatcher
 :modules:console
 :modules:console-api
@@ -212,6 +214,7 @@
 :loaders:liteloader
 :loaders:lwjgl3ify
 :modules:system-api
+:modules:window-input-api
 :modules:system-info
 :pages:theme-picker-page
 :pages:theme-picker-page-api

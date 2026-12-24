@@ -3,7 +3,7 @@ package dev.hivens.ui.widgets.modules
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

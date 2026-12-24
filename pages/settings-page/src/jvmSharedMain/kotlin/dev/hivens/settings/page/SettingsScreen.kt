@@ -1,5 +1,7 @@
 package dev.hivens.settings.page
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +24,6 @@ import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.services.SettingsChange
-import dev.hivens.widget.api.WindowKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -50,7 +51,7 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
 }
 
 /** Under this window width, in dp, the categories go along the top: the width a phone held upright has. */
-private const val COMPACT_BELOW = 600
+private val COMPACT_BELOW = 600.dp
 
 /**
  * Settings orchestrator: form state, persistence, the "saved" banner,
@@ -107,7 +108,7 @@ fun SettingsScreen(
         Framed(framed, Modifier.weight(1f).fillMaxWidth()) {
             // On a window too narrow for a column beside a page the categories go along the top as
             // pills, and the page takes the rest.
-            val compact = (rememberScopedSource(WindowKeys.State).valueOrNull()?.width ?: Int.MAX_VALUE) < COMPACT_BELOW
+            val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < COMPACT_BELOW
             Row(Modifier.fillMaxSize().padding(16.dp)) {
                 if (!compact) {
                     SettingsCategoryNav(

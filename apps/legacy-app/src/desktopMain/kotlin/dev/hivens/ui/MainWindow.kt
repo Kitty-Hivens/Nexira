@@ -1,5 +1,6 @@
 package dev.hivens.ui
 
+import dev.hivens.ui.chrome.drawnBy
 import dev.hivens.i18n.api.Strings
 import dev.hivens.raster.api.Rasters
 import dev.hivens.raster.api.toArgb
@@ -15,7 +16,6 @@ import dev.hivens.ui.generated.resources.Res
 import dev.hivens.widget.model.Frame
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.SavedWindow
-import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowSurface
@@ -33,7 +33,6 @@ import org.slf4j.LoggerFactory
 internal fun mainWindowSpec(
     frame: Frame,
     opening: OpeningFrame,
-    ownFrame: Boolean,
     words: Strings,
     surface: WindowSurface,
 ): WindowSpec =
@@ -46,7 +45,7 @@ internal fun mainWindowSpec(
         minWidth = frame.minWidth.coerceAtLeast(0),
         minHeight = frame.minHeight.coerceAtLeast(0),
         allows = frame.allows,
-        chrome = if (ownFrame) WindowChrome.None else WindowChrome.System,
+        chrome = frame.drawnBy,
         visibility = if (opening.maximized) WindowVisibility.Maximized else WindowVisibility.Normal,
         surface = surface,
         icon = launcherIcon(),

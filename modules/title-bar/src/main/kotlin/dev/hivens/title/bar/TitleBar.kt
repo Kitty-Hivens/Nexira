@@ -1,5 +1,9 @@
 package dev.hivens.title.bar
 
+import dev.hivens.window.api.WindowChrome
+import dev.hivens.window.api.WindowAllows
+import dev.hivens.window.api.FrameRole
+import dev.hivens.system.api.HostSystemKeys
 import androidx.compose.foundation.shape.CornerSize
 import dev.hivens.ui.nx.NxVerticalDivider
 import dev.hivens.ui.theme.NxShapes
@@ -26,8 +30,6 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.widget.api.LocalArranging
-import dev.hivens.widget.api.WindowCapabilities
-import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.scope.rememberScopedSource
@@ -45,7 +47,6 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.rails.api.RailsKeys
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.ui.nx.rememberWindowEdges
-import dev.hivens.widget.api.FrameRole
 
 /** Bar silhouette. Hug = flush to the edge; Float = inset, rounded, detached;
  *  Rect = flush, square. (Vocabulary mirrors the Hyprland/Quickshell bar.) */
@@ -72,7 +73,7 @@ data class ShellTopRegionProps(
  * breadcrumb / status widgets (the appshell.topbar sub-surface), a draggable
  * center lane, and the caption buttons, placed left on macOS, right elsewhere, and shown per
  * [WindowControlsMode] (hidden by default where the window allows none of its
- * actions, see [dev.hivens.widget.api.WindowState.allowed]). removable=false, because
+ * actions, see [dev.hivens.window.api.WindowState.allows]). removable=false, because
  * losing the bar would strand window controls on a floating DE.
  */
 @Widget(
@@ -86,16 +87,15 @@ data class ShellTopRegionProps(
 @Composable
 fun ShellTopRegion(instance: WidgetInstance) {
     val props = instance.rememberProps<ShellTopRegionProps>()
-    // The window as its level publishes it. With no window level above, a preview say, it is taken to wear its own
-    // frame and allow everything.
-    val window = rememberScopedSource(WindowKeys.State).valueOrNull()
+    // With no window above, a preview say, it is taken to draw its own frame and allow everything.
+    val window = rememberScopedSource(HostSystemKeys.Window).valueOrNull()
+    val now = window.standing()
     // A window that does not wear its own frame has the system's caption buttons and drag, or none from anybody, so
     // the bar's stand down. The breadcrumb still renders: it is content, not window chrome.
-    val ownFrame = window?.ownFrame ?: true
-    val allowed = window?.allowed ?: WindowCapabilities.Everything
-    val close = rememberScopedAction(WindowKeys.Close)
-    // A window that takes no close has no buttons of anybody's to draw: a phone's, or a preview's.
-    val showControls = props.controls.resolved(allowed, ownFrame) && window != null && close != null
+    val ownFrame = now == null || now.chrome == WindowChrome.Own
+    val allows = now?.allows ?: WindowAllows()
+    // A window without a frame has no buttons of anybody's to draw: a phone's, or a preview's.
+    val showControls = now != null && now.chrome != WindowChrome.Absent && props.controls.resolved(allows, ownFrame)
     // In edit mode the center is a widget drop-lane, not a window-drag zone.
     // Otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalArranging.current
@@ -115,7 +115,7 @@ fun ShellTopRegion(instance: WidgetInstance) {
 
     @Composable
     fun Caption() {
-        if (showControls) WindowControls(window, close)
+        if (showControls && window != null) WindowControls(window, now)
     }
 
     // Where the right rail lies over the content instead of beside it, this brings it up through the rail's own command.
@@ -138,10 +138,10 @@ fun ShellTopRegion(instance: WidgetInstance) {
     fun RowScope.DragLane() {
         Box(
             Modifier.weight(1f).fillMaxHeight()
-                .then(if (editing || !ownFrame) Modifier else dragLane("${instance.instanceId}.drag", allowed)),
+                .then(if (editing || !ownFrame) Modifier else dragLane(window, "${instance.instanceId}.drag", allows.maximizable)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(if (ownFrame) frameRegion("${instance.instanceId}.center", FrameRole.Keeps) else Modifier) {
+            Box(if (ownFrame) frameRegion(window, "${instance.instanceId}.center", FrameRole.Keeps) else Modifier) {
                 SlotRenderer(instance, SlotId("center"), spacing = 4.dp)
             }
         }

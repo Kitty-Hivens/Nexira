@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.ScreenFacts
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 

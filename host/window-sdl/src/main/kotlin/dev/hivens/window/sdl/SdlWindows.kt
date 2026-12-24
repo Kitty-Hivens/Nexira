@@ -89,7 +89,7 @@ class SdlWindows @JvmOverloads constructor(
         check(platform.onMain()) { "a window is opened on the platform's thread, see Platform.main" }
         var flags = SDL_WINDOW_HIGH_PIXEL_DENSITY
         if (spec.allows.resizable) flags = flags or SDL_WINDOW_RESIZABLE
-        if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
+        if (spec.chrome != WindowChrome.System) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
         // Opened already put away, rather than shown and hidden a moment later, which would flash. SDL draws a
         // window as soon as it is made unless it is told this at creation.
@@ -125,7 +125,7 @@ class SdlWindows @JvmOverloads constructor(
         if (spec.minWidth > 0 || spec.minHeight > 0) {
             SDL_SetWindowMinimumSize(pointer, spec.minWidth, spec.minHeight)
         }
-        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows, declared) { closing ->
+        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows, spec.chrome, declared) { closing ->
             byHandle.remove(closing.handle)
             _all.update { open -> open.filterNot { it === closing } }
         }

@@ -1,7 +1,8 @@
 package dev.hivens.backgrounds
 
 import androidx.compose.ui.geometry.Offset
-import dev.hivens.widget.api.WindowState
+import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.WindowState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,11 +11,16 @@ import kotlin.test.assertTrue
 /** Where the wallpaper takes the pointer to be, as a fraction of the window it moves under. */
 class WallpaperPointerTest {
 
-    private val window = WindowState.Unknown.copy(width = 800, height = 400)
+    private val window = WindowState(width = 800, height = 400)
 
     @Test
     fun `the pointer is a fraction of the window`() {
         assertEquals(Offset(0.25f, 0.5f), normalized(Offset(200f, 200f), window))
+    }
+
+    @Test
+    fun `the fraction is the same on a scaled screen, whose window counts more pixels than dp`() {
+        assertEquals(Offset(0.25f, 0.5f), normalized(Offset(200f, 200f), window.copy(width = 1600, height = 800, scale = 2f)))
     }
 
     @Test
@@ -38,8 +44,8 @@ class WallpaperPointerTest {
 
     @Test
     fun `a minimised window is not`() {
-        assertFalse(window.copy(minimized = true, focused = true).lookedAt())
-        assertFalse(window.copy(minimized = true, focused = false).lookedAt())
+        assertFalse(window.copy(visibility = WindowVisibility.Minimized, focused = true).lookedAt())
+        assertFalse(window.copy(visibility = WindowVisibility.Minimized, focused = false).lookedAt())
     }
 
     @Test

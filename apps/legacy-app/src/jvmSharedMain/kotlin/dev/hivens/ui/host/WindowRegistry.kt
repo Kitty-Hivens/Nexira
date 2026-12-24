@@ -1,10 +1,7 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.FramePart
-import dev.hivens.widget.api.WindowCapabilities
-import dev.hivens.widget.api.WindowInputs
-import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.model.Frame
+import dev.hivens.window.input.api.WindowInputs
+import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,11 +13,8 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicLong
 
-// The host's own part of the window model, with no Compose in it. It lives here
-// and not in client-window because the phone runs the same registry with its one
-// window, and client-window is the desktop backend: AWT frames, Win32 and X11,
-// none of which an Android build can load. What client-window gives a desktop
-// window is its WindowHost, which a DesktopWindowBackend turns into a WindowBackend.
+// The host's own part of the window model, with no Compose in it. The phone runs the
+// same registry with its one window.
 
 private val log = LoggerFactory.getLogger("dev.hivens.ui.host.WindowRegistry")
 
@@ -68,55 +62,14 @@ sealed interface WindowOwner {
 }
 
 /**
- * What a widget may ask of the window it is drawn in. [Frame] carries where the frame it draws can be grabbed, see
- * [WindowBackend.frame], and is a declaration rather than an action, which is why it is not run like the others.
- */
-enum class WindowCommand { Maximize, Minimize, Restore, Close, Frame }
-
-/**
- * What a window of [frame] lets the person do: what its config allows, cut down to what the window manager lets
- * through ([wm]). Moving is the window manager's alone, since a config says nothing of it. Every backend publishes
- * this as [WindowState.allowed], so no reader puts the two together again.
- */
-fun allowedBy(frame: Frame, wm: WindowCapabilities): WindowCapabilities = WindowCapabilities(
-    move = wm.move,
-    resize = frame.resizable && wm.resize,
-    maximize = frame.maximizable && wm.maximize,
-    minimize = frame.minimizable && wm.minimize,
-)
-
-/**
- * Whether a window of [frame] wears a frame its widgets draw: its config asks for no system frame, and the window
- * manager leaves the frame to the window ([wmLeavesFrame]). Nothing else decides it. Decided once, when the window is
- * made, and published as [WindowState.ownFrame], with [wmLeavesFrame] as [WindowState.ownFrameAllowed].
- */
-fun ownFrameAllowedBy(frame: Frame, wmLeavesFrame: Boolean): Boolean = !frame.systemChrome && wmLeavesFrame
-
-/**
- * One window as the platform has it: an AWT frame under its WindowHost on the
- * desktop, the Activity on a phone. The registry reads it and passes the
- * commands on, and the platform answers through [state].
+ * One window as the host opened it: the [window] itself, which its widgets are handed, and what the host does with it. The
+ * registry reads the one and asks for the other.
  */
 interface WindowBackend {
-    val state: StateFlow<WindowState>
-
-    /** The number the windowing system knows the window by, null where it numbers none. */
-    val handle: Long? get() = null
-
-    /** The commands this window takes. The window level offers widgets these and no others. */
-    val commands: Set<WindowCommand>
+    val window: Window
 
     /** What the person does in the window that nothing in it took, as the host feeds it, or null where it feeds none. */
     val input: WindowInputs? get() = null
-
-    /** Runs [command], which is one of [commands]. One the platform does not allow right now does nothing. */
-    fun run(command: WindowCommand)
-
-    /**
-     * Says where [part] of the frame a module draws is, so the window manager can move and resize the window itself.
-     * Where [commands] has [WindowCommand.Frame].
-     */
-    fun frame(part: FramePart) = Unit
 
     /** Brings the window to the front and gives it the focus. */
     fun raise()
@@ -224,7 +177,7 @@ class WindowRegistry(private val policy: WindowPolicy = WindowPolicy.Unlimited) 
                 // After the entry is in: a scope that runs the collector at once reports
                 // the focus the window already has, and it must find the window there.
                 entry.focusWatch = scope.launch {
-                    backend.state.map { it.focused }.distinctUntilChanged().collect { reportFocus(id, it) }
+                    backend.window.state.map { it.focused }.distinctUntilChanged().collect { reportFocus(id, it) }
                 }
                 Registration.Opened(window)
             }

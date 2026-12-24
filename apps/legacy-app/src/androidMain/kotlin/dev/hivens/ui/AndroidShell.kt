@@ -43,7 +43,7 @@ import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
+import dev.hivens.window.input.api.InputEvent
 import dev.hivens.ui.chrome.keepsFocus
 import dev.hivens.ui.console.ConsoleCommands
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
@@ -162,7 +162,7 @@ private fun AndroidShellContent() {
           appLevel.read(ShellLookValues.Look).Provide {
           // The one window a phone has, the Activity, registered with the host and
           // given its level for as long as this shell draws it.
-          val activity = rememberActivityWindow(document.startComposition?.frame ?: Frame())
+          val activity = rememberActivityWindow()
           HostedWindow(WindowId.Main, WindowOwner.Launcher, activity) {
             // The window's layers and its dismiss stack, at the root of its level and around
             // the theme, as on the desktop: the host belongs to the window, and a layer takes

@@ -12,7 +12,7 @@ import java.util.ServiceLoader
  * Two coordinate spaces:
  * - desktop units: [resize], [minimumSize], [move], and the size and position in [WindowSpec] and [WindowState.x],
  *   [WindowState.y];
- * - pixels: the size in [WindowState], [WindowHitTest] and pointer positions.
+ * - pixels: the size in [WindowState], [FrameArea], [PressTest] and pointer positions.
  *
  * They are equal at scale 1. [WindowState.scale] converts between them. A number added here is in the space of what
  * it is compared with.
@@ -61,14 +61,26 @@ interface Window {
     fun title(title: String)
 
     /**
-     * Sets the regions of a frame the window draws itself, so the window manager can move and resize the window.
-     * Null, the default, makes the whole window content.
+     * Declares a region of the frame the window's own content draws, under [WindowChrome.Own]. The windowing system asks
+     * before a press reaches the content and carries the move out itself, so the window snaps to edges and follows the
+     * window manager's layout. Its edges resize it without being declared.
      *
-     * The system calls [test] on each press, before the press reaches the content, and then performs the move or
-     * resize itself. The call runs on the platform's thread inside the pump: answer from known state, without
-     * blocking.
+     * Called again when the layout changes, from any thread. A null [FramePart.area] takes the region away.
      */
-    fun hitTest(test: WindowHitTest?)
+    fun frame(part: FramePart)
+
+    /**
+     * Sets what says whether the content takes a press at a point, so that what lies over the frame keeps its presses
+     * without declaring itself. Set by whatever runs the content. It is asked on the platform's thread inside the pump:
+     * answer from known state, without blocking.
+     */
+    fun takesPress(test: PressTest?)
+
+    /**
+     * Asks for the window to be closed, as the desktop's own close button does. It is reported as
+     * [dev.hivens.platform.api.PlatformEvent.CloseRequested], and whoever opened the window decides what closing means.
+     */
+    fun requestClose()
 
     /** Closes the window and releases its resources. The platform reports nothing about it afterwards. */
     fun close()
@@ -83,6 +95,7 @@ interface Window {
  * - [visible]: whether the window is shown at all, apart from [visibility]. See [Window.visible].
  * - [display]: the [dev.hivens.platform.api.Display.id] the window is on, or null before the system reports it.
  * - [allows]: the actions actually allowed: what was requested, reduced to what the windowing system permits.
+ * - [chrome]: who draws the frame, fixed at creation.
  */
 data class WindowState(
     val width: Int = 0,
@@ -95,7 +108,11 @@ data class WindowState(
     val scale: Float = 1f,
     val display: Long? = null,
     val allows: WindowAllows = WindowAllows(),
-)
+    val chrome: WindowChrome = WindowChrome.System,
+) {
+    val maximized: Boolean get() = visibility == WindowVisibility.Maximized
+    val minimized: Boolean get() = visibility == WindowVisibility.Minimized
+}
 
 /**
  * Actions the user may take on a window. [movable] is false where the compositor places every window itself, so a
@@ -108,21 +125,24 @@ data class WindowAllows(
     val movable: Boolean = true,
 )
 
-/** The region at a point of a window, in window pixels. See [Window.hitTest]. */
-fun interface WindowHitTest {
-    fun at(x: Int, y: Int): WindowRegion
+/** Whether the content of a window takes a press at a point, in window pixels. See [Window.takesPress]. */
+fun interface PressTest {
+    fun at(x: Float, y: Float): Boolean
 }
 
-/** A region of a window, for the window manager. The edge and corner values resize the window from there. */
-enum class WindowRegion {
-    /** Content: the press goes to what is drawn there. */
-    Content,
+/** A region of a frame drawn by the window's content, known by [id] to whoever declares it. See [Window.frame]. */
+data class FramePart(val id: String, val area: FrameArea?, val role: FrameRole = FrameRole.Drag)
 
-    /** Dragging here moves the window, as on a title bar. */
+/** A rectangle in window pixels from the top left, its right and bottom edges outside it. */
+data class FrameArea(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** What a [FramePart] is. */
+enum class FrameRole {
+    /** Dragging here moves the window, as on a title bar, where [WindowAllows.movable]. */
     Drag,
 
-    Top, Bottom, Left, Right,
-    TopLeft, TopRight, BottomLeft, BottomRight,
+    /** A control in a [Drag] region that keeps its own presses: a button, a menu, a field. */
+    Keeps,
 }
 
 /**
@@ -187,8 +207,11 @@ enum class WindowChrome {
     /** The desktop draws the title bar and borders. */
     System,
 
-    /** The window draws its own frame and declares it with [Window.hitTest]. */
-    None,
+    /** The content of the window draws the frame and declares it with [Window.frame]. */
+    Own,
+
+    /** There is no frame: the window fills the screen and is the system's to place, as on a phone. */
+    Absent,
 }
 
 /** Opens windows. Every window is opened here, so the platform's pump knows all of them. */

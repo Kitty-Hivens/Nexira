@@ -1,5 +1,6 @@
 package dev.hivens.console.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -34,6 +35,7 @@ object ConsolePageModule : CompiledModule {
     // The words by the language module, and the kit it is drawn with reads the look's axes, and the console runs
     // without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

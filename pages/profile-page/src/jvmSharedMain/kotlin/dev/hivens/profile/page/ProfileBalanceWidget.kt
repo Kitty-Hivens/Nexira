@@ -28,7 +28,7 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.Widget
 
 /** What the SmartyCraft account that is playing has to spend, with the way to top it up. Nothing for any other account. */

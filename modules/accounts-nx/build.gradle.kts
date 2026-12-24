@@ -17,6 +17,7 @@ dependencies {
     api(project(":kernel:widget-api"))
     implementation(project(":modules:accounts-api"))
     implementation(project(":modules:i18n-api"))
+    implementation(project(":modules:system-api"))
     // The rail its button stands in: how that marks an entry, and which one the person is in.
     implementation(project(":modules:rails-api"))
     // The player's face is read off the skin the wardrobe keeps.

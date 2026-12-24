@@ -31,7 +31,7 @@ private object PickKey : KeyContribution {
     override val label: String = "File picker"
 
     override fun declare(keys: ModuleKeys) = keys.command(FilePickerKeys.Pick) { window ->
-        val picker = SystemPicker(FileDialogs.found) { window.find(HostSystemKeys.Window)?.state?.value }
+        val picker = SystemPicker(FileDialogs.found) { window.find(HostSystemKeys.Window)?.state?.value?.handle?.id }
         command { request -> request.answerOn(window.coroutineScope, picker::pick) }
     }
 }

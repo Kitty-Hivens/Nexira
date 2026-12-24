@@ -3,7 +3,7 @@ package dev.hivens.catalogue.pack.page
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +56,6 @@ import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.markup.compose.MarkdownPage
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -339,7 +338,7 @@ private fun PackHeader(
 ) {
     val s = strings(CataloguePackPageModule.ID)
     val scope = rememberCoroutineScope()
-    val browse = rememberBrowserOpener()
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     ProjectHeader(
         title = details?.title ?: packId,

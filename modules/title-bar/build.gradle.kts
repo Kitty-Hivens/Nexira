@@ -17,6 +17,7 @@ dependencies {
     api(project(":kernel:widget-api"))
     implementation(project(":modules:rails-api"))
     implementation(project(":modules:i18n-api"))
+    implementation(project(":modules:system-api"))
     implementation(project(":ui:nx-ui"))
     implementation(libs.compose.foundation)
     implementation(libs.kotlinx.serialization.json)

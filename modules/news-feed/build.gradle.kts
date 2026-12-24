@@ -44,6 +44,7 @@ kotlin {
                 api(project(":modules:news-api"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)

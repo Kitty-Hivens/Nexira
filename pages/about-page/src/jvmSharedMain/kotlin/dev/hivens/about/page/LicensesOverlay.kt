@@ -73,7 +73,7 @@ import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxVerticalDivider
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.WidthClass
 import dev.hivens.ui.nx.widthClassFor

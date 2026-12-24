@@ -38,6 +38,12 @@ object RailsKeys {
      */
     val Section: SourceKey<String?> = SourceKey("rails.section", ScopeLevel.Composition)
 
+    /**
+     * Where the content between the rails stands, for what draws over the composition and keeps to it. Absent where nothing
+     * says, and then the whole window is the content's.
+     */
+    val Content: SourceKey<ContentPane> = SourceKey("composition.content.pane", ScopeLevel.Composition)
+
     /** The right rail as it stands. Absent where the composition has none. */
     val Right: SourceKey<RightRail> = SourceKey("rails.right", ScopeLevel.Composition)
 

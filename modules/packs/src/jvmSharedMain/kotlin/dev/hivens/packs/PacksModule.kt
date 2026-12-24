@@ -1,5 +1,6 @@
 package dev.hivens.packs
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.LaunchSessions
 import dev.hivens.accounts.api.AccountsApi
@@ -59,7 +60,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.ScopeLevel
 import dev.hivens.services.find
 import dev.hivens.services.get
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +92,7 @@ object PacksModule : CompiledModule {
     // What the launcher is doing is the activity module's list, which the work on packs is told to where it is brought in.
     // How an install or an update ended is posted where something keeps the notices, in the language the localization module answers.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,

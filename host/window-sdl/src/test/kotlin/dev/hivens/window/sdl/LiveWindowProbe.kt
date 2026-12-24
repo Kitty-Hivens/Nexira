@@ -4,7 +4,8 @@ import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.window.api.WindowChrome
-import dev.hivens.window.api.WindowRegion
+import dev.hivens.window.api.FrameArea
+import dev.hivens.window.api.FramePart
 import dev.hivens.window.api.WindowSpec
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -53,20 +54,14 @@ class LiveWindowProbe {
         outside.schedule({
             platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) {
                 val window = windows.open(
-                    WindowSpec(title = "nexira-window-probe", width = 640, height = 400, chrome = WindowChrome.None),
+                    WindowSpec(title = "nexira-window-probe", width = 640, height = 400, chrome = WindowChrome.Own),
                 )
                 opened.set(window)
                 listedWhileOpen.set(windows.all.value.size)
                 sized.set(window.state.value.width > 0 && window.state.value.height > 0)
-                // A frame the interface draws: the top strip moves the window, the bottom right corner resizes it.
-                window.hitTest { x, y ->
-                    hitTests.incrementAndGet()
-                    when {
-                        y < 32 -> WindowRegion.Drag
-                        x > 600 && y > 360 -> WindowRegion.BottomRight
-                        else -> WindowRegion.Content
-                    }
-                }
+                // A frame the interface draws: the top strip moves the window, and its edges resize it.
+                window.frame(FramePart("bar", FrameArea(0f, 0f, 640f, 32f)))
+                window.takesPress { _, _ -> hitTests.incrementAndGet(); false }
                 window.title("nexira-window-probe renamed")
                 window.show(WindowVisibility.Normal)
                 window.resize(900, 560)

@@ -66,6 +66,7 @@ kotlin {
                 // The console view a pack's logs are read in.
                 implementation(project(":pages:console-page"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":engine:launch"))

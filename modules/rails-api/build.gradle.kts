@@ -22,6 +22,7 @@ dependencies {
     api(project(":kernel:scope"))
     api(project(":kernel:services"))
     api(libs.compose.runtime)
+    api(libs.compose.ui)
 
     testImplementation(kotlin("test"))
 }

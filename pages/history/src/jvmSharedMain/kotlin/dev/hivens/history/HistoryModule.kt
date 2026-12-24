@@ -1,5 +1,6 @@
 package dev.hivens.history
 
+import dev.hivens.recovery.api.RecoveryApi
 import dev.hivens.history.api.History
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.history.api.HistoryKeys
@@ -13,9 +14,9 @@ import dev.hivens.pages.api.ScreenId
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.service
 import dev.hivens.widget.api.CompositionKeys
-import dev.hivens.widget.api.InterfaceKeys
+import dev.hivens.recovery.api.RecoveryKeys
 import kotlinx.coroutines.flow.StateFlow
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
 import dev.hivens.module.api.ModuleContribution
@@ -49,6 +50,9 @@ object HistoryModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(HistoryModule::class.java, HistoryApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(HistoryApi.ID to HistoryApi.VERSION)
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+
+    // How often the interface crashed and started over, which a history is stepped back by.
+    override val uses: Map<String, ApiVersion> = mapOf(RecoveryApi.ID to RecoveryApi.VERSION)
 
     override val contributions: List<ModuleContribution> = listOf(HistoryKeysContribution)
 
@@ -103,7 +107,7 @@ private fun LevelContext.start(): ScreenId? = find(PagesKeys.Start)?.state?.valu
 private fun LevelContext.histories(): Histories = services.get<Histories>()
 
 /** How often the interface started over after a crash, as the host counts it. */
-private fun LevelContext.restarts(): StateFlow<InterfaceRestarts>? = find(InterfaceKeys.Restarts)?.state
+private fun LevelContext.restarts(): StateFlow<InterfaceRestarts>? = find(RecoveryKeys.Restarts)?.state
 
 /** What a composition's level keeps of its history, one per level, made once the composition has a name and a start. */
 internal class TrackedHistories {

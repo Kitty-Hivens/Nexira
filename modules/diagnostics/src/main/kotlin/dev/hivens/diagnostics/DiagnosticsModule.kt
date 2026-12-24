@@ -1,5 +1,6 @@
 package dev.hivens.diagnostics
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.app.information.api.AppInformationApi
@@ -22,7 +23,7 @@ import dev.hivens.scope.flowSource
 import dev.hivens.scope.service
 import dev.hivens.services.ScopeLevel
 import dev.hivens.services.get
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,7 @@ object DiagnosticsModule : CompiledModule {
 
     // Where the files are, which a phone's application answers itself with no module for it, and the language the person
     // fills an issue in, English without it.
-    override val uses: Map<String, ApiVersion> = mapOf(AppFilesApi.ID to AppFilesApi.VERSION, I18nApi.ID to I18nApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(SystemApi.ID to SystemApi.VERSION, AppFilesApi.ID to AppFilesApi.VERSION, I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(DiagnosticsKeysContribution)
 }
 

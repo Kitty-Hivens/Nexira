@@ -14,9 +14,10 @@ import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.textinput.api.TextInput
 import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
+import dev.hivens.window.api.FramePart
+import dev.hivens.window.api.PressTest
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowAllows
-import dev.hivens.window.api.WindowHitTest
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowState
@@ -176,7 +177,7 @@ class FakeWindow(
         private set
     var title: String = ""
         private set
-    var hitTest: WindowHitTest? = null
+    var press: PressTest? = null
         private set
     var minimum: Pair<Int, Int>? = null
         private set
@@ -195,7 +196,9 @@ class FakeWindow(
     override fun visible(visible: Boolean) { _state.value = _state.value.copy(visible = visible) }
     override fun raise() { say.it("window ${handle.id} raise") }
     override fun title(title: String) { this.title = title }
-    override fun hitTest(test: WindowHitTest?) { hitTest = test }
+    override fun frame(part: FramePart) { say.it("window ${handle.id} frame ${part.id}") }
+    override fun takesPress(test: PressTest?) { press = test }
+    override fun requestClose() { say.it("window ${handle.id} asked to close") }
 
     override fun close() {
         closed = true

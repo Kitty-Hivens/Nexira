@@ -1,5 +1,9 @@
 package dev.hivens.backgrounds
 
+import dev.hivens.window.input.api.WindowInputKeys
+import dev.hivens.window.api.WindowState
+import dev.hivens.system.api.HostSystemKeys
+import androidx.compose.runtime.collectAsState
 import dev.hivens.background.api.BackgroundKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,8 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import dev.hivens.background.api.hasUsableImage
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.scope.PublishSource
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.WindowState
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -41,8 +43,8 @@ import dev.hivens.widget.model.Widget
 fun WallpaperBackdropWidget() {
     val settings = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings()
     val update = rememberScopedCommand(BackgroundKeys.Update)
-    val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
-    val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
+    val pointer by rememberUpdatedState(rememberScopedSource(WindowInputKeys.Pointer).valueOrNull())
+    val window by rememberUpdatedState(rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value)
     val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)
     val picture = settings.hasUsableImage()
     val source = if (picture) null else rememberBackgroundSource(settings)
@@ -94,8 +96,8 @@ private fun rememberBackgroundSource(settings: BackgroundSettings): BackgroundSo
  */
 @Composable
 private fun rememberBackgroundFrame(): BackgroundFrame {
-    val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
-    val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
+    val pointer by rememberUpdatedState(rememberScopedSource(WindowInputKeys.Pointer).valueOrNull())
+    val window by rememberUpdatedState(rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value)
     val board = rememberScopedSource(BackgroundKeys.Ledges).valueOrNull()
     val still = Motion.drift == null || !window.lookedAt()
     return remember(board, still) { BackgroundFrame(pointer = { normalized(pointer, window) }, ledges = { board?.ledges().orEmpty() }, still = still) }
@@ -117,9 +119,11 @@ internal fun WindowState?.lookedAt(): Boolean = this != null && !minimized
 
 /** [pointer] over [window] as a fraction of its size, the centre where there is no pointer or no size to measure by. */
 internal fun normalized(pointer: Offset?, window: WindowState?): Offset {
-    val width = window?.width ?: 0
-    val height = window?.height ?: 0
-    if (pointer == null || width <= 0 || height <= 0) return CENTRE
+    if (pointer == null || window == null || window.width <= 0 || window.height <= 0) return CENTRE
+    // The pointer is told in dp and the window's size in pixels.
+    val scale = window.scale.takeIf { it > 0f } ?: 1f
+    val width = window.width / scale
+    val height = window.height / scale
     return Offset((pointer.x / width).coerceIn(0f, 1f), (pointer.y / height).coerceIn(0f, 1f))
 }
 

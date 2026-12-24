@@ -1,5 +1,10 @@
 package dev.hivens.ui.host
 
+import dev.hivens.window.api.WindowState
+import dev.hivens.window.api.Window
+import dev.hivens.toolkit.compose.FakeWindow
+import dev.hivens.system.api.HostSystemKeys
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -25,10 +30,6 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowCapabilities
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.WindowState
-import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
@@ -41,8 +42,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.junit.jupiter.api.Tag
 
 /**
@@ -55,18 +54,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class)
 class HostedWindowTest {
 
-    private class FakeWindow(width: Int) : WindowBackend {
-        val live = MutableStateFlow(
-            WindowState(width = width, height = 600, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Everything),
-        )
-        override val state: StateFlow<WindowState> = live
-        override val commands: Set<WindowCommand> = WindowCommand.entries.toSet()
-        val ran = ArrayList<WindowCommand>()
+    private class Opened(width: Int) : WindowBackend {
+        override val window = FakeWindow(width, 600, focused = false)
         var closed = 0
-
-        override fun run(command: WindowCommand) {
-            ran += command
-        }
 
         override fun raise() = Unit
 
@@ -108,8 +98,8 @@ class HostedWindowTest {
 
     /** What one window's widgets see. */
     private class Seen {
+        var window: Window? = null
         var state: WindowState? = null
-        var maximize: (() -> Unit)? = null
         var openProject: OpenProjects? = null
         var project: OpenProject? = null
         var level: LevelScope? = null
@@ -117,8 +107,8 @@ class HostedWindowTest {
 
     @Composable
     private fun Reader(seen: Seen) {
-        seen.state = rememberScopedSource(WindowKeys.State).valueOrNull()
-        seen.maximize = rememberScopedAction(WindowKeys.Maximize)
+        seen.window = rememberScopedSource(HostSystemKeys.Window).valueOrNull()
+        seen.state = seen.window?.state?.collectAsState()?.value
         seen.openProject = LocalScope.current?.launcherServices?.get<OpenProjects>()
         seen.project = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull()
         seen.level = LocalScope.current
@@ -128,8 +118,8 @@ class HostedWindowTest {
     fun `each window's widgets read the state of their own window`() {
         val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
-        val main = FakeWindow(width = 1000)
-        val console = FakeWindow(width = 640)
+        val main = Opened(width = 1000)
+        val console = Opened(width = 640)
         val inMain = Seen()
         val inConsole = Seen()
         run {
@@ -141,15 +131,15 @@ class HostedWindowTest {
                 assertEquals(1000, inMain.state?.width)
                 assertEquals(640, inConsole.state?.width)
 
-                main.live.value = main.live.value.copy(width = 1200, maximized = true)
+                main.window.resize(1200, 600)
                 scene.settle(4)
                 assertEquals(1200, inMain.state?.width)
-                assertEquals(true, inMain.state?.maximized)
                 assertEquals(640, inConsole.state?.width, "the console's widgets never see the main window move")
 
-                assertNotNull(inConsole.maximize).invoke()
-                assertEquals(listOf(WindowCommand.Maximize), console.ran)
-                assertTrue(main.ran.isEmpty(), "a command goes to the window it was fired in")
+                assertNotNull(inConsole.window).resize(700, 600)
+                scene.settle(4)
+                assertEquals(700, inConsole.state?.width)
+                assertEquals(1200, inMain.state?.width, "what is asked of a window goes to the one it was asked in")
 
                 assertEquals(listOf(WindowId.Main, WindowId.Console), registry.windows.value.map { it.id })
             } finally {
@@ -167,8 +157,8 @@ class HostedWindowTest {
         val inConsole = Seen()
         run {
             val scene = draw(launcherGraph) {
-                HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { Reader(inMain) }
-                HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { Reader(inConsole) }
+                HostedWindow(WindowId.Main, WindowOwner.Launcher, Opened(1000), registry) { Reader(inMain) }
+                HostedWindow(WindowId.Console, WindowOwner.Launcher, Opened(640), registry) { Reader(inConsole) }
             }
             try {
                 val mainState = assertNotNull(inMain.openProject)
@@ -196,8 +186,8 @@ class HostedWindowTest {
         var inSecond: HostWindow? = HostWindow(WindowId("unset"), WindowOwner.Launcher, CompositionId("unset"), registry)
         run {
             val scene = draw(launcherGraph) {
-                HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { inMain = LocalHostWindow.current }
-                HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { inSecond = LocalHostWindow.current }
+                HostedWindow(WindowId.Main, WindowOwner.Launcher, Opened(1000), registry) { inMain = LocalHostWindow.current }
+                HostedWindow(WindowId.Console, WindowOwner.Launcher, Opened(640), registry) { inSecond = LocalHostWindow.current }
             }
             try {
                 assertEquals(WindowId.Main, inMain?.id)
@@ -220,14 +210,14 @@ class HostedWindowTest {
         var opener: LevelScope? = null
         run {
             val scene = draw(launcherGraph) {
-                HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
+                HostedWindow(WindowId.Main, WindowOwner.Launcher, Opened(1000), registry) {
                     Reader(inMain)
                     val main = assertNotNull(LocalHostWindow.current).composition
                     ChildLevel(ScopeLevel.Composition) {
                         opener = LocalScope.current
                         ChildLevel(ScopeLevel.Page) {
-                            HostedWindow(WindowId("picker"), WindowOwner.Composition(main), FakeWindow(500), registry) { Reader(inPicker) }
-                            HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { Reader(inConsole) }
+                            HostedWindow(WindowId("picker"), WindowOwner.Composition(main), Opened(500), registry) { Reader(inPicker) }
+                            HostedWindow(WindowId.Console, WindowOwner.Launcher, Opened(640), registry) { Reader(inConsole) }
                         }
                     }
                 }
@@ -260,14 +250,14 @@ class HostedWindowTest {
     fun `the console is a sibling of the main window and outlives its composition, what the main window owned does not`() {
         val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
-        val console = FakeWindow(640)
-        val picker = FakeWindow(500)
+        val console = Opened(640)
+        val picker = Opened(500)
         var mainShown by mutableStateOf(true)
         var mainHost: HostWindow? = null
         run {
             val scene = draw(launcherGraph) {
                 if (mainShown) {
-                    HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { mainHost = LocalHostWindow.current }
+                    HostedWindow(WindowId.Main, WindowOwner.Launcher, Opened(1000), registry) { mainHost = LocalHostWindow.current }
                 }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, console, registry) {}
             }

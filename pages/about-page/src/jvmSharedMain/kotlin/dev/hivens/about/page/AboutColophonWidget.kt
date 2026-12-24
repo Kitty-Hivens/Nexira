@@ -77,7 +77,7 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.Widget
 import org.jetbrains.compose.resources.painterResource
 

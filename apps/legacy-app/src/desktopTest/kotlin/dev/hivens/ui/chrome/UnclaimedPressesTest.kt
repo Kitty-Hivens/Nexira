@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.press.clickable
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.WindowInputs
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.input.api.WindowInputs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

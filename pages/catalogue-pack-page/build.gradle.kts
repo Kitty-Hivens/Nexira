@@ -57,6 +57,7 @@ kotlin {
                 implementation(project(":pages:catalogue-kit"))
                 implementation(project(":ui:markup-compose"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

@@ -51,7 +51,7 @@ import dev.hivens.wardrobe.api.WardrobeKeys
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.widget.api.LocalSlotPath
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.LayoutId

@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.widget.api.ContentPane
-import dev.hivens.widget.api.reportsContentPane
+import dev.hivens.rails.api.ContentPane
+import dev.hivens.rails.api.reportsContentPane
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

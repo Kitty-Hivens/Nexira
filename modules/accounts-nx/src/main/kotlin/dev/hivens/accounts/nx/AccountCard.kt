@@ -64,7 +64,7 @@ import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.api.childGap
 import dev.hivens.widget.api.withoutLeadingGap
 import dev.hivens.widget.model.SlotId

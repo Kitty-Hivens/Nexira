@@ -1,5 +1,7 @@
 package dev.hivens.ui
 
+import dev.hivens.window.input.api.WindowInputKeys
+import dev.hivens.rails.api.RailsKeys
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
@@ -44,9 +46,6 @@ import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
 import dev.hivens.ui.notifications.NotifiedCoreProblems
-import dev.hivens.ui.platform.SystemActions
-import dev.hivens.clipboard.api.Clipboard
-import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.utils.ConsoleSettingsStore
@@ -69,23 +68,21 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.scope.FactoryFailures
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.InterfaceKeys
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.RecoveryKeys
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.ModuleList
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStates
-import dev.hivens.widget.api.WindowInputs
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.WindowState
+import dev.hivens.window.input.api.WindowInputs
 import dev.hivens.scope.command
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.hostServices
@@ -450,16 +447,15 @@ private val CORE_PARTS: Map<String, CorePart> = buildMap {
 internal fun uiDataRegistry(
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): SourceRegistry = SourceRegistry().apply {
-    // What the window's owner provides when it opens the window: its state as the host reads it.
-    declare(WindowKeys.State) { WindowState.Sample }
-    declare(WindowKeys.Input) { WindowInputs() }
-    declare(WindowKeys.Pointer) { null }
+    // What the window's owner provides when it opens the window: itself, and what is left of its input.
+    declare(WindowInputKeys.Untaken) { WindowInputs() }
+    declare(WindowInputKeys.Pointer) { null }
     declare(HostSystemKeys.Window) { null }
     // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
-    declare(CompositionKeys.ContentPane)
-    register(InterfaceKeys.Restarts, flowSource(restarts))
+    declare(RailsKeys.Content)
+    register(RecoveryKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
     // What the screens are, which only the host can ask the windowing system and only on its own thread.
     register(HostSystemKeys.Screen, flowSource(Screens.main))
@@ -495,27 +491,9 @@ private val SAMPLE_CONFIG = ConfigId("sample")
  * only it can run. Apart from the module for the reason [uiDataRegistry] is.
  */
 internal fun uiCommandRegistry(
-    /** Where a link that passed the gate goes, the system's browser. */
-    browse: (String) -> Unit = SystemActions::openUrl,
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
 ): CommandRegistry = CommandRegistry().apply {
-    // What the system the launcher runs on does for any widget.
-    // Gated here, where every opener passes, since a link can come from a third party's description or the network.
-    register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
-    register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
-    register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
-    // Asked of whatever holds a clipboard, which is a module the assembly named rather than a branch per platform.
-    // Where it named none there is nothing to copy to, and a copy is a command that did nothing, which is the answer
-    // the interface already gives for every key nobody answers.
-    //
-    // Nothing about threads here, deliberately. The clipboard contract says its calls belong on the windowing
-    // system's thread, and this is the code both platforms share, where there is no windowing system to name: the
-    // one that has one hands over a clipboard already safe to call from anywhere.
-    registerFactory(SystemKeys.CopyText) { app ->
-        val clipboard = app.hostServices.find(Clipboard::class)
-        command { text: String -> clipboard?.put(text) }
-    }
     registerFactory(ConsoleKeys.SetVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition
@@ -529,12 +507,6 @@ internal fun uiCommandRegistry(
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
-    // What each window provides of the commands it takes.
-    declare(WindowKeys.Maximize)
-    declare(WindowKeys.Minimize)
-    declare(WindowKeys.Restore)
-    declare(WindowKeys.Close)
-    declare(WindowKeys.Frame)
 }
 
 /** A module that brought keys: its id, and its name in the person's language as it is when asked. */

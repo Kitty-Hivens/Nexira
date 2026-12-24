@@ -7,7 +7,7 @@ import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isPlayableVideoUrl
 import dev.hivens.pack.ui.kit.rememberLinkFollower
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +53,6 @@ import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
 import dev.hivens.markup.compose.MarkdownPage
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.SlotRenderer
@@ -286,7 +285,7 @@ internal fun Body(
 internal fun Header(state: ProjectPageView) {
     val scope = rememberCoroutineScope()
     val s = strings(ProjectPageModule.ID)
-    val browse = rememberBrowserOpener()
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     val project = state.project
     val installed = state.file

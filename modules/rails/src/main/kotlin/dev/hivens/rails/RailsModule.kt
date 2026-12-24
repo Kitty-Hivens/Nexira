@@ -1,5 +1,6 @@
 package dev.hivens.rails
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.history.api.HistoryApi
@@ -51,6 +52,7 @@ object RailsModule : CompiledModule {
     // The screens the entries open and the way the person went, the console and the sign-out two of them offer, and the
     // axes of the look. A rail draws what is there.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,

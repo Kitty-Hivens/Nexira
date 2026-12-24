@@ -3,6 +3,7 @@
 
 package dev.hivens.ui
 
+import dev.hivens.window.input.api.WindowInputs
 import dev.hivens.notices.api.NotifAction
 import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.NoticesKeys
@@ -57,7 +58,6 @@ import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.DesktopWindowBackend
 import dev.hivens.ui.host.HostedWindow
 import dev.hivens.ui.host.KernelLocals
-import dev.hivens.ui.host.WindowCommand
 import dev.hivens.ui.host.WindowId
 import dev.hivens.ui.host.WindowOwner
 import dev.hivens.ui.host.WindowRegistry
@@ -79,15 +79,12 @@ import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Frame
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.WindowSessionRecorder
 import dev.hivens.window.keepMinimumSize
-import dev.hivens.window.minimized
 import dev.hivens.window.unminimize
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
@@ -130,16 +127,14 @@ private const val NEXIRA_APP_ID = "dev.hivens.nexira"
 fun AppShellContent(
     boot: LauncherBootstrap.Result,
     window: Window,
-    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     look: ShellLook,
     quitApp: () -> Unit,
 ) {
     HostGraph(boot.graph) {
-        ShellContent(boot, window, regions, chrome, opening, frame, ownFrame, look, quitApp)
+        ShellContent(boot, window, chrome, opening, frame, look, quitApp)
     }
 }
 
@@ -148,11 +143,9 @@ fun AppShellContent(
 private fun ShellContent(
     boot: LauncherBootstrap.Result,
     window: Window,
-    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     look: ShellLook,
     quitApp: () -> Unit,
 ) {
@@ -597,22 +590,15 @@ private fun ShellContent(
         // shell mounts. Plain assignments -- the window reads the hooks at
         // event time, and recomposition keeps them pointing at fresh captures.
         chrome.onCloseRequest = onCloseChrome
-        // The main window as the host has it: what its WindowHost reads cut down to what
-        // its config allows, every window command, its own close path, and a raise that
-        // also brings it back from the tray, the same two steps a second launch takes.
+        // The main window as the host has it: its own close path, and a raise that also
+        // brings it back from the tray, the same two steps a second launch takes.
         val closeMain by rememberUpdatedState(onCloseChrome)
         // What the person does in the window that nothing focused took, for whatever in the document takes it.
         val mainInput = remember { WindowInputs() }
-        val backendScope = rememberCoroutineScope()
         val mainBackend = remember(window) {
             DesktopWindowBackend(
                 window   = window,
                 platform = platform,
-                scope    = backendScope,
-                commands = WindowCommand.entries.toSet(),
-                frame    = frame,
-                ownFrame = ownFrame,
-                regions  = regions,
                 onClose  = { closeMain() },
                 onRaise  = {
                     revealWindow()

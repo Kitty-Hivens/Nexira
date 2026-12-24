@@ -1,5 +1,6 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -37,6 +38,7 @@ object PackUiKitModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         LaunchApi.ID to LaunchApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,

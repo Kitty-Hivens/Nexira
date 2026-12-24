@@ -117,3 +117,16 @@ public final class dev/hivens/system/api/SystemApi {
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
+public final class dev/hivens/system/api/SystemKeys {
+	public static final field INSTANCE Ldev/hivens/system/api/SystemKeys;
+	public final fun getCopyText ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFile ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFolder ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenUrl ()Ldev/hivens/scope/CommandKey;
+	public final fun getRenderBackend ()Ldev/hivens/scope/SourceKey;
+}
+
+public final class dev/hivens/system/api/SystemKeysKt {
+	public static final fun isWebAddress (Ljava/lang/String;)Z
+}
+

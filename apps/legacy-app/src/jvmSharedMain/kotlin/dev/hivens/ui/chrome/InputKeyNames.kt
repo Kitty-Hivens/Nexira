@@ -9,7 +9,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import dev.hivens.widget.api.InputEvent
+import dev.hivens.window.input.api.InputEvent
 
 /** [event] as the window's input tells it, or null for a key it has no name for or an event that is no press or release. */
 fun inputEventOf(event: KeyEvent, modal: Boolean): InputEvent.Key? {

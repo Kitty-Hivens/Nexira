@@ -36,6 +36,16 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A press beside the settings closes them. The body of an `NxOverlay` was taken to be the whole window, so no press was ever beside it.
 - The card of accounts shows the player's figure on Android. `accounts-nx` is a jar for both platforms and called the picture decoder of `nx-ui` by the name its class has on a desktop.
 
+### What is no widget's leaves the widget kernel
+
+- A module works on the window it is drawn in as `window-api` has it: `HostSystemKeys.Window` of `system-api` 3.0 hands over the `Window`, where it handed over its number, so minimizing, maximizing and the full screen are asked of the window itself. `WindowKeys`, `WindowState`, `WindowCapabilities` and `FramePart` left `widget-api`, which had a second contract for the same subject.
+- `window-api` 2.0: `Window.frame` declares a region of a frame the content draws, `Window.takesPress` says what the content keeps, `Window.requestClose` goes the way the desktop's own close button goes, and `WindowState.chrome` says who draws the frame, nobody on a phone. `window-sdl` puts the edges, the declared regions and the content's presses together, which `client-window` and the host did between them, so a menu drawn over the bar of the console's window keeps its presses as well.
+- What a window allows is what its config asks for less what the compositor does not do. `window-sdl` reported the compositor's half alone and the host cut it down again.
+- `window-input-api` 1.0 carries what nothing in a window took (`WindowInputKeys.Untaken`) and the pointer over it (`WindowInputKeys.Pointer`).
+- `SystemKeys` is `system-api`'s, and `system-info` answers it over whatever opens an address and holds the clipboard, where the host did. The check that an address is http(s) is there alone (`isWebAddress`), and `markup-compose` no longer depends on the pack kit for it.
+- On a phone `opener-android` and `clipboard-android` answer the two contracts, so copying works there. Opening a folder or a file is not offered, since a phone's other applications cannot see them: the buttons were there and did nothing. `android-context` holds the application's context for the providers.
+- `TakenWords` moved to `module-api`, the content pane to `rails-api` as `RailsKeys.Content`, and how often the interface started over after a crash to `recovery-api` 1.2 as `RecoveryKeys.Restarts`. `i18n` no longer depends on the widget kernel.
+
 ### The rails and the window's frame are modules'
 
 - `rails` brings the four regions the interface is arranged in and the entries `nav.entry` and `nav.screen`, `title-bar` brings `appshell.region.top`, and `trail` brings the breadcrumb. The host drew them all and named thirteen pages to do it. A saved layout names the same widgets, and the right rail folds by the same command.

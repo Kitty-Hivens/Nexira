@@ -1,5 +1,6 @@
 package dev.hivens.ui.chrome
 
+import dev.hivens.window.api.WindowChrome
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import dev.hivens.widget.model.Frame
@@ -24,3 +25,7 @@ fun Frame.titleIn(strings: Strings): String = if (title.isBlank()) AppInformatio
 /** What the window lets the person do, as the window's frame and its window manager are told it. */
 val Frame.allows: WindowAllows
     get() = WindowAllows(resizable = resizable, maximizable = maximizable, minimizable = minimizable)
+
+/** Who draws the window's frame. */
+val Frame.drawnBy: WindowChrome
+    get() = if (systemChrome) WindowChrome.System else WindowChrome.Own

@@ -24,7 +24,7 @@ import dev.hivens.toolkit.compose.TestScene
 import dev.hivens.ui.FRAME_NANOS
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.jupiter.api.Tag
 import java.io.File

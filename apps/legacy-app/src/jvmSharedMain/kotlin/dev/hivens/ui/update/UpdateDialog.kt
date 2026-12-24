@@ -62,7 +62,7 @@ import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import kotlin.math.roundToInt

@@ -35,7 +35,7 @@ import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.update.api.UpdateKeys
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.worlds.api.Shelf

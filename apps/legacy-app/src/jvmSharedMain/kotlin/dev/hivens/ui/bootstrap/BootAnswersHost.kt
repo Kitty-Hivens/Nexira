@@ -24,7 +24,7 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.scope.SourceFactory
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.boot
 import dev.hivens.scope.CommandKey
 import dev.hivens.widget.model.Document

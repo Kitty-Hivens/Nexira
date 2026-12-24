@@ -1,5 +1,6 @@
 package dev.hivens.profile.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.nx.AccountsNxModule
@@ -52,6 +53,7 @@ object ProfilePageModule : CompiledModule {
 
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

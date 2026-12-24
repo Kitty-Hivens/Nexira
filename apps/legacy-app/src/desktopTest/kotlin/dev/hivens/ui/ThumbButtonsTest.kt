@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.ui.layers.Layer
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.WindowLayers
-import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.WindowInputs
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.input.api.WindowInputs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag

@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
+import dev.hivens.window.input.api.WindowInputApi
 import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.app.information.AppInformationModule
@@ -171,6 +172,7 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 /** The domain APIs the host answers. */
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(WindowInputApi.ID, WindowInputApi.VERSION, WindowInputApi::class.java.name.substringBeforeLast('.')),
 )
 
 /** The host's id in the module graph, which no module takes. */

@@ -12,8 +12,8 @@ import dev.hivens.pages.api.Show
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InterfaceKeys
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.RecoveryKeys
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.module.api.ModuleContribution
@@ -61,7 +61,7 @@ class HistoryKeysTest {
 
     private val app: LevelScope = run {
         val sources = SourceRegistry().apply {
-            register(InterfaceKeys.Restarts, flowSource(restarts))
+            register(RecoveryKeys.Restarts, flowSource(restarts))
             // As the module of the value answers which of its values are still there.
             register(packValue.present, flowSource(packs))
         }

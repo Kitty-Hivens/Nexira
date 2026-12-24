@@ -131,7 +131,7 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.current
 import dev.hivens.services.find

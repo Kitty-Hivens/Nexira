@@ -15,7 +15,7 @@ import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxNavRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource

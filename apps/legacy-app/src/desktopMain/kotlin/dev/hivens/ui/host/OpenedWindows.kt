@@ -1,5 +1,6 @@
 package dev.hivens.ui.host
 
+import dev.hivens.ui.chrome.drawnBy
 import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.launcher.di.LauncherGraph
@@ -36,13 +37,10 @@ import dev.hivens.scope.LevelScope
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Document
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.api.Window
-import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.keepMinimumSize
-import dev.hivens.window.useFrameRegions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -50,8 +48,6 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("dev.hivens.ui.host.OpenedWindows")
 
-/** How wide the band along each edge of a window that draws its own frame is, in pixels. */
-private const val GRIP_PIXELS = 6
 
 /**
  * A window for each composition of the document drawn that [CompositionWindows] has open, beside the main window: the
@@ -164,8 +160,6 @@ private class CompositionWindowOpener(
         words: dev.hivens.i18n.api.Translator,
     ) {
         val frame = composition.frame
-        val ownFrame = ownFrameAllowedBy(frame, wmLeavesFrame = true)
-        val regions = FrameRegions()
         val close = { windows.close(name) }
         val window = app.open(
             spec = WindowSpec(
@@ -175,7 +169,7 @@ private class CompositionWindowOpener(
                 minWidth = frame.minWidth.coerceAtLeast(0),
                 minHeight = frame.minHeight.coerceAtLeast(0),
                 allows = frame.allows,
-                chrome = if (ownFrame) WindowChrome.None else WindowChrome.System,
+                chrome = frame.drawnBy,
                 visibility = if (frame.opensMaximized) WindowVisibility.Maximized else WindowVisibility.Normal,
                 // The same kind the application settled on: a window made for one way of drawing cannot be drawn
                 // the other way, and this application draws every window through one thing.
@@ -195,10 +189,9 @@ private class CompositionWindowOpener(
             },
         )
         open[name] = window
-        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS)
         val id = WindowId(under?.let { "$it/${name.value}" } ?: name.value)
         val owner = under?.let { WindowOwner.Composition(CompositionId(it)) } ?: WindowOwner.Launcher
-        window.reopen(ComposeUi { Content(window.window, regions, name, composition, frame, ownFrame, id, owner, close) })
+        window.reopen(ComposeUi { Content(window.window, name, composition, frame, id, owner, close) })
     }
 
     /**
@@ -208,30 +201,16 @@ private class CompositionWindowOpener(
     @Composable
     private fun Content(
         window: Window,
-        regions: FrameRegions,
         name: CompositionName,
         composition: Composition,
         frame: dev.hivens.widget.model.Frame,
-        ownFrame: Boolean,
         id: WindowId,
         owner: WindowOwner,
         close: () -> Unit,
     ) {
         HostGraph(graph) {
             val layers = rememberWindowLayers()
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
-            val backend = remember(window) {
-                DesktopWindowBackend(
-                    window = window,
-                    platform = platform,
-                    scope = scope,
-                    commands = WindowCommand.entries.toSet(),
-                    frame = frame,
-                    ownFrame = ownFrame,
-                    regions = regions,
-                    onClose = close,
-                )
-            }
+            val backend = remember(window) { DesktopWindowBackend(window, platform, onClose = close) }
             frame.minimum?.let { least ->
                 LaunchedEffect(window, least) { window.keepMinimumSize(least, platform) }
             }

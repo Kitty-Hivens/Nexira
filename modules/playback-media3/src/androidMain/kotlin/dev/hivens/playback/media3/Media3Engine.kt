@@ -1,6 +1,7 @@
 package dev.hivens.playback.media3
 
 import android.os.HandlerThread
+import dev.hivens.android.context.AppContext
 import dev.hivens.playback.api.Playback
 import dev.hivens.playback.api.PlaybackEngine
 import dev.hivens.playback.api.PlaybackSource
@@ -12,5 +13,5 @@ class Media3Engine : PlaybackEngine {
     private val thread by lazy { HandlerThread("nexira-playback").also { it.start() } }
 
     override fun open(source: PlaybackSource, want: PlaybackWant): Playback =
-        Media3Playback(checkNotNull(EngineContext.application) { "the application has not started" }, thread.looper, source, want)
+        Media3Playback(AppContext.application, thread.looper, source, want)
 }

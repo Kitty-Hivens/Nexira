@@ -1,14 +1,14 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.InterfaceKeys
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.RecoveryKeys
+import dev.hivens.recovery.api.InterfaceRestarts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * The interface's starts over after a crash this run, which the host answers [InterfaceKeys.Restarts] with. Told by
+ * The interface's starts over after a crash this run, which the host answers [RecoveryKeys.Restarts] with. Told by
  * the restart loop before the interface is drawn again, so a module reading it when the interface comes back up finds
  * it already counted.
  */

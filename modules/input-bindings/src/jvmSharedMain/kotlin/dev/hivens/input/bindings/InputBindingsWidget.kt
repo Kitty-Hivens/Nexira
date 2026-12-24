@@ -5,10 +5,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import dev.hivens.widget.api.InputEvent
+import dev.hivens.window.input.api.InputEvent
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowKeys
+import dev.hivens.window.input.api.WindowInputKeys
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -57,7 +57,7 @@ data class InputBindingsProps(
 @Composable
 fun InputBindingsWidget(instance: WidgetInstance) {
     val props = instance.rememberProps<InputBindingsProps>()
-    val input = rememberScopedSource(WindowKeys.Input).valueOrNull() ?: return
+    val input = rememberScopedSource(WindowInputKeys.Untaken).valueOrNull() ?: return
     val scope = LocalScope.current ?: return
     val parsed = remember(props.bindings) { props.bindings.mapNotNull(Bound::of) }
     val bindings by rememberUpdatedState(parsed)

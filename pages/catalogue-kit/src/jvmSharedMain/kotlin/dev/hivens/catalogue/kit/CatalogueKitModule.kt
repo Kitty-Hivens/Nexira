@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
@@ -51,6 +52,7 @@ object CatalogueKitModule : CompiledModule {
     // pages a link, a tag and an install open, the sign-ins a pack asks for, the words by the language module and the
     // look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,

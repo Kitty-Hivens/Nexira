@@ -13,7 +13,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor

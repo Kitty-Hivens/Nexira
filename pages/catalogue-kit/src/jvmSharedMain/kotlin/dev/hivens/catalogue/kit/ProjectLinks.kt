@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.system.api.SystemKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.hivens.catalogue.api.ProjectTarget
@@ -8,7 +9,6 @@ import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.scope.rememberScopedCommand
 
 /**
@@ -84,7 +84,7 @@ fun linkTarget(url: String, intoInstanceId: String?): Show? {
  */
 @Composable
 fun rememberNavigatingLinkFollower(): (url: String, intoInstanceId: String?) -> Unit {
-    val browse = rememberBrowserOpener()
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val show = rememberScopedCommand(PagesKeys.Show)
     return remember(browse, show) {
         { url: String, intoInstanceId: String? ->

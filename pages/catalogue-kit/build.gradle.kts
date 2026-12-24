@@ -55,6 +55,7 @@ kotlin {
                 implementation(project(":pages:catalogue-pack-page-api"))
                 implementation(project(":pages:project-page-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 // The source a catalogue link is read as.
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))

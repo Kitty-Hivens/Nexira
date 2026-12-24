@@ -1,5 +1,6 @@
 package dev.hivens.accounts.nx
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.nx.generated.AccountsNxWidgetRegistry
 import dev.hivens.i18n.api.I18nApi
@@ -37,6 +38,7 @@ object AccountsNxModule : CompiledModule {
     // The skins the faces are read off, the rail the button stands in, the localized strings and
     // the axes of the look the kit reads. It draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         WardrobeApi.ID to WardrobeApi.VERSION,
         RailsApi.ID to RailsApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

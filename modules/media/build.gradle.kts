@@ -54,6 +54,7 @@ kotlin {
                 // Where the launcher keeps its files, which the host offers it.
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":ui:nx-ui"))
                 // The window's layer the video opens in over everything.
                 implementation(project(":ui:ui-layers"))

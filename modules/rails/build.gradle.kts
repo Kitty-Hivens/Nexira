@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":modules:accounts-api"))
     implementation(project(":modules:console-api"))
     implementation(project(":modules:i18n-api"))
+    implementation(project(":modules:system-api"))
     implementation(project(":pages:pages-api"))
     implementation(project(":pages:history-api"))
     implementation(project(":ui:nx-ui"))

@@ -4,7 +4,6 @@ import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
-import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.slf4j.LoggerFactory
@@ -17,22 +16,6 @@ import org.slf4j.LoggerFactory
  * and the frame's extended state into one answer. None of that is needed when the thing that owns the window says it
  * outright, so what is left is the few questions the launcher asks in its own words.
  */
-
-/** Whether the window is filling the screen, as the system last said. */
-val WindowState.maximized: Boolean get() = visibility == WindowVisibility.Maximized
-
-/** Whether the window is out of the way in the desktop's bar, as the system last said. */
-val WindowState.minimized: Boolean get() = visibility == WindowVisibility.Minimized
-
-/**
- * Fills the screen, or stops.
- *
- * Decided by what the system has SAID, so a second press before it answers the first repeats that request rather
- * than sending the opposite one, which is what made a caption button flip-flop against a slow window manager.
- */
-fun Window.toggleMaximize() {
-    show(if (state.value.maximized) WindowVisibility.Normal else WindowVisibility.Maximized)
-}
 
 /** Brings the window back out of the desktop's bar, and does nothing to one that is not in it. */
 fun Window.unminimize() {

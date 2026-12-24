@@ -24,7 +24,7 @@ import dev.hivens.ui.nx.NxSettingGroup
 import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.ReattachRequest
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import java.nio.file.Path
 

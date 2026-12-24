@@ -63,6 +63,7 @@ kotlin {
                 // The console, which the button of a failed launch shows.
                 implementation(project(":modules:console-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":engine:launch"))
                 api(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))

@@ -1,5 +1,7 @@
 package dev.hivens.rails
 
+import dev.hivens.window.api.WindowChrome
+import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,7 +35,6 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.widget.api.LocalArranging
 import dev.hivens.scope.PublishCommand
 import dev.hivens.scope.PublishSource
-import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.rememberWidgetState
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.rememberProps
@@ -145,7 +146,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
     val windowWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     val autoCollapsed = windowWidthDp < AUTO_COLLAPSE_BELOW
     // A phone has no chord to bring a folded rail back with, so there it opens over the content.
-    val onPhone = rememberScopedSource(WindowKeys.State).valueOrNull()?.framesItself == false
+    val onPhone = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome == WindowChrome.Absent
     val overlayHost = autoCollapsed && onPhone
     var overlayOpen by remember { mutableStateOf(false) }
     // Asked of the rail by whatever in the composition asks, the input widget or the top bar's toggle. Over the content

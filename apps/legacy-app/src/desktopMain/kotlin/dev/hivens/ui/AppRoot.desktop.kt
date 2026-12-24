@@ -16,8 +16,8 @@ import dev.hivens.ui.host.OwnedCompositionWindows
 import dev.hivens.ui.layers.WindowLayers
 import dev.hivens.ui.render.SvgImageDecoder
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.WindowInputs
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.input.api.WindowInputs
 import dev.hivens.widget.model.Document
 
 /**

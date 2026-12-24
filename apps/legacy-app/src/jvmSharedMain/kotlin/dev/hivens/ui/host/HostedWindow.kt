@@ -1,6 +1,6 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.WindowKeys
+import dev.hivens.window.input.api.WindowInputKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -14,11 +14,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import dev.hivens.ui.widgets.LevelHost
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
-import dev.hivens.scope.command
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberChildScope
-import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.system.api.HostSystemKeys
 import kotlinx.coroutines.CoroutineScope
@@ -51,9 +49,9 @@ val LocalHostWindow: ProvidableCompositionLocal<HostWindow?> = staticComposition
 /**
  * Draws [content] as the window [id]: registers it with the host while this call
  * stays composed, makes the window's level of the scope tree under the level of its
- * [owner], and puts there what lives per window. That is [WindowKeys.State] read from
- * [backend], the window commands [backend] takes, and the window's own services, the
- * surface families among them.
+ * [owner], and puts there what lives per window. That is the window itself
+ * ([HostSystemKeys.Window]), its input, and the window's own services, the surface
+ * families among them.
  *
  * Called inside the OS window, by whoever opened it. A window the registry refuses
  * is still drawn, since it is already on screen, and the refusal is logged. It then
@@ -118,32 +116,12 @@ private fun LevelScope.levelOf(owner: WindowOwner): LevelScope? = when (owner) {
     is WindowOwner.Composition -> nearest(ScopeLevel.Composition) ?: nearest(ScopeLevel.App)
 }
 
-/**
- * Puts the window's state, its number in the windowing system, its input, its [pointer] and the commands [backend] takes
- * on its level, where they live until the level is closed.
- */
+/** Puts the window itself, its [pointer] and its input on its level, where they live until the level is closed. */
 private fun LevelScope.provideWindow(backend: WindowBackend, pointer: StateFlow<Offset?>) {
-    val _ = provide(HostSystemKeys.Window, backend.handle)
-    val _ = provideSource(WindowKeys.State, flowSource(backend.state))
-    val _ = provideSource(WindowKeys.Pointer, flowSource(pointer))
-    backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }
-    backend.commands.forEach { which ->
-        val _ = when (which) {
-            WindowCommand.Frame -> provideCommand(WindowKeys.Frame, command { part -> backend.frame(part) })
-            else -> provideCommand(which.key, command { backend.run(which) })
-        }
-    }
+    val _ = provide(HostSystemKeys.Window, backend.window)
+    val _ = provideSource(WindowInputKeys.Pointer, flowSource(pointer))
+    backend.input?.let { input -> val _ = provide(WindowInputKeys.Untaken, input) }
 }
-
-/** The key of a command that carries nothing. [WindowCommand.Frame] carries the part it declares and is provided apart. */
-private val WindowCommand.key: CommandKey<Unit>
-    get() = when (this) {
-        WindowCommand.Maximize -> WindowKeys.Maximize
-        WindowCommand.Minimize -> WindowKeys.Minimize
-        WindowCommand.Restore -> WindowKeys.Restore
-        WindowCommand.Close -> WindowKeys.Close
-        WindowCommand.Frame -> error("the frame carries the part it declares")
-    }
 
 /**
  * The window's place in the registry, for as long as the composition holds it.

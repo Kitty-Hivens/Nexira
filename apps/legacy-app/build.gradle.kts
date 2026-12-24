@@ -154,6 +154,7 @@ kotlin {
                 implementation(project(":modules:recovery"))
                 // The system's API, which the host answers in part, and the machine's facts as a module.
                 implementation(project(":modules:system-api"))
+                implementation(project(":modules:window-input-api"))
                 implementation(project(":modules:system-info"))
                 // The console's API, which the host answers, and the running games as a module over the packs.
                 implementation(project(":modules:console-api"))
@@ -374,6 +375,9 @@ kotlin {
                 // The raster codec on a phone, found by the raster contract on the class path.
                 implementation(project(":modules:playback-media3"))
                 runtimeOnly(project(":modules:raster-android"))
+                // What opens an address and what holds the clipboard on a phone, found by their contracts.
+                runtimeOnly(project(":host:opener-android"))
+                runtimeOnly(project(":host:clipboard-android"))
                 // The phone's own picker of files.
                 implementation(project(":modules:file-picker-android"))
             }

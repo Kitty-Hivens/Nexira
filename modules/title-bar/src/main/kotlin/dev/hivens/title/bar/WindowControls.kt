@@ -1,5 +1,8 @@
 package dev.hivens.title.bar
 
+import dev.hivens.window.api.WindowState
+import dev.hivens.window.api.Window
+import dev.hivens.platform.api.WindowVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,9 +27,6 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.WindowState
-import dev.hivens.scope.rememberScopedAction
 import dev.hivens.i18n.api.strings
 import kotlin.math.floor
 import kotlin.math.max
@@ -35,8 +35,8 @@ import kotlin.math.roundToInt
 /**
  * Custom caption buttons for the undecorated window: minimize, maximize/restore,
  * close. Glyphs are vector-drawn (not font icons) so they need no font-subset
- * entry. Each fires the window's own command, so close is whatever closing means
- * to that window.
+ * entry. Close asks for it, as the desktop's own button does, so it is whatever
+ * closing means to that window.
  *
  * Each button takes the full height of the bar it sits in, as the system's own
  * caption buttons do, so its hover fill reads as a button and not as a patch
@@ -49,14 +49,12 @@ import kotlin.math.roundToInt
  * assumed. Which end of the bar they stand at is the caller's.
  *
  * Minimize and maximize show only when the window allows them
- * ([WindowState.allowed]), so no button stands there doing nothing. Close is the app's own and always shows.
+ * ([WindowState.allows]), so no button stands there doing nothing. Close is the app's own and always shows.
  */
 @Composable
-internal fun WindowControls(window: WindowState, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun WindowControls(window: Window, now: WindowState, modifier: Modifier = Modifier) {
     val s = strings(TitleBarModule.ID)
-    val minimize = rememberScopedAction(WindowKeys.Minimize)
-    val maximize = rememberScopedAction(WindowKeys.Maximize)
-    val maximized = window.maximized
+    val maximized = now.maximized
     val ink = NxInk.main
     val plain = CaptionColours(
         glyph = ink.copy(alpha = GLYPH_ALPHA),
@@ -73,16 +71,16 @@ internal fun WindowControls(window: WindowState, onClose: () -> Unit, modifier: 
     )
 
     Row(modifier.fillMaxHeight()) {
-        if (window.allowed.minimize && minimize != null) {
-            CaptionButton(s.text("windowMinimize"), plain, onClick = minimize) { c ->
+        if (now.allows.minimizable) {
+            CaptionButton(s.text("windowMinimize"), plain, onClick = { window.show(WindowVisibility.Minimized) }) { c ->
                 val stroke = glyphStroke()
                 val y = snap(size.height / 2f, stroke)
                 drawLine(c, Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Butt)
             }
         }
 
-        if (window.allowed.maximize && maximize != null) {
-            CaptionButton(if (maximized) s.text("windowRestore") else s.text("windowMaximize"), plain, onClick = maximize) { c ->
+        if (now.allows.maximizable) {
+            CaptionButton(if (maximized) s.text("windowRestore") else s.text("windowMaximize"), plain, onClick = window::toggleMaximized) { c ->
                 val stroke = glyphStroke()
                 if (maximized) {
                     // The window in front, and the edges of the one behind it that show.
@@ -98,7 +96,7 @@ internal fun WindowControls(window: WindowState, onClose: () -> Unit, modifier: 
             }
         }
 
-        CaptionButton(s.text("windowClose"), close, onClick = onClose) { c ->
+        CaptionButton(s.text("windowClose"), close, onClick = window::requestClose) { c ->
             val stroke = glyphStroke()
             drawLine(c, Offset(0f, 0f), Offset(size.width, size.height), stroke, StrokeCap.Butt)
             drawLine(c, Offset(size.width, 0f), Offset(0f, size.height), stroke, StrokeCap.Butt)

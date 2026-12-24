@@ -63,6 +63,6 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.window.api"
-    provides("nexira.window.api" to "1.2")
+    provides("nexira.window.api" to "2.0")
     requires("nexira.platform.api" to "1.0")
 }

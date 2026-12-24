@@ -1,5 +1,6 @@
 package dev.hivens.media.player
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
@@ -38,6 +39,7 @@ object MediaModule : CompiledModule {
     // is brought in. Audio is `uses` rather than `requires` on purpose: a build with no provider for it still plays,
     // on the line the player opens for itself, which is what the contract's null answer means.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         AudioApi.ID to AudioApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,

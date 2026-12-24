@@ -20,8 +20,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.WindowInputs
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.input.api.WindowInputs
 
 /**
  * Tells [input] of every press nothing drawn under the pointer took, as an [InputEvent.Button] named by its button with

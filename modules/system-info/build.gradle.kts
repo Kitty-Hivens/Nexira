@@ -6,9 +6,9 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// The machine's facts as a module: the system and the runtime the launcher runs on, the processor and
-// the memory, read once a run off the thread that asks, answered as the system API's facts key. A
-// build without it shows no machine facts.
+// The system the launcher runs on, as a module: its facts, read once a run off the thread that asks, and what it does
+// for a module, opening an address, a folder or a file and holding the clipboard. A build without it shows no facts and
+// opens nothing.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -38,6 +38,9 @@ kotlin {
                 api(project(":kernel:module-model"))
                 api(project(":kernel:scope"))
                 implementation(project(":artifacts:machine"))
+                // What opens an address and what holds the clipboard, each answered by a provider the assembly brings.
+                implementation(project(":host:opener-api"))
+                implementation(project(":host:clipboard-api"))
                 implementation(libs.slf4j.api)
             }
         }

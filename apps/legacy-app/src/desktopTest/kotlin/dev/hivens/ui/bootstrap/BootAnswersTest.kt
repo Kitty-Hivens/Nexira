@@ -14,7 +14,7 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
 import dev.hivens.services.get

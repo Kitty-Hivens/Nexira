@@ -16,14 +16,11 @@ import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
-import dev.hivens.ui.host.ownFrameAllowedBy
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSurface
-import dev.hivens.window.useFrameRegions
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
@@ -89,7 +86,6 @@ fun Declarations.ui(
     platform: Platform,
     app: AppWindows<ComposeUi>,
     surface: WindowSurface,
-    clipboard: Clipboard?,
 ) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
@@ -102,8 +98,6 @@ fun Declarations.ui(
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none. Declared only
     // where the assembly brought a provider, so a build without one has no file picker rather than a broken one.
-    // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
-    clipboard?.let { held -> single<Clipboard> { held } }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -188,7 +182,6 @@ fun runLauncher(args: Array<String>) {
     PreviewLoop.install(platform)
     val app = host.app
     val surface = host.surface
-    val clipboard = host.clipboard
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -228,7 +221,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
                 bootStage.value = phase.toStage()
                 LoggerFactory.getLogger("Main").info("Boot: {} at {} ms", phase, sinceStart())
                 if (slowMs > 0) Thread.sleep(slowMs)
@@ -295,11 +288,6 @@ private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
     val surface: WindowSurface,
-    /**
-     * The one the interface copies to, carried from here because the toolkit needs it before the services exist.
-     * Null where the assembly brought nothing that holds a clipboard.
-     */
-    val clipboard: Clipboard?,
 )
 
 /**
@@ -331,9 +319,7 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
         DrawsWith.Vulkan -> WindowSurface.Vulkan
         DrawsWith.Metal -> WindowSurface.Metal
     }
-    // Taken once, here, so the toolkit and every consumer hold the same clipboard: asked for twice they would hold
-    // two, and the toolkit would keep its own whatever the services held. Absent where the assembly brought nothing
-    // that holds a clipboard, and then nothing copies, which every caller already allows for.
+    // What the fields copy to. Absent where the assembly brought nothing that holds a clipboard.
     val clipboard: Clipboard? = Clipboard.found?.let { OnTheSystemThread(it, platform) }
     return WindowSystem(
         platform = platform,
@@ -348,7 +334,6 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
             typing = TextInput.found,
         ),
         surface = surface,
-        clipboard = clipboard,
     )
 }
 
@@ -415,15 +400,11 @@ private fun runShellWithRecovery(
     surface: WindowSurface,
 ): Boolean {
     val log = LoggerFactory.getLogger("ShellRecovery")
-    // Where the frame the widgets draw can be grabbed. One per window, written as the bar lays itself out and read
-    // by the window manager before a press reaches anything drawn.
-    val regions = FrameRegions()
     val chrome = WindowChromeHooks(defaultClose = { app.quit() })
     val boot = pre.boot.join()
     val words = ShellLookValues.Words.atBoot(boot)
 
     val frame = pre.document().startComposition?.frame ?: Frame()
-    val ownFrame = ownFrameAllowedBy(frame, wmLeavesFrame = true)
 
     var restarts = 0
     var lastCrash: Throwable? = null
@@ -472,14 +453,12 @@ private fun runShellWithRecovery(
             } else {
                 ShellHost(
                     window = window,
-                    regions = regions,
                     pre = pre,
                     outcomeFlow = bootOutcome,
                     stageFlow = bootStage,
                     startupUpdate = startupUpdate,
                     opening = opening,
                     frame = frame,
-                    ownFrame = ownFrame,
                     chrome = chrome,
                     quit = { app.quit() },
                     isRestart = isRestart,
@@ -570,14 +549,11 @@ private fun runShellWithRecovery(
         }
         opening = openingOf(pre, frame, screens)
         val window = open(
-            spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE), surface),
+            spec = mainWindowSpec(frame, opening, words.strings(NexiraStrings.NAMESPACE), surface),
             content = ComposeUi {},
             onCloseRequest = { chrome.onCloseRequest() },
             onCrash = { which, crash -> fellOver(which, crash) },
         )
-        // The window wears the frame its widgets draw, so the window manager is told where that frame is instead of
-        // the interface moving the window itself.
-        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS, window::takesPress)
         window.reopen(content(window.window, isRestart = restarts > 0))
     }
 
@@ -597,9 +573,6 @@ private fun runShellWithRecovery(
  * this one, and that is not inside it.
  */
 internal fun sinceStart(): Long = ManagementFactory.getRuntimeMXBean().uptime
-
-/** How wide the band along each edge of a window that draws its own frame is, in pixels. */
-private const val GRIP_PIXELS = 6
 
 /**
  * A clipboard that may be asked from any thread, over one that may not.

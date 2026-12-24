@@ -21,7 +21,7 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull

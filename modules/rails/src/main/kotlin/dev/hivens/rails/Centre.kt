@@ -1,7 +1,7 @@
 package dev.hivens.rails
 
+import dev.hivens.rails.api.RailsKeys
 import androidx.compose.ui.geometry.Size
-import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.ui.theme.NxShapes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import dev.hivens.ui.surface.NxSurface
-import dev.hivens.widget.api.ContentPane
-import dev.hivens.widget.api.reportsContentPane
+import dev.hivens.rails.api.ContentPane
+import dev.hivens.rails.api.reportsContentPane
 import dev.hivens.widget.api.LocalDocument
 import dev.hivens.widget.api.LocalSlotPath
 import dev.hivens.scope.PublishSource
@@ -114,7 +114,7 @@ fun ShellCenterRegion(instance: WidgetInstance) {
     // props: a rail animates, folds itself away on a narrow window and carries an
     // inset, so the props do not carry the answer.
     val pane = remember { ContentPane() }
-    PublishSource(CompositionKeys.ContentPane, pane)
+    PublishSource(RailsKeys.Content, pane)
     // onGloballyPositioned never fires for a node that is removed, so without this
     // the holder keeps the last rectangle for good and the overlays stay inset
     // around a pane that is no longer on screen.

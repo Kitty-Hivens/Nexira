@@ -1,5 +1,10 @@
 package dev.hivens.editor
 
+import dev.hivens.window.input.api.WindowInputKeys
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.api.WindowChrome
+import dev.hivens.system.api.HostSystemKeys
+import dev.hivens.rails.api.RailsKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.runtime.getValue
@@ -105,12 +110,10 @@ import dev.hivens.widget.api.Arrangement
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.scope.PublishSource
 import dev.hivens.pages.api.PagesKeys
-import dev.hivens.widget.api.ContentPane
+import dev.hivens.rails.api.ContentPane
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.api.WidgetDescriptor
-import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.InputEvent
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -171,7 +174,7 @@ fun EditorWidget() {
     val placeLabelOf = rememberPlaceLabels()
 
     // Where the shell's content pane is, which the overlays keep to, and the whole window where no shell says.
-    val pane = rememberScopedSource(CompositionKeys.ContentPane).valueOrNull()
+    val pane = rememberScopedSource(RailsKeys.Content).valueOrNull()
     val hostRect = remember { mutableStateOf(Rect.Zero) }
 
     var editing by remember { mutableStateOf(false) }
@@ -190,7 +193,7 @@ fun EditorWidget() {
     var resetMenuOpen by remember { mutableStateOf(false) }
     var windowMenuOpen by remember { mutableStateOf(false) }
     // Only a window that can wear a frame of its own has one to choose.
-    val framesWindows = rememberScopedSource(WindowKeys.State).valueOrNull()?.framesItself == true
+    val framesWindows = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.let { it.chrome != WindowChrome.Absent } == true
 
     val selectedSlotState = remember { mutableStateOf<NodePath?>(null) }
     var selectedSlotRect by remember { mutableStateOf<Rect?>(null) }
@@ -369,7 +372,7 @@ fun EditorWidget() {
 
     // The way in for anyone who does not know the chord: a right click that nothing under the pointer took, which the
     // window says. While arranging the slot chrome owns it, and a modal holds what it would arrange.
-    val input = rememberScopedSource(WindowKeys.Input).valueOrNull()
+    val input = rememberScopedSource(WindowInputKeys.Untaken).valueOrNull()
     val isEditing by rememberUpdatedState(editing)
     DisposableEffect(input, hostDensity) {
         val taken = input?.take { event ->
@@ -780,14 +783,13 @@ private class WindowFrameChoice(
 
 /**
  * The pill's window menu: the launcher's own title bar, on or off, where the window manager would let the window wear
- * it, and why not where it would not. A composable of its own because the window's state changes with every step of a
- * resize, and only this reads it.
+ * it, and why not where it would not.
  */
 @Composable
 private fun WindowFrameMenu(choice: WindowFrameChoice) {
     val s = editorStrings()
     // No window level above, a preview say: a frame of its own is taken to be allowed.
-    val allowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.ownFrameAllowed ?: true
+    val allowed = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome != WindowChrome.Absent
     if (allowed) {
         NxMenuItem(label = s.text("editorOwnTitleBar"), icon = NxIcon.Computer, selected = choice.ownTitleBar) {
             choice.onMenu(false)

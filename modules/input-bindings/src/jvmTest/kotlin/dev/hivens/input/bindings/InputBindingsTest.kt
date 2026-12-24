@@ -4,7 +4,7 @@
 package dev.hivens.input.bindings
 
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
+import dev.hivens.window.input.api.InputEvent
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.scope.CommandRegistry

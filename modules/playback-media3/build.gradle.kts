@@ -24,6 +24,7 @@ kotlin {
             dependencies {
                 api(project(":modules:playback-api"))
                 api(project(":kernel:module-api"))
+                implementation(project(":host:android-context"))
                 implementation(libs.media3.exoplayer)
                 implementation(libs.slf4j.api)
             }

@@ -25,16 +25,24 @@ object RecoveryApi {
      *
      * 1.1: the launcher's mark and name, so a surface draws the whole window rather than the inside of a frame the
      * host drew around it, and an icon name beside what can be switched off and what can be reset.
+     * 1.2: [RecoveryKeys.Restarts], which was a key of the widget kernel.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 1)
+    val VERSION: ApiVersion = ApiVersion(1, 2)
 }
 
 /** The key the host reads the recovery surface through, before the boot and at the app level. */
 object RecoveryKeys {
     const val SURFACE_ID: String = "recovery.surface"
+    const val RESTARTS_ID: String = "interface.restarts"
 
     /** What is drawn in the window in place of the shell. */
     val Surface: SourceKey<RecoverySurface> = SourceKey(SURFACE_ID, ScopeLevel.App)
+
+    /**
+     * How often the interface started over after a crash this run. A module that keeps what was shown can step it back off
+     * what the interface may have crashed on before it is drawn again.
+     */
+    val Restarts: SourceKey<InterfaceRestarts> = SourceKey(RESTARTS_ID, ScopeLevel.App)
 }
 
 /** Why the launcher is here rather than in its shell. */

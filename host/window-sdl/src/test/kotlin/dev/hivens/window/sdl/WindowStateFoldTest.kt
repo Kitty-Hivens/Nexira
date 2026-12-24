@@ -3,7 +3,6 @@ package dev.hivens.window.sdl
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
-import dev.hivens.window.api.WindowRegion
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.lwjgl.sdl.SDLVideo

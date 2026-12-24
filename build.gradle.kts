@@ -317,9 +317,11 @@ val hostProviders = setOf(
     ":host:input-sdl",
     ":host:text-input-sdl",
     ":host:clipboard-sdl",
+    ":host:clipboard-android",
     ":host:file-dialog-sdl",
     ":host:cursor-sdl",
     ":host:opener-sdl",
+    ":host:opener-android",
     ":host:main-dispatcher",
 )
 val assemblies = setOf(":apps:android-app", ":apps:andromeda-desktop", ":apps:mottie-desktop")

@@ -23,8 +23,8 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 /**
- * The machine's facts as the application carries them: compiled in, and
- * answered as [HostSystemKeys.Facts] of the system API, which the host offers.
+ * The system the launcher runs on, as the application carries it: compiled in. It answers the machine's facts
+ * ([HostSystemKeys.Facts]) and what the system does for a module ([SystemDoors]) of the system API, which the host offers.
  */
 object SystemInfoModule : CompiledModule {
     const val ID: String = "nexira.system.info"
@@ -33,7 +33,7 @@ object SystemInfoModule : CompiledModule {
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(SystemInfoModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(SystemApi.ID to SystemApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(SystemInfoKeys)
+    override val contributions: List<ModuleContribution> = listOf(SystemInfoKeys, SystemDoors())
 
     private const val NAME = "system.info.name"
 }

@@ -1,3 +1,14 @@
+public final class dev/hivens/rails/api/ContentPane {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getBounds ()Landroidx/compose/ui/geometry/Rect;
+	public final fun setBounds (Landroidx/compose/ui/geometry/Rect;)V
+}
+
+public final class dev/hivens/rails/api/ContentPaneKt {
+	public static final fun reportsContentPane (Landroidx/compose/ui/Modifier;Ldev/hivens/rails/api/ContentPane;)Landroidx/compose/ui/Modifier;
+}
+
 public final class dev/hivens/rails/api/RailEntry {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
@@ -58,6 +69,7 @@ public final class dev/hivens/rails/api/RailsApi {
 public final class dev/hivens/rails/api/RailsKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/rails/api/RailsKeys;
+	public final fun getContent ()Ldev/hivens/scope/SourceKey;
 	public final fun getEntry ()Ldev/hivens/scope/CommandKey;
 	public final fun getRight ()Ldev/hivens/scope/SourceKey;
 	public final fun getSection ()Ldev/hivens/scope/SourceKey;

@@ -1,5 +1,6 @@
 package dev.hivens.project.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
@@ -52,6 +53,7 @@ object ProjectPageModule : CompiledModule {
     // Each read where it is brought in: the catalogue's page of the project, the page of one of its builds, the window's
     // video, the words by the language module and the look the kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,

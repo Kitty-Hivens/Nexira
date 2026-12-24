@@ -1,5 +1,6 @@
 package dev.hivens.backgrounds
 
+import dev.hivens.window.input.api.WindowInputApi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.background.api.BackgroundSettings
@@ -62,6 +63,7 @@ object BackgroundsModule : CompiledModule {
     // The theme made of a wallpaper, how tall the screens are, the file a person picked, and whether the look moves. It draws
     // without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        WindowInputApi.ID to WindowInputApi.VERSION,
         ThemesApi.ID to ThemesApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,

@@ -1,5 +1,8 @@
 package dev.hivens.editor
 
+import dev.hivens.window.input.api.WindowInputApi
+import dev.hivens.rails.api.RailsApi
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import androidx.compose.runtime.Composable
@@ -55,6 +58,9 @@ object EditorModule : CompiledModule {
     // Where a widget shows is named by the screens the pages list, the words by the language module, and the kit it
     // is drawn with reads the look's axes, and the editor runs without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        WindowInputApi.ID to WindowInputApi.VERSION,
+        RailsApi.ID to RailsApi.VERSION,
+        SystemApi.ID to SystemApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,

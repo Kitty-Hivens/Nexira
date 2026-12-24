@@ -58,6 +58,7 @@ kotlin {
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 // The launcher's name, which the line about its own update says.
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
