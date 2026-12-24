@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
 import org.junit.jupiter.api.Tag
@@ -39,9 +37,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class ReadoutPlayerRenderProbe {
 
-    private fun playing(pos: Long, dur: Long = 295_000L) = PlaybackState.Playing(
-        file = Paths.get("/music/01 - Higurashi no Naku Koro ni.mp3"), positionMs = pos, durationMs = dur,
-    )
+    private fun playing(pos: Long, dur: Long = 295_000L) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = dur)
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, wDp: Int, hDp: Int, dark: Boolean, body: @Composable () -> Unit) {
@@ -66,8 +62,8 @@ class ReadoutPlayerRenderProbe {
 
     @Composable
     private fun card(
-        state: PlaybackState,
-        track: TrackInfo?,
+        state: Transport,
+        track: ShownTrack?,
         queueSize: Int = 4,
         showTotal: Boolean = true,
         width: Int = 320,
@@ -90,9 +86,9 @@ class ReadoutPlayerRenderProbe {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Tagged, untagged, and nothing loaded. None of the three is a
                     // degraded version of another: they are the same card.
-                    card(playing(107_000L), TrackInfo("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null))
-                    card(playing(12_000L), TrackInfo("01 - Higurashi no Naku Koro ni", null, null, null))
-                    card(PlaybackState.Idle, null, queueSize = 0)
+                    card(playing(107_000L), ShownTrack("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null))
+                    card(playing(12_000L), ShownTrack("01 - Higurashi no Naku Koro ni", null, null, null))
+                    card(Transport.Idle, null, queueSize = 0)
                 }
             }
         }
@@ -103,9 +99,9 @@ class ReadoutPlayerRenderProbe {
     fun clock() {
         sheet("clock", 360, 460, dark = true) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                card(playing(9_000L), TrackInfo("Nine seconds in", null, null, null))
-                card(playing(59_000L), TrackInfo("Just before the minute", null, null, null))
-                card(playing(599_000L, 3_600_000L), TrackInfo("Just before ten minutes", null, null, null))
+                card(playing(9_000L), ShownTrack("Nine seconds in", null, null, null))
+                card(playing(59_000L), ShownTrack("Just before the minute", null, null, null))
+                card(playing(599_000L, 3_600_000L), ShownTrack("Just before ten minutes", null, null, null))
             }
         }
     }
@@ -119,7 +115,7 @@ class ReadoutPlayerRenderProbe {
                 widths.forEach { w ->
                     card(
                         playing(107_000L),
-                        TrackInfo("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null),
+                        ShownTrack("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null),
                         width = w,
                     )
                 }

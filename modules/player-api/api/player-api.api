@@ -1,0 +1,279 @@
+public final class dev/hivens/player/api/ChannelClaim {
+	public static final field Companion Ldev/hivens/player/api/ChannelClaim$Companion;
+	public static final field NONE J
+	public fun <init> ()V
+	public final fun drop ()V
+	public final fun getOrder ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun standBy ()V
+	public final fun take ()V
+}
+
+public final class dev/hivens/player/api/ChannelClaim$Companion {
+}
+
+public abstract interface class dev/hivens/player/api/ChannelPlayer {
+	public abstract fun getClaim ()Ldev/hivens/player/api/ChannelClaim;
+	public abstract fun getNow ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getOpensFiles ()Z
+	public abstract fun hold (Z)V
+	public abstract fun run (Ldev/hivens/player/api/PlayerCommand;)V
+}
+
+public final class dev/hivens/player/api/ChannelPlayer$DefaultImpls {
+	public static fun getOpensFiles (Ldev/hivens/player/api/ChannelPlayer;)Z
+}
+
+public final class dev/hivens/player/api/NowPlaying {
+	public fun <init> ()V
+	public fun <init> (Ldev/hivens/player/api/PlayerStatus;Ldev/hivens/player/api/Track;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;FLjava/util/List;ILdev/hivens/player/api/RepeatMode;Ljava/util/Set;)V
+	public synthetic fun <init> (Ldev/hivens/player/api/PlayerStatus;Ldev/hivens/player/api/Track;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;FLjava/util/List;ILdev/hivens/player/api/RepeatMode;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/player/api/PlayerStatus;
+	public final fun component2 ()Ldev/hivens/player/api/Track;
+	public final fun component3 ()Ldev/hivens/playback/api/Playhead;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()F
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()I
+	public final fun component8 ()Ldev/hivens/player/api/RepeatMode;
+	public final fun component9 ()Ljava/util/Set;
+	public final fun copy (Ldev/hivens/player/api/PlayerStatus;Ldev/hivens/player/api/Track;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;FLjava/util/List;ILdev/hivens/player/api/RepeatMode;Ljava/util/Set;)Ldev/hivens/player/api/NowPlaying;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/NowPlaying;Ldev/hivens/player/api/PlayerStatus;Ldev/hivens/player/api/Track;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;FLjava/util/List;ILdev/hivens/player/api/RepeatMode;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/player/api/NowPlaying;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCan ()Ljava/util/Set;
+	public final fun getDurationMs ()Ljava/lang/Long;
+	public final fun getIndex ()I
+	public final fun getPlayhead ()Ldev/hivens/playback/api/Playhead;
+	public final fun getQueue ()Ljava/util/List;
+	public final fun getRepeat ()Ldev/hivens/player/api/RepeatMode;
+	public final fun getStatus ()Ldev/hivens/player/api/PlayerStatus;
+	public final fun getTrack ()Ldev/hivens/player/api/Track;
+	public final fun getVolume ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerAbility : java/lang/Enum {
+	public static final field EditQueue Ldev/hivens/player/api/PlayerAbility;
+	public static final field Next Ldev/hivens/player/api/PlayerAbility;
+	public static final field Pause Ldev/hivens/player/api/PlayerAbility;
+	public static final field Previous Ldev/hivens/player/api/PlayerAbility;
+	public static final field Repeat Ldev/hivens/player/api/PlayerAbility;
+	public static final field Seek Ldev/hivens/player/api/PlayerAbility;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/player/api/PlayerAbility;
+	public static fun values ()[Ldev/hivens/player/api/PlayerAbility;
+}
+
+public final class dev/hivens/player/api/PlayerApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/player/api/PlayerCommand {
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Enqueue : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/hivens/player/api/PlayerCommand$Enqueue;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$Enqueue;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$Enqueue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Next : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Open : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/hivens/player/api/PlayerCommand$Open;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$Open;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$Open;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Pause : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Pause;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Play : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Play;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$PlayAt : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/player/api/PlayerCommand$PlayAt;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$PlayAt;IILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$PlayAt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Previous : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Previous;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$RemoveAt : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/player/api/PlayerCommand$RemoveAt;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$RemoveAt;IILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$RemoveAt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$SeekBy : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/hivens/player/api/PlayerCommand$SeekBy;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$SeekBy;JILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$SeekBy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffsetMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$SeekTo : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (JLjava/lang/String;)V
+	public synthetic fun <init> (JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;)Ldev/hivens/player/api/PlayerCommand$SeekTo;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$SeekTo;JLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$SeekTo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPositionMs ()J
+	public final fun getTrack ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$SetRepeat : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (Ldev/hivens/player/api/RepeatMode;)V
+	public final fun component1 ()Ldev/hivens/player/api/RepeatMode;
+	public final fun copy (Ldev/hivens/player/api/RepeatMode;)Ldev/hivens/player/api/PlayerCommand$SetRepeat;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$SetRepeat;Ldev/hivens/player/api/RepeatMode;ILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$SetRepeat;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMode ()Ldev/hivens/player/api/RepeatMode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$SetVolume : dev/hivens/player/api/PlayerCommand {
+	public fun <init> (F)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/hivens/player/api/PlayerCommand$SetVolume;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/PlayerCommand$SetVolume;FILjava/lang/Object;)Ldev/hivens/player/api/PlayerCommand$SetVolume;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVolume ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Stop : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/player/api/PlayerCommand$Toggle : dev/hivens/player/api/PlayerCommand {
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerCommand$Toggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/player/api/PlayerContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun open (Ldev/hivens/services/LevelServices;Lkotlinx/coroutines/CoroutineScope;)Ldev/hivens/player/api/ChannelPlayer;
+}
+
+public final class dev/hivens/player/api/PlayerContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/player/api/PlayerContribution;)Ljava/util/List;
+}
+
+public final class dev/hivens/player/api/PlayerKeys {
+	public static final field DO_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/player/api/PlayerKeys;
+	public static final field NOW_ID Ljava/lang/String;
+	public final fun getDo ()Ldev/hivens/scope/CommandKey;
+	public final fun getNow ()Ldev/hivens/scope/SourceKey;
+}
+
+public abstract interface class dev/hivens/player/api/PlayerRemote : dev/hivens/module/api/ModuleContribution {
+	public abstract fun follow (Lkotlinx/coroutines/flow/StateFlow;Lkotlin/jvm/functions/Function1;Ldev/hivens/services/LevelServices;Lkotlinx/coroutines/CoroutineScope;)V
+}
+
+public final class dev/hivens/player/api/PlayerRemote$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/player/api/PlayerRemote;)Ljava/util/List;
+}
+
+public final class dev/hivens/player/api/PlayerStatus : java/lang/Enum {
+	public static final field Empty Ldev/hivens/player/api/PlayerStatus;
+	public static final field Failed Ldev/hivens/player/api/PlayerStatus;
+	public static final field Paused Ldev/hivens/player/api/PlayerStatus;
+	public static final field Playing Ldev/hivens/player/api/PlayerStatus;
+	public static final field Ready Ldev/hivens/player/api/PlayerStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/player/api/PlayerStatus;
+	public static fun values ()[Ldev/hivens/player/api/PlayerStatus;
+}
+
+public final class dev/hivens/player/api/RepeatMode : java/lang/Enum {
+	public static final field Off Ldev/hivens/player/api/RepeatMode;
+	public static final field One Ldev/hivens/player/api/RepeatMode;
+	public static final field Queue Ldev/hivens/player/api/RepeatMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/player/api/RepeatMode;
+	public static fun values ()[Ldev/hivens/player/api/RepeatMode;
+}
+
+public final class dev/hivens/player/api/TagsKt {
+	public static final fun fileTrack (Ljava/lang/String;Ljava/nio/file/Path;)Ldev/hivens/player/api/Track;
+	public static final fun tagged (Ldev/hivens/player/api/Track;Ljava/util/Map;Ldev/hivens/playback/api/Picture;)Ldev/hivens/player/api/Track;
+}
+
+public final class dev/hivens/player/api/Track {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/playback/api/Picture;Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/playback/api/Picture;Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/playback/api/Picture;
+	public final fun component6 ()Ljava/nio/file/Path;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/playback/api/Picture;Ljava/nio/file/Path;)Ldev/hivens/player/api/Track;
+	public static synthetic fun copy$default (Ldev/hivens/player/api/Track;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/playback/api/Picture;Ljava/nio/file/Path;ILjava/lang/Object;)Ldev/hivens/player/api/Track;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlbum ()Ljava/lang/String;
+	public final fun getArtist ()Ljava/lang/String;
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPicture ()Ldev/hivens/playback/api/Picture;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
-    // Decode and playback. The same engine app's AudioPlayer uses, taken
+    // Decode and playback. The same engine the launcher plays with, taken
     // directly rather than through it -- a module reaching into the trunk for a
     // service would defeat the point of the exercise.
     implementation(libs.skinema.compose)

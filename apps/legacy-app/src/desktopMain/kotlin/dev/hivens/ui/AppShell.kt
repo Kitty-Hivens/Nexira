@@ -57,7 +57,7 @@ import dev.hivens.ui.debug.DebugOverlay
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
 import dev.hivens.ui.debug.IdentityWidgetDecorator
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.host.CompositionWindows

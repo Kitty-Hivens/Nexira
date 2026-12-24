@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
@@ -47,11 +45,9 @@ class TilePlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }
 
-    private fun playing(pos: Long) = PlaybackState.Playing(
-        file = Paths.get("/music/audio.mp3"), positionMs = pos, durationMs = 295_000L,
-    )
+    private fun playing(pos: Long) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = 295_000L)
 
-    private val track get() = TrackInfo(
+    private val track get() = ShownTrack(
         title = "追憶のサクラメント",
         artist = "Taka feat. めらみぽっぷ",
         album = null,
@@ -83,10 +79,10 @@ class TilePlayerRenderProbe {
     }
 
     private @androidx.compose.runtime.Composable fun tile(
-        info: TrackInfo?,
+        info: ShownTrack?,
         chrome: Boolean,
         showCaption: Boolean = true,
-        state: PlaybackState = playing(107_000L),
+        state: Transport = playing(107_000L),
     ) = TilePlayerCard(
         state = state, track = info, volume = 0.7f, repeat = RepeatMode.Off,
         queueSize = 4, showCaption = showCaption, chrome = chrome,
@@ -95,10 +91,10 @@ class TilePlayerRenderProbe {
     )
 
     private @androidx.compose.runtime.Composable fun token(
-        info: TrackInfo?,
+        info: ShownTrack?,
         chrome: Boolean,
         showCover: Boolean = false,
-        state: PlaybackState = playing(107_000L),
+        state: Transport = playing(107_000L),
     ) = TokenPlayerCard(
         state = state, track = info, volume = 0.7f, repeat = RepeatMode.Off,
         queueSize = 4, showCover = showCover, chrome = chrome,
@@ -115,7 +111,7 @@ class TilePlayerRenderProbe {
                     Box(Modifier.width(196.dp)) { tile(track, chrome = false) }
                     Box(Modifier.width(196.dp)) { tile(track, chrome = true) }
                     Box(Modifier.width(196.dp)) {
-                        tile(TrackInfo("audio", null, null, null), chrome = false)
+                        tile(ShownTrack("audio", null, null, null), chrome = false)
                     }
                     Box(Modifier.width(196.dp)) { tile(track, chrome = false, showCaption = false) }
                 }
@@ -133,7 +129,7 @@ class TilePlayerRenderProbe {
                     Box(Modifier.width(96.dp)) { token(track, chrome = true) }
                     Box(Modifier.width(96.dp)) { token(track, chrome = false, showCover = true) }
                     Box(Modifier.width(96.dp)) { token(track, chrome = true, showCover = true) }
-                    Box(Modifier.width(96.dp)) { token(null, chrome = false, state = PlaybackState.Idle) }
+                    Box(Modifier.width(96.dp)) { token(null, chrome = false, state = Transport.Idle) }
                 }
             }
         }

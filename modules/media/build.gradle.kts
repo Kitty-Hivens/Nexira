@@ -51,8 +51,6 @@ kotlin {
                 implementation(project(":host:audio-api"))
                 // Its own library: what fetches a video file or a service's page into the cache it plays from.
                 implementation(project(":engine:client-media"))
-                // Whether skinema may decode, which boot recovery switches off.
-                implementation(project(":engine:client-playback"))
                 // Where the launcher keeps its files, which the host offers it.
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":modules:i18n-api"))
@@ -71,6 +69,7 @@ kotlin {
         getByName("jvmMain") {
             dependencies {
                 implementation(libs.skinema.compose)
+                implementation(project(":host:audio-skinema"))
             }
         }
 

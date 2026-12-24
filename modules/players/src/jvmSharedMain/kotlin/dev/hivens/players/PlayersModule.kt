@@ -8,6 +8,8 @@ import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.playback.api.PlaybackApi
+import dev.hivens.player.api.PlayerApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -18,7 +20,7 @@ import dev.hivens.module.ApiVersion
 /**
  * The music players as the application carries them: compiled in. It
  * brings the player widgets `home.new.player.*` and the small control `home.new.playback.mini`, which read and drive the
- * one player whatever plays sound where the launcher runs answers, and keeps the copies of the tracks a player picked
+ * channel of the player module, and keeps the copies of the tracks a player picked
  * with no path of their own under the launcher's data directory.
  */
 object PlayersModule : CompiledModule {
@@ -33,9 +35,10 @@ object PlayersModule : CompiledModule {
     // The words by the language module, the look the kit reads and the colour a cover seeds a card with, each read where
     // it is brought in.
     /** What it draws with, so a change to the components is a version it can be refused on. */
-    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION, PlayerApi.ID to PlayerApi.VERSION)
 
     override val uses: Map<String, ApiVersion> = mapOf(
+        PlaybackApi.ID to PlaybackApi.VERSION,
         ThemesApi.ID to ThemesApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

@@ -6,20 +6,19 @@ import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
 import dev.hivens.libsound.AudioBackend
-import dev.hivens.libsound.AudioException
-import dev.hivens.libsound.AudioFormat
 import dev.hivens.libsound.AudioSink
 import dev.hivens.libsound.Capability
-import dev.hivens.libsound.ChannelLayout
 import dev.hivens.libsound.LatencyProfile
 import dev.hivens.libsound.MediaRole
-import dev.hivens.libsound.PcmEncoding
 import dev.hivens.libsound.SinkConfig
 import dev.hivens.libsound.audio.AudioBackends
-import dev.hivens.skinema.audio.PcmFormat
-import dev.hivens.skinema.audio.PcmSink
-import dev.hivens.skinema.audio.PcmEncoding as SkinemaEncoding
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Where the launcher's decoded sound leaves, when the system will have it by name.
@@ -53,6 +52,13 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
 
     private var backend: AudioBackend? = null
     private var attempted = false
+
+    @Volatile
+    private var outputs: LostOutputs? = null
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private val reader: ScheduledExecutorService by lazy {
+        Executors.newSingleThreadScheduledExecutor { work -> Thread(work, "nexira-audio-outputs").apply { isDaemon = true } }
+    }
     private val lock = Any()
 
     /**
@@ -61,10 +67,11 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
      * The backend is opened on the first call rather than at construction: it is a connection to
      * the sound server, and a launcher that never plays anything has no business holding one.
      */
-    override fun open(want: AudioStream): PcmSink? {
+    override fun open(want: AudioStream): AudioSink? {
         val open = backendOrNull() ?: return null
         return try {
-            SkinemaAdapter(
+            looking { it.look() }
+            ReportedSink(
                 open.createSink(
                     SinkConfig(
                         applicationName = identity.name,
@@ -122,6 +129,38 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
      */
     internal fun realtimeFor(latency: AudioLatency): Boolean = latency != AudioLatency.Relaxed
 
+    override fun onLost(handler: () -> Unit): AutoCloseable {
+        // Each its own object, so the same handler given twice ends once at a time.
+        val told = { handler() }
+        listeners += told
+        return AutoCloseable { listeners -= told }
+    }
+
+    /** Reads the devices off every caller's thread, since a read is a round trip to the server. */
+    private fun looking(work: (LostOutputs) -> Unit) {
+        val outputs = outputs ?: return
+        val _ = runCatching { reader.execute { guarded { work(outputs) } } }
+    }
+
+    private fun follow(open: AudioBackend) {
+        if (Capability.DEVICE_EVENTS !in open.capabilities) return
+        outputs = LostOutputs(
+            devices = open::devices,
+            later = { delay, work -> reader.schedule({ guarded(work) }, delay, TimeUnit.MILLISECONDS) },
+            lost = { for (told in listeners) guarded(told) },
+        )
+        val _ = open.onDevicesChanged { looking { it.look() } }
+        looking { it.look() }
+    }
+
+    private fun guarded(work: () -> Unit) {
+        try {
+            work()
+        } catch (e: Exception) {
+            log.warn("Following the outputs failed", e)
+        }
+    }
+
     private fun backendOrNull(): AudioBackend? = synchronized(lock) {
         if (attempted) return backend
         attempted = true
@@ -140,6 +179,7 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
         backend?.let {
             log.info("System audio output ready: {}", it.javaClass.simpleName)
             releaseOnShutdown()
+            follow(it)
         }
         backend
     }
@@ -167,6 +207,8 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
 
     override fun close() {
         synchronized(lock) {
+            if (outputs != null) reader.shutdownNow()
+            outputs = null
             val _ = runCatching { backend?.close() }
             backend = null
         }
@@ -175,98 +217,19 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
 }
 
 /**
- * skinema's seam on one side, libsound's sink on the other.
- *
- * The two contracts line up method for method, which is not luck: both were written around the same
- * question, how many frames the device has actually played, because that number is the clock a
- * player's whole timeline rides on. So this carries no state and corrects nothing.
- *
- * The shape is not assumed and not narrowed. skinema used to hand over a sample rate and nothing
- * else, so this built S16LE interleaved stereo from documentation and hoped. The whole format
- * crosses now, the encoding, the channel layout and the significant bits alike, and a shape
- * libsound will not take is refused rather than quietly replaced, because a refusal is how the
- * caller learns to ask for less.
+ * [sink], saying once on its close what the stream got: its latency, whether its writer was promoted, and how often it
+ * ran dry. On the close, since before the first write the latency is zero whatever was granted, and a promotion lands
+ * a moment after the open.
  */
-internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
+internal class ReportedSink(private val sink: AudioSink) : AudioSink by sink {
+    private val reported = AtomicBoolean(false)
 
-    override fun open(format: PcmFormat) {
-        sink.open(
-            AudioFormat(
-                sampleRate = format.sampleRate,
-                channels = format.channels,
-                encoding = encodingOf(format.encoding),
-                layout = layoutOf(format.layout),
-                significantBits = format.significantBits,
-            ),
-        )
-    }
-
-    /**
-     * The layout the decoder named, by the name both libraries take one under.
-     *
-     * Both sides speak FFmpeg's names, so this is a lookup rather than a mapping, and refusing a name libsound
-     * cannot place is the whole point of it. The caller answers a refusal by asking again with a narrower shape
-     * and stereo is the last rung, so an unplaceable layout costs the surround and never the sound.
-     *
-     * Passing the channel count alone, which is what this did, is the one thing the seam forbids. Six channels
-     * is `5.1` or `5.1(side)` and they differ in whether the last pair is the rear or the sides: a sink told the
-     * count picks the default for it, plays a film's rears through its sides, and looks from above exactly like a
-     * sink that worked. The significant bits travel for the same reason. They are what lets a backend narrow a
-     * sample safely, since nothing inside a 32-bit sample says whether the low eight bits are padding or signal.
-     */
-    private fun layoutOf(name: String): ChannelLayout =
-        ChannelLayout.of(name) ?: throw AudioException("no channel layout is named $name")
-
-    override fun write(data: ByteArray, offset: Int, length: Int) = sink.write(data, offset, length)
-
-    override fun stop() = sink.stop()
-
-    override fun start() = sink.start()
-
-    override fun flush() = sink.flush()
-
-    /**
-     * The two enums are the same five members under two package names, so this is exhaustive on
-     * purpose: a new encoding on either side should stop the compiler rather than fall through to a
-     * silent default that plays noise.
-     */
-    private fun encodingOf(encoding: SkinemaEncoding): PcmEncoding = when (encoding) {
-        SkinemaEncoding.U8    -> PcmEncoding.U8
-        SkinemaEncoding.S16LE -> PcmEncoding.S16LE
-        SkinemaEncoding.S32LE -> PcmEncoding.S32LE
-        SkinemaEncoding.F32LE -> PcmEncoding.F32LE
-        SkinemaEncoding.F64LE -> PcmEncoding.F64LE
-    }
-
-    override fun framePosition(): Long = sink.framePosition()
-
-    override fun setVolume(volume: Float) = sink.setVolume(volume)
-
-    /**
-     * Idempotent on both sides: skinema's watchdog closes a sink to break a write that nothing will finish,
-     * and the audio thread closes it again on its way out.
-     *
-     * What the stream ran dry of is said on the way out, and only when it did, so an ordinary track leaves no
-     * line and a track that stuttered leaves the number. A backend that cannot count says so when it opens.
-     */
     override fun close() {
-        report()
+        // A sink may be closed twice, by a watchdog and by its owner.
+        if (sink.isOpen && reported.compareAndSet(false, true)) report()
         sink.close()
     }
 
-    /**
-     * What this stream actually got, said once, on the way out.
-     *
-     * On the way out and not on the way in, which is where this started and where both numbers were lies. A
-     * depth is what the backend has queued, so before the first write it is zero whatever was granted, and a
-     * promotion lands a moment after the stream opens, so a capability read at once says it was refused when
-     * it was not. Measured against a stream that got both: the line said no depth and no promotion while the
-     * library's own log, eighty milliseconds later, said the writer runs at real-time priority.
-     *
-     * A profile is a request and the graph's quantum is a floor under it, so the depth is a number only the
-     * backend knows. None of this crosses the launcher's own contract today, which is how a launcher can drop
-     * sound for weeks and leave nothing anywhere to read. Until the contract carries them, this says them.
-     */
     private fun report() {
         val _ = runCatching {
             val missed = sink.underrunCount()
@@ -280,7 +243,7 @@ internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
     }
 
     private companion object {
-        val log: org.slf4j.Logger = LoggerFactory.getLogger(SkinemaAdapter::class.java)
+        val log: Logger = LoggerFactory.getLogger(ReportedSink::class.java)
         const val NANOS_PER_MS = 1_000_000
     }
 }

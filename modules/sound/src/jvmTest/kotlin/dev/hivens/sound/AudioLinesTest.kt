@@ -4,9 +4,12 @@ import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
-import dev.hivens.skinema.audio.PcmEncoding
-import dev.hivens.skinema.audio.PcmFormat
-import dev.hivens.skinema.audio.PcmSink
+import dev.hivens.libsound.AudioException
+import dev.hivens.libsound.AudioFormat
+import dev.hivens.libsound.AudioSink
+import dev.hivens.libsound.Capabilities
+import dev.hivens.libsound.ChannelLayout
+import dev.hivens.libsound.PcmEncoding
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -17,9 +20,8 @@ import kotlin.test.assertTrue
  * The mixer's line on the launcher's own output: what it asks the server for, and what it does with an answer of
  * no.
  *
- * None of it needs a device. The shape is negotiated by asking and being refused, so a sink that refuses on
- * command is the whole apparatus, and that is deliberate on both sides of the seam: a ladder only ever exercised
- * against a real server is a ladder tested on one machine's answers.
+ * None of it needs a device. The stream is asked what it accepts, so a sink that accepts what it was told to is the
+ * whole apparatus: a ladder only ever exercised against a real server is tested on one machine's answers.
  */
 class AudioLinesTest {
 
@@ -47,25 +49,18 @@ class AudioLinesTest {
         val opened = requireNotNull(output.sink.opened)
         assertEquals(PcmEncoding.F32LE, opened.encoding)
         assertEquals(2, opened.channels)
-        assertEquals("stereo", opened.layout)
+        assertEquals(ChannelLayout.STEREO, opened.layout)
         assertEquals(48_000, opened.sampleRate)
         assertTrue(line != null)
     }
 
-    /**
-     * The walk down is the protocol: a sink says what it takes by taking it. Every rung refused leaves nothing
-     * playing, so the next one is asked of the same stream rather than of a new one.
-     */
+    /** The stream is asked what it accepts and opened once. An open that is refused is not how the mixer finds out. */
     @Test
     fun `it walks down to the floor when the server will not take float`() {
         val output = FakeOutput(refusing = setOf(PcmEncoding.F32LE, PcmEncoding.S32LE))
         val line = audioLines(output).open(48_000)
         assertEquals(PcmEncoding.S16LE, requireNotNull(output.sink.opened).encoding)
-        assertEquals(
-            listOf(PcmEncoding.F32LE, PcmEncoding.S32LE, PcmEncoding.S16LE),
-            output.sink.tried,
-            "fidelity first, and the floor last",
-        )
+        assertEquals(listOf(PcmEncoding.S16LE), output.sink.tried, "opened once, in the shape it accepts")
         assertTrue(line != null)
     }
 
@@ -86,6 +81,14 @@ class AudioLinesTest {
         val output = FakeOutput(refusing = PcmEncoding.entries.toSet())
         assertNull(audioLines(output).open(48_000))
         assertTrue(output.sink.closed, "a stream nobody can write to is not left open on the server")
+    }
+
+    /** A device can go between the question and the open, and that is no line either. */
+    @Test
+    fun `a stream that fails to open is let go and answered as no line`() {
+        val output = FakeOutput(failing = true)
+        assertNull(audioLines(output).open(48_000))
+        assertTrue(output.sink.closed)
     }
 
     /** No provider in the build is an ordinary case, and the contract's own empty output is what answers it. */
@@ -152,33 +155,39 @@ class AudioLinesTest {
     private class FakeOutput(
         refusing: Set<PcmEncoding> = emptySet(),
         throwingOnClose: Boolean = false,
+        failing: Boolean = false,
     ) : AudioOutput {
-        val sink = FakeSink(refusing, throwingOnClose)
+        val sink = FakeSink(refusing, throwingOnClose, failing)
         var asked: AudioStream? = null
             private set
 
-        override fun open(want: AudioStream): PcmSink {
+        override fun open(want: AudioStream): AudioSink {
             asked = want
             return sink
         }
     }
 
     private class FakeSink(
-        private val refusing: Set<PcmEncoding>,
+        refusing: Set<PcmEncoding>,
         private val throwingOnClose: Boolean,
-    ) : PcmSink {
+        private val failing: Boolean,
+    ) : AudioSink {
+        override val capabilities: Capabilities = Capabilities.NONE
+        override val acceptedEncodings: Set<PcmEncoding> = PcmEncoding.entries.toSet() - refusing
+        override val format: AudioFormat? get() = opened
+        override val isOpen: Boolean get() = opened != null && !closed
         val tried = mutableListOf<PcmEncoding>()
         val calls = mutableListOf<String>()
-        var opened: PcmFormat? = null
+        var opened: AudioFormat? = null
             private set
         var written = 0
             private set
         var closed = false
             private set
 
-        override fun open(format: PcmFormat) {
+        override fun open(format: AudioFormat) {
             tried += format.encoding
-            if (format.encoding in refusing) throw IllegalStateException("not this shape")
+            if (failing || !accepts(format)) throw AudioException("not this stream")
             opened = format
         }
 
@@ -200,7 +209,15 @@ class AudioLinesTest {
 
         override fun framePosition(): Long = 0
 
+        override fun latencyNanos(): Long = 0
+
+        override fun writableFrames(): Long = 0
+
+        override fun underrunCount(): Long = 0
+
         override fun setVolume(volume: Float) = Unit
+
+        override fun volume(): Float = 1f
 
         override fun close() {
             closed = true

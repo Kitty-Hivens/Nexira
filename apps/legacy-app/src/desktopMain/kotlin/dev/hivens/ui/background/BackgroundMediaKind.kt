@@ -1,7 +1,7 @@
 package dev.hivens.ui.background
 
 import dev.hivens.skinema.libav.VideoDecoder
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.makeFromFileName

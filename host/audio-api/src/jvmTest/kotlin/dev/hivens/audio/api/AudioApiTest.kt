@@ -71,4 +71,11 @@ class AudioApiTest {
             AudioRole.entries.toSet(),
         )
     }
+
+    @Test
+    fun `a provider that cannot tell never says an output is lost`() {
+        var said = 0
+        AudioOutput { null }.onLost { said++ }.close()
+        assertEquals(0, said)
+    }
 }

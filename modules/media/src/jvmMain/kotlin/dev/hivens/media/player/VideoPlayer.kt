@@ -4,7 +4,7 @@ import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +55,7 @@ import dev.hivens.skinema.compose.VideoSurface
 import dev.hivens.skinema.compose.rememberPlayerState
 import dev.hivens.skinema.libav.HwAccel
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.skinema.forSkinema
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
 import dev.hivens.skinema.audio.PcmSink
@@ -429,7 +429,7 @@ private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean, volum
         // and it is also how long the picture waits after a seek, since the stream carries its
         // clock. Silent players ask for nothing, since a player with no sound never opens the sink
         // it is handed.
-        val sink = if (audio) output.open(AudioStream(AudioRole.Video, name = named)) else null
+        val sink = if (audio) output.open(AudioStream(AudioRole.Video, name = named))?.forSkinema() else null
         InlineVideo(path, loop, audio, sink, volume, closeScope)
     }
 }

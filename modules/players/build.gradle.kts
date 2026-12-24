@@ -45,8 +45,10 @@ kotlin {
             dependencies {
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:file-picker-api"))
-                // The player every widget reads and drives, its state and the switch that says whether skinema may decode.
-                implementation(project(":engine:client-playback"))
+                // The channel every widget reads and drives.
+                implementation(project(":modules:player-api"))
+                // A track's cover.
+                implementation(project(":modules:raster-api"))
                 // Where a picked track with no path of its own is copied.
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":engine:client-launcher"))
@@ -64,6 +66,7 @@ kotlin {
             dependencies {
                 // A track's envelope, decoded from end to end.
                 implementation(libs.skinema.compose)
+                implementation(project(":host:audio-skinema"))
                 implementation(libs.slf4j.api)
             }
         }

@@ -66,9 +66,6 @@ import dev.hivens.ui.widgets.modules.WidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.hostTakenWords
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.ui.widgets.services.IdlePlayer
-import dev.hivens.ui.widgets.services.MusicPlayerService
-import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.widgets.shell.ShellKeys
 import dev.hivens.ui.widgets.shell.withCarriedRailLook
 import dev.hivens.ui.widgets.state.HeldWidgetStates
@@ -495,12 +492,9 @@ internal fun uiDataRegistry(
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
     }
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
-    // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
-    // gallery draws one on a player that is idle and does nothing.
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
-    registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above: a composition of no document in particular.
     declare(CompositionKeys.Name) { SAMPLE_COMPOSITION }

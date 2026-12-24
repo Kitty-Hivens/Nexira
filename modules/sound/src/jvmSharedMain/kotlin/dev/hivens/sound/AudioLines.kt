@@ -4,9 +4,9 @@ import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
-import dev.hivens.skinema.audio.PcmEncoding
-import dev.hivens.skinema.audio.PcmFormat
-import dev.hivens.skinema.audio.PcmSink
+import dev.hivens.libsound.AudioFormat
+import dev.hivens.libsound.AudioSink
+import dev.hivens.libsound.PcmEncoding
 import org.slf4j.LoggerFactory
 
 /**
@@ -31,52 +31,33 @@ fun audioLines(output: AudioOutput = AudioOutput.found, named: String? = null): 
 private val log = LoggerFactory.getLogger("dev.hivens.sound.AudioLines")
 
 /**
- * Asks the sink for the shape the mixer would rather write, and walks down until one is taken.
- *
- * That walk is the whole protocol of the seam: a sink says what it can do by doing it, so there is no capability
- * list to keep in step with the code. The order is the one the library ranks these same rungs in for a source that
- * is already float, and it ends at the floor because every sink owes that one. A refusal leaves nothing playing by
- * contract, so the next rung is asked of the same sink.
- *
- * Where even the floor is refused the stream is let go and the mixer is told there is no line, which is the
- * answer it already has for a machine with no device: sounds are dropped rather than kept for later.
+ * Opens [sink] in the widest shape of [LADDER] it accepts. Where it accepts none, or the device fails, the stream is let
+ * go and the mixer is told there is no line, and it drops its sounds.
  */
-private fun negotiate(sink: PcmSink, rate: Int): PcmLine? {
-    for (encoding in LADDER) {
-        try {
-            sink.open(
-                PcmFormat(
-                    sampleRate = rate,
-                    channels = CHANNELS,
-                    layout = LAYOUT,
-                    encoding = encoding,
-                    significantBits = encoding.bytesPerSample * BITS_PER_BYTE,
-                ),
-            )
-            return SinkLine(sink, rate, encoding)
-        } catch (e: Exception) {
-            log.debug("The sound stream refused {}, asking for the next shape down", encoding, e)
-        } catch (e: LinkageError) {
-            // A Panama binding whose system library will not load fails as an Error, and the rung below it
-            // cannot do better, so this gives up rather than walking a ladder that cannot be climbed.
-            log.debug("The sound stream could not be opened at all", e)
-            break
+private fun negotiate(sink: AudioSink, rate: Int): PcmLine? {
+    val format = LADDER.map { AudioFormat(rate, CHANNELS, it) }.firstOrNull(sink::accepts)
+    try {
+        if (format != null) {
+            sink.open(format)
+            return SinkLine(sink, rate, format.encoding)
         }
+        log.debug("The sound stream accepts none of {}", LADDER)
+    } catch (e: Exception) {
+        log.debug("The sound stream could not be opened", e)
+    } catch (e: LinkageError) {
+        // A binding whose system library does not load fails as an Error.
+        log.debug("The sound stream could not be opened", e)
     }
     val _ = runCatching { sink.close() }
     return null
 }
 
-/**
- * Fidelity first, and short because the mixer is not a decoder: what it has is always two channels of float at
- * the rate it mixes, so the only question is how wide a sample the server takes. Float where it is native, which
- * on PipeWire and CoreAudio can pass through untouched, then the widest integer, then the floor.
- */
+/** Float first, since the mixer mixes in float, then the widest integer, then the encoding every sink accepts. */
 private val LADDER = listOf(PcmEncoding.F32LE, PcmEncoding.S32LE, PcmEncoding.S16LE)
 
 /** One line of the mixer's, writing the shape that was agreed. */
 private class SinkLine(
-    private val sink: PcmSink,
+    private val sink: AudioSink,
     override val rate: Int,
     private val encoding: PcmEncoding,
 ) : PcmLine {
@@ -144,11 +125,6 @@ internal fun pack(encoding: PcmEncoding, samples: FloatArray, count: Int, out: B
 
 /** Two, because the mixer pans every voice between a left and a right and has nowhere else to put a channel. */
 private const val CHANNELS = 2
-
-/** What the two channels are, by the name both libraries take a layout under. */
-private const val LAYOUT = "stereo"
-
-private const val BITS_PER_BYTE = 8
 
 /** Full scale for the signed integer encodings, which is one short of the container on the positive side. */
 private const val S32_FULL = 2_147_483_647f

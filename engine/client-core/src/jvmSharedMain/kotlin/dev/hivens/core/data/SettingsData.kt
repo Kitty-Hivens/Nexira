@@ -139,31 +139,9 @@ data class SettingsData(
 
     // ── Audio ────────────────────────────────────────────────────────────
 
-    /**
-     * Playback loudness, 0..1, as the player widgets last left it.
-     *
-     * Stored because loudness belongs to the listener rather than to the track:
-     * it used to be full on every launch, so someone who keeps it at a tenth got
-     * the first second of the next session at ten times what they set. Written
-     * once a drag settles rather than on every frame of it -- see AudioPlayer.
-     */
+    /** The volume and the queue of the music, kept by the music module now and written here for a build from before it. */
     val audioVolume: Float = 1.0f,
-
-    /**
-     * The queue as it stood, and which entry of it was loaded.
-     *
-     * Kept for the same reason the loudness is: what somebody was listening to is
-     * theirs rather than the session's, and a player that comes back empty every
-     * launch asks them to find the folder again before it is a player at all.
-     *
-     * Paths as text, because a queue is a list of files on this machine and
-     * nothing here needs to be portable. An entry that has since been moved or
-     * deleted is dropped on the way back in rather than kept as a row that cannot
-     * play.
-     */
     val audioQueue: List<String> = emptyList(),
-
-    /** Which entry of [audioQueue] was loaded, or -1 for none. */
     val audioQueueIndex: Int = -1,
 
     // ── News ───────────────────────────────────────────────────────

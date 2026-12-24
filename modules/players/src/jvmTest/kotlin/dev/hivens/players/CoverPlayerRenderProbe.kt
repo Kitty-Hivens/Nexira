@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,13 +18,10 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
 import org.junit.jupiter.api.Tag
@@ -34,12 +32,10 @@ class CoverPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }
 
-    private fun playing(pos: Long) = PlaybackState.Playing(
-        file = Paths.get("/music/audio.mp3"), positionMs = pos, durationMs = 295_000L,
-    )
+    private fun playing(pos: Long) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = 295_000L)
 
     @Composable
-    private fun row(state: PlaybackState, track: TrackInfo?, showAlbum: Boolean) {
+    private fun row(state: Transport, track: ShownTrack?, showAlbum: Boolean) {
         Box(Modifier.width(420.dp)) {
             CoverPlayerCard(
                 state = state, track = track, volume = 0.7f, repeat = RepeatMode.Off,
@@ -72,7 +68,7 @@ class CoverPlayerRenderProbe {
                                 Box(Modifier.width(w.dp)) {
                                     CoverPlayerCard(
                                         state = playing(107_000L),
-                                        track = TrackInfo(
+                                        track = ShownTrack(
                                             title = "Sacrifice",
                                             artist = "Taka feat. めらみぽっぷ",
                                             album = "追憶のサクラメント",
@@ -112,7 +108,7 @@ class CoverPlayerRenderProbe {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             row(
                                 playing(107_000L),
-                                TrackInfo(
+                                ShownTrack(
                                     title = "Sacrifice",
                                     artist = "Taka feat. めらみぽっぷ",
                                     album = "追憶のサクラメント",
@@ -122,10 +118,10 @@ class CoverPlayerRenderProbe {
                             )
                             row(
                                 playing(12_000L),
-                                TrackInfo(title = "audio", artist = null, album = null, artwork = null),
+                                ShownTrack(title = "audio", artist = null, album = null, artwork = null),
                                 showAlbum = true,
                             )
-                            row(PlaybackState.Idle, null, showAlbum = true)
+                            row(Transport.Idle, null, showAlbum = true)
                         }
                     }
                 }
@@ -162,7 +158,7 @@ class CoverPlayerRenderProbe {
                             Box(Modifier.width(420.dp)) {
                                 CoverPlayerCard(
                                     state = playing(107_000L),
-                                    track = TrackInfo(
+                                    track = ShownTrack(
                                         title = "Sacrifice",
                                         artist = "Taka feat. \u3081\u3089\u307f\u307d\u3063\u3077",
                                         album = "\u8ffd\u61b6\u306e\u30b5\u30af\u30e9\u30e1\u30f3\u30c8",

@@ -20,6 +20,18 @@
 :artifacts:no-local-network
 :host:audio-api
 :host:audio-libsound
+# A stream as the sink of a skinema player, for the music and the video wallpaper, which are still opened here. Goes with
+# them.
+:host:audio-skinema
+# What plays: the player's contract and channel, the music, the engine and what else stands on the channel. They take the
+# place of the engine's playback and of what the application itself held of it.
+:modules:player-api
+:modules:player
+:modules:music
+:modules:playback-skinema
+:modules:playback-media3
+:modules:backgrounds-skinema
+:modules:media-session
 :apps:authlib-agent
 :modules:background-api
 :pages:background-page
@@ -39,7 +51,6 @@
 :engine:client-core-testing
 :engine:client-i18n
 :engine:client-launcher
-:engine:client-playback
 :engine:client-render3d
 :engine:client-tray
 :host:client-window

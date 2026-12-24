@@ -7,8 +7,7 @@ plugins {
 // runs and hands out a stream per track on it, named, with an icon and a media role, at the depth
 // the caller asked for.
 //
-// It names the audio CONTRACT and never a decoder: what it answers with is skinema's sink type,
-// which the contract already carries, so this provider would serve any consumer that speaks it.
+// It names no decoder: what it answers with is libsound's own sink, which the contract carries.
 //
 // JVM only, because libsound is. A platform with another backend answers the same API id with a
 // provider of its own, and a build that names none has its decoders open their own lines, which is
@@ -20,7 +19,6 @@ dependencies {
     implementation(project(":kernel:module-api"))
     // Whose streams these are.
     implementation(project(":modules:app-information-api"))
-    implementation(libs.libsound.core)
     implementation(libs.libsound.audio)
     implementation(libs.slf4j.api)
 
@@ -44,6 +42,6 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.audio.libsound"
-    provides("nexira.audio" to "1.0")
+    provides("nexira.audio" to "2.1")
     requires("nexira.app.information" to "1.0")
 }

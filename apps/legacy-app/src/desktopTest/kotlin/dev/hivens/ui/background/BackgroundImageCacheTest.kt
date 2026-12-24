@@ -1,6 +1,6 @@
 package dev.hivens.ui.background
 
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image

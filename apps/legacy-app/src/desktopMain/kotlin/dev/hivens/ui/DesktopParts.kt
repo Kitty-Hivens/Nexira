@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.legacy.RetiredDataSweeper
-import dev.hivens.ui.audio.PlaybackRouter
-import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.screens.ScreenRoot
 import dev.hivens.scope.CommandKey
@@ -22,13 +20,10 @@ import java.nio.file.Path
 import kotlin.reflect.KClass
 
 /**
- * What the desktop's wallpaper is made from: its player and where its sound goes, and where its pictures are cached.
+ * What the desktop's wallpaper is made from: where its player is closed, and where its pictures are cached.
  * Read through [DesktopSources.Media]. Videos played anywhere else are the media module's.
  */
 internal class MediaParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val wallpaper: WallpaperSession by lazy { get<WallpaperSession>() }
-    val router: PlaybackRouter by lazy { get<PlaybackRouter>() }
-
     /** The app's scope: a native player is closed off the thread that draws, after the screen that held it went. */
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
 

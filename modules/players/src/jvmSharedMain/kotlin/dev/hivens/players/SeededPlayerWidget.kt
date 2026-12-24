@@ -1,9 +1,6 @@
 package dev.hivens.players
 
 import dev.hivens.themes.api.seedFromImage
-import dev.hivens.scope.valueOrNull
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,9 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
@@ -60,7 +54,6 @@ import dev.hivens.ui.theme.LocalPlane
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
@@ -110,12 +103,11 @@ data class SeededPlayerProps(
 @Composable
 fun SeededPlayerWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<SeededPlayerProps>()
-    val player = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
-    val state by player.state.collectAsState()
-    val volume by player.volume.collectAsState()
-    val repeat by player.repeat.collectAsState()
-    val queue by player.queue.collectAsState()
-    val track by player.track.collectAsState()
+    val player = rememberPlayer() ?: return
+    val state = player.state
+    val volume = player.volume
+    val repeat = player.repeat
+    val track = player.track
     val scope = rememberCoroutineScope()
 
     val openTracks = rememberAudioFilesPicker(scope) { player.open(it) }
@@ -125,11 +117,11 @@ fun SeededPlayerWidget(instance: WidgetInstance) {
         track       = track,
         volume      = volume,
         repeat      = repeat,
-        queueSize   = queue.size,
+        queueSize   = player.queueSize,
         showAlbum   = p.showAlbum,
         tint        = p.tint,
         onPick      = openTracks,
-        onPlayPause = { if (state is PlaybackState.Playing) player.pause() else player.play() },
+        onPlayPause = { player.playOrPause() },
         onStop      = { player.stop() },
         onVolume    = { player.setVolume(it) },
         onRepeat    = { player.setRepeat(it) },
@@ -145,8 +137,8 @@ fun SeededPlayerWidget(instance: WidgetInstance) {
  */
 @Composable
 internal fun SeededPlayerCard(
-    state: PlaybackState,
-    track: TrackInfo?,
+    state: Transport,
+    track: ShownTrack?,
     volume: Float,
     repeat: RepeatMode,
     queueSize: Int,
@@ -163,7 +155,7 @@ internal fun SeededPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     val s = strings(PlayersModule.ID)
-    val loaded = state !is PlaybackState.Idle && state !is PlaybackState.Error
+    val loaded = !state.idle && !state.failed
     val duration = durationMsOf(state)
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -184,7 +176,7 @@ internal fun SeededPlayerCard(
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .openWhenEmpty(state is PlaybackState.Idle, s.text("audioPickTrack"), onPick),
+                .openWhenEmpty(state.idle, s.text("audioPickTrack"), onPick),
         ) {
             val art = maxWidth >= 240.dp
             val album = showAlbum && maxWidth >= 300.dp
@@ -205,7 +197,7 @@ internal fun SeededPlayerCard(
                         Spacer(Modifier.width(14.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        val title = playerTitle(state, track, s)
+                        val title = playerTitle(track, s)
                         NxText(
                             text       = title,
                             style      = NxType.titleMedium,
@@ -242,8 +234,8 @@ internal fun SeededPlayerCard(
                                 Glyph(NxIcon.SkipPrevious, s.text("audioSkipPrevious"), 18.dp, NxInk.quiet, loaded, onSkipPrev)
                             }
                             Glyph(
-                                icon    = if (state is PlaybackState.Playing) NxIcon.Pause else NxIcon.PlayArrow,
-                                name    = if (state is PlaybackState.Playing) s.text("audioPause") else s.text("audioPlay"),
+                                icon    = if (state.playing) NxIcon.Pause else NxIcon.PlayArrow,
+                                name    = if (state.playing) s.text("audioPause") else s.text("audioPlay"),
                                 size    = 22.dp,
                                 tint    = NxInk.main,
                                 enabled = loaded,

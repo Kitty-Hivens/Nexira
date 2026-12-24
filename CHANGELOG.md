@@ -25,6 +25,33 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The music pauses when the headphones go
+
+- `audio-api` 2.1: `AudioOutput.onLost`, an output that was sounding and is gone. `audio-libsound` answers it, with an effects processor in between as well. `player` pauses what holds the channel. A live stream has no pause and goes on, and another output chosen in the system's settings pauses nothing. On Android the playback does it itself.
+
+### Playing and the player are parts of their own
+
+- `playback-api` 1.0 plays one file, and `playback-skinema` answers it. One skinema player takes file after file. It is waited on, not polled: the position is worked out from the last known one.
+- `player-api` 1.0 is the channel, what plays on it and the commands that drive it, and `player` answers it. A module contributes a player, and the latest to take the channel holds it.
+- `music` is the queue of the person's files, a player of the channel. It keeps `settings/music.json`, with the volume and the queue the launcher kept in its one settings file, and the repeat mode, which was forgotten at every exit.
+- The launcher plays through them. `engine/client-playback`, with its `AudioPlayer`, `PlaybackRouter` and `MusicPlayerService`, is gone, and so is what the host held of the sound: the engine over skinema, the wallpaper's session and the bridge to the desktop's media controls.
+- `media-session` shows the channel to the desktop and takes its media keys, as a `PlayerRemote` of `player-api`. The session appears with the first thing played. It said where the player was once per change of state, so a panel's seek bar drifted, and it says it every second now.
+- `backgrounds-skinema` plays a video wallpaper. With its sound linked to the player it takes the channel and the music stops, with its queue kept. Unlinked, both sound, each at its own level.
+- `playback-media3` answers `playback-api` on Android. The player there was the application's own, and the notification reads the channel now.
+- The widgets of `players` read the channel's keys and name no engine.
+
+### Libraries at their current releases
+
+- libsound 0.4.1, libtray 0.5.0, libnotify 0.4.0 and libvault 0.4.2. On NixOS a launcher outside a wrapper found no system library by name, so it had no tray, no desktop notifications, no media session and no sound server, and it kept its secrets in a file. All four find them now, through `solibfinder`, a new dependency.
+- The tray icon is decoded by the desktop, and the tray loads no AWT.
+- Media3 1.11.2 and Activity Compose 1.13.1 on Android.
+
+### Sound no longer depends on video
+
+- `audio-api` 2.0: `AudioOutput.open` returns libsound's `AudioSink`. It returned skinema's `PcmSink`, so whatever made a sound, the clip mixer included, brought the video decoder with it, and the latency a server granted, its underruns and the formats it accepts did not cross the contract.
+- `audio-skinema` is new: a stream of the audio API as the sink a skinema player takes. The music, the video wallpaper and the media module use it.
+- The clip mixer asks a stream what it accepts and opens it once. It opened it in one format after another and read the refusals.
+
 ### The backgrounds keep the wallpaper's settings
 
 - `WallpaperSettings` of `modules/backgrounds` keeps `background.json` and answers `BackgroundKeys.Settings` and `Update`. `BackgroundManager` and `BackgroundWrites` of the host are gone, with the shutdown hook they needed: the module saves through the one writer, whose queue is drained at exit.

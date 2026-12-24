@@ -10,12 +10,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import dev.hivens.i18n.api.Strings
-import dev.hivens.ui.audio.AudioError
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
-import dev.hivens.ui.audio.fileTitle
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.i18n.api.strings
+import dev.hivens.player.api.PlayerStatus
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxCycleState
@@ -90,42 +87,22 @@ internal fun rememberAudioFilesPicker(
 }
 
 /**
- * The track's own title, the file's name until the tags land, and the invitation
- * to load something when nothing is loaded at all. An empty player that says
- * nothing reads as broken rather than as empty.
- *
- * The same name in every state, the failed one included. The fallback drops the
- * extension because that is what [TrackInfo] itself falls back to, and a file
- * named one way before its tags are read and another way after has renamed itself
- * under the reader. On a track that failed, that reads as a different file rather
- * than as the same one in trouble.
+ * The track's title, which is its file's name until the tags land and where there are none, and the invitation to load
+ * something when nothing is. An empty player that says nothing reads as broken.
  */
-internal fun playerTitle(state: PlaybackState, track: TrackInfo?, s: Strings): String = when (state) {
-    is PlaybackState.Idle    -> s.text("audioPickTrack")
-    is PlaybackState.Ready   -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Playing -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Paused  -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Error   -> track?.title ?: fileTitle(state.file)
-}
+internal fun playerTitle(track: ShownTrack?, s: Strings): String = track?.title ?: s.text("audioPickTrack")
 
 /**
  * What the transport is doing, for the line under the title when the file names
  * no artist. With a real artist to show, the state is already on screen as the
  * shape of the play control, so the credit wins.
  */
-internal fun playerStatus(state: PlaybackState, s: Strings): String = when (state) {
-    is PlaybackState.Idle    -> s.text("audioFormatHint")
-    is PlaybackState.Ready   -> s.text("audioStatusReady")
-    is PlaybackState.Playing -> s.text("audioStatusPlaying")
-    is PlaybackState.Paused  -> s.text("audioStatusPaused")
-    is PlaybackState.Error   -> playerErrorText(state.reason, s)
-}
-
-internal fun playerErrorText(reason: AudioError, s: Strings): String = when (reason) {
-    AudioError.UnsupportedFormat -> s.text("audioErrorUnsupported")
-    AudioError.OpenFailed        -> s.text("audioErrorOpenFailed")
-    AudioError.DeviceBusy        -> s.text("audioErrorDeviceBusy")
-    AudioError.PlaybackFailed    -> s.text("audioErrorPlaybackFailed")
+internal fun playerStatus(state: Transport, s: Strings): String = when (state.status) {
+    PlayerStatus.Empty -> s.text("audioFormatHint")
+    PlayerStatus.Ready -> s.text("audioStatusReady")
+    PlayerStatus.Playing -> s.text("audioStatusPlaying")
+    PlayerStatus.Paused -> s.text("audioStatusPaused")
+    PlayerStatus.Failed -> s.text("audioErrorOpenFailed")
 }
 
 /**

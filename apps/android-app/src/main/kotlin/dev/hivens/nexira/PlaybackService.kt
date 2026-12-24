@@ -6,6 +6,9 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Keeps the player's session published, so the system can show a notification with
@@ -14,12 +17,13 @@ import androidx.media3.session.MediaSessionService
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
-    private var player: MusicPlayerPlayer? = null
+    private val scope = CoroutineScope(SupervisorJob())
+    private var player: ChannelSession? = null
 
     override fun onCreate() {
         super.onCreate()
-        val host = (application as NexiraApp).playback
-        val adapter = MusicPlayerPlayer(host.service, host.scope)
+        val channel = (application as NexiraApp).channel() ?: return
+        val adapter = ChannelSession(channel.now, channel.run, scope)
         player = adapter
         session = MediaSession.Builder(this, adapter)
             .setSessionActivity(
@@ -43,6 +47,7 @@ class PlaybackService : MediaSessionService() {
         session = null
         player?.release()
         player = null
+        scope.cancel()
         super.onDestroy()
     }
 }

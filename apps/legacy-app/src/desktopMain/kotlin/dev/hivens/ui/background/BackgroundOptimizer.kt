@@ -3,7 +3,7 @@ package dev.hivens.ui.background
 import dev.hivens.skinema.encode.MediaWriter
 import dev.hivens.skinema.encode.VideoEncodeConfig
 import dev.hivens.skinema.libav.LibavException
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.skinema.libav.VideoDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

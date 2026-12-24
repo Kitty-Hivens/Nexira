@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
 import org.junit.jupiter.api.Tag
@@ -39,13 +37,9 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class TimelinePlayerRenderProbe {
 
-    private fun at(fraction: Float) = PlaybackState.Playing(
-        file = Paths.get("/music/01 - Higurashi no Naku Koro ni.mp3"),
-        positionMs = (295_000L * fraction).toLong(),
-        durationMs = 295_000L,
-    )
+    private fun at(fraction: Float) = Transport(PlayerStatus.Playing, positionMs = (295_000L * fraction).toLong(), durationMs = 295_000L)
 
-    private val sample get() = TrackInfo("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null)
+    private val sample get() = ShownTrack("Higurashi no Naku Koro ni", "Shimamiya Eiko", null, null)
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, wDp: Int, hDp: Int, dark: Boolean, body: @Composable () -> Unit) {
@@ -70,8 +64,8 @@ class TimelinePlayerRenderProbe {
 
     @Composable
     private fun card(
-        state: PlaybackState,
-        track: TrackInfo?,
+        state: Transport,
+        track: ShownTrack?,
         fill: Float = 0.22f,
         queueSize: Int = 4,
         width: Int = 340,
@@ -94,7 +88,7 @@ class TimelinePlayerRenderProbe {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(0f, 0.08f, 0.36f, 0.72f, 1f).forEach { card(at(it), sample) }
                     // Nothing loaded: no fill at all, and the plane is the picker.
-                    card(PlaybackState.Idle, null, queueSize = 0)
+                    card(Transport.Idle, null, queueSize = 0)
                 }
             }
         }

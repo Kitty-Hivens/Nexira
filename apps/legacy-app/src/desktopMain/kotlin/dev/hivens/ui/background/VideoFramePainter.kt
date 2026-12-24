@@ -3,7 +3,7 @@ package dev.hivens.ui.background
 import dev.hivens.themes.api.coloursFromRgba
 import dev.hivens.background.api.BackgroundLoopMode
 import androidx.compose.runtime.Composable
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Size
@@ -27,10 +28,13 @@ import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.skinema.forSkinema
+import dev.hivens.backgrounds.skinema.WallpaperClip
+import dev.hivens.playback.skinema.asPlayback
+import dev.hivens.player.api.PlayerKeys
+import dev.hivens.scope.rememberScopedSource
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
-import dev.hivens.scope.valueOrNull
-import dev.hivens.ui.audio.RepeatMode
 import dev.hivens.ui.mediaParts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -226,7 +230,7 @@ private fun openBackgroundPlayer(
     // The name is what the person reads in their own mixer, where two unnamed streams of ours both showed as
     // the launcher and could not be told apart.
     val sink: PcmSink? =
-        if (audio) output.open(AudioStream(AudioRole.Video, AudioLatency.Relaxed, file.nameWithoutExtension)) else null
+        if (audio) output.open(AudioStream(AudioRole.Video, AudioLatency.Relaxed, file.nameWithoutExtension))?.forSkinema() else null
     return try {
         VideoPlayer(input = MediaInput.File(file.toPath()), loop = loop, audio = audio, sink = sink, hardware = hardware, unwatched = unwatched)
     } catch (e: LinkageError) {
@@ -314,35 +318,27 @@ internal fun rememberSkinemaFrame(
     // [0.5, 4]x internally.
     LaunchedEffect(player, speedMultiplier) { player.setRate(speedMultiplier) }
 
-    // The wall as something that plays, and whether it is what the players are
-    // pointed at. Attached whenever it sounds, so a linked wall has a session
-    // waiting the instant the link is flipped rather than one frame later;
-    // ownership is the narrower question and is asked separately.
-    val session = media.wallpaper
-    val router = media.router
-    DisposableEffect(video, audio) {
-        if (audio) {
-            session.attach(
-                player = player,
-                file = file.toPath(),
-                volume = audioVolume,
-                repeat = repeatOf(loopMode),
-                persistVolume = onAudioVolume,
-            )
+    // The clip as something that plays. Its volume goes through it, linked or not, since another player can have the
+    // channel and then this one is quiet whatever the slider says.
+    val persist by rememberUpdatedState(onAudioVolume)
+    val clip = remember(video, audio) {
+        if (!audio) null else WallpaperClip(
+            file      = file.toPath(),
+            playback  = { player.asPlayback(file.toPath()) },
+            setVolume = player::setVolume,
+            persist   = { persist(it) },
+            volume    = audioVolume,
+        )
+    }
+    LaunchedEffect(clip, audioVolume) { clip?.setLevel(audioVolume) }
+    if (link) {
+        // The channel is made when it is first read, and a linked wallpaper is on it with no player on screen.
+        val _ = rememberScopedSource(PlayerKeys.Now)
+        DisposableEffect(clip) {
+            val linked = clip?.link()
+            onDispose { linked?.close() }
         }
-        onDispose { if (audio) session.detach() }
     }
-    // Ownership, and nothing else, so the session can be attached and silent at the
-    // same time. The wall only owns what it can be heard doing.
-    DisposableEffect(router, audio, link) {
-        router.setWallpaperOwns(audio && link)
-        onDispose { router.setWallpaperOwns(false) }
-    }
-    // The settings moved, not the transport, so these report rather than write
-    // back: the appearance panel already persists, and echoing it would write the
-    // same value a second time through a debounce that is still in flight.
-    LaunchedEffect(session, audioVolume) { session.reportVolume(audioVolume) }
-    LaunchedEffect(session, loopMode) { session.reportRepeat(repeatOf(loopMode)) }
 
     // A property write rather than a new player, which is what the property exists
     // for. Read on the decode thread at the end of a lap, so a change lands at the
@@ -351,13 +347,6 @@ internal fun rememberSkinemaFrame(
     // the one playing.
     LaunchedEffect(player, loopMode) {
         player.loop = loopMode != BackgroundLoopMode.PlayOnce
-    }
-
-    // Settable on a running player, which is why it is an effect and not a
-    // constructor argument: turning the wallpaper down must not restart its
-    // picture. Applied only where there is a pipeline to apply it to.
-    LaunchedEffect(player, audio, audioVolume) {
-        if (audio) player.setVolume(audioVolume.coerceIn(0f, 1f))
     }
 
     LaunchedEffect(video) {
@@ -373,7 +362,7 @@ internal fun rememberSkinemaFrame(
             // Inexact, and the only seek left that is. A wallpaper put back roughly
             // where it was is the whole requirement, so there is nothing to spend a
             // decode forward to the exact frame on. The transport's own seek is
-            // exact, and WallpaperSession.seek carries why that took until 0.10.0.
+            // exact.
             if (!resumed && player.state != VideoPlayer.State.Opening) {
                 resumed = true
                 resume.positionNanos.takeIf { it > 0L }?.let { player.seek(it, exact = false) }
@@ -428,17 +417,6 @@ internal fun rememberSkinemaFrame(
         )
     }
 }
-
-/**
- * The wallpaper's loop, as the transport names it.
- *
- * A wallpaper turns the lap or it does not, which is one bit, while a repeat mode
- * has three states because a music queue has an end to wrap. There is no queue
- * here, so [RepeatMode.Queue] has nothing to go round and never appears: a lap that
- * repeats IS the one-entry case that mode already collapses into.
- */
-private fun repeatOf(mode: BackgroundLoopMode): RepeatMode =
-    if (mode == BackgroundLoopMode.PlayOnce) RepeatMode.Off else RepeatMode.One
 
 /**
  * How often the pump asks the player where it got to, for putting the wallpaper back there next time.

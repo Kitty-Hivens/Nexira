@@ -10,7 +10,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import dev.hivens.ui.audio.PlaybackState
+import dev.hivens.player.api.NowPlaying
+import dev.hivens.player.api.PlayerCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,16 +37,15 @@ class ProbeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val host = (application as NexiraApp).playback
-        val player = host.service
+        val player = checkNotNull((application as NexiraApp).channel()) { "this build has no player" }
 
         val status = TextView(this)
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(button("play") { player.play() })
-            addView(button("pause") { player.pause() })
-            addView(button("next") { player.skipToNext() })
-            addView(button("+10s") { player.seek(positionOf(player.state.value) + 10_000L) })
+            addView(button("play") { player.run(PlayerCommand.Play) })
+            addView(button("pause") { player.run(PlayerCommand.Pause) })
+            addView(button("next") { player.run(PlayerCommand.Next) })
+            addView(button("+10s") { player.run(PlayerCommand.SeekBy(10_000L)) })
         }
         setContentView(
             LinearLayout(this).apply {
@@ -57,21 +57,10 @@ class ProbeActivity : Activity() {
         )
 
         scope.launch(Dispatchers.Main) {
-            var last = ""
-            player.state.collect { state ->
-                val line = describe(state)
+            player.now.collect { playing ->
+                val line = describe(playing)
                 status.text = line
-                // Once a change of kind or a new second, so a run reads as a story.
-                val key = state::class.simpleName + ":" + (positionOf(state) / 1000L)
-                if (key != last) {
-                    last = key
-                    Log.i(TAG, line)
-                }
-            }
-        }
-        scope.launch(Dispatchers.Main) {
-            player.track.collect {
-                Log.i(TAG, "track: ${it?.title} / ${it?.artist} / ${it?.album} art=${it?.artwork?.width}x${it?.artwork?.height}")
+                Log.i(TAG, line)
             }
         }
 
@@ -91,8 +80,8 @@ class ProbeActivity : Activity() {
 
         val files = intent.getStringExtra("files")?.split(',')?.map { Paths.get(it.trim()) }
         if (files != null) {
-            player.open(files)
-            if (intent.getBooleanExtra("autoplay", false)) player.play()
+            player.run(PlayerCommand.Open(files))
+            if (intent.getBooleanExtra("autoplay", false)) player.run(PlayerCommand.Play)
         }
     }
 
@@ -107,19 +96,8 @@ class ProbeActivity : Activity() {
         setOnClickListener { action() }
     }
 
-    private fun positionOf(state: PlaybackState): Long = when (state) {
-        is PlaybackState.Playing -> state.positionMs
-        is PlaybackState.Paused -> state.positionMs
-        is PlaybackState.Ready -> state.positionMs
-        else -> 0L
-    }
-
-    private fun describe(state: PlaybackState): String = when (state) {
-        PlaybackState.Idle -> "idle"
-        is PlaybackState.Ready -> "ready ${state.file.fileName} ${state.positionMs}/${state.durationMs}"
-        is PlaybackState.Playing -> "playing ${state.file.fileName} ${state.positionMs}/${state.durationMs}"
-        is PlaybackState.Paused -> "paused ${state.file.fileName} ${state.positionMs}/${state.durationMs}"
-        is PlaybackState.Error -> "error ${state.file.fileName} ${state.reason}"
+    private fun describe(playing: NowPlaying): String = with(playing) {
+        "$status ${track?.title} / ${track?.artist} / ${track?.album} cover=${track?.picture?.bytes?.size} ${playhead.at(System.nanoTime())}/$durationMs jump ${playhead.jump}"
     }
 
     private companion object {

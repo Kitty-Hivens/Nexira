@@ -1,0 +1,127 @@
+public final class dev/hivens/playback/api/Picture {
+	public fun <init> ([B)V
+	public final fun getBytes ()[B
+}
+
+public abstract interface class dev/hivens/playback/api/Playback : java/lang/AutoCloseable {
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun load (Ldev/hivens/playback/api/PlaybackSource;)V
+	public abstract fun pause ()V
+	public abstract fun play ()V
+	public abstract fun seek (J)V
+	public abstract fun setLoop (Z)V
+	public abstract fun setVolume (F)V
+}
+
+public final class dev/hivens/playback/api/PlaybackApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/playback/api/PlaybackApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/playback/api/PlaybackEngine {
+	public static final field Companion Ldev/hivens/playback/api/PlaybackEngine$Companion;
+	public abstract fun open (Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;)Ldev/hivens/playback/api/Playback;
+	public static synthetic fun open$default (Ldev/hivens/playback/api/PlaybackEngine;Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;ILjava/lang/Object;)Ldev/hivens/playback/api/Playback;
+}
+
+public final class dev/hivens/playback/api/PlaybackEngine$Companion {
+	public final fun getFound ()Ldev/hivens/playback/api/PlaybackEngine;
+}
+
+public final class dev/hivens/playback/api/PlaybackEngine$DefaultImpls {
+	public static synthetic fun open$default (Ldev/hivens/playback/api/PlaybackEngine;Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;ILjava/lang/Object;)Ldev/hivens/playback/api/Playback;
+}
+
+public final class dev/hivens/playback/api/PlaybackPhase : java/lang/Enum {
+	public static final field Ended Ldev/hivens/playback/api/PlaybackPhase;
+	public static final field Failed Ldev/hivens/playback/api/PlaybackPhase;
+	public static final field Opening Ldev/hivens/playback/api/PlaybackPhase;
+	public static final field Paused Ldev/hivens/playback/api/PlaybackPhase;
+	public static final field Playing Ldev/hivens/playback/api/PlaybackPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/playback/api/PlaybackPhase;
+	public static fun values ()[Ldev/hivens/playback/api/PlaybackPhase;
+}
+
+public abstract interface class dev/hivens/playback/api/PlaybackSource {
+}
+
+public final class dev/hivens/playback/api/PlaybackSource$File : dev/hivens/playback/api/PlaybackSource {
+	public fun <init> (Ljava/nio/file/Path;)V
+	public final fun component1 ()Ljava/nio/file/Path;
+	public final fun copy (Ljava/nio/file/Path;)Ldev/hivens/playback/api/PlaybackSource$File;
+	public static synthetic fun copy$default (Ldev/hivens/playback/api/PlaybackSource$File;Ljava/nio/file/Path;ILjava/lang/Object;)Ldev/hivens/playback/api/PlaybackSource$File;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/nio/file/Path;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/playback/api/PlaybackState {
+	public fun <init> (Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackPhase;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;ZLjava/util/Map;Ldev/hivens/playback/api/Picture;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackPhase;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;ZLjava/util/Map;Ldev/hivens/playback/api/Picture;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/playback/api/PlaybackSource;
+	public final fun component2 ()Ldev/hivens/playback/api/PlaybackPhase;
+	public final fun component3 ()Ldev/hivens/playback/api/Playhead;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ldev/hivens/playback/api/Picture;
+	public final fun component8 ()Ljava/lang/Throwable;
+	public final fun copy (Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackPhase;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;ZLjava/util/Map;Ldev/hivens/playback/api/Picture;Ljava/lang/Throwable;)Ldev/hivens/playback/api/PlaybackState;
+	public static synthetic fun copy$default (Ldev/hivens/playback/api/PlaybackState;Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackPhase;Ldev/hivens/playback/api/Playhead;Ljava/lang/Long;ZLjava/util/Map;Ldev/hivens/playback/api/Picture;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/hivens/playback/api/PlaybackState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCover ()Ldev/hivens/playback/api/Picture;
+	public final fun getDurationMs ()Ljava/lang/Long;
+	public final fun getFailure ()Ljava/lang/Throwable;
+	public final fun getLive ()Z
+	public final fun getPhase ()Ldev/hivens/playback/api/PlaybackPhase;
+	public final fun getPlayhead ()Ldev/hivens/playback/api/Playhead;
+	public final fun getSource ()Ldev/hivens/playback/api/PlaybackSource;
+	public final fun getTags ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/playback/api/PlaybackWant {
+	public fun <init> ()V
+	public fun <init> (ZFZLjava/lang/String;)V
+	public synthetic fun <init> (ZFZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()F
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (ZFZLjava/lang/String;)Ldev/hivens/playback/api/PlaybackWant;
+	public static synthetic fun copy$default (Ldev/hivens/playback/api/PlaybackWant;ZFZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/playback/api/PlaybackWant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLoop ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPaused ()Z
+	public final fun getVolume ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/playback/api/Playhead {
+	public fun <init> ()V
+	public fun <init> (JJZFI)V
+	public synthetic fun <init> (JJZFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun at (J)J
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Z
+	public final fun component4 ()F
+	public final fun component5 ()I
+	public final fun copy (JJZFI)Ldev/hivens/playback/api/Playhead;
+	public static synthetic fun copy$default (Ldev/hivens/playback/api/Playhead;JJZFIILjava/lang/Object;)Ldev/hivens/playback/api/Playhead;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtNanos ()J
+	public final fun getJump ()I
+	public final fun getPositionMs ()J
+	public final fun getRate ()F
+	public final fun getRunning ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

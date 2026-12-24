@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
@@ -57,11 +55,9 @@ class WavePlayerRenderProbe {
         },
     )
 
-    private fun playing(pos: Long) = PlaybackState.Playing(
-        file = Paths.get("/music/audio.mp3"), positionMs = pos, durationMs = 295_000L,
-    )
+    private fun playing(pos: Long) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = 295_000L)
 
-    private val track = TrackInfo(
+    private val track = ShownTrack(
         title = "Sacrifice",
         artist = "Taka feat. めらみぽっぷ",
         album = "追憶のサクラメント",
@@ -90,12 +86,12 @@ class WavePlayerRenderProbe {
     }
 
     private @androidx.compose.runtime.Composable fun card(
-        state: PlaybackState,
+        state: Transport,
         waveform: Waveform?,
         queueSize: Int = 4,
         showTimes: Boolean = true,
     ) = WavePlayerCard(
-        state = state, track = if (state is PlaybackState.Idle) null else track,
+        state = state, track = if (state.idle) null else track,
         waveform = waveform, volume = 0.7f, repeat = RepeatMode.Off,
         queueSize = queueSize, showTimes = showTimes,
         onPick = {}, onPlayPause = {}, onStop = {}, onVolume = {},
@@ -124,10 +120,10 @@ class WavePlayerRenderProbe {
     fun states() {
         sheet("states", 400, 240, dark = true) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.width(340.dp)) { card(PlaybackState.Idle, null, queueSize = 0) }
+                Box(Modifier.width(340.dp)) { card(Transport.Idle, null, queueSize = 0) }
                 Box(Modifier.width(340.dp)) {
                     card(
-                        PlaybackState.Error(Paths.get("/music/broken.mp3"), dev.hivens.ui.audio.AudioError.OpenFailed),
+                        Transport(PlayerStatus.Failed),
                         null,
                         queueSize = 0,
                     )

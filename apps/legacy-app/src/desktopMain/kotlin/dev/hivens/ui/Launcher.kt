@@ -25,19 +25,12 @@ import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.useFrameRegions
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
 import dev.hivens.tray.TrayController
-import dev.hivens.ui.audio.AudioPlayer
-import dev.hivens.ui.audio.MediaSessionBridge
-import dev.hivens.ui.audio.PlaybackRouter
-import dev.hivens.ui.audio.SkinemaEngines
-import dev.hivens.ui.audio.WallpaperSession
-import dev.hivens.ui.audio.decodeArtwork
 import dev.hivens.ui.background.BackgroundOptimizer
 import dev.hivens.ui.background.DesktopWallpaperIntake
 import dev.hivens.ui.background.changesWallpaper
@@ -65,8 +58,6 @@ import dev.hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.offeredApis
 import dev.hivens.ui.widgets.modules.offeredContributionKinds
-import dev.hivens.ui.widgets.services.MusicPlayerService
-import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
 import dev.hivens.ui.platform.DesktopIntegration
 import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.api.UpdateKeys
@@ -171,73 +162,6 @@ fun Declarations.ui(
             beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
         )
     }
-    // Audio engine for the player widgets. Survives recomposition; playback state
-    // lives in the singleton so swapping the widget out of the layout does not stop
-    // playback. Loudness is seeded from and written back to the settings file, the
-    // same way the notification mute is: it is a property of the listener, and it
-    // used to be reset to full on every launch.
-    single {
-        val settings: ISettingsService = get()
-        val saved = settings.getSettings()
-        AudioPlayer(
-            scope         = get(),
-            initialVolume = saved.audioVolume,
-            persistVolume = { level ->
-                settings.updateSettings { it.copy(audioVolume = level) }
-            },
-            initialQueue  = saved.audioQueue.mapNotNull { runCatching { Path.of(it) }.getOrNull() },
-            initialIndex  = saved.audioQueueIndex,
-            // Optional, and read as optional. The doc on this parameter says losing
-            // the named output must never cost the sound itself, and a get() that
-            // throws is exactly that cost, paid by everything else in the process
-            // as well.
-            engines       = SkinemaEngines(),
-            artworkDecoder = { decodeArtwork(it) },
-            persistQueue  = { files, index ->
-                settings.updateSettings { it.copy(
-                        audioQueue      = files.map { it.toString() },
-                        audioQueueIndex = index,
-                    ) }
-            },
-        )
-    }
-
-    // What a widget asks about playback, and the one place the answer comes from.
-    //
-    // It used to be provided by every player widget into the widget service
-    // registry and read by one consumer, which had a fallback to this same engine
-    // for when none was mounted. Every path already ended at one object, so the
-    // round trip decided which wrapper was asked and nothing else: ten
-    // registrations, one reader, and a churn the drag ghost could steal from,
-    // since a ghost and its source share an instance id and the ghost's dispose
-    // unregistered what the source had provided.
-    //
-    // App-static instead, like the data sources and the commands beside it. The
-    // widgets read the contract rather than the engine, which is what lets the
-    // thing behind it change without any of them knowing.
-    single { WallpaperSession(get()) }
-    single { PlaybackRouter(get(), MusicPlayerServiceImpl(get()), get<WallpaperSession>()) }
-    // Bound to the same instance rather than built twice: the background asks for
-    // the router by its own type to say who owns the session, and everything else
-    // asks for the contract. Two instances would mean the switch and the readers
-    // disagreeing about who is playing.
-    single<MusicPlayerService> { get<PlaybackRouter>() }
-
-    // What the desktop sees of the player: MPRIS on Linux, the platform's own
-    // elsewhere. createdAtStart because nothing composes it -- a media session is
-    // not a widget, and a launcher whose keys only work once somebody has opened
-    // the right screen is a launcher whose keys do not work.
-    //
-    // It claims no device, so it neither competes with the engine nor depends on
-    // one being open, and a desktop with no session bus simply gets nothing.
-    single(eager = true) {
-        MediaSessionBridge(
-            player = get(),
-            scope  = get(),
-            artDir = get<Path>().resolve("media-session"),
-        ).also { it.start() }
-    }
-
     // Wallpaper transcode. A singleton because the work runs in the app scope and
     // outlives the settings screen: the picker has to find the transcode it started
     // still there (and still cancellable) after a trip through another screen.

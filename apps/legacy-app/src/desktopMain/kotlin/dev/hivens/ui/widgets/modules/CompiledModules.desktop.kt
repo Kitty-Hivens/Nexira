@@ -2,11 +2,17 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.app.files.AppFilesModule
 import dev.hivens.audio.libsound.AudioLibsoundModule
+import dev.hivens.backgrounds.skinema.BackgroundsSkinemaModule
 import dev.hivens.filepicker.FilePickerModule
+import dev.hivens.media.session.MediaSessionModule
 import dev.hivens.module.api.CompiledModule
+import dev.hivens.playback.skinema.PlaybackSkinemaModule
 
 /**
- * The desktop's own: libsound has no Android backend yet, so its provider of the audio contract is carried here, and
+ * The desktop's own: libsound has no Android backend, so its provider of the audio contract is carried here with what
+ * plays through it and what shows it to the desktop, and
  * where the files are and which of them the person picks is asked of the system by each kind of system in its own way.
  */
-internal actual val PlatformModules: List<CompiledModule> = listOf(AudioLibsoundModule, AppFilesModule, FilePickerModule)
+internal actual val PlatformModules: List<CompiledModule> = listOf(
+    AudioLibsoundModule, PlaybackSkinemaModule, BackgroundsSkinemaModule, MediaSessionModule, AppFilesModule, FilePickerModule,
+)

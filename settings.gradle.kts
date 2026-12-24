@@ -141,9 +141,6 @@ include(":engine:pack-apply")
 include(":engine:pack-content")
 include(":engine:pack-scan")
 include(":engine:client-launcher")
-// What decides how sound plays: the queue, the repeat modes and the state machine over an
-// engine. Shared by the desktop and Android builds; the engines are handed in.
-include(":engine:client-playback")
 // The Android application: hosts the shared modules on a phone. It cannot even be configured
 // without an SDK, so a machine that has none (the analysis container, a contributor who only
 // builds the desktop launcher) leaves it out instead of failing the whole build.
@@ -337,7 +334,21 @@ include(":modules:sound-api")
 // of sound: see audio-api's own notes.
 include(":host:audio-api")
 include(":host:audio-libsound")
+// A stream of it as the sink a skinema player takes.
+include(":host:audio-skinema")
 include(":modules:sound")
+// Playing one file, and the answers to it: skinema on a desktop, Media3 on a phone. Above the sound and below the player.
+include(":modules:playback-api")
+include(":modules:playback-skinema")
+include(":modules:playback-media3")
+// The player: the channel, what holds it, and the commands that drive it.
+include(":modules:player-api")
+include(":modules:player")
+// The person's files on it, one after another.
+include(":modules:music")
+// A video wallpaper on it, and the desktop's media controls over it.
+include(":modules:backgrounds-skinema")
+include(":modules:media-session")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":ui:pixel-art")
 // The pixel interface's components: the book, the dialogue, the plate, the faces, shared by the sky and the sections.

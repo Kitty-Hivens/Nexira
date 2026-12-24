@@ -1,8 +1,5 @@
 package dev.hivens.players
 
-import dev.hivens.scope.valueOrNull
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
@@ -31,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.TrackInfo
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
@@ -59,7 +53,6 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.widget.model.Widget
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
@@ -69,15 +62,7 @@ import dev.hivens.ui.theme.Status
  * The transport as one strip, for a surface that wants the controls without the
  * object.
  *
- * The smallest of the player kinds, and it reads the same [MusicPlayerService] the
- * others do, so a surface carrying a full player and this strip has two views of
- * one playback rather than two players arguing over a device.
- *
- * It used to take that contract out of the widget service registry and fall back
- * to the process player when nothing was mounted. Both halves reached the same
- * object: every provider wrapped the singleton, and so did the fallback, so the
- * round trip decided which wrapper was asked and nothing a listener could hear.
- * The contract is app-provided now and the question does not arise.
+ * It reads and drives the channel the players do, so a full player beside it is a second view of one playback.
  */
 @Widget(
     id          = "home.new.playback.mini",
@@ -85,12 +70,11 @@ import dev.hivens.ui.theme.Status
 )
 @Composable
 fun PlaybackMiniControlWidget() {
-    val service = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
+    val service = rememberPlayer() ?: return
 
-    val state by service.state.collectAsState()
-    val volume by service.volume.collectAsState()
-    val track by service.track.collectAsState()
-    val queue by service.queue.collectAsState()
+    val state = service.state
+    val volume = service.volume
+    val track = service.track
     val scope = rememberCoroutineScope()
 
     val openTracks = rememberAudioFilesPicker(scope) { service.open(it) }
@@ -99,9 +83,9 @@ fun PlaybackMiniControlWidget() {
         state       = state,
         track       = track,
         volume      = volume,
-        queueSize   = queue.size,
+        queueSize   = service.queueSize,
         onPick      = openTracks,
-        onPlayPause = { if (state is PlaybackState.Playing) service.pause() else service.play() },
+        onPlayPause = { service.playOrPause() },
         onVolume    = { service.setVolume(it) },
         onSkipNext  = { service.skipToNext() },
         onSkipPrev  = { service.skipToPrevious() },
@@ -115,8 +99,8 @@ fun PlaybackMiniControlWidget() {
  */
 @Composable
 internal fun PlaybackMiniControl(
-    state: PlaybackState,
-    track: TrackInfo?,
+    state: Transport,
+    track: ShownTrack?,
     volume: Float,
     queueSize: Int,
     onPick: () -> Unit,
@@ -128,8 +112,8 @@ internal fun PlaybackMiniControl(
     modifier: Modifier = Modifier,
 ) {
     val s = strings(PlayersModule.ID)
-    val idle = state is PlaybackState.Idle
-    val loaded = !idle && state !is PlaybackState.Error
+    val idle = state.idle
+    val loaded = !idle && !state.failed
     val duration = durationMsOf(state)
 
     NxSurface(SurfaceKind.Card, modifier.fillMaxWidth()) {
@@ -157,7 +141,7 @@ internal fun PlaybackMiniControl(
                     Spacer(Modifier.width(10.dp))
                     // Off the file's tags, so the face is picked per string; see
                     // familyForText.
-                    val name = playerTitle(state, track, s)
+                    val name = playerTitle(track, s)
                     NxText(
                         text       = name,
                         style      = NxType.bodyMedium,
@@ -174,7 +158,7 @@ internal fun PlaybackMiniControl(
                         MiniGlyph(NxIcon.SkipPrevious, s.text("audioSkipPrevious"), loaded, onSkipPrev)
                         Spacer(Modifier.width(2.dp))
                     }
-                    val isPlaying = state is PlaybackState.Playing
+                    val isPlaying = state.playing
                     TransportButton(
                         icon        = if (isPlaying) NxIcon.Pause else NxIcon.PlayArrow,
                         enabled     = loaded,

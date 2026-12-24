@@ -1,8 +1,5 @@
 package dev.hivens.players
 
-import dev.hivens.scope.valueOrNull
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,9 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
@@ -53,7 +47,6 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
@@ -68,10 +61,8 @@ import dev.hivens.ui.theme.OnFill
  * and the transport is one row along the bottom.
  *
  * One of several player kinds rather than a replacement for the others. They all
- * read and drive one [MusicPlayerService], so two of them on one surface are two
- * views of one playback and not two players fighting over the audio device. The
- * contract rather than the engine behind it, so a widget follows whatever is
- * playing without knowing what it is.
+ * read and drive one channel, so two of them on one surface are two views of one
+ * playback, whatever is playing.
  *
  * Everything but play and seek lives behind the overflow in the top-right
  * corner, which is the one part of this shape that is always free. A transport
@@ -91,12 +82,11 @@ data class CoverPlayerProps(
 @Composable
 fun CoverPlayerWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<CoverPlayerProps>()
-    val player = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
-    val state by player.state.collectAsState()
-    val volume by player.volume.collectAsState()
-    val repeat by player.repeat.collectAsState()
-    val queue by player.queue.collectAsState()
-    val track by player.track.collectAsState()
+    val player = rememberPlayer() ?: return
+    val state = player.state
+    val volume = player.volume
+    val repeat = player.repeat
+    val track = player.track
     val scope = rememberCoroutineScope()
 
     val openTrack = rememberAudioFilesPicker(scope) { player.open(it) }
@@ -106,10 +96,10 @@ fun CoverPlayerWidget(instance: WidgetInstance) {
         track       = track,
         volume      = volume,
         repeat      = repeat,
-        queueSize   = queue.size,
+        queueSize   = player.queueSize,
         showAlbum   = p.showAlbum,
         onPick      = openTrack,
-        onPlayPause = { if (state is PlaybackState.Playing) player.pause() else player.play() },
+        onPlayPause = { player.playOrPause() },
         onStop      = { player.stop() },
         onVolume    = { player.setVolume(it) },
         onRepeat    = { player.setRepeat(it) },
@@ -126,8 +116,8 @@ fun CoverPlayerWidget(instance: WidgetInstance) {
  */
 @Composable
 internal fun CoverPlayerCard(
-    state: PlaybackState,
-    track: TrackInfo?,
+    state: Transport,
+    track: ShownTrack?,
     volume: Float,
     repeat: RepeatMode,
     /** How many entries are queued, which is what decides whether skips are drawn. */
@@ -144,7 +134,7 @@ internal fun CoverPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     val s = strings(PlayersModule.ID)
-    val loaded = state !is PlaybackState.Idle && state !is PlaybackState.Error
+    val loaded = !state.idle && !state.failed
     val duration = durationMsOf(state)
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -162,7 +152,7 @@ internal fun CoverPlayerCard(
       BoxWithConstraints(
           Modifier
               .fillMaxWidth()
-              .openWhenEmpty(state is PlaybackState.Idle, s.text("audioPickTrack"), onPick),
+              .openWhenEmpty(state.idle, s.text("audioPickTrack"), onPick),
       ) {
         // The ladder, with the skips IN it rather than beside it. Adding two more
         // controls to the row without moving these numbers is what clipped the
@@ -191,7 +181,7 @@ internal fun CoverPlayerCard(
                     Spacer(Modifier.width(14.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    val title = playerTitle(state, track, s)
+                    val title = playerTitle(track, s)
                     NxText(
                         text       = title,
                         style      = NxType.titleMedium,
@@ -242,7 +232,7 @@ internal fun CoverPlayerCard(
                             Spacer(Modifier.width(2.dp))
                         }
                         TransportKey(
-                            playing = state is PlaybackState.Playing,
+                            playing = state.playing,
                             enabled = loaded,
                             onClick = onPlayPause,
                         )
@@ -363,7 +353,7 @@ private fun Timecode(text: String) {
  * to fill it, and the square is the largest thing on the card.
  */
 @Composable
-private fun CoverArt(track: TrackInfo?, onPick: () -> Unit, side: Dp) {
+private fun CoverArt(track: ShownTrack?, onPick: () -> Unit, side: Dp) {
     val s = strings(PlayersModule.ID)
     val well = NxColor.wash(NxColor.lead(), 0.16f)
     OnFill(well) {

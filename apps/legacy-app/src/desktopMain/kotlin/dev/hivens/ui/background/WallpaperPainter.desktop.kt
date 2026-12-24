@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import dev.hivens.skinema.libav.VideoDecoder
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.ui.diag.Screens
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.mediaParts

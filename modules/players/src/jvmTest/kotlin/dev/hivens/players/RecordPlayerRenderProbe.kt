@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
@@ -49,11 +47,9 @@ class RecordPlayerRenderProbe {
         },
     )
 
-    private fun playing(pos: Long) = PlaybackState.Playing(
-        file = Paths.get("/music/audio.mp3"), positionMs = pos, durationMs = 295_000L,
-    )
+    private fun playing(pos: Long) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = 295_000L)
 
-    private val track get() = TrackInfo(
+    private val track get() = ShownTrack(
         title = "Sacrifice",
         artist = "Taka feat. めらみぽっぷ",
         album = "追憶のサクラメント",
@@ -82,8 +78,8 @@ class RecordPlayerRenderProbe {
     }
 
     private @androidx.compose.runtime.Composable fun card(
-        state: PlaybackState,
-        info: TrackInfo?,
+        state: Transport,
+        info: ShownTrack?,
         waveform: Waveform? = sample,
         showCaption: Boolean = false,
     ) = RecordPlayerCard(
@@ -101,7 +97,7 @@ class RecordPlayerRenderProbe {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.width(168.dp)) { card(playing(107_000L), track) }
                     Box(Modifier.width(168.dp)) {
-                        card(playing(107_000L), TrackInfo("audio", null, null, null))
+                        card(playing(107_000L), ShownTrack("audio", null, null, null))
                     }
                     Box(Modifier.width(168.dp)) { card(playing(107_000L), track, showCaption = true) }
                 }
@@ -114,7 +110,7 @@ class RecordPlayerRenderProbe {
     fun states() {
         sheet("states", 380, 220, dark = true) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.width(168.dp)) { card(PlaybackState.Idle, null, waveform = null) }
+                Box(Modifier.width(168.dp)) { card(Transport.Idle, null, waveform = null) }
                 Box(Modifier.width(168.dp)) { card(playing(107_000L), track, waveform = null) }
             }
         }

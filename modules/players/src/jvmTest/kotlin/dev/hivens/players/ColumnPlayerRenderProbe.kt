@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
@@ -52,18 +50,16 @@ class ColumnPlayerRenderProbe {
         },
     )
 
-    private fun playing(pos: Long) = PlaybackState.Playing(
-        file = Paths.get("/music/audio.mp3"), positionMs = pos, durationMs = 295_000L,
-    )
+    private fun playing(pos: Long) = Transport(PlayerStatus.Playing, positionMs = pos, durationMs = 295_000L)
 
-    private val long get() = TrackInfo(
+    private val long get() = ShownTrack(
         title = "追憶のサクラメント",
         artist = "Taka feat. めらみぽっぷ",
         album = null,
         artwork = cover,
     )
 
-    private val short get() = TrackInfo("Bus Stop", "FinBosh", null, cover)
+    private val short get() = ShownTrack("Bus Stop", "FinBosh", null, cover)
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, wDp: Int, hDp: Int, dark: Boolean, body: @androidx.compose.runtime.Composable () -> Unit) {
@@ -87,8 +83,8 @@ class ColumnPlayerRenderProbe {
     }
 
     private @androidx.compose.runtime.Composable fun card(
-        state: PlaybackState,
-        info: TrackInfo?,
+        state: Transport,
+        info: ShownTrack?,
         waveform: Waveform? = sample,
         showCover: Boolean = true,
         queueSize: Int = 4,
@@ -119,9 +115,9 @@ class ColumnPlayerRenderProbe {
         sheet("states", 560, 400, dark = true) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(148.dp)) {
-                    card(playing(12_000L), TrackInfo("audio", null, null, null))
+                    card(playing(12_000L), ShownTrack("audio", null, null, null))
                 }
-                Box(Modifier.width(148.dp)) { card(PlaybackState.Idle, null, waveform = null, queueSize = 0) }
+                Box(Modifier.width(148.dp)) { card(Transport.Idle, null, waveform = null, queueSize = 0) }
                 Box(Modifier.width(148.dp)) { card(playing(107_000L), long, waveform = null) }
             }
         }

@@ -161,7 +161,9 @@ kotlin {
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))
                 implementation(project(":artifacts:machine"))
-                implementation(project(":engine:client-playback"))
+                implementation(project(":modules:player-api"))
+                implementation(project(":modules:player"))
+                implementation(project(":modules:music"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
                 implementation(project(":engine:client-launcher"))
@@ -397,6 +399,7 @@ kotlin {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.skinema.compose)
                 // The raster codec on a phone, found by the raster contract on the class path.
+                implementation(project(":modules:playback-media3"))
                 runtimeOnly(project(":modules:raster-android"))
                 // The phone's own picker of files.
                 implementation(project(":modules:file-picker-android"))
@@ -457,19 +460,17 @@ kotlin {
                 // libtray now enters transitively via :client-tray; only
                 // libnotify (SystemNotifier) is consumed directly here.
                 implementation(libs.libnotify)
-                // The media session the desktop sees: media keys, and the panel widget
-                // that shows what is playing. D-Bus only, so it neither opens a device
-                // nor argues with skinema over one. Ships no natives: it binds the
-                // libdbus already on the machine, and says so and stands down where
-                // there is none.
-                implementation(libs.libsound.core)
-                implementation(libs.libsound.session)
+                // What plays, on the desktop: the engine, a video wallpaper as a player, and the desktop's media controls.
+                implementation(project(":modules:playback-skinema"))
+                implementation(project(":modules:backgrounds-skinema"))
+                implementation(project(":modules:media-session"))
                 // Where decoded sound leaves, as a contract the host reads like any
                 // other module's and a provider the assembly names. The host owns
                 // neither: it used to declare both, which is why a module could not
                 // reach the output and video fell back to a JavaSound line.
                 implementation(project(":host:audio-api"))
                 implementation(project(":host:audio-libsound"))
+                implementation(project(":host:audio-skinema"))
                 // Where the files are, and the desktop's answer to it.
                 implementation(project(":modules:app-files-api"))
                 implementation(project(":modules:app-files"))

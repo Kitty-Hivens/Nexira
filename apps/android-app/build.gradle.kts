@@ -138,7 +138,8 @@ kotlin {
 
 dependencies {
     implementation(project(":artifacts:transfers"))
-    implementation(project(":engine:client-playback"))
+    implementation(project(":modules:player-api"))
+    implementation(project(":kernel:scope"))
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:launch"))
     implementation(project(":engine:client-core"))
@@ -156,7 +157,6 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
 
-    implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
     // The kernel's services, which the phone declares its host part through.

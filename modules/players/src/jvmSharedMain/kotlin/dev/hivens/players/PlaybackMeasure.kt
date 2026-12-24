@@ -1,6 +1,5 @@
 package dev.hivens.players
 
-import dev.hivens.ui.audio.PlaybackState
 
 /**
  * How far the loaded track has got, 0..1. Shared by the player card and the mini
@@ -11,51 +10,19 @@ import dev.hivens.ui.audio.PlaybackState
  * yet, reads as zero rather than as an unknown job: the bar belongs to a track
  * that exists and is at its start, not to work of unknown size.
  */
-internal fun progressFraction(state: PlaybackState): Float = when (state) {
-    is PlaybackState.Playing -> safeFraction(state.positionMs, state.durationMs)
-    is PlaybackState.Paused  -> safeFraction(state.positionMs, state.durationMs)
-    is PlaybackState.Ready   -> safeFraction(state.positionMs, state.durationMs)
-    else                     -> 0f
-}
+internal fun progressFraction(state: Transport): Float = safeFraction(state.positionMs, state.durationMs)
 
 private fun safeFraction(position: Long, duration: Long): Float =
     if (duration <= 0L) 0f else (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
 
-/**
- * Where the track is now, or empty when nothing is loaded.
- *
- * Ready carries a real position like the other two and is read like them. It used
- * to be answered with a hard zero, on the assumption that a loaded-but-unplayed
- * track is always at its start, and that is not true: a track opened and scrubbed
- * before anybody pressed play is Ready somewhere in the middle, as is one scrubbed
- * into after it finished. The clock printed 0:00 while the bar beside it, which
- * reads the same field through [progressFraction], sat where the scrub had put it.
- */
-internal fun elapsedLabel(state: PlaybackState): String = when (state) {
-    is PlaybackState.Playing -> formatMs(state.positionMs)
-    is PlaybackState.Paused  -> formatMs(state.positionMs)
-    is PlaybackState.Ready   -> formatMs(state.positionMs)
-    else                     -> ""
-}
+/** Where the track is now, or empty when nothing is loaded. Read off the same field as [progressFraction] in every state. */
+internal fun elapsedLabel(state: Transport): String = if (state.idle || state.failed) "" else formatMs(state.positionMs)
 
 /** How long the track is, or empty while the container has not said. */
-internal fun totalLabel(state: PlaybackState): String {
-    val dur = when (state) {
-        is PlaybackState.Playing -> state.durationMs
-        is PlaybackState.Paused  -> state.durationMs
-        is PlaybackState.Ready   -> state.durationMs
-        else                     -> 0L
-    }
-    return if (dur <= 0L) "" else formatMs(dur)
-}
+internal fun totalLabel(state: Transport): String = if (state.durationMs <= 0L) "" else formatMs(state.durationMs)
 
 /** The loaded track's length in milliseconds, 0 when it is not known yet. */
-internal fun durationMsOf(state: PlaybackState): Long = when (state) {
-    is PlaybackState.Playing -> state.durationMs
-    is PlaybackState.Paused  -> state.durationMs
-    is PlaybackState.Ready   -> state.durationMs
-    else                     -> 0L
-}
+internal fun durationMsOf(state: Transport): Long = state.durationMs
 
 /**
  * A timecode, with an hours field only once there are hours.
