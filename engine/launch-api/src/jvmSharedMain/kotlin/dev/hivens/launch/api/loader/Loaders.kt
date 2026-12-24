@@ -59,6 +59,12 @@ interface LoaderContribution : ModuleContribution {
  * its own upstream, the profile or the installer that says what the overlay is, through [LoaderSetup.fetch].
  */
 interface LoaderResolver {
+    /**
+     * The Java the loader needs whatever its build, for whoever has to know before a profile is resolved. Null where
+     * it takes the one its Minecraft version runs on.
+     */
+    val javaMajor: Int? get() = null
+
     /** The overlay for [mcVersion] and [loaderVersion], the latter blank for "whatever the loader calls latest". */
     suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile
 

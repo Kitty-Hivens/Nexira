@@ -119,6 +119,7 @@ class PackInstaller(
                 loaderName       = manifest.loader.name,
                 loaderVersion    = manifest.loader.version,
                 javaMajor        = manifest.java.major,
+                javaDeclared     = true,
                 authRequirement  = manifest.auth?.toDomain(),
             ),
             installedManifest     = manifest.toBaselineManifest(),

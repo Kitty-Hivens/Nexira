@@ -63,6 +63,8 @@ class CleanroomResolver(
     private val log = LoggerFactory.getLogger(CleanroomResolver::class.java)
     private val json get() = setup.json
 
+    override val javaMajor: Int = CLEANROOM_JAVA_MAJOR
+
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
             // The only index of its releases is GitHub's rate-limited API, which a
@@ -138,7 +140,7 @@ class CleanroomResolver(
             // Display.create hit NoSuchMethodError getGraphicsCards().
             replacesVanillaLibraries = true,
             nativesOverride = natives,
-            javaMajor = CLEANROOM_JAVA_MAJOR,
+            javaMajor = javaMajor,
         )
     }
 

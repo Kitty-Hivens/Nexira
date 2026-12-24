@@ -1,7 +1,7 @@
 package dev.hivens.pack.page
 
 import androidx.compose.runtime.Composable
-import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -15,6 +15,7 @@ import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.page.content.ContentIconStore
 import dev.hivens.services.LevelServices
+import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -37,7 +38,7 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }
     val settings: ISettingsService by lazy { services.get<ISettingsService>() }
-    val java: IJavaManager by lazy { services.get<IJavaManager>() }
+    val runtimes: RuntimeChoices? by lazy { services.find<RuntimeChoices>() }
     val scanner: InstanceContentScanner by lazy { services.get<InstanceContentScanner>() }
     val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
     val modrinth: ModrinthClient by lazy { services.get<ModrinthClient>() }

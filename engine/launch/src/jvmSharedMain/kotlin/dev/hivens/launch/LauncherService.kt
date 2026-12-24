@@ -117,12 +117,12 @@ class LauncherService(
             onLog(it, LauncherLogType.WARN)
         }
 
-        // 3. Java. Major precedence: loader-resolved override -> the pack manifest's
-        // own declaration (authoritative for the pack) -> Mojang's per-version field
-        // (captured into the resolved runtime). The heuristic disappears here: the
-        // pack ALWAYS declares its major in the manifest. Which Java that major means,
-        // and whether one has to be fetched, is the host's to answer.
-        val javaMajor = resolved.javaMajor ?: manifest.javaMajor
+        // 3. Java. The loader's own first, since it runs on no other, then what the
+        // author of the pack named, then Mojang's for the version. What the record
+        // carries besides is an old reading of the version, for when Mojang names none.
+        // Which Java that major means, and whether one has to be fetched, is the host's
+        // to answer.
+        val javaMajor = resolved.loaderJavaMajor ?: manifest.declaredJava ?: resolved.javaMajor ?: manifest.javaMajor
         // Before a Java is fetched for a game that cannot start on it.
         if (!resolved.hasLwjglNatives) {
             log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })

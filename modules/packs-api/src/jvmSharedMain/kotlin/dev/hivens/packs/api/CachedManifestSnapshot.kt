@@ -24,4 +24,12 @@ data class CachedManifestSnapshot(
      * back as null.
      */
     val authRequirement: PackAuthRequirement? = null,
-)
+    /**
+     * Whether [javaMajor] is what the author of the pack named. False where the source names none and it is only what
+     * the Minecraft version was read as when the pack was installed.
+     */
+    val javaDeclared: Boolean = false,
+) {
+    /** The Java the author of the pack named, or null where nobody did. */
+    val declaredJava: Int? get() = javaMajor.takeIf { javaDeclared }
+}

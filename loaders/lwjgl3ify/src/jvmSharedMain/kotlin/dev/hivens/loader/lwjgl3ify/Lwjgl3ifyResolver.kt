@@ -62,6 +62,8 @@ class Lwjgl3ifyResolver(
     private val mojangOs: String = Platform.classify(osName).mojang
     private val json get() = setup.json
 
+    override val javaMajor: Int = LWJGL3IFY_JAVA_MAJOR
+
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
             // No index to ask for the latest, as with Cleanroom.
@@ -104,7 +106,7 @@ class Lwjgl3ifyResolver(
             gameArgs = extractTweakClassArgs(flattenArguments(args?.game.orEmpty(), mojangOs)),
             removeFromBase = { it.group == LWJGL2_GROUP || it.groupArtifact in SUPERSEDED_BY_FORGEPATCHES },
             nativesOverride = natives,
-            javaMajor = LWJGL3IFY_JAVA_MAJOR,
+            javaMajor = javaMajor,
         )
     }
 

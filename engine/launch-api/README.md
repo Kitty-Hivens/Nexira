@@ -36,6 +36,7 @@ val runtimes = services.find<RuntimeChoices>()   // null where the build carries
 runtimes?.gameVersions()                         // every version of Minecraft, newest first
 runtimes?.loaders("1.20.1")                      // the loaders the modules brought for it
 runtimes?.loaderVersions("forge", "1.20.1")      // the builds one of them publishes
+runtimes?.javaMajor("1.12.2", "cleanroom")       // the Java a launch of it takes, 25 here
 ```
 
 `gameVersions` and `loaderVersions` ask the network and throw where it does not answer.

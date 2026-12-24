@@ -44,4 +44,13 @@ class PackLoaderSectionTest {
     fun `a loader left on its latest stays blank for the next launch to pin`() {
         assertEquals("", withLoader(pack, "neoforge", "").cachedManifest?.loaderVersion)
     }
+
+    @Test
+    fun `the author's Java stays with the loader it was named for`() {
+        val named = pack.copy(cachedManifest = pack.cachedManifest?.copy(javaDeclared = true))
+        val own = requireNotNull(named.cachedManifest).loaderName
+        assertEquals(true, withLoader(named, own, "1.0").cachedManifest?.javaDeclared, "another build of the same loader")
+        assertEquals(false, withLoader(named, "somethingelse", "1.0").cachedManifest?.javaDeclared)
+        assertEquals(false, withLoader(named, null, "").cachedManifest?.javaDeclared)
+    }
 }

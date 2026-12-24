@@ -13,12 +13,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.filledFrom
@@ -32,7 +32,6 @@ import dev.hivens.jvm.JvmConfig
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.JvmHeapArgs
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pack.page.settings.JvmArgsBuilderDialog
 import dev.hivens.pack.page.settings.RamSelector
 import dev.hivens.i18n.api.strings
@@ -74,7 +73,7 @@ internal fun PackRuntimeSection(
     val s = strings(PackPageModule.ID)
     val profilerStore = packPageEngine().profiles
     val settingsService = packPageEngine().settings
-    val javaManager = packPageEngine().java
+    val runtimes = packPageEngine().runtimes
     val runtime = pack.runtime
     val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
     val launched = runtime.filledFrom(defaults)
@@ -105,6 +104,12 @@ internal fun PackRuntimeSection(
         val adaptiveOn = settingsService.getSettings().adaptiveMemoryEnabled
         val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.readProfile(instanceDir)?.derivedHeapMb } else null
         resolvedAutoMb = derivedMb ?: AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+    }
+
+    // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.
+    val manifest = pack.cachedManifest
+    val major by produceState<Int?>(null, runtimes, manifest) {
+        value = manifest?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.declaredJava) }
     }
 
     var showJvmBuilder by remember(pack.id) { mutableStateOf(false) }
@@ -142,10 +147,9 @@ internal fun PackRuntimeSection(
     }
 
     NxSettingGroup(s.text("packSettingsEnvironment")) {
-        val major = requiredJavaMajor(pack, javaManager)
         NxSettingRow(
             title  = s.text("packSettingsJava"),
-            detail = if (customJava) s.text("packSettingsJavaCustom") else major?.let { s.text("packSettingsJavaManaged", it) } ?: s.text("packSettingsJavaCustom"),
+            detail = if (customJava || manifest == null || runtimes == null) s.text("packSettingsJavaCustom") else major?.let { s.text("packSettingsJavaManaged", it) },
         ) {
             if (customJava || ownJava) {
                 NxButton(
@@ -247,7 +251,6 @@ internal fun PackRuntimeSection(
             NxSwitch(launched.fullScreen, { on -> commitWindow { rt -> rt.copy(fullScreen = on) } })
         }
 
-        val manifest = pack.cachedManifest
         if (EarlyLoadingScreen.appliesTo(manifest?.loaderName, manifest?.minecraftVersion)) {
             val choice = runtime.earlyLoadingScreen
             // Read again whenever the choice changes: a launch in between may have rewritten it.
@@ -295,7 +298,7 @@ internal fun PackRuntimeSection(
                 ?: JvmArgsPresets.default.config,
             // The runtime the args will be handed to, so the builder does not
             // compose a flag this pack's JDK no longer recognises.
-            javaMajor = requiredJavaMajor(pack, javaManager),
+            javaMajor = major,
             onDismiss = { showJvmBuilder = false },
             onApply = { newArgs ->
                 commit { rt -> rt.copy(jvmArgs = newArgs.ifBlank { "".takeIf { !defaults.jvmArgs.isNullOrBlank() } }) }
@@ -303,20 +306,4 @@ internal fun PackRuntimeSection(
             },
         )
     }
-}
-
-/**
- * The Java the next launch would pick for this instance.
- *
- * The mirror declares the runtime in its manifest and is taken at its word. No
- * other source does: what is stored for them is the launcher's own reading of
- * the Minecraft version, taken once at install and never revisited -- so an
- * instance installed while that reading was wrong went on reporting the wrong
- * runtime long after it was corrected. Reading it again here costs nothing and
- * cannot go stale.
- */
-private fun requiredJavaMajor(pack: PackInstance, javaManager: IJavaManager): Int? {
-    val manifest = pack.cachedManifest ?: return null
-    if (pack.packRef.origin == EngineSources.Mirror) return manifest.javaMajor
-    return javaManager.detectJavaVersion(manifest.minecraftVersion)
 }

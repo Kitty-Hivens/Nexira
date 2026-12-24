@@ -24,17 +24,20 @@ public final class dev/hivens/packs/api/BuildDownload {
 
 public final class dev/hivens/packs/api/CachedManifestSnapshot {
 	public static final field Companion Ldev/hivens/packs/api/CachedManifestSnapshot$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()I
 	public final fun component5 ()Ldev/hivens/packs/api/PackAuthRequirement;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;)Ldev/hivens/packs/api/CachedManifestSnapshot;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;ILjava/lang/Object;)Ldev/hivens/packs/api/CachedManifestSnapshot;
+	public final fun component6 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;Z)Ldev/hivens/packs/api/CachedManifestSnapshot;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/PackAuthRequirement;ZILjava/lang/Object;)Ldev/hivens/packs/api/CachedManifestSnapshot;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthRequirement ()Ldev/hivens/packs/api/PackAuthRequirement;
+	public final fun getDeclaredJava ()Ljava/lang/Integer;
+	public final fun getJavaDeclared ()Z
 	public final fun getJavaMajor ()I
 	public final fun getLoaderName ()Ljava/lang/String;
 	public final fun getLoaderVersion ()Ljava/lang/String;

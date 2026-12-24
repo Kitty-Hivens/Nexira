@@ -357,6 +357,7 @@ class PackUpdateService(
                     loaderName = target.loader.name,
                     loaderVersion = target.loader.version,
                     javaMajor = target.java.major,
+                    javaDeclared = true,
                     authRequirement = target.auth?.toDomain(),
                 ),
                 // The choice as it stands now, carried onto the new build. The files

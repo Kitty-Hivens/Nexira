@@ -99,12 +99,17 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
  * [pack] on [loaderId] at [version], as the record stores it: "vanilla" for no
  * loader, and no version for vanilla, since a version of nothing would be read as
  * a loader's. A blank version for a loader is kept blank, which the next launch
- * reads as the latest and then pins.
+ * reads as the latest and then pins. The Java the pack's author named was named for their loader, so it does not go
+ * over to another.
  */
 internal fun withLoader(pack: PackInstance, loaderId: String?, version: String): PackInstance =
     pack.copy(
-        cachedManifest = pack.cachedManifest?.copy(
-            loaderName = loaderId ?: "vanilla",
-            loaderVersion = if (loaderId == null) "" else version.trim(),
-        ),
+        cachedManifest = pack.cachedManifest?.let { manifest ->
+            val loader = loaderId ?: "vanilla"
+            manifest.copy(
+                loaderName = loader,
+                loaderVersion = if (loaderId == null) "" else version.trim(),
+                javaDeclared = manifest.javaDeclared && loader.equals(manifest.loaderName, ignoreCase = true),
+            )
+        },
     )

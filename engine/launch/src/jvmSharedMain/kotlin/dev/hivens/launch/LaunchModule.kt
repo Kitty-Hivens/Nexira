@@ -96,7 +96,7 @@ object LaunchKeysContribution : KeyContribution {
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
-        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
+        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>(), context.services.get<IJavaManager>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
@@ -110,10 +110,13 @@ object LaunchKeysContribution : KeyContribution {
 }
 
 /** What [provisioner] can prepare. */
-private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : RuntimeChoices {
+private class ProvisionedChoices(private val provisioner: RuntimeProvisioner, private val java: IJavaManager) : RuntimeChoices {
     override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
 
     override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
+
+    override suspend fun javaMajor(gameVersion: String, loader: String?, declared: Int?): Int =
+        provisioner.knownJavaMajor(gameVersion, loader, declared) ?: java.detectJavaVersion(gameVersion)
 
     override suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption> =
         withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loader, gameVersion) }

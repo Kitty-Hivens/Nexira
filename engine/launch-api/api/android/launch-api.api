@@ -127,8 +127,14 @@ public final class dev/hivens/launch/api/LaunchView$Stopping : dev/hivens/launch
 
 public abstract interface class dev/hivens/launch/api/RuntimeChoices {
 	public abstract fun gameVersions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun javaMajor (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun javaMajor$default (Ldev/hivens/launch/api/RuntimeChoices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun loaderVersions (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun loaders (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/hivens/launch/api/RuntimeChoices$DefaultImpls {
+	public static synthetic fun javaMajor$default (Ldev/hivens/launch/api/RuntimeChoices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/hivens/launch/api/loader/InstallerRunner {
@@ -236,11 +242,13 @@ public final class dev/hivens/launch/api/loader/LoaderRefused : java/io/IOExcept
 
 public abstract interface class dev/hivens/launch/api/loader/LoaderResolver {
 	public fun availableVersions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getJavaMajor ()Ljava/lang/Integer;
 	public abstract fun resolve (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/hivens/launch/api/loader/LoaderResolver$DefaultImpls {
 	public static fun availableVersions (Ldev/hivens/launch/api/loader/LoaderResolver;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getJavaMajor (Ldev/hivens/launch/api/loader/LoaderResolver;)Ljava/lang/Integer;
 }
 
 public abstract interface class dev/hivens/launch/api/loader/LoaderSetup {

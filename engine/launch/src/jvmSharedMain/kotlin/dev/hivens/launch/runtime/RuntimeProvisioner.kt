@@ -150,6 +150,14 @@ class RuntimeProvisioner(
     )
 
     /**
+     * The Java a launch of [mcVersion] with [loaderName] takes, as far as it is known without the network: the loader's
+     * own, then the one [declared] by the author of the pack, then Mojang's for a version that was read before.
+     */
+    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, declared: Int? = null): Int? = withContext(Dispatchers.IO) {
+        loaderRegistry.resolverFor(loaderName, mcVersion)?.javaMajor ?: declared ?: keptVersion(mcVersion)?.javaVersion?.majorVersion
+    }
+
+    /**
      * Ensures the full runtime for [mcVersion] + the given loader is present
      * in the shared roots: the vanilla base, plus -- when [loaderName] names a
      * known loader -- that loader's overlay merged on top (loader libraries win
@@ -260,6 +268,7 @@ class RuntimeProvisioner(
             natives = baseNatives + overrideNatives,
             // Loader override (Cleanroom -> 25) wins; else inherit vanilla's declared.
             javaMajor = profile.javaMajor ?: vanilla.javaMajor,
+            loaderJavaMajor = profile.javaMajor,
             loaderVersion = profile.version,
         ), progress)
     }
@@ -575,17 +584,21 @@ class RuntimeProvisioner(
      * A corrupt/partial cache (rare; writes are atomic) falls back to a refetch.
      */
     private suspend fun loadOrFetchVersion(mcVersion: String): MojangVersion {
+        keptVersion(mcVersion)?.let { return it }
         val cachePath = inLibraries(versionJsonRelPath(mcVersion), mcVersion)
-        if (Files.isRegularFile(cachePath)) {
-            runCatching { json.decodeFromString(MojangVersion.serializer(), readUtf8(cachePath)) }
-                .onSuccess { return it }
-                .onFailure { log.warn("cached version json for {} unreadable; refetching", mcVersion) }
-        }
         val text = fetchText(resolveVersionUrl(mcVersion))
         val parsed = json.decodeFromString(MojangVersion.serializer(), text)
         runCatching { writeBytes(cachePath, text.toByteArray()) }
             .onFailure { log.warn("could not cache version json for {}", mcVersion, it) }
         return parsed
+    }
+
+    /** What Mojang says of [mcVersion], where it was read before and still reads. */
+    private fun keptVersion(mcVersion: String): MojangVersion? {
+        val path = inLibraries(versionJsonRelPath(mcVersion), mcVersion).takeIf { Files.isRegularFile(it) } ?: return null
+        return runCatching { json.decodeFromString(MojangVersion.serializer(), readUtf8(path)) }
+            .onFailure { log.warn("cached version json for {} unreadable", mcVersion) }
+            .getOrNull()
     }
 
     /**

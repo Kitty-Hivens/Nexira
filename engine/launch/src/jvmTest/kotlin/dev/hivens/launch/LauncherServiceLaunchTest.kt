@@ -144,6 +144,7 @@ class LauncherServiceLaunchTest {
     private suspend fun LauncherService.launch(
         runtime: InstanceRuntime = InstanceRuntime(),
         seal: (suspend () -> Boolean)? = null,
+        manifest: CachedManifestSnapshot = this@LauncherServiceLaunchTest.manifest,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
@@ -174,6 +175,18 @@ class LauncherServiceLaunchTest {
             ),
             host.requests.single(),
         )
+    }
+
+    @Test
+    fun `the Java is the loader's, then the one the pack's author named, then the game's`() = runTest {
+        val declared = manifest.copy(javaMajor = 17, javaDeclared = true)
+        suspend fun asked(resolved: ResolvedRuntime, manifest: CachedManifestSnapshot) =
+            FakeHost().also { service(it, resolved).launch(manifest = manifest) }.requests.single().javaMajor
+
+        assertEquals(17, asked(resolved, declared), "the author goes before Mojang")
+        assertEquals(25, asked(resolved.copy(javaMajor = 25, loaderJavaMajor = 25), declared), "a loader runs on no other")
+        assertEquals(21, asked(resolved, declared.copy(javaDeclared = false)), "a reading of the version is nobody's word")
+        assertEquals(8, asked(resolved.copy(javaMajor = null), manifest), "and stands in where Mojang names none")
     }
 
     @Test
