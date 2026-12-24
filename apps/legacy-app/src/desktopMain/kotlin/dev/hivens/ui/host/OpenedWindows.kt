@@ -21,16 +21,10 @@ import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.ui.CompositionContent
 import dev.hivens.ui.ShellLook
 import dev.hivens.ui.ShellLookValues
-import dev.hivens.ui.chrome.LocalChromeClose
-import dev.hivens.ui.chrome.LocalFrameRegions
-import dev.hivens.ui.chrome.LocalWindow
-import dev.hivens.ui.chrome.LocalWindowHide
-import dev.hivens.ui.chrome.ProvideDesktopWindowFrame
 import dev.hivens.ui.chrome.allows
 import dev.hivens.ui.chrome.minimum
 import dev.hivens.ui.chrome.size
 import dev.hivens.ui.chrome.titleIn
-import dev.hivens.ui.customization.LocalCustomization
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
@@ -119,7 +113,7 @@ fun OwnedCompositionWindows(document: Document, windows: CompositionWindows) {
 /**
  * Opens and closes the windows the compositions are shown in, following what [CompositionWindows] says.
  *
- * One of these per owner: the launcher itself, whose windows take the words, the face and the customization the main
+ * One of these per owner: the launcher itself, whose windows take the words and the face the main
  * shell decided through [look], and a composition, whose windows are drawn in what it is drawn in and have none of
  * their own.
  */
@@ -208,8 +202,7 @@ private class CompositionWindowOpener(
     }
 
     /**
-     * What is drawn in the window: its own level in the host's registry, its own layers and dismiss stack, and the
-     * window locals of its own window. It draws in the answers of every axis of the look, read off the app level as
+     * What is drawn in the window: its own level in the host's registry, and its own layers and dismiss stack. It draws in the answers of every axis of the look, read off the app level as
      * the main window reads them.
      */
     @Composable
@@ -247,24 +240,14 @@ private class CompositionWindowOpener(
                 // is what the window's own level is made under. One a composition owns stands under the owner's level,
                 // which it has from where it is.
                 Kernel(look) {
-                    CompositionLocalProvider(
-                        LocalWindow provides window,
-                        LocalFrameRegions provides regions,
-                        LocalChromeClose provides close,
-                        LocalWindowHide provides close,
-                    ) {
-                        appLevel.read(ShellLookValues.Look).Provide {
-                            HostedWindow(id, owner, backend, registry) {
-                                // Inside the window's level, which publishes what the frame offers.
-                                ProvideDesktopWindowFrame(window, regions, close) {
-                                    // Around the theme, as in the main window: the layers belong to the window, and a
-                                    // layer takes its theme from where it is opened.
-                                    LayerHost(layers, Modifier.fillMaxSize()) {
-                                        Themed(look) {
-                                            NxSurface(SurfaceKind.Page, Modifier.fillMaxSize(), shape = RectangleShape) {
-                                                CompositionContent(name, composition.start)
-                                            }
-                                        }
+                    appLevel.read(ShellLookValues.Look).Provide {
+                        HostedWindow(id, owner, backend, registry) {
+                            // Around the theme, as in the main window: the layers belong to the window, and a
+                            // layer takes its theme from where it is opened.
+                            LayerHost(layers, Modifier.fillMaxSize()) {
+                                Themed(look) {
+                                    NxSurface(SurfaceKind.Page, Modifier.fillMaxSize(), shape = RectangleShape) {
+                                        CompositionContent(name, composition.start)
                                     }
                                 }
                             }
@@ -277,7 +260,7 @@ private class CompositionWindowOpener(
 }
 
 /**
- * The words and the customization the main shell decided, for a window apart from any composition. One drawn inside a
+ * The words the main shell decided, for a window apart from any composition. One drawn inside a
  * composition has them already.
  */
 @Composable
@@ -285,7 +268,7 @@ private fun Apart(look: ShellLook?, content: @Composable () -> Unit) {
     if (look == null) {
         content()
     } else {
-        CompositionLocalProvider(LocalTranslator provides look.words, LocalCustomization provides look.customization, content = content)
+        CompositionLocalProvider(LocalTranslator provides look.words, content = content)
     }
 }
 

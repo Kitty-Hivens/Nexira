@@ -18,6 +18,14 @@ data class ScreenView(
 )
 
 /**
+ * What opens this screen as a section, the way an entry of a rail does: over [start], the screen the composition starts
+ * on, so back from it comes there and sections do not pile up. On top of what is shown where [start] is null, and where
+ * [screens] have it shown over the page, so closing it comes back to that page.
+ */
+fun ScreenId.section(start: ScreenId?, screens: List<ScreenView>): Show =
+    Show(this, over = start.takeUnless { screens.any { it.id == this && it.presentation == ScreenPresentation.Overlay } })
+
+/**
  * How a screen is shown. Either way it is a page of the history like any other, opened by [PagesKeys.Show] and left by
  * going back: only where the host draws it differs.
  */

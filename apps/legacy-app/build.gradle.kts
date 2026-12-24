@@ -234,6 +234,10 @@ kotlin {
                 implementation(project(":modules:sessions"))
                 // The containers a document lays its widgets out with.
                 implementation(project(":modules:layout-containers"))
+                // The rails with their entries, the title bar and the trail of pages in it.
+                implementation(project(":modules:rails"))
+                implementation(project(":modules:title-bar"))
+                implementation(project(":pages:trail"))
                 // The report of a crash, which the launcher asks for before it has a service, and the bundle sent with one.
                 implementation(project(":modules:diagnostics"))
                 // The last things that happened, for both.

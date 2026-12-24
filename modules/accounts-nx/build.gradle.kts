@@ -17,9 +17,12 @@ dependencies {
     api(project(":kernel:widget-api"))
     implementation(project(":modules:accounts-api"))
     implementation(project(":modules:i18n-api"))
+    // The rail its button stands in: how that marks an entry, and which one the person is in.
+    implementation(project(":modules:rails-api"))
     // The player's face is read off the skin the wardrobe keeps.
     implementation(project(":modules:wardrobe-api"))
     implementation(project(":modules:raster-api"))
+    implementation(project(":artifacts:raster-image"))
     // Where the window has no room for the card, the profile page is shown in its place.
     implementation(project(":pages:pages-api"))
     implementation(project(":pages:profile-page-api"))

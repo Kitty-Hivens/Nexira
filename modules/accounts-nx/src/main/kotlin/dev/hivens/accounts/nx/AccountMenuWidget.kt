@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -17,9 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -39,19 +34,21 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.profile.page.api.ProfilePage
+import dev.hivens.rails.api.RailSelection
+import dev.hivens.rails.api.RailsKeys
+import dev.hivens.rails.api.rememberRailSection
 import dev.hivens.scope.PublishCommand
+import dev.hivens.ui.nx.NxRailGlyph
+import dev.hivens.ui.nx.NxRailItem
+import dev.hivens.ui.nx.NxRailMark
+import dev.hivens.ui.theme.toWidgetColorOrNull
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.AnchoredLayer
-import dev.hivens.ui.layers.layerTrigger
-import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.NxShapes
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
@@ -74,7 +71,9 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show)
     val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
     val hasPage = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty().any { it.id == ProfilePage.Screen }
-    val onPage = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen == ProfilePage.Screen
+    val onPage = rememberRailSection(instance.instanceId, page = ProfilePage.Screen.value, shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.page)
+    val selection = rememberScopedSource(RailsKeys.Selection).valueOrNull() ?: RailSelection()
+    val accent = selection.accent.toWidgetColorOrNull() ?: NxColor.lead()
     val room = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
     var open by remember { mutableStateOf(false) }
     val page = show.takeIf { hasPage && room.width < ROOM_FOR_THE_CARD }
@@ -86,15 +85,17 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull().orEmpty()
     LaunchedEffect(flows, open) { if (signIn.follow(flows, open)) open = true }
     Box(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier.fillMaxWidth().height(54.dp).layerTrigger()
-                .clickable(role = Role.Button) { if (page != null) page(Show(ProfilePage.Screen, over = start)) else open = !open }
-                .semantics { contentDescription = listOfNotNull(s.text("accountsOpen"), session?.name).joinToString(": ") },
-            contentAlignment = Alignment.Center,
+        NxRailItem(
+            active    = open || onPage,
+            onClick   = { if (page != null) page(Show(ProfilePage.Screen, over = start)) else open = !open },
+            modifier  = Modifier.semantics { contentDescription = listOfNotNull(s.text("accountsOpen"), session?.name).joinToString(": ") },
+            mark      = NxRailMark.valueOf(selection.mark.name),
+            accent    = accent,
+            highlight = selection.hoverHighlight,
+            role      = Role.Button,
         ) {
-            if (open || onPage) Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(width = 3.dp, height = 26.dp).clip(NxShapes.capsule).background(NxColor.lead()))
             // With nobody to show it is one of the rail's glyphs, drawn as the others are.
-            if (session == null) Symbol(NxIcon.Person, contentDescription = null, tint = if (open || onPage) NxColor.lead() else NxInk.main.copy(alpha = 0.72f), fill = if (open || onPage) 1f else 0f, size = 24.dp)
+            if (session == null) NxRailGlyph(NxIcon.Person, open || onPage, accent = accent, outlined = selection.outlineIcons)
             else PlayerHead(session.player, 28.dp)
         }
         BesideTheRail(open, onDismiss = { open = false }) { AccountCard(instance, state, kept, signIn, Modifier.width(420.dp).heightIn(max = room.height - CARD_GAP * 2)) }

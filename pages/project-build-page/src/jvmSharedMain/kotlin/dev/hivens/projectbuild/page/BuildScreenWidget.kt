@@ -1,8 +1,11 @@
 package dev.hivens.projectbuild.page
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
@@ -15,5 +18,7 @@ import dev.hivens.widget.model.Widget
 fun BuildScreenWidget() {
     val target = rememberScopedSource(ProjectPage.Project.key).valueOrNull() ?: return
     val build = rememberScopedSource(ProjectBuildPage.Build.key).valueOrNull() ?: return
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    LaunchedEffect(setName, build) { if (build.versionNumber.isNotBlank()) setName?.invoke(build.versionNumber) }
     ModVersionScreen(target = target, versionId = build.versionId)
 }

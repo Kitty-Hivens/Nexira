@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.layers.layerBody
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -67,6 +68,7 @@ fun NxOverlay(
         paneTitle             = title,
         returnFocus           = null,
         insets                = WindowInsets(0),
+        ownBody               = true,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val size = overlaySize(maxWidth, maxHeight)
@@ -79,9 +81,9 @@ fun NxOverlay(
             NxSurface(
                 kind     = if (whole) SurfaceKind.Page else SurfaceKind.Dialog,
                 modifier = if (size == null) {
-                    Modifier.fillMaxSize()
+                    Modifier.fillMaxSize().layerBody()
                 } else {
-                    Modifier.fillMaxWidth(size.width).widthIn(max = OVERLAY_MAX_WIDTH).fillMaxHeight(size.height)
+                    Modifier.fillMaxWidth(size.width).widthIn(max = OVERLAY_MAX_WIDTH).fillMaxHeight(size.height).layerBody()
                 },
                 shape    = if (whole) RectangleShape else NxShapes.sheet,
             ) {

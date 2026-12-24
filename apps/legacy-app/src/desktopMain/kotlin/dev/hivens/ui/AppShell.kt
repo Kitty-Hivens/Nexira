@@ -37,11 +37,6 @@ import dev.hivens.tray.bringBack
 import dev.hivens.tray.TrayStrings
 import dev.hivens.ui.bootstrap.ShellStartup
 import dev.hivens.ui.bootstrap.StartupPolicy
-import dev.hivens.ui.chrome.LocalChromeClose
-import dev.hivens.ui.chrome.LocalFrameRegions
-import dev.hivens.ui.chrome.LocalWindow
-import dev.hivens.ui.chrome.LocalWindowHide
-import dev.hivens.ui.chrome.ProvideDesktopWindowFrame
 import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
@@ -51,8 +46,6 @@ import dev.hivens.ui.chrome.size
 import dev.hivens.ui.components.QuitGate
 import dev.hivens.ui.components.QuitWithGameHost
 import dev.hivens.ui.console.ConsoleCommands
-import dev.hivens.ui.customization.CustomizationStore
-import dev.hivens.ui.customization.LocalCustomization
 import dev.hivens.ui.debug.DebugOverlay
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
@@ -496,10 +489,6 @@ private fun ShellContent(
                 ),
             )
         }
-        // What a build before the rail's own selection left in the customization file,
-        // provided as [LocalCustomization]: the left rail's defaults of its selection.
-        val customizations: CustomizationStore = hostService()
-        val customization = customizations.settings
 
         // Localized tray labels, derived from the active locale's strings.
         // Strings is a data class, so its structural equality lets the
@@ -585,12 +574,11 @@ private fun ShellContent(
 
         // The console is a window of its own beside this one (see ShellHost) and
         // draws in what this shell decided, published for it here.
-        PublishShellLook(look, appLevel, interfaceText, customization)
+        PublishShellLook(look, appLevel, interfaceText)
 
         // ── Main window ────────────────────────────────────────────────
         // The close path: hide to the tray if it is available, else quit. Hoisted so
-        // the OS close request and the custom caption Close button (LocalChromeClose)
-        // share it.
+        // the OS close request and the window's own close command share it.
         val onCloseChrome: () -> Unit = {
             if (tray.canBeReady) {
                 // canBeReady (not isSupported) so we don't kill the launcher
@@ -670,7 +658,6 @@ private fun ShellContent(
 
             KernelLocals {
             CompositionLocalProvider(
-                LocalCustomization                       provides customization,
                 // Dev UI-debug seams: report-only bounds instrumentation, mounted
                 // ONLY while a non-release build has the overlay on AND a facet needs
                 // it -- else identity, so a dev build with the overlay off runs the
@@ -682,10 +669,6 @@ private fun ShellContent(
                 LocalSlotChromeModifier                  provides
                     if (debugOverlay.available && debugOverlay.enabled && debugOverlay.needsDecorators)
                         debugOverlay.slotChrome else IdentitySlotChromeModifier,
-                LocalWindow                              provides window,
-                LocalFrameRegions                        provides regions,
-                LocalChromeClose                         provides onCloseChrome,
-                LocalWindowHide                          provides { window.visible(false) },
             ) {
             // Every axis of the look the manager answers, around all the window draws.
             // The shell knows none of them: it wraps what it draws in the one value.
@@ -694,9 +677,6 @@ private fun ShellContent(
             // The main window in the host's registry, and its level, for as long as
             // this shell draws it. The console is a window of its own beside it.
             HostedWindow(WindowId.Main, WindowOwner.Launcher, mainBackend, windowRegistry) {
-            // The caption buttons and the drag lane offer what the window allows, read off
-            // the window's level, so they stand inside it.
-            ProvideDesktopWindowFrame(window, regions, onCloseChrome) {
             // A press nothing under the pointer took is the window's input too, and so are the thumb buttons.
             LayerHost(
                 windowLayers,
@@ -744,10 +724,9 @@ private fun ShellContent(
                 )
             }
             } // end LayerHost
-            } // end ProvideDesktopWindowFrame
             } // end HostedWindow(Main)
             } // end Look.Provide
-            } // end CompositionLocalProvider(LocalCustomization)
+            } // end CompositionLocalProvider
             } // end KernelLocals
         }
     }

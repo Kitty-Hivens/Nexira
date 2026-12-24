@@ -90,11 +90,12 @@ fun NxDialog(
     paneTitle: String? = null,
     returnFocus: FocusRequester? = null,
     content: @Composable () -> Unit,
-) = ModalLayer(onDismissRequest, dismissOnOutsidePress, defaultWidth, scrim, enter, paneTitle, returnFocus, WindowInsets.safeDrawing, content)
+) = ModalLayer(onDismissRequest, dismissOnOutsidePress, defaultWidth, scrim, enter, paneTitle, returnFocus, WindowInsets.safeDrawing, content = content)
 
 /**
  * [NxDialog] with the room it keeps clear of the system named by the caller: [insets] pads what it lays over the
- * scrim, so a caller that frames the system's edges itself passes none.
+ * scrim, so a caller that frames the system's edges itself passes none. [ownBody] is for one that lays its body out inside
+ * a larger [content] and marks it with [layerBody] there: a press beside the body is one outside the layer.
  */
 @Composable
 internal fun ModalLayer(
@@ -106,6 +107,7 @@ internal fun ModalLayer(
     paneTitle: String?,
     returnFocus: FocusRequester?,
     insets: WindowInsets,
+    ownBody: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     OpeningSound()
@@ -129,7 +131,7 @@ internal fun ModalLayer(
             AnimatedVisibility(visibleState = arrival, enter = enter) {
                 DialogWidth(defaultWidth) {
                     Box(
-                        Modifier.layerBody().semantics {
+                        (if (ownBody) Modifier else Modifier.layerBody()).semantics {
                             dialog()
                             if (pane != null) this.paneTitle = pane
                         },

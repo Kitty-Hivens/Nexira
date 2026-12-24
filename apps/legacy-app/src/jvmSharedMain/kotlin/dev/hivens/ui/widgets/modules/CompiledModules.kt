@@ -70,6 +70,9 @@ import dev.hivens.layout.containers.LayoutContainersModule
 import dev.hivens.decor.DecorModule
 import dev.hivens.input.bindings.InputBindingsModule
 import dev.hivens.sessions.strip.SessionsStripModule
+import dev.hivens.rails.RailsModule
+import dev.hivens.title.bar.TitleBarModule
+import dev.hivens.trail.TrailModule
 import dev.hivens.theme.picker.page.ThemePickerPageModule
 import dev.hivens.about.page.AboutPageModule
 import dev.hivens.settings.page.SettingsPageModule
@@ -128,7 +131,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
+        PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, RailsModule, TitleBarModule, TrailModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayerModule, MusicModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundAxisModule, SoundNxModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,

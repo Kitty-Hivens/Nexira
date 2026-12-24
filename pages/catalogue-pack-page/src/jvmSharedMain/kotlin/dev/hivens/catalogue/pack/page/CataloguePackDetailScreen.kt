@@ -62,6 +62,8 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 import dev.hivens.scope.ProvideScoped
+import dev.hivens.catalogue.api.packTargetKey
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
@@ -154,6 +156,11 @@ fun CataloguePackDetailScreen(
     }
     var tab by tabState
     val loaded = (status as? PackPageStatus.Loaded)?.details
+    // Until the page is read, what it was called on a visit before, and the id where there was none.
+    val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    val name = loaded?.title ?: names[packTargetKey(origin, packId)] ?: packId
+    LaunchedEffect(setName, name) { setName?.invoke(name) }
     val tabs = remember(loaded) { loaded?.let(::tabsOf) ?: listOf(PackTab.Description) }
     LaunchedEffect(tabs) { if (tab !in tabs) tab = PackTab.Description }
     val pagePart = CataloguePackPage(
@@ -193,8 +200,6 @@ fun CataloguePackDetailScreen(
         }
     }
 
-    loaded?.let { d ->
-    }
 }
 
 

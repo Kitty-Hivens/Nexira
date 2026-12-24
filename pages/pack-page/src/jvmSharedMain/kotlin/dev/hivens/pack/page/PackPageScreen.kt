@@ -1,12 +1,15 @@
 package dev.hivens.pack.page
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.scope.rememberScopedAction
@@ -24,6 +27,10 @@ fun PackScreenWidget() {
     val show = rememberScopedCommand(PagesKeys.Show)
     val rewrite = rememberScopedCommand(PagesKeys.Rewrite)
     val back = rememberScopedAction(HistoryKeys.Back)
+    // Followed, so a rename on the page is in the trail at once.
+    val name = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == pack }?.name
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    LaunchedEffect(setName, name) { if (name != null) setName?.invoke(name) }
     // Aims the window's browse at the pack, where a catalogue module answers it.
     val aim = rememberScopedCommand(CatalogueKeys.Aim)
     PackDetailScreen(

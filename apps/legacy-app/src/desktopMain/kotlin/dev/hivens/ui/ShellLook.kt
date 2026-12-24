@@ -7,13 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.hivens.i18n.api.Translator
-import dev.hivens.ui.customization.CustomizationSettings
 import dev.hivens.scope.LevelScope
 
 /**
  * What the main window decided about how the launcher reads, for the windows beside it.
  *
- * The language, a sample of the interface's words and the customization are decided by the main
+ * The language and a sample of the interface's words are decided by the main
  * window's shell, where the settings that change them live. A window of the
  * application next to it, the console, is not inside that composition and inherits
  * none of it, so the shell writes what it decided here and the other window reads
@@ -27,20 +26,16 @@ class ShellLook(words: Translator) {
         private set
     var interfaceText: String by mutableStateOf("")
         private set
-    var customization: CustomizationSettings by mutableStateOf(CustomizationSettings())
-        private set
 
-    fun update(words: Translator, interfaceText: String, customization: CustomizationSettings) {
+    fun update(words: Translator, interfaceText: String) {
         this.words = words
         this.interfaceText = interfaceText
-        this.customization = customization
     }
 }
 
 /**
  * Keeps [look] on what the main window draws with: the words as [app] answers them
- * (see [ShellLookValues]), and what only the shell knows, [interfaceText] and
- * [customization].
+ * (see [ShellLookValues]), and what only the shell knows, [interfaceText].
  *
  * The words are read here, in a restart scope of its own, so a language switched
  * anywhere reaches the console at once. Published from the shell's scope, which did
@@ -52,8 +47,7 @@ internal fun PublishShellLook(
     look: ShellLook,
     app: LevelScope,
     interfaceText: String,
-    customization: CustomizationSettings,
 ) {
     val words = app.read(ShellLookValues.Words)
-    SideEffect { look.update(words, interfaceText, customization) }
+    SideEffect { look.update(words, interfaceText) }
 }

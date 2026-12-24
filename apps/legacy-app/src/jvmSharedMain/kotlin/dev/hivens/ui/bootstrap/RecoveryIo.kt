@@ -24,15 +24,12 @@ import dev.hivens.settings.files.SettingsDomainFiles
 object RecoveryIo {
 
     // Customization leaf files, each of which its owner re-seeds when absent
-    // (ThemeManager, the backgrounds module, ConsoleSettings, CustomizationManager).
+    // (ThemeManager, the backgrounds module, ConsoleSettings).
     // Kept as literals mirroring those owners -- they are not Storage constants
     // there.
     //
-    // customization.json belongs here and was missing: it holds the accent that
-    // re-seeds the entire generated palette, and the rail settings that can leave
-    // the navigation with no visible selection at all. Both are set from a panel
-    // reachable only by a keyboard chord, so this surface was the one way back
-    // from them and did not take it.
+    // customization.json is an older build's. The motion provider still carries a
+    // reduced motion over from it, so a reset that left it would bring that back.
     private val CUSTOMIZATION_FILES =
         listOf("themes.json", "background.json", "console.json", "customization.json")
 

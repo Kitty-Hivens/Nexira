@@ -25,6 +25,27 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Fixed
+
+- A press beside the settings closes them. The body of an `NxOverlay` was taken to be the whole window, so no press was ever beside it.
+- The card of accounts shows the player's figure on Android. `accounts-nx` is a jar for both platforms and called the picture decoder of `nx-ui` by the name its class has on a desktop.
+
+### The rails and the window's frame are modules'
+
+- `rails` brings the four regions the interface is arranged in and the entries `nav.entry` and `nav.screen`, `title-bar` brings `appshell.region.top`, and `trail` brings the breadcrumb. The host drew them all and named thirteen pages to do it. A saved layout names the same widgets, and the right rail folds by the same command.
+- An entry of the rail is active by the way the person went: the last page of the history an entry opens. A project opened from the catalogue marks the catalogue, where it always marked home, and the browse opened from a pack marks home, where it marked nothing. `rails-api` 1.0 lets a widget of another module be such an entry, and the account button is one, marked in the style the rail is set to.
+- The caption buttons and the lane the window is dragged by go through `WindowKeys`, which the window answered already. `DesktopWindowFrame`, `WindowFrame` and the locals that handed the window down (`LocalWindow`, `LocalFrameRegions`, `LocalChromeClose`, `LocalWindowHide`, `LocalWindowClass`, `LocalRightRailSheet`) are gone.
+- An entry whose screen no module brings is not drawn. `nav.screen` is on Android too.
+- `nx-ui` 2.2: `NxRailItem`, `NxRailGlyph` and `rememberWindowEdges`.
+
+### A page says what it is called
+
+- `pages-api` 1.3: a page fires `PageKeys.SetName` with its name, and the pages module keeps it on the page's history entry, where `HistoryEntry.name` reads it. An installed pack, a pack of the catalogue, a project, a build and the browse opened from a pack name themselves, so whatever lists the pages a person went through needs to know none of them. `ScreenId.section` opens a screen the way a rail does.
+
+### The rail keeps its look in one place
+
+- The host no longer reads how the left rail marks its active entry from `customization.json`. The rail keeps it in its own props in the interface document, and nothing has written that file since 2.5.1. `CustomizationManager`, `CustomizationStore`, `CustomizationSettings` and `withCarriedRailLook`, which put the file's values over the rail's defaults in the registry, are gone. A selection chosen in 2.5.0 or earlier and never set again comes back to the capsule. `motion-nx` still carries a reduced motion over from the file.
+
 ### The interface has sounds
 
 - A knock for a press, a breath for a tab and for a dialog that opens or closes, and one soft tone for a notice. Off until they are turned on in the settings, with a volume of their own. Silent while a game runs and half as loud under music. While they are off nothing is made and no stream is opened.

@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=2.1, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=5.1, nexira.catalogue=7.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.2, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=5.1, nexira.catalogue=7.0",
 ```
 
 | API id                 | Artifact                   | Package                        | What it is for                                                                                                     |

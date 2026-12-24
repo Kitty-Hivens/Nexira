@@ -40,6 +40,8 @@ object NxUi {
      * 2.0: [NxStandIn] stands for a wait, an emptiness and a failure alike, and the blocks that drew two of them apart are gone.
      *
      * 2.1: [NxField] takes the room inside it.
+     *
+     * 2.2: [NxRailItem] and [NxRailGlyph], an item of a rail, and [rememberWindowEdges], what the system keeps of the window.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 1)
+    val VERSION: ApiVersion = ApiVersion(2, 2)
 }

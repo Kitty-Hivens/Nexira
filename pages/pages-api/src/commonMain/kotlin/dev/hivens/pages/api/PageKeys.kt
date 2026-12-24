@@ -72,4 +72,11 @@ object PageKeys {
      * factories of that level read it too.
      */
     val Entry = SourceKey<HistoryEntry>("page.entry", ScopeLevel.Page)
+
+    /**
+     * Says what this page is called, the pack it is about say, for whatever lists the pages a person went through. Kept
+     * on the page's entry ([name]), so it is still there once the page is left. A page that is not the one shown says
+     * nothing. One that never says is called what its screen is, [ScreenView.title].
+     */
+    val SetName = CommandKey<String>("page.name.set", ScopeLevel.Page)
 }

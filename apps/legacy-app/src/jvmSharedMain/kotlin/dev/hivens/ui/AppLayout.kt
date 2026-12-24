@@ -2,19 +2,12 @@ package dev.hivens.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
-import dev.hivens.ui.chrome.LocalWindowClass
-import dev.hivens.ui.chrome.rememberWindowClass
 import dev.hivens.pack.ui.kit.LocalLinkFollower
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.hostService
@@ -32,7 +25,6 @@ import dev.hivens.widget.api.LocalMisplacedWidget
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.ProvideScoped
 import dev.hivens.scope.ProvideScopedCommand
-import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberLatestCommand
@@ -44,8 +36,6 @@ import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.Document
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SlotId
-import dev.hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hivens.catalogue.kit.rememberNavigatingLinkFollower
 import dev.hivens.catalogue.kit.LocalCatalogueSearch
@@ -58,7 +48,6 @@ fun AppLayout(
     /** The composition the window draws, by its name in the document. */
     composition: CompositionName,
 ) {
-    val windowClass = rememberWindowClass()
     // The page shown and what shows one, as the pages module answers them, nothing where it is not brought in.
     val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()
     val show = rememberShow()
@@ -90,7 +79,6 @@ fun AppLayout(
             LocalLinkFollower provides rememberNavigatingLinkFollower(),
             LocalCatalogueSearch provides rememberShellCatalogueSearch(shown, show),
             LocalPlane provides page,
-            LocalWindowClass provides windowClass,
         ) {
             ConfigView(
                 name     = composition,
@@ -190,42 +178,4 @@ private class CompositionFacts(level: LevelScope, name: CompositionName, record:
     override fun onAbandoned() = close()
 
     private fun close() = handles.forEach { it.close() }
-}
-
-// ─── Sidebar ─────────────────────────────────────────────────────────────────
-
-@Composable
-fun AppSidebar(
-    /** The left region, whose slots the rail's entries stand in. */
-    instance: WidgetInstance,
-    modifier: Modifier = Modifier.width(64.dp).fillMaxHeight(),
-) {
-    // No plane of its own: the rail's NxSurface wrapper (ShellLeftRegion) owns the background, so its own opacity and
-    // blur drive the matte, and the region applies the system insets.
-    Column(
-        modifier            = modifier.fillMaxHeight().padding(vertical = 4.dp).selectableGroup(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Items sit flush (spacing 0) so the rail is one contiguous column
-        // of clickable slots with no dead gap between buttons. Each NavSlot
-        // is taller than its icon and centers it, so the breathing room is
-        // the slot's own padding -- and stays clickable. No leading spacer
-        // for the same reason; fillMaxWidth keeps the slot's Column at rail
-        // width so items center.
-        // Scrolls when the window is shorter than the rail's content, which a phone held
-        // sideways is: the bottom group was cut off with no way to reach it. When it fits,
-        // the minimum height keeps the top group up and the bottom group down as before.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                SlotRenderer(instance, SlotId("top"), Modifier.fillMaxWidth(), spacing = 0.dp)
-                Column(Modifier.fillMaxWidth()) {
-                    SlotRenderer(instance, SlotId("bottom"), Modifier.fillMaxWidth(), spacing = 0.dp)
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-        }
-    }
 }

@@ -1,6 +1,7 @@
 package dev.hivens.pages.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -40,6 +41,15 @@ data class HistoryEntry(
         return if (next == this.values) this else copy(values = next)
     }
 }
+
+/** What the page of this entry says it is called ([PageKeys.SetName]), or null where it has not said. */
+val HistoryEntry.name: String? get() = PageName.read(values)
+
+/** Where a page's entry keeps its name. */
+internal val PageName: PageValue<String> = PageValue("page.name", String.serializer())
+
+/** This page called [name] from now on, to hand [PagesKeys.Rewrite]. For the module that answers [PageKeys.SetName]. */
+fun namedPage(name: String): Map<String, JsonElement?> = mapOf(PageName.of(name))
 
 /** [values] with every object's keys sorted, at any depth, so equal values read the same. */
 private fun ordered(values: Map<String, JsonElement>): JsonObject =

@@ -4,20 +4,9 @@ import dev.hivens.ui.nx.DestructiveConfirmDialog
 import androidx.compose.runtime.Composable
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.ui.i18n.nexiraStrings
-import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
-
-/**
- * Sign-out the way a widget offers it: the returned call asks the person first, in the window it is drawn in, and the
- * accounts module signs out only on a yes. Null where no accounts module is brought in.
- *
- * The question belongs to the window, not to the caller ([AccountKeys.SignOutAsked]), and [SignOutPrompt] puts it on
- * the window's layers.
- */
-@Composable
-fun rememberSignOutRequest(): (() -> Unit)? = rememberScopedAction(AccountKeys.AskSignOut)
 
 /**
  * Draws the window's open sign-out question, and answers it with the person's choice.

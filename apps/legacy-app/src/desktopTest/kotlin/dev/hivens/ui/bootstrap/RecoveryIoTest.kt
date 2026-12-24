@@ -112,10 +112,8 @@ class RecoveryIoTest {
 
     @Test
     fun `resetCustomization clears every appearance file, customization included`() {
-        // The accent in customization.json re-seeds the whole generated palette
-        // and the rail fields can leave navigation with no visible selection, so
-        // a reset that skips this file cannot undo the states it exists for. It
-        // did skip it: the list named three owners and there were four.
+        // The motion provider carries a reduced motion over from customization.json,
+        // so a reset that left the file would bring it back.
         val files = listOf("themes.json", "background.json", "console.json", "customization.json")
             .map { dataDir / it }
         files.forEach { Files.writeString(it, "{}") }

@@ -44,11 +44,8 @@ import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.InputEvent
-import dev.hivens.ui.chrome.LocalRightRailSheet
 import dev.hivens.ui.chrome.keepsFocus
 import dev.hivens.ui.console.ConsoleCommands
-import dev.hivens.ui.customization.CustomizationStore
-import dev.hivens.ui.customization.LocalCustomization
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
 import dev.hivens.ui.debug.IdentityWidgetDecorator
 import dev.hivens.ui.host.CompositionWindows
@@ -155,15 +152,10 @@ private fun AndroidShellContent() {
         val s = nexiraStrings()
         val interfaceText = s.text("settingsTitle") + s.text("navLibrary") + s.text("aboutTitle")
 
-        val customizations: CustomizationStore = hostService()
-        val customization = customizations.settings
-
         KernelLocals {
         CompositionLocalProvider(
-            LocalCustomization provides customization,
             LocalWidgetDecorator provides IdentityWidgetDecorator,
             LocalSlotChromeModifier provides IdentitySlotChromeModifier,
-            LocalRightRailSheet provides true,
         ) {
           // Every axis of the look the manager answers, around all the window draws.
           // The shell knows none of them: it wraps what it draws in the one value.

@@ -95,6 +95,9 @@
 :modules:i18n
 :modules:i18n-api
 :modules:input-bindings
+:modules:rails
+:modules:title-bar
+:pages:trail
 :engine:launch
 :engine:launch-api
 :modules:layout-containers

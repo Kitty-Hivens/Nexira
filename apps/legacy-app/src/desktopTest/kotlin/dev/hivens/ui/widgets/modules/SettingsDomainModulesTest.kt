@@ -156,7 +156,7 @@ class SettingsDomainModulesTest {
         val engine = NexiraStrings.engine(null, "uk").apply { take("fixture", words) }
         assertEquals(LanguageInfo("uk", "Українська", "east-slavic", listOf("ru")), engine.current.value.language)
         assertEquals("Покладено фікстурою до слів лаунчера", engine.strings(NexiraStrings.NAMESPACE).text("fixture.inLauncher"))
-        assertEquals(NexiraStrings.shipped("ru").text("navBack"), engine.strings(NexiraStrings.NAMESPACE).text("navBack"), "what it lacks reads in Russian")
+        assertEquals(NexiraStrings.shipped("ru").text("trayShow"), engine.strings(NexiraStrings.NAMESPACE).text("trayShow"), "what it lacks reads in Russian")
         assertEquals(listOf("uk", "ru"), engine.readingOrder)
         engine.withdraw("fixture")
         assertEquals("en", engine.current.value.language.tag, "the language leaves with the jar")

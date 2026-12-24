@@ -232,12 +232,4 @@ class JarModuleIsolationTest {
         }
         return name.replace('/', '.')
     }
-
-    private companion object {
-        /** A file facade of nx-ui in `dev.hivens.ui.nx`. */
-        const val NX_BUTTON = "dev.hivens.ui.nx.NxButtonKt"
-
-        /** A class of app in `dev.hivens.ui.customization`, a package nx-ui shares. */
-        const val CLIENT_UI_SHARED_PACKAGE_CLASS = "dev.hivens.ui.customization.CustomizationManager"
-    }
 }

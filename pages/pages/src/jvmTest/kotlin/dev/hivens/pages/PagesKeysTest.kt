@@ -2,7 +2,10 @@ package dev.hivens.pages
 
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Opening
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.levelFor
+import dev.hivens.pages.api.name
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenPresentation
@@ -125,6 +128,29 @@ class PagesKeysTest {
         main.show(Show(pack))
         assertEquals(noted, main.shown())
         assertEquals(2, heard.size, "a history may still have to cut back to it")
+    }
+
+    @Test
+    fun `a page says what it is called, and stays the page it was`() {
+        val main = composition(listening = true)
+        main.show(Show(pack))
+        val opened = main.shown()!!
+        assertNull(opened.name)
+        main.pages.levelFor(opened).findCommand(PageKeys.SetName)!!.run("My pack")
+        assertEquals("My pack", main.shown()!!.name)
+        assertEquals(opened.page, main.shown()!!.page)
+        main.show(Show(library))
+        assertEquals("My pack", heard.last().left!!.name, "whatever keeps a history is handed the name with the page")
+    }
+
+    @Test
+    fun `a page no longer shown does not name the one that is`() {
+        val main = composition()
+        main.show(Show(pack))
+        val left = main.pages.levelFor(main.shown()!!)
+        main.show(Show(library))
+        left.findCommand(PageKeys.SetName)!!.run("My pack")
+        assertNull(main.shown()!!.name)
     }
 
     @Test

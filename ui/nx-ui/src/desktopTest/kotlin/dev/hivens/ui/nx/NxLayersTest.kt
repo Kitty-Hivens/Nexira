@@ -88,6 +88,36 @@ class NxLayersTest {
     }
 
     @Test
+    fun `a press beside an overlay closes it, and one inside does not`() = run {
+        var closed = 0
+        LayersWindow(side = 1000) {
+            NxOverlay(title = "Settings", onDismissRequest = { closed++ }, closeDescription = "Close") {
+                Box(Modifier.fillMaxSize())
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            window.click(Offset(500f, 500f))
+            assertEquals(0, closed, "the panel is under this press")
+            window.click(Offset(10f, 500f))
+            assertEquals(1, closed, "and the scrim under this one")
+        }
+    }
+
+    @Test
+    fun `an overlay that takes the whole window has nothing beside it to press`() = run {
+        var closed = 0
+        LayersWindow {
+            NxOverlay(title = "Settings", onDismissRequest = { closed++ }, closeDescription = "Close") {
+                Box(Modifier.fillMaxSize())
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            window.click(Offset(3f, 200f))
+            assertEquals(0, closed)
+        }
+    }
+
+    @Test
     fun `Escape closes the topmost popup, then the dialog, then what was open behind them`() = run {
         val closed = mutableListOf<String>()
         var dialogOpen by mutableStateOf(true)
@@ -577,9 +607,9 @@ private val MENU_INK = Color(0xFFFF2200)
  * directly where the window's back input would ask it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
+private class LayersWindow(side: Int = 400, content: @Composable () -> Unit) : AutoCloseable {
     val layers = WindowLayers()
-    private val scene = TestScene(width = 400, height = 400, density = Density(1f)) {
+    private val scene = TestScene(width = side, height = side, density = Density(1f)) {
         NxThemed(TestTheme, dark = true) {
             LayerHost(layers, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) { content() }

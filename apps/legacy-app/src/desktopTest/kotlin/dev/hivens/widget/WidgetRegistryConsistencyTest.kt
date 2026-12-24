@@ -56,19 +56,8 @@ class WidgetRegistryConsistencyTest {
     @Test
     fun `the host's own registry holds exactly these widget kinds`() {
         val expected = setOf(
-            // shell-as-surface region widgets
-            "appshell.region.left",
-            "appshell.region.center",
-            "appshell.region.right",
-            // custom title bar (top region + body wrapper + breadcrumb)
-            "appshell.region.top",
-            "appshell.region.body",
-            "appshell.topbar.breadcrumb",
             // editor-2 sample widgets
             "home.new.clock",
-            // unified configurable nav rail item
-            "nav.entry",
-            "nav.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "account.signout.prompt",
             "account.twofactor.prompt",

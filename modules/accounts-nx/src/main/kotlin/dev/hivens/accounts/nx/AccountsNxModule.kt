@@ -14,6 +14,7 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.profile.page.api.ProfilePageApi
+import dev.hivens.rails.api.RailsApi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.wardrobe.api.WardrobeApi
@@ -35,12 +36,13 @@ object AccountsNxModule : CompiledModule {
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 
-    // The skins the faces are read off, the page a narrow window shows instead of the card, the localized strings and
+    // The skins the faces are read off, the page a narrow window shows instead of the card, the rail the button stands in, the localized strings and
     // the axes of the look the kit reads. It draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
         WardrobeApi.ID to WardrobeApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         ProfilePageApi.ID to ProfilePageApi.VERSION,
+        RailsApi.ID to RailsApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

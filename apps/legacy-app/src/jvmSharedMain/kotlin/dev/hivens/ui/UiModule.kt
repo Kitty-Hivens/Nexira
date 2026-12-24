@@ -24,8 +24,6 @@ import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
 import dev.hivens.ui.accounts.ClientAccountsHost
 import dev.hivens.ui.bootstrap.RecoveryIo
-import dev.hivens.ui.customization.CustomizationManager
-import dev.hivens.ui.customization.CustomizationStore
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.Screens
@@ -61,8 +59,6 @@ import dev.hivens.ui.widgets.modules.WidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.hostTakenWords
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.ui.widgets.shell.ShellKeys
-import dev.hivens.ui.widgets.shell.withCarriedRailLook
 import dev.hivens.ui.widgets.state.HeldWidgetStates
 import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateGc
@@ -174,13 +170,6 @@ fun Declarations.uiCore(
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
         }
     }
-    // What a build before the rail's own selection left in the customization file, the rail's defaults of it.
-    // coerceInputValues is the half that matters: every field already has a default, so an unknown key was
-    // survivable while an unknown value was not. Coerced, one field takes its default.
-    single {
-        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
-        CustomizationStore(CustomizationManager(get<Path>(), json))
-    }
     // One owner of console.json for the three surfaces that read it: the shell's
     // window, Settings > Console and the pack's Logs tab.
     single { ConsoleSettingsStore(get<Path>(), get(), get()) }
@@ -261,7 +250,7 @@ fun Declarations.uiCore(
             directory = directory,
             stateFile = dataDir.resolve("widget-modules.json"),
             json      = get(),
-            builtIn   = withCarriedRailLook(builtIn, get<CustomizationStore>().settings),
+            builtIn   = builtIn,
             scope     = get(),
             host      = moduleHost(directory, dataDir),
             compiled  = compiled,
@@ -540,8 +529,6 @@ internal fun uiCommandRegistry(
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
-    // What the editor and the shell's regions publish while they are drawn.
-    declare(ShellKeys.ToggleRightRail)
     // What each window provides of the commands it takes.
     declare(WindowKeys.Maximize)
     declare(WindowKeys.Minimize)

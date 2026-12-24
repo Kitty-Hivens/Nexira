@@ -6,6 +6,7 @@ import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
+import dev.hivens.pages.api.namedPage
 import dev.hivens.pages.api.pagesHost
 import dev.hivens.pages.api.pagesHostProps
 import dev.hivens.pages.api.PagesKeys
@@ -109,6 +110,14 @@ object PagesKeysContribution : KeyContribution {
         keys.command(PagesKeys.Rewrite) { composition ->
             val page = composition.shownPage()
             command { values -> page.rewrite(values) }
+        }
+        keys.command(PageKeys.SetName) { page ->
+            command { name ->
+                // A page fading out has another one shown over it, whose name this is not.
+                val shown = page.find(PagesKeys.Shown)?.state?.value
+                val drawn = page.find(PageKeys.Entry)?.state?.value
+                if (shown != null && shown.page == drawn?.page) page.findCommand(PagesKeys.Rewrite)?.run(namedPage(name))
+            }
         }
         // The entry each page is drawn for, which the page host provides on the page's level.
         keys.owned(PageKeys.Entry) { HistoryEntry(ScreenId("sample")) }

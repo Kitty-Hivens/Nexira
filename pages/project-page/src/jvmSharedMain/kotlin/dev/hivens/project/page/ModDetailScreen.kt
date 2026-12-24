@@ -60,6 +60,9 @@ import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.ProvideScoped
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.ui.theme.NxInk
@@ -106,6 +109,12 @@ fun ModDetailScreen(
 ) {
     val visit = rememberProjectVisit(target)
     val view = rememberProjectPage(target, visit)
+
+    // Until the page is read, what it was called on a visit before.
+    val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    val name = if (view.loading) names[target.key] ?: view.title else view.title
+    LaunchedEffect(setName, name) { setName?.invoke(name) }
 
     // Saveable, not remembered. The only way to a build's page is the Versions
     // tab, and the shell keeps a screen's saveable state across a visit, so

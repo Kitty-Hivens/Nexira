@@ -297,6 +297,13 @@ include(":pages:project-build-page-api")
 include(":modules:sessions")
 // Plain containers a document lays its widgets out with.
 include(":modules:layout-containers")
+// The frame a composition is arranged in: the rails with their entries and the content between them, what a widget
+// needs to stand in a rail, and the title bar of a window that wears no frame of the system's.
+include(":modules:rails-api")
+include(":modules:rails")
+include(":modules:title-bar")
+// The way the person went through the pages, as a line of them.
+include(":pages:trail")
 // Files and folders the person picks: what a page asks with, and who opens the dialog on each platform.
 include(":modules:file-picker-api")
 include(":modules:file-picker")

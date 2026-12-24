@@ -15,12 +15,19 @@ import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.Show
+import dev.hivens.pages.api.section
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
 import dev.hivens.settings.page.api.SettingsPage
-import dev.hivens.ui.chrome.staticCrumbLabel
-import dev.hivens.ui.i18n.NexiraStrings
+import dev.hivens.background.page.api.BackgroundPage
+import dev.hivens.profile.page.api.ProfilePage
+import dev.hivens.theme.picker.page.api.ThemePickerPage
+import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.ui.widgets.modules.CompiledModules
+import dev.hivens.rails.NavEntryProps
+import dev.hivens.rails.screen
+import dev.hivens.widget.api.decodeProps
+import dev.hivens.widget.model.widgets
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.module.api.ModuleStrings
@@ -30,14 +37,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
-/** The launcher's own screens: each has a widget that draws it, a name in the trail, and is opened with what its page reads. */
+/** The launcher's own screens: each has a widget that draws it and a name, and is opened with what its page reads. */
 class LauncherConfigsTest {
 
-    private val strings = NexiraStrings.shipped("en")
-
     private fun Show.entry() = HistoryEntry(screen, values)
+
+    /** Every screen the build is to bring, by the id its page's API states. */
+    private val screenIds: Set<ScreenId> = setOf(
+        HomePage.Screen, BrowsePage.Screen, ProfilePage.Screen, WardrobePage.Screen, SettingsPage.Screen,
+        ThemePickerPage.Screen, AboutPage.Screen, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
+        CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
+    )
 
     private fun screenKind(id: String) = WidgetKind("screen.$id")
 
@@ -48,7 +59,7 @@ class LauncherConfigsTest {
     @Test
     fun `every screen has its widget, and every screen widget its screen`() {
         val screens = launcherAndControls.all().keys.map { it.value }.filter { it.startsWith("screen.") }.toSet()
-        assertEquals(LauncherScreens.all.map { screenKind(it.value).value }.toSet(), screens)
+        assertEquals(screenIds.map { screenKind(it.value).value }.toSet(), screens)
     }
 
     @Test
@@ -60,29 +71,18 @@ class LauncherConfigsTest {
 
     @Test
     fun `no two screens share an id`() {
-        val ids = LauncherScreens.all.map { it.value }
+        val ids = screenIds.map { it.value }
         assertEquals(13, ids.toSet().size)
     }
 
     @Test
     fun `a screen widget is not offered in the palette`() {
-        LauncherScreens.all.forEach { assertEquals(false, assertNotNull(launcherAndControls[screenKind(it.value)]).removable, it.value) }
-    }
-
-    @Test
-    fun `a screen nothing has to be looked up for names its crumb`() {
-        val named = LauncherScreens.all - setOf(PackPage.Screen, CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
-        val labels = named.associateWith { assertNotNull(staticCrumbLabel(HistoryEntry(it), strings), it.value) }
-        labels.forEach { (config, label) -> assertNotEquals("", label, config.value) }
-        assertEquals(labels.size, labels.values.toSet().size, "two places are called the same: $labels")
-        assertEquals("1.2", staticCrumbLabel(ProjectBuildPage.show(ProjectTarget.Catalogue("sodium"), "v1", "1.2").entry(), strings))
-        assertNull(staticCrumbLabel(PackPage.show("a").entry(), strings))
-        assertNull(staticCrumbLabel(HistoryEntry(ScreenId("made")), strings))
+        screenIds.forEach { assertEquals(false, assertNotNull(launcherAndControls[screenKind(it.value)]).removable, it.value) }
     }
 
     @Test
     fun `every screen the launcher brings is named in every language it ships`() {
-        assertEquals(LauncherScreens.all.map { it.value }.sorted(), contributed.map { it.second.id }.sorted(), "each screen is contributed once")
+        assertEquals(screenIds.map { it.value }.sorted(), contributed.map { it.second.id }.sorted(), "each screen is contributed once")
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
             contributed.forEach { (module, screen) ->
                 val words = assertNotNull(module.strings.tables[tag], "${module.id} in $tag")
@@ -92,22 +92,9 @@ class LauncherConfigsTest {
     }
 
     @Test
-    fun `a screen the trail names is called the same by the module that contributes it`() {
-        val named = LauncherScreens.all - setOf(PackPage.Screen, CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
-        ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
-            val trail = NexiraStrings.shipped(tag)
-            named.forEach { screen ->
-                val (module, contribution) = contributed.single { it.second.id == screen.value }
-                assertEquals(staticCrumbLabel(HistoryEntry(screen), trail), module.strings.tables.getValue(tag)[contribution.label], "${screen.value} in $tag")
-            }
-        }
-    }
-
-    @Test
-    fun `the catalogue from inside a pack is a page of its own, called otherwise`() {
+    fun `the catalogue from inside a pack is a page of its own`() {
         val into = BrowsePage.into("a").entry()
         assertNotEquals(HistoryEntry(BrowsePage.Screen).page, into.page)
-        assertNotEquals(staticCrumbLabel(HistoryEntry(BrowsePage.Screen), strings), staticCrumbLabel(into, strings))
         assertEquals("a", BrowsePage.Into.read(into.values))
     }
 
@@ -134,7 +121,7 @@ class LauncherConfigsTest {
         ScreenView(ScreenId(it.id), it.label, module.id, it.icon, it.kind, it.presentation)
     }
 
-    private fun section(screen: ScreenId, start: ScreenId?) = LauncherScreens.section(screen, start, screens)
+    private fun section(screen: ScreenId, start: ScreenId?) = screen.section(start, screens)
 
     @Test
     fun `a section stands over the screen the composition starts on`() {
@@ -154,5 +141,12 @@ class LauncherConfigsTest {
     fun `a section where nothing says where the composition starts goes on top`() {
         val history = History(HomePage.Screen).show(PackPage.show("a")).show(section(AboutPage.Screen, start = null))
         assertEquals(listOf(HomePage.Screen, PackPage.Screen, AboutPage.Screen), history.entries.map { it.screen })
+    }
+
+    @Test
+    fun `every page the standard document's rail opens is one the build brings`() {
+        val rail = StandardDocument.load().compositions.getValue(LauncherConfigs.Composition).widgets().filter { it.kind.value == "nav.entry" }
+        val targets = rail.map { it.decodeProps<NavEntryProps>().target }.mapNotNull { it.screen }.toSet()
+        assertEquals(emptySet(), targets - contributed.map { ScreenId(it.second.id) }.toSet())
     }
 }

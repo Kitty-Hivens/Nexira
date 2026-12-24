@@ -86,10 +86,10 @@ class BootLanguageTest {
     fun `a person's own translation is spoken from the first window on`() {
         settingsFile().writeText("""{"locale":"de"}""")
         dataDir.resolve(I18nModule.TRANSLATIONS_DIR).resolve("de").createDirectories()
-            .resolve("${NexiraStrings.NAMESPACE}.properties").writeText("navBack=Zurueck, wie ich es mag\n")
+            .resolve("${NexiraStrings.NAMESPACE}.properties").writeText("trayShow=Zurueck, wie ich es mag\n")
 
-        assertEquals("Zurueck, wie ich es mag", boot().strings(NexiraStrings.NAMESPACE).text("navBack"))
-        assertEquals("Zurueck, wie ich es mag", shell().strings(NexiraStrings.NAMESPACE).text("navBack"))
+        assertEquals("Zurueck, wie ich es mag", boot().strings(NexiraStrings.NAMESPACE).text("trayShow"))
+        assertEquals("Zurueck, wie ich es mag", shell().strings(NexiraStrings.NAMESPACE).text("trayShow"))
         assertEquals(I18nModule.TRANSLATIONS_DIR, I18nModule.TRANSLATIONS_DIR, "the folder is where the launcher has always kept them")
     }
 
@@ -99,7 +99,7 @@ class BootLanguageTest {
         val before = boot()
         val after = shell()
 
-        assertEquals(after.strings(NexiraStrings.NAMESPACE).text("navBack"), before.strings(NexiraStrings.NAMESPACE).text("navBack"))
+        assertEquals(after.strings(NexiraStrings.NAMESPACE).text("trayShow"), before.strings(NexiraStrings.NAMESPACE).text("trayShow"))
         assertEquals("Темы", before.strings(ThemesModule.id).text(ThemesModule.name))
         assertEquals("Темы", after.strings(ThemesModule.id).text(ThemesModule.name))
         // The boot screen speaks only before the boot, so its words have to be there then.

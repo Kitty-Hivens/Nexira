@@ -15,7 +15,6 @@ import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.bootstrap.bootValues
-import dev.hivens.ui.customization.CustomizationSettings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.widgets.modules.CompiledModules
@@ -97,7 +96,7 @@ class ShellLookTest {
             run {
                 val scene = TestScene(100, 100, Density(1f)) {
                     ShippedLanguageProvider("en") {
-                        PublishShellLook(look, shell.app, "", CustomizationSettings())
+                        PublishShellLook(look, shell.app, "")
                     }
                 }
                 try {

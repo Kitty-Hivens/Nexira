@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.sp
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.NxText
-import dev.hivens.ui.nx.decodeRaster
+import dev.hivens.raster.api.Rasters
+import dev.hivens.raster.image.toImageBitmap
 import dev.hivens.ui.skin3d.Cycles
 import dev.hivens.ui.skin3d.PoseSource
 import dev.hivens.ui.skin3d.Poses
@@ -119,7 +120,7 @@ private fun skinOf(player: PlayerRef?): ImageBitmap? {
     val standard = rememberScopedSource(WardrobeKeys.Wardrobe).valueOrNull()?.standard?.firstOrNull()?.texture
     val file = own?.texture ?: standard.takeIf { player == null || own?.status == PlayerSkinView.Status.None }
     val picture by produceState<ImageBitmap?>(null, file, own?.revision) {
-        value = file?.let { withContext(Dispatchers.IO) { runCatching { decodeRaster(File(it).readBytes())?.use { raster -> raster.toImageBitmap() } }.getOrNull() } }
+        value = file?.let { withContext(Dispatchers.IO) { runCatching { Rasters.found?.decode(File(it).readBytes())?.toImageBitmap() }.getOrNull() } }
     }
     return picture
 }
