@@ -27,9 +27,11 @@ import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_CHANGED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_ENTER_FULLSCREEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_LEAVE_FULLSCREEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MAXIMIZED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MINIMIZED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOUSE_ENTER
@@ -61,6 +63,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayUsableBounds
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplays
 import org.lwjgl.sdl.SDLVideo.SDL_GetPrimaryDisplay
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFlags
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPixelDensity
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetModState
@@ -327,12 +330,12 @@ class SdlPlatform @JvmOverloads constructor(
                 PlatformEvent.Moved(event.window().handle(), event.window().data1(), event.window().data2())
             SDL_EVENT_WINDOW_FOCUS_GAINED -> PlatformEvent.FocusChanged(event.window().handle(), focused = true)
             SDL_EVENT_WINDOW_FOCUS_LOST -> PlatformEvent.FocusChanged(event.window().handle(), focused = false)
-            SDL_EVENT_WINDOW_MINIMIZED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Minimized)
-            SDL_EVENT_WINDOW_MAXIMIZED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Maximized)
-            SDL_EVENT_WINDOW_RESTORED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Normal)
+            // Read off the window rather than out of the event, which names the change alone: a window that leaves the
+            // full screen goes back to filling the work area where it did before, and says only that it left.
+            SDL_EVENT_WINDOW_MINIMIZED, SDL_EVENT_WINDOW_MAXIMIZED, SDL_EVENT_WINDOW_RESTORED,
+            SDL_EVENT_WINDOW_ENTER_FULLSCREEN, SDL_EVENT_WINDOW_LEAVE_FULLSCREEN -> event.window().let {
+                PlatformEvent.StateChanged(it.handle(), visibilityOf(SDL_GetWindowFlags(SDL_GetWindowFromID(it.windowID()))))
+            }
             SDL_EVENT_WINDOW_SHOWN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = true)
             SDL_EVENT_WINDOW_HIDDEN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = false)
             // SDL names the screen the window moved to in data1, as the id its own display list uses.

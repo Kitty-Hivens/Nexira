@@ -156,11 +156,16 @@ class AccountCardRenderTest {
         Shown(playing, accounts.take(1), AccountKeys.MICROSOFT),
     )
 
-    /** The heights the cards of [states] took, by their place. */
-    private fun draw(name: String, dark: Boolean, look: @Composable (@Composable () -> Unit) -> Unit = { it() }): List<Int> {
+    /** The lists and the taller of the forms: what a phone may have no room for. */
+    private val onAPhone = listOf(states[0], states[2])
+
+    /** The heights the cards of [states] took, by their place, each [width] wide. A [wide] one is as tall as the room, [tall]. */
+    private fun draw(
+        name: String, dark: Boolean, states: List<Shown> = this.states, width: Int = 420, tall: Int = 812, wide: Boolean = false, look: @Composable (@Composable () -> Unit) -> Unit = { it() },
+    ): List<Int> {
         val heights = IntArray(states.size)
         val windows = states.map { window(it.kept, it.flows) }
-        val scene = TestScene(2290, 860, density = Density(1f)) {
+        val scene = TestScene((width + 28) * states.size + 48, tall + 48, density = Density(1f)) {
             CompositionLocalProvider(LocalTranslator provides I18nEngine(null, "ru").apply { take(AccountsNxModule.ID, AccountsNxModule.strings) }.current.value) {
                 NxThemed(Themes.default, dark = dark) {
                     look {
@@ -173,7 +178,7 @@ class AccountCardRenderTest {
                                 ) {
                                     AccountCard(
                                         WidgetInstance(WidgetKind("accounts.menu"), "card-$i"), shown.state, shown.kept,
-                                        SignInHere().apply { picked = shown.picked }, Modifier.width(420.dp).onSizeChanged { heights[i] = it.height },
+                                        SignInHere().apply { picked = shown.picked }, Modifier.width(width.dp).onSizeChanged { heights[i] = it.height }, wide,
                                     )
                                 }
                             }
@@ -202,6 +207,8 @@ class AccountCardRenderTest {
         assertTrue(heights[0] > heights[1], "a card grows with the accounts it lists: $heights")
         assertTrue(heights[2] > heights[4], "the password form with its refusal is the taller of the two forms: $heights")
         draw("light", dark = false)
+        assertTrue(draw("phone-upright", dark = true, onAPhone, width = 377, tall = 760).all { it in 200..760 }, "a phone held upright has room for each")
+        assertTrue(draw("phone-sideways", dark = true, onAPhone, width = 640, tall = 330, wide = true).all { it == 330 }, "a low window's card is as tall as the window")
         draw("rounded", dark = true) { content -> CompositionLocalProvider(Shape.local provides roundedShapeAnswers(), content = content) }
     }
 }

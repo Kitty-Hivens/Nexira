@@ -95,7 +95,11 @@ internal class SdlWindow(
                 SDL_RestoreWindow(pointer)
             }
             WindowVisibility.Minimized -> SDL_MinimizeWindow(pointer)
-            WindowVisibility.Maximized -> SDL_MaximizeWindow(pointer)
+            WindowVisibility.Maximized -> {
+                // SDL maximizes under the full screen and leaves the window in it.
+                SDL_SetWindowFullscreen(pointer, false)
+                SDL_MaximizeWindow(pointer)
+            }
             WindowVisibility.Fullscreen -> SDL_SetWindowFullscreen(pointer, true)
         }
     }

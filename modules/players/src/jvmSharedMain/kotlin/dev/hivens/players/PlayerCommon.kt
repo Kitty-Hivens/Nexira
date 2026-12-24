@@ -35,13 +35,10 @@ import kotlinx.coroutines.launch
  * out, and that widget is now gone.
  */
 
-/**
- * Containers Skinema decodes as audio. Video containers are absent on purpose:
- * a file the picker accepts and the player then cannot voice is worse than a
- * file the picker never offered.
- */
-internal val AUDIO_EXTENSIONS = listOf(
+/** What the player opens: files of sound, and videos, whose sound it plays. */
+internal val PLAYED_EXTENSIONS = listOf(
     "mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "aiff", "aif", "au",
+    "mp4", "m4v", "mov", "webm", "mkv", "avi",
 )
 
 /**
@@ -72,7 +69,7 @@ internal fun rememberAudioFilesPicker(
     return remember(pick, title, onPicked, copies) {
         {
             if (pick != null && copies != null) scope.launch {
-                val request = FileRequest(title = title, extensions = AUDIO_EXTENSIONS, multiple = true)
+                val request = FileRequest(title = title, extensions = PLAYED_EXTENSIONS, multiple = true)
                 val picked = pickFiles(pick, request).getOrNull()?.takeIf { it.isNotEmpty() } ?: return@launch
                 val local = copies.onDisk(picked)
                 if (local.paths.isEmpty()) {

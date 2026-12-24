@@ -4,7 +4,7 @@ The page of the player's accounts, by provider: the account with its skin, its b
 
 ## Using it
 
-It is there in a build that carries `nexira.profile.page`, and `PagesKeys.Show` with `ProfilePage.Screen` opens it. On the desktop the rail opens the card of [`accounts-nx`](../../modules/accounts-nx/README.md) in its place, and this page is what a window under 640 dp shows.
+It is there in a build that carries `nexira.profile.page`, and `PagesKeys.Show` with `ProfilePage.Screen` opens it. The rail opens the card of [`accounts-nx`](../../modules/accounts-nx/README.md) in its place, so this page is for a layout that names it.
 
 | Kind                      | What it draws                                                                    |
 |---------------------------|----------------------------------------------------------------------------------|

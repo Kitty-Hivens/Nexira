@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.hivens.pack.ui.kit.StageEdge
@@ -49,9 +51,23 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.familyForText
+import dev.hivens.widget.api.LocalViewportExtent
 import kotlinx.coroutines.launch
 
-/** The heading of a band: large, with how many there are and the arrows of its shelf at the far end. [ink] is for one over a picture. */
+/**
+ * The ceiling of what is as tall as what it says. The page scrolls, and a widget that names no ceiling is held to one
+ * window of it there, which on a phone held sideways is less than a card.
+ */
+internal const val AS_TALL_AS_IT_IS = 40_000
+
+/** Under this height of what the page shows at once, the home is laid out small. */
+private val LOW_SCREEN = 480.dp
+
+/** Whether the page shows little of itself at once, as on a phone held sideways. */
+@Composable
+internal fun lowScreen(): Boolean = LocalViewportExtent.current.height.let { it.isSpecified && it < LOW_SCREEN }
+
+/** The heading of a band: large, with how many there are and the arrows of its [shelf] at the far end. [ink] is for one over a picture. */
 @Composable
 internal fun BandTitle(text: String, count: Int? = null, shelf: LazyListState? = null, ink: Color = NxInk.main) {
     val scope = rememberCoroutineScope()
@@ -69,29 +85,31 @@ internal fun BandTitle(text: String, count: Int? = null, shelf: LazyListState? =
 /**
  * A band of the home: its heading over a shelf that scrolls sideways out of the window. [first] is what the shelf starts
  * with: when something comes in before it, the shelf shows that, unless somebody has scrolled it already. Left to itself
- * a list holds on to what it showed first and hides what came.
+ * a list holds on to what it showed first and hides what came. [content] is told how wide a card may be to be seen whole.
  */
 @Composable
-internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp = 20.dp, content: LazyListScope.() -> Unit) {
+internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp = 20.dp, content: LazyListScope.(Dp) -> Unit) {
     val shelf = rememberLazyListState()
     var moved by remember { mutableStateOf(false) }
     LaunchedEffect(shelf.isScrollInProgress) { if (shelf.isScrollInProgress) moved = true }
     LaunchedEffect(first) { if (!moved) shelf.requestScrollToItem(0) }
-    Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        BandTitle(title, count, shelf)
-        LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val whole = maxWidth - StageEdge * 2
+        Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Beside a heading the arrows have no room on a phone held upright, where a finger moves the shelf.
+            BandTitle(title, count, shelf.takeIf { whole >= 400.dp })
+            LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
+        }
     }
 }
 
-/**
- * A card in two tones: who it is about on the darker one, and what is said of it on the lighter one under it.
- */
+/** A card in two tones: who it is about on the darker one, and what is said of it on the lighter one under it. At most [whole] wide. */
 @Composable
-internal fun TwoToneCard(name: String, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit, said: @Composable RowScope.() -> Unit) {
+internal fun TwoToneCard(name: String, whole: Dp, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit, said: @Composable RowScope.() -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val up = if (hovered) 0.05f else 0f
-    Column(Modifier.width(380.dp).clip(NxShapes.card).hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
+    Column(Modifier.width(minOf(380.dp, whole)).clip(NxShapes.card).hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().height(88.dp).background(NxColor.wash(NxInk.main, 0.09f + up)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -117,11 +135,11 @@ internal fun RowScope.Quiet(text: String) = NxText(text, Modifier.weight(1f), fo
 
 /** A card with its picture on top and what it says on a plate under it. [stand] is in the place of a picture there is none of. */
 @Composable
-internal fun PictureCard(picture: String?, title: String, text: String?, foot: String, onClick: (() -> Unit)?, stand: @Composable () -> Unit) {
+internal fun PictureCard(picture: String?, title: String, whole: Dp, text: String?, foot: String, onClick: (() -> Unit)?, stand: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Column(
-        Modifier.width(400.dp).clip(NxShapes.card).hoverable(interaction)
+        Modifier.width(minOf(if (lowScreen()) 290.dp else 400.dp, whole)).clip(NxShapes.card).hoverable(interaction)
             .then(if (onClick == null) Modifier else Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(NxColor.wash(NxInk.main, 0.16f))) {

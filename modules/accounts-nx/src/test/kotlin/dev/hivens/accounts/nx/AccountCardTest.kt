@@ -75,6 +75,7 @@ class AccountCardTest {
         assertEquals(IntOffset(72, 192), at(IntRect(0, 500, 64, 554), IntSize(300, 400)), "up as far as it takes to fit")
         assertEquals(IntOffset(628, 100), at(IntRect(936, 100, 1000, 154), IntSize(300, 400)), "to the left of a rail on the right")
         assertEquals(1f, origin.value.pivotFractionX)
+        assertEquals(IntOffset(42, 100), at(IntRect(0, 100, 64, 154), IntSize(950, 400)), "over a rail that leaves no room on either side")
         assertEquals(8, at(IntRect(0, 100, 64, 154), IntSize(300, 900)).y, "a card taller than the window starts at its top")
     }
 }

@@ -48,7 +48,7 @@ import java.time.format.FormatStyle
 import java.util.Base64
 
 /** The worlds and the servers of the pack on stage. Not there for a pack with neither. */
-@Widget(id = "home.places", enter = "rise", displayName = "widget.home.places", minWidth = 320, minHeight = 160, needs = ["nav.show", "packs.library", HomeKeys.PICKED_ID, WorldsKeys.PACKS_ID, WorldsKeys.READ_ID])
+@Widget(id = "home.places", enter = "rise", displayName = "widget.home.places", minWidth = 320, minHeight = 160, maxHeight = AS_TALL_AS_IT_IS, needs = ["nav.show", "packs.library", HomeKeys.PICKED_ID, WorldsKeys.PACKS_ID, WorldsKeys.READ_ID])
 @Composable
 fun HomePlaces(instance: WidgetInstance) {
     val pack = rememberPickedPack() ?: return
@@ -61,9 +61,9 @@ fun HomePlaces(instance: WidgetInstance) {
     val servers = (held.servers as? Shelf.Read)?.items.orEmpty()
     if (worlds.isEmpty() && servers.isEmpty()) return
     val open = { show(PackPage.show(pack.id)) }
-    Band(s.text("homePlacesTitle"), worlds.size + servers.size, first = pack.id) {
+    Band(s.text("homePlacesTitle"), worlds.size + servers.size, first = pack.id) { whole ->
         items(worlds, key = { "world:${it.folder}" }) { world ->
-            TwoToneCard(world.name, open, picture = {
+            TwoToneCard(world.name, whole, open, picture = {
                 val icon = world.icon
                 if (icon == null) Symbol(NxIcon.Public, contentDescription = null, tint = NxInk.quiet, size = 30.dp) else AsyncImage(File(icon), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }) {
@@ -73,7 +73,7 @@ fun HomePlaces(instance: WidgetInstance) {
         }
         items(servers) { server ->
             val icon = remember(server.icon) { server.icon?.let { runCatching { Base64.getMimeDecoder().decode(it) }.getOrNull() } }
-            TwoToneCard(server.name, open, picture = {
+            TwoToneCard(server.name, whole, open, picture = {
                 if (icon == null) Symbol(NxIcon.Computer, contentDescription = null, tint = NxInk.quiet, size = 30.dp) else AsyncImage(icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }) { Quiet(server.address) }
         }
@@ -81,7 +81,7 @@ fun HomePlaces(instance: WidgetInstance) {
 }
 
 /** What is new, of every channel at once: the packs a person has, the game, and whatever else a module brings. */
-@Widget(id = "home.news", enter = "rise", displayName = "widget.home.news", minWidth = 320, minHeight = 200, needs = ["nav.show", "packs.library", NewsKeys.CHANNELS_ID, NewsKeys.ASK_ID])
+@Widget(id = "home.news", enter = "rise", displayName = "widget.home.news", minWidth = 320, minHeight = 200, maxHeight = AS_TALL_AS_IT_IS, needs = ["nav.show", "packs.library", NewsKeys.CHANNELS_ID, NewsKeys.ASK_ID])
 @Composable
 fun HomeNews(instance: WidgetInstance) {
     // A channel whose entries have no date has no place among the others.
@@ -95,12 +95,13 @@ fun HomeNews(instance: WidgetInstance) {
     LaunchedEffect(ids) { ids.forEach { ask(NewsRequest.Open(it)) } }
     val entries = remember(channels) { newsBand(channels) }
     if (entries.isEmpty()) return
-    Band(s.text("homeNewsTitle"), first = entries.first().second.id) {
+    Band(s.text("homeNewsTitle"), first = entries.first().second.id) { whole ->
         items(entries, key = { (channel, entry) -> "${channel.id}/${entry.id}" }) { (channel, entry) ->
             val pack = entry.packId?.let { id -> packs.firstOrNull { it.id == id } }
             PictureCard(
                 picture = pack?.bannerUrl ?: entry.imageUrl ?: entry.thumbnailUrl,
                 title = entry.title,
+                whole = whole,
                 text = entry.text,
                 foot = "${s.day(entry.dateEpochSeconds)}  ·  ${strings(channel.module).text(channel.label)}",
                 onClick = if (pack != null) show?.let { open -> { open(PackVersionsPage.show(pack.id)) } } else entry.url?.let { url -> openUrl?.let { open -> { open(url) } } },
@@ -129,7 +130,7 @@ internal fun newsBand(channels: List<NewsChannel>): List<Pair<NewsChannel, NewsI
 private const val NEWS = 24
 
 /** What moved since the last look: a new launcher, and the packs with a build waiting or just taken. */
-@Widget(id = "home.updates", enter = "rise", displayName = "widget.home.updates", minWidth = 320, minHeight = 160, needs = ["nav.show", "packs.library", "packs.updates"])
+@Widget(id = "home.updates", enter = "rise", displayName = "widget.home.updates", minWidth = 320, minHeight = 160, maxHeight = AS_TALL_AS_IT_IS, needs = ["nav.show", "packs.library", "packs.updates"])
 @Composable
 fun HomeUpdates(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
@@ -140,15 +141,15 @@ fun HomeUpdates(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
     val news = remember(packs, statuses) { packNews(packs, statuses) }
     if (launcher == null && news.isEmpty()) return
-    Band(s.text("homeUpdatesTitle"), news.size + if (launcher == null) 0 else 1) {
+    Band(s.text("homeUpdatesTitle"), news.size + if (launcher == null) 0 else 1) { whole ->
         if (launcher != null) item {
-            TwoToneCard(AppInformation.found.name, { showUpdate?.invoke() }, picture = { Symbol(NxIcon.FiberNew, contentDescription = null, tint = NxColor.lead(), size = 32.dp) }) {
+            TwoToneCard(AppInformation.found.name, whole, { showUpdate?.invoke() }, picture = { Symbol(NxIcon.FiberNew, contentDescription = null, tint = NxColor.lead(), size = 32.dp) }) {
                 Strong("v$launcher")
                 Quiet(s.text("homeWhatsNewLauncherHint"))
             }
         }
         items(news, key = { it.first.id }) { (pack, status) ->
-            TwoToneCard(pack.name, { show(PackVersionsPage.show(pack.id)) }, picture = { Picture(pack.iconUrl, pack.name, Modifier.fillMaxSize()) }) {
+            TwoToneCard(pack.name, whole, { show(PackVersionsPage.show(pack.id)) }, picture = { Picture(pack.iconUrl, pack.name, Modifier.fillMaxSize()) }) {
                 Quiet(
                     when (status) {
                         is PackUpdateView.Pending -> s.text(if (status.direction == UpdateDirection.Older) "homeWhatsNewPackRollback" else "homeWhatsNewPackReady", status.toVersion)

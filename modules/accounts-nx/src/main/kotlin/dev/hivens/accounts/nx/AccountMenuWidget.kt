@@ -4,9 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -16,11 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -31,18 +31,13 @@ import androidx.compose.ui.window.PopupPositionProvider
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.i18n.api.strings
-import dev.hivens.pages.api.PagesKeys
-import dev.hivens.pages.api.Show
-import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.rails.api.RailSelection
 import dev.hivens.rails.api.RailsKeys
-import dev.hivens.rails.api.rememberRailSection
 import dev.hivens.scope.PublishCommand
 import dev.hivens.ui.nx.NxRailGlyph
 import dev.hivens.ui.nx.NxRailItem
 import dev.hivens.ui.nx.NxRailMark
 import dev.hivens.ui.theme.toWidgetColorOrNull
-import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.NxIcon
@@ -52,11 +47,14 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
-/** Under this width of the window the card would cover it, and the profile page is shown instead. */
-private val ROOM_FOR_THE_CARD = 640.dp
-
 /** Between the card and the rail, and between the card and the edges of the window. */
 private val CARD_GAP = 8.dp
+
+/** Under this height of the window the figure stands beside the lists rather than over them, where it is wide enough for both. */
+private val LOW_WINDOW = 480.dp
+
+private val CARD_WIDTH = 420.dp
+private val WIDE_CARD = 640.dp
 
 /**
  * Who is playing, as their face on the rail, and the card of accounts it opens beside itself. What only one provider has
@@ -68,16 +66,13 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     val state = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val session = (state as? SessionState.SignedIn)?.session
     val s = strings(AccountsNxModule.ID)
-    val show = rememberScopedCommand(PagesKeys.Show)
-    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
-    val hasPage = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty().any { it.id == ProfilePage.Screen }
-    val onPage = rememberRailSection(instance.instanceId, page = ProfilePage.Screen.value, shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.page)
     val selection = rememberScopedSource(RailsKeys.Selection).valueOrNull() ?: RailSelection()
     val accent = selection.accent.toWidgetColorOrNull() ?: NxColor.lead()
-    val room = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    // Off the window and not off the room the layer has, or the card would be laid out anew under a hand that opens the keyboard.
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    val wide = window.height < LOW_WINDOW && window.width >= WIDE_CARD + CARD_GAP * 2
     var open by remember { mutableStateOf(false) }
-    val page = show.takeIf { hasPage && room.width < ROOM_FOR_THE_CARD }
-    PublishCommand(AccountKeys.ShowAccounts) { if (page != null) page(Show(ProfilePage.Screen, over = start)) else open = true }
+    PublishCommand(AccountKeys.ShowAccounts) { open = true }
 
     val kept = rememberScopedSource(AccountKeys.Accounts).valueOrNull()
     AskForSkins(listOfNotNull(session?.player))
@@ -86,8 +81,8 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     LaunchedEffect(flows, open) { if (signIn.follow(flows, open)) open = true }
     Box(Modifier.fillMaxWidth()) {
         NxRailItem(
-            active    = open || onPage,
-            onClick   = { if (page != null) page(Show(ProfilePage.Screen, over = start)) else open = !open },
+            active    = open,
+            onClick   = { open = !open },
             modifier  = Modifier.semantics { contentDescription = listOfNotNull(s.text("accountsOpen"), session?.name).joinToString(": ") },
             mark      = NxRailMark.valueOf(selection.mark.name),
             accent    = accent,
@@ -95,10 +90,10 @@ fun AccountMenuWidget(instance: WidgetInstance) {
             role      = Role.Button,
         ) {
             // With nobody to show it is one of the rail's glyphs, drawn as the others are.
-            if (session == null) NxRailGlyph(NxIcon.Person, open || onPage, accent = accent, outlined = selection.outlineIcons)
+            if (session == null) NxRailGlyph(NxIcon.Person, open, accent = accent, outlined = selection.outlineIcons)
             else PlayerHead(session.player, 28.dp)
         }
-        BesideTheRail(open, onDismiss = { open = false }) { AccountCard(instance, state, kept, signIn, Modifier.width(420.dp).heightIn(max = room.height - CARD_GAP * 2)) }
+        BesideTheRail(open, onDismiss = { open = false }) { AccountCard(instance, state, kept, signIn, Modifier.within(CARD_GAP, if (wide) WIDE_CARD else CARD_WIDTH), wide) }
     }
 }
 
@@ -121,15 +116,28 @@ private fun BesideTheRail(open: Boolean, onDismiss: () -> Unit, content: @Compos
     }
 }
 
-/** To the right of the anchor and level with its top, or as far up as it takes to fit, and to the left where the right has no room. */
+/** At most [width] wide, and [gap] away from every edge of the room it is given. */
+private fun Modifier.within(gap: Dp, width: Dp): Modifier = layout { measurable, constraints ->
+    val edges = gap.roundToPx() * 2
+    val most = (constraints.maxWidth - edges).coerceIn(0, width.roundToPx())
+    val placeable = measurable.measure(Constraints(minWidth = most, maxWidth = most, maxHeight = (constraints.maxHeight - edges).coerceAtLeast(0)))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/**
+ * To the right of the anchor and level with its top, or as far up as it takes to fit, and to the left where the right has no
+ * room. Where neither has, as on a phone held upright, it stands over the anchor against the far edge.
+ */
 internal class BesideAnchor(private val gap: Int, private val origin: MutableState<TransformOrigin>) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val right = anchorBounds.right + gap
-        val fits = right + popupContentSize.width + gap <= windowSize.width
-        val x = if (fits) right else (anchorBounds.left - gap - popupContentSize.width).coerceAtLeast(gap)
+        val left = anchorBounds.left - gap - popupContentSize.width
+        val last = windowSize.width - gap - popupContentSize.width
+        val x = if (right <= last) right else if (left >= gap) left else last.coerceAtLeast(gap)
         val y = anchorBounds.top.coerceAtMost(windowSize.height - gap - popupContentSize.height).coerceAtLeast(gap)
-        val middle = (anchorBounds.top + anchorBounds.height / 2 - y).toFloat() / popupContentSize.height.coerceAtLeast(1)
-        origin.value = TransformOrigin(if (fits) 0f else 1f, middle.coerceIn(0f, 1f))
+        val across = (anchorBounds.left + anchorBounds.width / 2 - x).toFloat() / popupContentSize.width.coerceAtLeast(1)
+        val down = (anchorBounds.top + anchorBounds.height / 2 - y).toFloat() / popupContentSize.height.coerceAtLeast(1)
+        origin.value = TransformOrigin(across.coerceIn(0f, 1f), down.coerceIn(0f, 1f))
         return IntOffset(x, y)
     }
 }

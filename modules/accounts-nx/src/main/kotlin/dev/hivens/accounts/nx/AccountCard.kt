@@ -9,12 +9,16 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -30,6 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.accounts.api.AccountKeys
@@ -84,10 +89,11 @@ internal fun byProvider(kept: List<AccountView>, providers: List<ProviderView>):
 
 /**
  * Who is playing as a figure on a stage, whom else they could play as under it, and at the foot a way to add an account and
- * a way out of this one. Signing in takes the place of the lists, and all of the card where nobody is signed in.
+ * a way out of this one. Signing in takes the place of the lists, and all of the card where nobody is signed in. A [wide]
+ * card is as tall as it may be, with the stage at the side and all else beside it.
  */
 @Composable
-internal fun AccountCard(instance: WidgetInstance, state: SessionState?, read: List<AccountView>?, signIn: SignInHere, modifier: Modifier = Modifier) {
+internal fun AccountCard(instance: WidgetInstance, state: SessionState?, read: List<AccountView>?, signIn: SignInHere, modifier: Modifier = Modifier, wide: Boolean = false) {
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty()
     val session = (state as? SessionState.SignedIn)?.session
     // Each time the card opens, so a skin that could not be had without a network is had once there is one.
@@ -97,15 +103,31 @@ internal fun AccountCard(instance: WidgetInstance, state: SessionState?, read: L
     val nobody = state == SessionState.SignedOut && read?.isEmpty() == true
     val open = offered.firstOrNull { it.key == signIn.picked } ?: offered.firstOrNull().takeIf { nobody }
     NxSurface(SurfaceKind.Popup, modifier) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).animateContentSize(Motion.reveal.of())) {
-            if (open != null) SigningIn(session, offered, open, signIn, back = !nobody)
-            else Playing(instance, state, session, read.orEmpty(), providers, onAdd = { signIn.picked = offered.first().key }.takeIf { offered.isNotEmpty() })
-        }
+        if (open != null) SigningIn(session, offered, open, signIn, back = !nobody, wide)
+        else Playing(instance, state, session, read.orEmpty(), providers, wide, onAdd = { signIn.picked = offered.first().key }.takeIf { offered.isNotEmpty() })
     }
 }
 
+/** The stage over what the card says, [height] tall, or beside it in a [wide] card, where [foot] stays in sight. What does not fit scrolls. */
 @Composable
-private fun SigningIn(session: SessionView?, offered: List<ProviderView>, open: ProviderView, signIn: SignInHere, back: Boolean) {
+private fun Staged(wide: Boolean, height: Dp, stage: @Composable (Modifier) -> Unit, foot: @Composable () -> Unit = {}, said: @Composable ColumnScope.() -> Unit) {
+    if (wide) Row(Modifier.fillMaxSize()) {
+        stage(Modifier.width(STAGE_BESIDE).fillMaxHeight())
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), content = said)
+            foot()
+        }
+    } else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).animateContentSize(Motion.reveal.of())) {
+        stage(Modifier.fillMaxWidth().height(height))
+        said()
+        foot()
+    }
+}
+
+private val STAGE_BESIDE = 230.dp
+
+@Composable
+private fun SigningIn(session: SessionView?, offered: List<ProviderView>, open: ProviderView, signIn: SignInHere, back: Boolean, wide: Boolean) {
     val s = strings(AccountsNxModule.ID)
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn)
     var secret by remember(open.key) { mutableStateOf(false) }
@@ -115,43 +137,48 @@ private fun SigningIn(session: SessionView?, offered: List<ProviderView>, open: 
         cancel?.invoke(open.key)
         signIn.picked = key
     }
-    PlayerStage(session?.player, label = null, title = s.text(if (back) "accountsAdd" else "accountsWelcome"), posing = if (secret) Posing.LookAway else Posing.Greet, height = 168.dp) {
-        if (back) NxIconButton(NxIcon.ArrowBack, s.text("accountsBack"), onClick = { leaveFor(null) }, modifier = Modifier.padding(12.dp).size(40.dp), tint = NxMedia.ink, iconSize = 24.dp)
-    }
-    SignInStep(offered, open, signIn.login, onPick = ::leaveFor, onGiveUp = signIn::giveUp, onSecret = { secret = it })
+    Staged(wide, height = 168.dp, stage = { place ->
+        PlayerStage(session?.player, label = null, title = s.text(if (back) "accountsAdd" else "accountsWelcome"), posing = if (secret) Posing.LookAway else Posing.Greet, modifier = place) {
+            if (back) NxIconButton(NxIcon.ArrowBack, s.text("accountsBack"), onClick = { leaveFor(null) }, modifier = Modifier.padding(12.dp).size(40.dp), tint = NxMedia.ink, iconSize = 24.dp)
+        }
+    }) { SignInStep(offered, open, signIn.login, onPick = ::leaveFor, onGiveUp = signIn::giveUp, onSecret = { secret = it }) }
 }
 
 @Composable
-private fun Playing(instance: WidgetInstance, state: SessionState?, session: SessionView?, kept: List<AccountView>, providers: List<ProviderView>, onAdd: (() -> Unit)?) {
+private fun Playing(instance: WidgetInstance, state: SessionState?, session: SessionView?, kept: List<AccountView>, providers: List<ProviderView>, wide: Boolean, onAdd: (() -> Unit)?) {
     val s = strings(AccountsNxModule.ID)
     val copy = rememberScopedCommand(SystemKeys.CopyText)
     val playing = session?.let { now -> kept.firstOrNull { it.isOf(now) } }
     val stale = if (playing?.online == false) s.text("accountsStale") else null
-    PlayerStage(
-        session?.player, label = session?.let { listOfNotNull(providers.nameOf(it.providerKey), stale).joinToString(" · ") },
-        title = session?.name ?: s.text(if (state == SessionState.SignedOut) "accountsNobody" else "accountsResolving"), posing = Posing.Stand, height = 216.dp,
-    ) {
-        val uuid = session?.uuid?.takeIf { it.isNotBlank() }
-        if (copy != null && uuid != null) NxIconButton(
-            NxIcon.ContentCopy, s.text("accountsCopyUuid"), onClick = { copy(uuid) }, modifier = Modifier.padding(12.dp).size(40.dp), tint = NxMedia.quiet, iconSize = 20.dp,
-        )
-    }
-    // The slot may draw nothing, for an account with nothing of its own, and takes no gap then.
-    if (session != null) Column(Modifier.padding(horizontal = CARD_EDGE).withoutLeadingGap(0.dp, Orientation.Vertical)) {
-        SlotRenderer(instance, SlotId("extras"), Modifier.childGap(12.dp, Orientation.Vertical).fillMaxWidth().heightIn(max = 200.dp))
-    }
     val groups = byProvider(kept, providers)
     val others = groups.flatMap { group -> group.accounts.filter { it != playing }.map { it to (it == group.chosen) } }
-    if (others.isNotEmpty()) Column(Modifier.padding(horizontal = CARD_EDGE).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        NxText(s.text("accountsOthers"), Modifier.padding(bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
-        others.forEach { (account, chosen) -> AccountRow(account, providers.nameOf(account.providerKey), chosen, othersLeft = kept.size > 1) }
-    }
     // The API removes the chosen account of a provider. The one playing is another where the chosen one has no session, and
     // a session that is not kept is left only by leaving them all.
     val signOut = session?.let { rememberAccountSignOut(it.providerKey, othersLeft = kept.size > 1) }?.takeIf { groups.any { it.chosen == playing } || kept.isEmpty() }
-    Row(Modifier.padding(top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (onAdd != null) SideAction(s.text("accountsAdd"), NxIcon.Add, onAdd, Modifier.weight(1f))
-        if (signOut != null) SideAction(s.text("accountsSignOut"), NxIcon.ExitToApp, signOut, if (onAdd == null) Modifier.weight(1f) else Modifier, tint = NxInk.quiet)
+    Staged(wide, height = 216.dp, stage = { place ->
+        PlayerStage(
+            session?.player, label = session?.let { listOfNotNull(providers.nameOf(it.providerKey), stale).joinToString(" · ") },
+            title = session?.name ?: s.text(if (state == SessionState.SignedOut) "accountsNobody" else "accountsResolving"), posing = Posing.Stand, modifier = place,
+        ) {
+            val uuid = session?.uuid?.takeIf { it.isNotBlank() }
+            if (copy != null && uuid != null) NxIconButton(
+                NxIcon.ContentCopy, s.text("accountsCopyUuid"), onClick = { copy(uuid) }, modifier = Modifier.padding(12.dp).size(40.dp), tint = NxMedia.quiet, iconSize = 20.dp,
+            )
+        }
+    }, foot = {
+        Row(Modifier.padding(top = if (wide) 0.dp else 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (onAdd != null) SideAction(s.text("accountsAdd"), NxIcon.Add, onAdd, Modifier.weight(1f))
+            if (signOut != null) SideAction(s.text("accountsSignOut"), NxIcon.ExitToApp, signOut, if (onAdd == null) Modifier.weight(1f) else Modifier, tint = NxInk.quiet)
+        }
+    }) {
+        // The slot may draw nothing, for an account with nothing of its own, and takes no gap then.
+        if (session != null) Column(Modifier.padding(horizontal = CARD_EDGE).withoutLeadingGap(0.dp, Orientation.Vertical)) {
+            SlotRenderer(instance, SlotId("extras"), Modifier.childGap(12.dp, Orientation.Vertical).fillMaxWidth().heightIn(max = 200.dp))
+        }
+        if (others.isNotEmpty()) Column(Modifier.padding(horizontal = CARD_EDGE).padding(top = 20.dp, bottom = if (wide) 20.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NxText(s.text("accountsOthers"), Modifier.padding(bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
+            others.forEach { (account, chosen) -> AccountRow(account, providers.nameOf(account.providerKey), chosen, othersLeft = kept.size > 1) }
+        }
     }
 }
 

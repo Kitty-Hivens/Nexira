@@ -81,6 +81,8 @@ kotlin {
                 // The fit of the lists, measured in one theme.
                 implementation(project(":ui:nx-ui-testing"))
                 implementation(project(":look:colour-nx"))
+                // A band in a page of the kernel's, drawn without a window.
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(compose.desktop.currentOs)
             }
         }

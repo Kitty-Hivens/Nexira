@@ -1,5 +1,6 @@
 package dev.hivens.window.sdl
 
+import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.window.api.WindowChrome
@@ -14,6 +15,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
+import org.lwjgl.sdl.SDLSurface.SDL_FillSurfaceRect
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowSurface
+import org.lwjgl.sdl.SDLVideo.SDL_UpdateWindowSurface
 
 /**
  * A window opened against a real compositor, which no fixture stands in for: a window manager decides the size it
@@ -163,5 +168,75 @@ class LiveWindowProbe {
         assertTrue("visible=false" in whileAway.get(), "the window was not taken off the desktop")
         assertTrue(backOnScreen.get(), "the window did not come back onto the desktop")
         assertEquals(before.get(), whenBack.get(), "the window came back standing differently from how it was put away")
+    }
+
+    /**
+     * The full screen and the way back from it, as the compositor answers. Compared with how the window stood before for
+     * the reason the test above gives.
+     *
+     * The window is painted first. On Wayland a window nothing was drawn in is not on the screen yet, and a compositor
+     * does not say how a window stands that it does not show.
+     */
+    @Test
+    fun `a window says it is fullscreen, and stands as it did once it leaves`() {
+        if (System.getenv("NEXIRA_SDL_PROBE") == null) return
+
+        val platform = SdlPlatform.start()
+        val windows = SdlWindows(platform)
+        val opened = AtomicReference<dev.hivens.window.api.Window?>(null)
+        val before = AtomicReference<WindowVisibility?>(null)
+        val inside = AtomicReference<WindowVisibility?>(null)
+        val after = AtomicReference<WindowVisibility?>(null)
+        val sizes = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val painting = AtomicReference<PlatformSubscription?>(null)
+
+        fun note() = opened.get()?.state?.value?.let { sizes += "${it.visibility} ${it.width}x${it.height}" }
+        fun onPlatform(block: () -> Unit) = platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
+
+        val outside = Executors.newSingleThreadScheduledExecutor()
+        outside.schedule({
+            onPlatform {
+                val window = windows.open(WindowSpec(title = "nexira-full-probe", width = 640, height = 400, visibility = WindowVisibility.Maximized))
+                opened.set(window)
+                val pointer = SDL_GetWindowFromID(window.handle.id.toInt())
+                painting.set(platform.onFrame { paint(pointer) })
+                platform.invalidate()
+            }
+        }, 200, TimeUnit.MILLISECONDS)
+        outside.schedule({
+            onPlatform {
+                note()
+                before.set(opened.get()?.state?.value?.visibility)
+                opened.get()?.show(WindowVisibility.Fullscreen)
+            }
+        }, 1_000, TimeUnit.MILLISECONDS)
+        outside.schedule({
+            onPlatform {
+                note()
+                platform.invalidate()
+                inside.set(opened.get()?.state?.value?.visibility)
+                before.get()?.let { opened.get()?.show(it) }
+            }
+        }, 2_000, TimeUnit.MILLISECONDS)
+        outside.schedule({
+            onPlatform {
+                note()
+                after.set(opened.get()?.state?.value?.visibility)
+                painting.get()?.cancel()
+                opened.get()?.close()
+            }
+        }, 3_000, TimeUnit.MILLISECONDS)
+        outside.schedule({ platform.stop() }, 3_600, TimeUnit.MILLISECONDS)
+        platform.run()
+        outside.shutdownNow()
+
+        println("stood: $sizes")
+        assertEquals(WindowVisibility.Fullscreen, inside.get(), "the window did not say it was fullscreen")
+        assertEquals(before.get(), after.get(), "the window did not come back to how it stood")
+    }
+
+    private fun paint(pointer: Long) {
+        SDL_GetWindowSurface(pointer)?.let { SDL_FillSurfaceRect(it, null, -1) }
+        SDL_UpdateWindowSurface(pointer)
     }
 }

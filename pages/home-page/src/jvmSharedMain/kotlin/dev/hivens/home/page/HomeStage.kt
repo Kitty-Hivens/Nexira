@@ -68,19 +68,22 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.familyForText
+import dev.hivens.widget.api.LocalViewportExtent
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
 /**
  * The packs played last on a shelf, and the one picked of them on stage: its picture stands wide among the narrow ones,
  * its colours fill the ground behind and run down into the page, and under it are its launch and its facts. The rest of
- * the home follows the pick ([HomeKeys.Picked]).
+ * the home follows the pick ([HomeKeys.Picked]). In a low window all of it is smaller, so its launch is seen without
+ * scrolling to it.
  */
 @Widget(
     id = "home.stage",
     enter = "fade",
     displayName = "widget.home.stage",
-    minWidth = 320, minHeight = 400,
+    minWidth = 320, minHeight = 280,
+    maxHeight = AS_TALL_AS_IT_IS,
     needs = ["nav.show", "packs.library", "pack.launch", HomeKeys.PICKED_ID, HomeKeys.PICK_ID],
 )
 @Composable
@@ -97,26 +100,30 @@ fun HomeStage(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val tall = (maxWidth * 0.2f).coerceIn(190.dp, 460.dp)
+        val low = lowScreen()
         val narrow = maxWidth < 720.dp
+        val small = narrow || low
+        val tall = if (low) (LocalViewportExtent.current.height * 0.34f).coerceAtLeast(96.dp) else (maxWidth * 0.2f).coerceIn(190.dp, 460.dp)
+        val wide = minOf(tall * 1.9f, maxWidth - StageEdge * 2)
+        val gap = if (low) 12.dp else 18.dp
         Crossfade(picked, Modifier.matchParentSize(), animationSpec = Motion.pageSwap.of(), label = "stage") { Ground(it) }
-        Column(Modifier.padding(top = 28.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.padding(top = if (low) 12.dp else 28.dp, bottom = if (low) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             val shelf = rememberLazyListState()
             LaunchedEffect(picked.id) { shelf.animateScrollToItem(packs.indexOf(picked).coerceAtLeast(0)) }
-            BandTitle(s.text("homeStageTitle"), shelf = shelf, ink = NxMedia.ink)
+            BandTitle(s.text("homeStageTitle"), shelf = shelf.takeUnless { narrow }, ink = NxMedia.ink)
             LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.id }) { _, pack ->
                     val here = pack.id == picked.id
-                    Cover(pack, tall, here) { if (here) show(PackPage.show(pack.id)) else pick(pack.id) }
+                    Cover(pack, tall, wide, here) { if (here) show(PackPage.show(pack.id)) else pick(pack.id) }
                 }
             }
-            Column(Modifier.padding(horizontal = StageEdge), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.padding(horizontal = StageEdge), verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NxText(
                         picked.name,
                         Modifier.weight(1f, fill = false),
                         fontFamily = familyForText(picked.name),
-                        fontSize = if (narrow) 26.sp else 38.sp,
+                        fontSize = if (small) 26.sp else 38.sp,
                         fontWeight = FontWeight.Bold,
                         color = NxMedia.ink,
                         maxLines = 1,
@@ -132,13 +139,13 @@ fun HomeStage(instance: WidgetInstance) {
                     // The least of the facts is left out before one of them stands alone on a line of its own.
                     maxLines = if (narrow) Int.MAX_VALUE else 1,
                 ) {
-                    val side = if (narrow) StageControlSmall else StageControl
+                    val side = if (small) StageControlSmall else StageControl
                     Row(if (narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BigLaunch(rememberLaunchControl(picked, session), if (narrow) Modifier.weight(1f) else Modifier, side)
                         SquareAction(IconKey.named("arrow_forward"), s.text("homeStageOpen"), { show(PackPage.show(picked.id)) }, size = side)
                         if (openFolder != null) SquareAction(NxIcon.FolderOpen, s.text("homeStageFolder"), { openFolder(picked.id) }, size = side)
                     }
-                    PackFacts(picked.lastPlayedEpochSecond, picked.playtimeSeconds, picked.gameVersion, picked.loader, picked.loaderVersion, picked.packVersion, small = narrow)
+                    PackFacts(picked.lastPlayedEpochSecond, picked.playtimeSeconds, picked.gameVersion, picked.loader, picked.loaderVersion, picked.packVersion, small = small)
                 }
             }
         }
@@ -163,12 +170,12 @@ private fun Ground(pack: PackView) {
     }
 }
 
-/** A pack on the shelf: narrow until it is [picked], then as wide as its picture. */
+/** A pack on the shelf: narrow until it is [picked], then [wide], as its picture is. */
 @Composable
-private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit) {
+private fun Cover(pack: PackView, tall: Dp, wide: Dp, picked: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val width by animateDpAsState(if (picked) tall * 1.9f else tall * 0.68f, Motion.panelSlide.of())
+    val width by animateDpAsState(if (picked) wide else tall * 0.68f, Motion.panelSlide.of())
     val light by animateFloatAsState(if (picked || hovered) 0f else 0.28f, Motion.tap.of())
     val card = NxShapes.card
     Box(
@@ -184,7 +191,8 @@ private fun Cover(pack: PackView, tall: Dp, picked: Boolean, onClick: () -> Unit
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to NxMedia.scrim.copy(alpha = 0.85f))))
                 Row(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (pack.iconUrl != null) Picture(pack.iconUrl, pack.name, Modifier.size(34.dp).clip(NxShapes.mark))
-                    NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    // A low cover is too narrow for a name beside the icon.
+                    if (pack.iconUrl == null || tall >= 160.dp) NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

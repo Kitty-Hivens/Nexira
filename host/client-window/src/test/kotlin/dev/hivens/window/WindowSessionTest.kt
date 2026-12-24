@@ -146,6 +146,22 @@ class WindowSessionTest {
         )
     }
 
+    @Test
+    fun `a window left in the full screen is recorded as it stood before`() {
+        val state = MutableStateFlow(WindowState(width = 1100, height = 720, x = 50, y = 40))
+        val recorder = WindowSessionRecorder(WindowStand(state), initialNormal = null) {}
+        recorder.snapshot()
+        val normal = SavedWindow(maximized = false, x = 50, y = 40, width = 1100, height = 720)
+
+        state.value = WindowState(width = 2560, height = 1440, visibility = WindowVisibility.Fullscreen)
+        assertEquals(normal, recorder.snapshot(), "the whole screen is not the frame to come back to")
+
+        state.value = WindowState(width = 2560, height = 1400, visibility = WindowVisibility.Maximized)
+        recorder.snapshot()
+        state.value = WindowState(width = 2560, height = 1440, visibility = WindowVisibility.Fullscreen)
+        assertEquals(normal.copy(maximized = true), recorder.snapshot(), "it filled the work area before")
+    }
+
     /** A scale the windowing system has not answered yet counts as one, never as zero. */
     @Test
     fun `a window that has not been told its scale is recorded as it stands`() {
@@ -174,9 +190,10 @@ class WindowSessionTest {
      * A window that only has a state. The recorder reads nothing else of one, and what is being checked is which
      * units come out, so commanding it is beside the point and every command here says so by doing nothing.
      */
-    private class WindowStand(state: WindowState) : Window {
+    private class WindowStand(override val state: StateFlow<WindowState>) : Window {
+        constructor(state: WindowState) : this(MutableStateFlow(state))
+
         override val handle = WindowHandle(1)
-        override val state: StateFlow<WindowState> = MutableStateFlow(state)
 
         override fun resize(width: Int, height: Int) = Unit
         override fun move(x: Int, y: Int) = Unit

@@ -27,6 +27,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Fixed
 
+- The news on the home have their text on a phone held sideways. A widget on a page that scrolls is held to one screen of it unless it names a ceiling, and a news card is taller than such a screen, so its plate was squeezed to nothing. The bands and the stage of the home, the filters of the catalogue and the blocks of a project's rail name one now.
+- The home fits a low and a narrow window: the stage is laid out small under 480 dp of height, so its launch is seen at once, and no card is wider than the page.
+- A window says how it stands: `StateChanged` is read off the window's own flags, so the full screen is reported where it was taken for a normal window. The full screen is never recorded as the frame a window is opened with next time, and maximizing out of it leaves it first.
+- The music player opens videos and plays their sound: `mp4`, `m4v`, `mov`, `webm`, `mkv` and `avi` are in its picker.
 - A press beside the settings closes them. The body of an `NxOverlay` was taken to be the whole window, so no press was ever beside it.
 - The card of accounts shows the player's figure on Android. `accounts-nx` is a jar for both platforms and called the picture decoder of `nx-ui` by the name its class has on a desktop.
 
@@ -167,7 +171,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### The accounts open beside the rail
 
-- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The page stays for a window under 640 dp.
+- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The card opens in a window of any size: a narrow one it fills from edge to edge, and in a low one the figure stands beside the lists.
 - `accounts-api` 5.1: `AccountKeys.ShowAccounts`, which Play fires where nobody is signed in. The page is shown where nothing answers it.
 - The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`.
 - The offline button is gone from the sign-in form: no provider of either launcher answers it.

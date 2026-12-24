@@ -5,11 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -29,7 +28,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.scope.rememberScopedSource
@@ -67,20 +65,24 @@ internal enum class Posing(val source: () -> PoseSource) {
 }
 
 /**
- * [player] as a figure on the colours of their own skin, with [title] large beside it and [label] in capitals over that.
+ * [player] as a figure on the colours of their own skin, with [title] large beside it and [label] in capitals over that. On a
+ * stage taller than it is wide the figure takes the width, and the two are written over its foot.
  * With no player it is one of the game's own skins, and only the colours where not even those are known.
  */
 @Composable
-internal fun PlayerStage(player: PlayerRef?, label: String?, title: String, posing: Posing, height: Dp, corner: @Composable BoxScope.() -> Unit = {}) {
+internal fun PlayerStage(player: PlayerRef?, label: String?, title: String, posing: Posing, modifier: Modifier, corner: @Composable BoxScope.() -> Unit = {}) {
     val skin = skinOf(player)
-    Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+    BoxWithConstraints(modifier.clipToBounds()) {
+        val upright = maxHeight > maxWidth
+        val figure = minOf(maxWidth, maxHeight)
         Crossfade(skin, Modifier.fillMaxSize(), animationSpec = Motion.pageSwap.of(), label = "player") { shown ->
             Box(Modifier.fillMaxSize()) {
                 Ground(shown)
-                if (shown != null) Figure(shown, posing, Modifier.align(Alignment.BottomEnd).width(height).fillMaxHeight())
+                if (shown != null) Figure(shown, posing, Modifier.align(Alignment.BottomEnd).width(figure).fillMaxHeight())
             }
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to NxMedia.scrim.copy(alpha = 0.42f), 0.7f to Color.Transparent)))
+        val shade = if (upright) Brush.verticalGradient(0.5f to Color.Transparent, 1f to NxMedia.scrim.copy(alpha = 0.62f)) else Brush.horizontalGradient(0f to NxMedia.scrim.copy(alpha = 0.42f), 0.7f to Color.Transparent)
+        Box(Modifier.fillMaxSize().background(shade))
         Column(Modifier.align(Alignment.BottomStart).padding(start = CARD_EDGE, bottom = 20.dp).widthIn(max = 270.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (label != null) NxText(
                 label.uppercase(), fontSize = 13.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis,

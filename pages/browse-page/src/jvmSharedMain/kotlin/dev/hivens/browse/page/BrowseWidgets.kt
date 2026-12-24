@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.BROWSE_KINDS
 import dev.hivens.catalogue.api.BrowseSort
-import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.FilterClear
@@ -416,6 +415,7 @@ private fun FilterChip(
 @Widget(
     id = "browse.scope",
     displayName = "widget.browse.scope",
+    maxHeight = AS_TALL_AS_IT_IS,
 )
 @Composable
 fun BrowseScopeWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {

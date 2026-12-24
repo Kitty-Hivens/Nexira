@@ -17,7 +17,7 @@ A page draws the same forms: `LoginPanel`, `MicrosoftSignInButton`, and `PlayerH
 ## What to know
 
 - **Another part opens the card by `AccountKeys.ShowAccounts`.** The widget answers it while it is drawn, so a caller with no answer leads elsewhere.
-- **A window narrower than 640 dp shows the profile page instead**, where one is brought in.
+- **The card opens in a window of any size.** A narrow one it fills from edge to edge, and in a low one the figure stands beside the lists.
 - **A card closed over a sign-in opens again by itself** where the provider refuses or asks for a code.
 - **A press on an account is `PlayAs`**: it becomes its provider's chosen one, and the others stay as they are.
 - **Only the chosen account of a provider can be signed out of**, since that is the one the API removes.

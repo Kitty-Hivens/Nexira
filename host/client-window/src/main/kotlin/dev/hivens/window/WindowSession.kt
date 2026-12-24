@@ -3,6 +3,7 @@ package dev.hivens.window
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
 import dev.hivens.platform.api.ScreenRect
+import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -127,7 +128,8 @@ internal fun fitToScreens(frame: ScreenRect, workAreas: List<ScreenRect>): Scree
  * A move, a resize or a change of state only restarts a wait of [SETTLE_MS]. The record is taken once the window has
  * stopped changing: entering and leaving the maximised state reports sizes that belong to neither, and on some
  * systems before the state itself has flipped, so a frame taken at the event could store the maximised rectangle as
- * the normal one. A window that is minimised, or off the desktop in a tray, never gives its frame as the normal one.
+ * the normal one. A window that is minimised or fullscreen, or off the desktop in a tray, never gives its frame as the
+ * normal one.
  *
  * Suspends for as long as it records, and writes once more on the way out, because the process may be gone before
  * anything else runs.
@@ -135,11 +137,14 @@ internal fun fitToScreens(frame: ScreenRect, workAreas: List<ScreenRect>): Scree
 class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRect?, private val write: (SavedWindow) -> Unit) {
 
     private var normal: ScreenRect? = initialNormal
+    private var maximized = false
 
     /** The record as the window is now, or null before it has had a normal frame at all. */
     fun snapshot(): SavedWindow? {
         val now = window.state.value
-        if (!now.maximized && !now.minimized && now.visible && now.width > 0 && now.height > 0) {
+        // The full screen is somewhere a window goes for a while, so how it stood before is what it is left as.
+        if (now.visibility != WindowVisibility.Fullscreen) maximized = now.maximized
+        if (now.visibility == WindowVisibility.Normal && now.visible && now.width > 0 && now.height > 0) {
             // The size a window REPORTS is pixels, and what is recorded here is the frame it stood in on the
             // desktop, which is the desktop's own units: it is compared against work areas and handed back as the
             // size to open at, and both of those live in that space. The two are one number on an ordinary screen.
@@ -149,7 +154,7 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
             val scale = now.scale.takeIf { it > 0f } ?: 1f
             normal = ScreenRect(now.x, now.y, (now.width / scale).toInt(), (now.height / scale).toInt())
         }
-        return normal?.let { SavedWindow.of(now.maximized, it) }
+        return normal?.let { SavedWindow.of(maximized, it) }
     }
 
     /** Records until cancelled, then writes what the window was last. */
@@ -180,7 +185,7 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
         val y: Int,
         val width: Int,
         val height: Int,
-        val visibility: dev.hivens.platform.api.WindowVisibility,
+        val visibility: WindowVisibility,
         val visible: Boolean,
     )
 

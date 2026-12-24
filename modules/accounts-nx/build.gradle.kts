@@ -23,9 +23,6 @@ dependencies {
     implementation(project(":modules:wardrobe-api"))
     implementation(project(":modules:raster-api"))
     implementation(project(":artifacts:raster-image"))
-    // Where the window has no room for the card, the profile page is shown in its place.
-    implementation(project(":pages:pages-api"))
-    implementation(project(":pages:profile-page-api"))
     implementation(project(":ui:nx-ui"))
     implementation(project(":ui:ui-layers"))
     // The player as a figure.
