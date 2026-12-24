@@ -8,7 +8,7 @@ import dev.hivens.packs.api.PackArchive
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.widget.api.PickedCopies
+import dev.hivens.filepicker.api.PickedCopies
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.InputStream
@@ -37,7 +37,6 @@ class NewPacksTest {
 
     private fun CoroutineScope.actions(creator: LocalPackCreator = mockk(), imports: PackImportService = mockk()) = LauncherPackActions(
         controller = mockk(),
-        host = mockk(),
         installService = PackInstallService({ _, _, _ -> error("not a catalogue install") }, this),
         operations = mockk(),
         updater = mockk(),
@@ -47,7 +46,7 @@ class NewPacksTest {
         sources = mockk(),
         creator = creator,
         imports = imports,
-        iconOf = { null },
+        launched = {},
         copies = PickedCopies.scratch(dir),
     )
 

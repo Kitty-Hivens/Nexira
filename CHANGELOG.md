@@ -25,6 +25,32 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The backgrounds keep the wallpaper's settings
+
+- `WallpaperSettings` of `modules/backgrounds` keeps `background.json` and answers `BackgroundKeys.Settings` and `Update`. `BackgroundManager` and `BackgroundWrites` of the host are gone, with the shutdown hook they needed: the module saves through the one writer, whose queue is drained at exit.
+- `background-api` 3.0: `BackgroundKeys.Update` takes a `SettingsChange`, as every other settings command does. It took a function of the settings.
+- `PreferenceWriter` saves nothing once the recovery has reset what is on disk. Four stores of the host asked for themselves, and the settings and files of modules, which go through the same writer, did not, so a change still queued put back what a person had just reset. A reset of the settings counts as one now too.
+
+### Three APIs name only what they use
+
+- `background-api`, `catalogue-api` and `sound-api` no longer depend on the widget kernel. Nothing in them imported it, and an interface with no widgets that only named the wallpaper took `widget-api` with it. `sky` and `packs-place`, which draw widgets and got the kernel through that chain, declare it themselves.
+
+### A launch is followed by the packs
+
+- `PackLaunches` of `modules/packs` keeps where the launch of each pack stands, and `LaunchNotices` says that the game runs, ended or failed. `LaunchDriver`, `IndicationCenter`, `LaunchTarget` and `ClientPacksHost` of the host are gone, and with them `PacksHost`: the module asks nothing of the application around it.
+- `TwoFactorLaunchGate`, which carries a launch waiting for a code to the accounts, is a service of the accounts module. The host made it and offered it.
+- That a pack is not installed is a notice of the packs module.
+
+### What is no widget's left the widget kernel
+
+- `widget-api` 10. Every jar has to be built again.
+- `NoticeKeys`, `Notice`, `NoticeAction` and `NoticeSeverity` are gone. Nothing posted through them. A module posts through `notices-api`, whose buttons are data.
+- `decor-api` 1.0 carries `ScreenEffect` and `ParticleContribution` under their old names, and a jar that brings one names `nexira.decor` in its manifest and in the name of the service file. `decor` takes them, draws them and keeps what the person set in `settings/decor.json`. The host did all three, and `widget-modules.json` no longer holds the settings of effects: what was set for an effect of a jar is not carried over.
+- `file-picker-api` 1.0 carries what asks the person for files: `FileRequest`, `PickedFile`, `pickFiles`, `PickedCopies`, and `FilePickerKeys.Pick`, which was `WindowKeys.PickFiles`. `file-picker` answers it on a desktop over `file-dialog-api` and `file-picker-android` on a phone with the system's picker. The host opened both dialogs itself.
+- `system-api` 2.3: `HostSystemKeys.Window`, the number of the window in the windowing system, which a dialog stands over. `background-api` 3.0: `WallpaperIntake.take` takes the picked file of the new API.
+- `DerivedWidgets` is a kind of contribution by which a module compiled in makes widgets of what a jar brings. The host made `<module>.particles.<id>` by hand and knows no particles now. A saved layout finds the same kinds.
+- `TakenContribution` says what the person knows the module by.
+
 ### The launcher asks for a way to draw, and the rail says where a screen goes
 
 - `Launcher.kt` takes its drawing target from `DrawTargets.found`. It named `GlDrawTargets` and `SdlSurfaceDrawTargets`, so no assembly could leave one out or bring another. Both are `runtimeOnly` lines of the build now.
@@ -32,7 +58,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### The notices are a module's, and a button on one is data
 
-- `modules/notices` keeps the board and the history and answers `NoticesKeys` and the kernel's `NoticeKeys`. The host answered them, and answers none now. The history stays in `notifications.json`.
+- `modules/notices` keeps the board and the history and answers `NoticesKeys`. The host answered them, and answers none now. The history stays in `notifications.json`.
 - `notices-api` 3.0: `NotifAction` is a label and a `NoticeCall`, the id of a command and its argument. It held a lambda, which kept the poster's class loader and could be neither logged nor told apart. `notices-nx` runs the call from where the stack stands, so a button can open a page.
 - Do Not Disturb is a setting of `notices-nx`, `settings/notices.nx.json`. What was chosen is carried over and mirrored for a build from before the move. `Notices.doNotDisturb` and its two keys are gone from the API.
 - New commands a button can name: `ConsoleKeys.Show` (`console-api` 3.1), `PackVersionsPage.Open` (`pack-versions-page-api` 2.1) and `PackKeys.PlayOffline` (`packs-api` 8.0).

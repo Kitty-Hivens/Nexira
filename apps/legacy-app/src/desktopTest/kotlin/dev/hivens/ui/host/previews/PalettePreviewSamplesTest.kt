@@ -21,7 +21,6 @@ import dev.hivens.themes.ThemesModule
 import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.settings.files.SettingsDomainFiles
@@ -70,11 +69,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class)
 class PalettePreviewSamplesTest {
 
-    private val sampled = uiDataRegistry(
-        background       = MutableStateFlow(BackgroundSettings()),
-    )
+    private val sampled = uiDataRegistry()
 
-    private val commands = uiCommandRegistry({})
+    private val commands = uiCommandRegistry()
 
     init {
         // The themes module's keys, as the launcher brings them in: they are the app's and

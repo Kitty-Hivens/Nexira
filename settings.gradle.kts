@@ -298,7 +298,12 @@ include(":pages:project-build-page-api")
 include(":modules:sessions")
 // Plain containers a document lays its widgets out with.
 include(":modules:layout-containers")
-// Decor a person places where they want it: a field of particles.
+// Files and folders the person picks: what a page asks with, and who opens the dialog on each platform.
+include(":modules:file-picker-api")
+include(":modules:file-picker")
+include(":modules:file-picker-android")
+// Fields of particles a person places and effects the interface is drawn through, and what brings one.
+include(":modules:decor-api")
 include(":modules:decor")
 // What the person's keys, buttons and the system's back fire, as the document binds them.
 include(":modules:input-bindings")

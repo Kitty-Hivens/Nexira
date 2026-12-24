@@ -30,9 +30,8 @@ import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.api.ReattachPreviewStaleException
-import dev.hivens.packs.api.PackLaunch
 import dev.hivens.test.stopThenDelete
-import dev.hivens.widget.api.PickedCopies
+import dev.hivens.filepicker.api.PickedCopies
 import io.mockk.mockk
 import java.nio.file.Files
 import java.nio.file.Path
@@ -230,12 +229,6 @@ class PackOperationsTest {
         val instances = instances(Source(stale = false), loaded = false)
         val actions = LauncherPackActions(
             controller = mockk<LauncherController>(relaxed = true),
-            host = object : PacksHost {
-                override val launches: StateFlow<Map<String, PackLaunch>> = MutableStateFlow(emptyMap())
-                override fun launched(pack: PackInstance, iconUrl: String?) = Unit
-                override fun packMissing(packId: String) = Unit
-                override fun packFound(packId: String) = Unit
-            },
             installService = PackInstallService({ _, _, _ -> error("not installed here") }, scope),
             operations = operations,
             updater = RoutingPackUpdater(SourceWorks()),
@@ -251,7 +244,7 @@ class PackOperationsTest {
             sources = SourceWorks(),
             creator = mockk(),
             imports = mockk(),
-            iconOf = { null },
+            launched = {},
             copies = PickedCopies.scratch(Path.of("/nonexistent")),
         )
 

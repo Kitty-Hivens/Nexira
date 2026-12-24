@@ -61,7 +61,7 @@ class BgSettings(
 fun rememberBgSettings(): BgSettings? {
     val value = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: return null
     val update = rememberScopedCommand(BackgroundKeys.Update) ?: return null
-    return BgSettings(value, update)
+    return BgSettings(value) { change -> update { it.change() } }
 }
 
 // Every background slider was the same five lines: read one float off the live

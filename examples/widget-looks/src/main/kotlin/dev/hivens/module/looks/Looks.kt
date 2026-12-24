@@ -3,9 +3,9 @@ package dev.hivens.module.looks
 import androidx.compose.ui.graphics.Color
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemeScheme
-import dev.hivens.widget.api.ParticleContribution
-import dev.hivens.widget.api.ParticleMote
-import dev.hivens.widget.api.ParticlePalette
+import dev.hivens.decor.api.ParticleContribution
+import dev.hivens.decor.api.ParticleMote
+import dev.hivens.decor.api.ParticlePalette
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.sin

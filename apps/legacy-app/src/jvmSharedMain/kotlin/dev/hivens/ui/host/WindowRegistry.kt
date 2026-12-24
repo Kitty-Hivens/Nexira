@@ -100,6 +100,9 @@ fun ownFrameAllowedBy(frame: Frame, wmLeavesFrame: Boolean): Boolean = !frame.sy
 interface WindowBackend {
     val state: StateFlow<WindowState>
 
+    /** The number the windowing system knows the window by, null where it numbers none. */
+    val handle: Long? get() = null
+
     /** The commands this window takes. The window level offers widgets these and no others. */
     val commands: Set<WindowCommand>
 
@@ -153,9 +156,8 @@ sealed interface Registration {
  *
  * A window registers when it opens and leaves when it closes. Each has an owner:
  * the launcher for an independent window, or the composition that opened it for a
- * nested one. A composition that goes takes the windows it owns with it, and the
- * system dialogs it opened, so nothing it started can outlive it. The registry
- * also knows which window holds the focus.
+ * nested one. A composition that goes takes the windows it owns with it. The
+ * registry also knows which window holds the focus.
  *
  * One registry serves the whole process, longer than any composition in it. A
  * composition that died without leaving (a crash that stopped its disposal halfway,
@@ -176,19 +178,9 @@ class WindowRegistry(private val policy: WindowPolicy = WindowPolicy.Unlimited) 
         var focusWatch: Job? = null
     }
 
-    private class Held(val owner: CompositionId, val revoke: () -> Unit)
-
-    private class Gone(val windows: List<RegisteredWindow>, val dialogs: List<Held>)
-
     private val lock = Any()
 
     private val entries = LinkedHashMap<WindowId, Entry>()
-
-    private val dialogs = ArrayList<Held>()
-
-    // A composition never comes back once it has left, so a dialog asked for under
-    // one in here is taken back at once. One id per window ever opened in the run.
-    private val ended = HashSet<CompositionId>()
 
     private val _windows = MutableStateFlow<List<RegisteredWindow>>(emptyList())
 
@@ -213,7 +205,7 @@ class WindowRegistry(private val policy: WindowPolicy = WindowPolicy.Unlimited) 
         scope: CoroutineScope,
     ): Registration {
         val window = RegisteredWindow(id, owner, composition, backend)
-        var replaced: Gone? = null
+        var replaced: List<RegisteredWindow>? = null
         val outcome = synchronized(lock) {
             val stale = entries[id]
             if (stale != null && owner == WindowOwner.Launcher && stale.window.owner == WindowOwner.Launcher &&
@@ -258,70 +250,38 @@ class WindowRegistry(private val policy: WindowPolicy = WindowPolicy.Unlimited) 
     /**
      * Takes [id] out of the registry because the window showing [composition]
      * closed, and with it the windows that composition owns, which are told to
-     * close, and the system dialogs it opened, which are revoked. Nothing happens
-     * when [id] is not here or is held by another composition by now.
+     * close. Nothing happens when [id] is not here or is held by another
+     * composition by now.
      */
     fun unregister(id: WindowId, composition: CompositionId) {
         val gone = synchronized(lock) {
-            val entry = entries[id]?.takeIf { it.window.composition == composition }
-            if (entry == null) {
-                ended += composition
-                return
-            }
+            val entry = entries[id]?.takeIf { it.window.composition == composition } ?: return
             removeLocked(entry)
         }
         settle(gone, root = id)
         log.info("Window unregistered: {}", id)
     }
 
-    /**
-     * Holds a system dialog [owner] opened, until the returned handle is closed. If
-     * [owner] goes first, [revoke] runs, which is the host taking the dialog back.
-     * A composition that already went has its dialog taken back at once. One that is
-     * not registered yet holds it all the same, so it goes with the composition later.
-     */
-    fun holdDialog(owner: CompositionId, revoke: () -> Unit): AutoCloseable {
-        val held = Held(owner, revoke)
-        val gone = synchronized(lock) {
-            val over = owner in ended
-            if (!over) dialogs += held
-            over
-        }
-        if (gone) revokeLogged(held)
-        return AutoCloseable { synchronized(lock) { dialogs.remove(held) } }
-    }
-
-    /** What leaves with [entry]: itself, then everything its composition owns, and their dialogs. */
-    private fun removeLocked(entry: Entry): Gone {
+    /** What leaves with [entry]: itself, then everything its composition owns. */
+    private fun removeLocked(entry: Entry): List<RegisteredWindow> {
         entries.remove(entry.window.id)
         entry.focusWatch?.cancel()
         if (_focused.value == entry.window.id) _focused.value = null
         val composition = entry.window.composition
-        ended += composition
-        val ownDialogs = dialogs.filter { it.owner == composition }
-        dialogs.removeAll(ownDialogs)
         val windows = arrayListOf(entry.window)
-        val heldDialogs = ArrayList(ownDialogs)
         entries.values.filter { (it.window.owner as? WindowOwner.Composition)?.composition == composition }.forEach { child ->
-            val gone = removeLocked(child)
-            windows += gone.windows
-            heldDialogs += gone.dialogs
+            windows += removeLocked(child)
         }
         publishLocked()
-        return Gone(windows, heldDialogs)
+        return windows
     }
 
     /** Outside the lock, because a backend closing may call back in. [root] is the window that left on its own. */
-    private fun settle(gone: Gone, root: WindowId) {
-        gone.dialogs.forEach(::revokeLogged)
-        gone.windows.filter { it.id != root }.forEach { window ->
+    private fun settle(gone: List<RegisteredWindow>, root: WindowId) {
+        gone.filter { it.id != root }.forEach { window ->
             log.info("Window '{}' closes with what owned it", window.id)
             runCatching { window.backend.close() }.onFailure { log.warn("Window '{}' did not close", window.id, it) }
         }
-    }
-
-    private fun revokeLogged(held: Held) {
-        runCatching { held.revoke() }.onFailure { log.warn("A system dialog of '{}' could not be revoked", held.owner, it) }
     }
 
     private fun reportFocus(id: WindowId, focused: Boolean) {

@@ -3,7 +3,6 @@ package dev.hivens.widget.loader
 import dev.hivens.widget.api.KernelContributions
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
 import dev.hivens.widget.api.WidgetContribution
 import dev.hivens.widget.api.WidgetDescriptor
@@ -42,7 +41,7 @@ data class LoadedWidgetModule(
     val file: Path,
     val registry: WidgetRegistry,
     val loader: URLClassLoader,
-    /** What it adds besides widgets: effects, themes, particle fields. None for a module that only has widgets. */
+    /** What it adds besides widgets: keys, themes, effects. None for a module that only has widgets. */
     val contributions: List<ModuleContribution> = emptyList(),
     /** The words it brought, per language, for what it declares for a person to read. */
     val strings: ModuleStrings = ModuleStrings.EMPTY,
@@ -50,10 +49,7 @@ data class LoadedWidgetModule(
     val requires: Map<String, ApiVersion> = emptyMap(),
     /** The packages of each API it publishes, by API id. */
     val published: Map<String, Set<String>> = emptyMap(),
-) : WidgetModuleResult {
-    /** The screen effects among [contributions]. */
-    val effects: List<ScreenEffect> get() = contributions.filterIsInstance<ScreenEffect>()
-}
+) : WidgetModuleResult
 
 /**
  * A module the caller asked not to load. Its manifest was read, so it can be named

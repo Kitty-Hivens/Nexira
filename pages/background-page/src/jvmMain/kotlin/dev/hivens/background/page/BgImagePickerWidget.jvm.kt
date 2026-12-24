@@ -21,9 +21,9 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxIconButton
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -45,7 +45,7 @@ fun BgImagePickerWidget() {
     // Read off the intake, not off local state: leaving the screen mid-transcode and
     // coming back used to show an idle picker over work that was still running.
     val busy by intake.busy.collectAsState()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles) ?: return
+    val pick = rememberScopedCommand(FilePickerKeys.Pick) ?: return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(s.text("backgroundSectionImage"))

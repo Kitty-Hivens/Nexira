@@ -8,6 +8,7 @@ import dev.hivens.packs.instance.InstanceBusyException
 import dev.hivens.packs.sources.SourceCannotException
 import dev.hivens.packs.sources.SourceMissingException
 import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.packs.launches.LaunchNotices
 import dev.hivens.packs.api.CreatePackRequest
 import dev.hivens.packs.api.ImportPackRequest
 import dev.hivens.packs.api.OperationStatus
@@ -32,8 +33,8 @@ import dev.hivens.launch.LauncherController
 import dev.hivens.packs.sources.SourceStatus
 import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.packs.api.ReattachPreviewStaleException
-import dev.hivens.widget.api.PickedCopies
-import dev.hivens.widget.api.PickedFile
+import dev.hivens.filepicker.api.PickedCopies
+import dev.hivens.filepicker.api.PickedFile
 import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -115,10 +116,9 @@ interface PackActions {
     fun reattach(pack: PackInstance, confirmed: ReattachConfirmation)
 }
 
-/** [PackActions] over the launcher's own services. [host] hears of each launch that starts. */
+/** [PackActions] over the launcher's own services. */
 class LauncherPackActions(
     private val controller: LauncherController,
-    private val host: PacksHost,
     private val installService: PackInstallService,
     private val operations: PackOperationService,
     private val updater: PackUpdater,
@@ -128,8 +128,8 @@ class LauncherPackActions(
     private val sources: SourceWorks,
     private val creator: LocalPackCreator,
     private val imports: PackImportService,
-    /** The picture of a pack, where it has one, for the notices of its launch. */
-    private val iconOf: (PackInstance) -> String?,
+    /** Hears of each launch that was taken. */
+    private val launched: (PackInstance) -> Unit,
     /** Where a file without a path is copied for its import. */
     private val copies: PickedCopies,
 ) : PackActions {
@@ -140,7 +140,7 @@ class LauncherPackActions(
 
     override fun launch(session: SessionData, pack: PackInstance): Boolean {
         val started = controller.launchPackInstance(session, pack)
-        if (started) host.launched(pack, iconOf(pack))
+        if (started) launched(pack)
         return started
     }
 
@@ -296,7 +296,7 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
  * offline name is read at the press rather than taken from whatever was drawn, since
  * what the game runs as cannot lag behind the settings. With no identity at all
  * nothing starts, which the control offering Play already says. A pack that is not
- * installed fails the way any launch does: logged and told to the host.
+ * installed fails the way any launch does: logged and told to the person.
  *
  * Pressed while the startup sign-in is still finding out who the launcher is, the
  * launch is refused, as the launcher's own Play control refuses it while it reads
@@ -314,27 +314,31 @@ internal fun launchPack(
     actions: PackActions,
     settings: ISettingsService,
     byName: NameAuthProvider?,
-    host: PacksHost,
+    notices: LaunchNotices,
     scope: CoroutineScope,
 ) {
     val pack = packs.observe().value.firstOrNull { it.id == packId }
     if (pack == null) {
         log.error("Asked to launch pack {}, which is not installed", packId)
-        host.packMissing(packId)
+        notices.missing(packId)
         return
     }
     when (identity) {
         is LaunchIdentity.SignedIn -> {
-            if (actions.launch(identity.session, pack)) host.packFound(packId)
+            if (actions.launch(identity.session, pack)) notices.found(packId)
         }
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
         LaunchIdentity.Nobody -> scope.launch {
             val name = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
             if (name.isNullOrBlank() || byName == null) return@launch
-            if (actions.launch(byName.named(name), pack)) host.packFound(packId)
+            if (actions.launch(byName.named(name), pack)) notices.found(packId)
         }
     }
 }
+
+/** The name a pack is played under without an account: the one the person chose, or the signed in account's. */
+internal fun offlineName(identity: LaunchIdentity, settings: ISettingsService): String? =
+    listOf(settings.getSettings().offlinePlayerName, (identity as? LaunchIdentity.SignedIn)?.session?.playerName).firstOrNull { !it.isNullOrBlank() }
 
 /** Starts the game of the pack [packId] as [PackKeys.PlayOffline] says. */
 internal fun playOffline(
@@ -348,8 +352,7 @@ internal fun playOffline(
 ) {
     val pack = installed(packId, packs) ?: return
     scope.launch {
-        val chosen = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
-        val name = listOf(chosen, (identity as? LaunchIdentity.SignedIn)?.session?.playerName).firstOrNull { !it.isNullOrBlank() }
+        val name = withContext(Dispatchers.IO) { offlineName(identity, settings) }
         if (name == null || byName == null) log.info("Not launching pack {} offline: there is no name to play under", packId)
         else actions.launch(byName.named(name), pack)
     }

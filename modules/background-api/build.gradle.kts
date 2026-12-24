@@ -11,8 +11,8 @@ plugins {
 }
 
 // What another module compiles against to read and change the wallpaper: its settings and the command that
-// changes them, and where a picked wallpaper is taken in, which needs the widget kernel's picked file and so
-// lives in the JVM source set. Answered by the host. No launcher type.
+// changes them, and where a picked wallpaper is taken in, which needs the file picker's picked file and so
+// lives in the JVM source set. No launcher type.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -42,13 +42,18 @@ kotlin {
 
         getByName("commonMain") {
             dependencies {
-                api(project(":kernel:widget-model"))
+                api(project(":kernel:module-model"))
+                // The settings are serializable, and the serializer is public with them.
+                api(libs.kotlinx.serialization.json)
             }
         }
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":kernel:widget-api"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
+                api(project(":modules:file-picker-api"))
                 // A background source draws itself, so the contract names Compose.
                 api(libs.compose.runtime)
                 api(libs.compose.ui)

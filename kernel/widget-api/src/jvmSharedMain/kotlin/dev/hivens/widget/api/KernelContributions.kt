@@ -6,8 +6,8 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 
 /**
- * The kinds of contribution the launcher's own parts take: the widgets a module brings, the effects and
- * particle fields it draws, and the keys it answers, which is the scope's own kind and not this kernel's.
+ * The kinds of contribution the launcher's own parts take: the widgets a module brings, and the keys it
+ * answers, which is the scope's own kind and not this kernel's.
  * The ones the modules compiled into the launcher declare in their own APIs come on top (see
  * [CompiledModule.contributionKinds]), and a kind a module carries that nothing declares is never read.
  *
@@ -18,8 +18,6 @@ import dev.hivens.module.api.ModuleContribution
 object KernelContributions {
     /** The kinds read out of every jar. */
     val kinds: List<Class<out ModuleContribution>> = listOf(
-        ScreenEffect::class.java,
-        ParticleContribution::class.java,
         KeyContribution::class.java,
         WidgetContribution::class.java,
     )

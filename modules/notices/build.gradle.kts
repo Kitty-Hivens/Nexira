@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// The notices: the board they are posted on and the history of what was posted. It answers the notices API and the
-// kernel's way to post one, and draws nothing.
+// The notices: the board they are posted on and the history of what was posted. It answers the notices API and draws
+// nothing.
 kotlin {
     jvmToolchain(25)
 }
@@ -15,8 +15,6 @@ dependencies {
     api(project(":kernel:module-model"))
     api(project(":kernel:scope"))
     api(project(":kernel:services"))
-    // The kernel's own notice, which any module can post without naming this one.
-    implementation(project(":kernel:widget-api"))
     implementation(project(":artifacts:redaction"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

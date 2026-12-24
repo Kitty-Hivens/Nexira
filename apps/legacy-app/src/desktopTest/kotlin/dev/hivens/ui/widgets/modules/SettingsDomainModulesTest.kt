@@ -11,7 +11,6 @@ import dev.hivens.i18n.take
 import dev.hivens.i18n.wordsOf
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.HostKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.followModuleReloads
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.jarKeysOf
@@ -29,7 +28,6 @@ import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
@@ -91,10 +89,8 @@ class SettingsDomainModulesTest {
     /** The host's keys and app level, the language module compiled in and the jars [modules] has on brought in. */
     private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
         val keys = HostKeys(
-            uiDataRegistry(
-                background    = MutableStateFlow(BackgroundSettings()),
-            ),
-            uiCommandRegistry({}),
+            uiDataRegistry(),
+            uiCommandRegistry(),
             launcherServices(listOf(I18nModule), jars = { modules.state.value }),
         ).also {
             moduleKeys(it, compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)

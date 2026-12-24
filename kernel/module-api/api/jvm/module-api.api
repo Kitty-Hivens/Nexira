@@ -296,13 +296,14 @@ public final class dev/hivens/module/api/NoServices : dev/hivens/services/LevelS
 }
 
 public final class dev/hivens/module/api/TakenContribution {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ldev/hivens/module/api/ModuleContribution;
 	public final fun getBoot ()Ldev/hivens/module/api/BootContext;
 	public final fun getItem ()Ldev/hivens/module/api/ModuleContribution;
 	public final fun getModuleId ()Ljava/lang/String;
+	public final fun getModuleName ()Ljava/lang/String;
 	public final fun getServices ()Ldev/hivens/services/LevelServices;
 }
 

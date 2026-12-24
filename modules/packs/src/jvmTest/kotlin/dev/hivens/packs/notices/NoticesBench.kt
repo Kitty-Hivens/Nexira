@@ -13,11 +13,12 @@ import dev.hivens.packs.PacksModule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-internal class PostedNotice(val sourceKey: String, val sender: String, val kind: Kind, val title: String, val body: String?, val actions: List<NotifAction>)
+internal class PostedNotice(val sourceKey: String, val sender: String, val severity: Severity, val kind: Kind, val title: String, val body: String?, val actions: List<NotifAction>)
 
 /** A board that keeps what was posted, in order. */
 internal class PostedNotices : Notices {
     val posted = mutableListOf<PostedNotice>()
+    val dismissed = mutableListOf<String>()
     override val groups: StateFlow<List<NotificationGroup>> = MutableStateFlow(emptyList())
 
     override fun push(
@@ -32,11 +33,13 @@ internal class PostedNotices : Notices {
         actions: List<NotifAction>,
         glyph: NotifGlyph?,
     ): String {
-        posted += PostedNotice(sourceKey, sender, kind, title, body, actions)
+        posted += PostedNotice(sourceKey, sender, severity, kind, title, body, actions)
         return sourceKey
     }
 
-    override fun dismiss(sourceKey: String) = Unit
+    override fun dismiss(sourceKey: String) {
+        dismissed += sourceKey
+    }
 }
 
 /** The module's own strings in [language]. */

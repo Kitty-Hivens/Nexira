@@ -17,7 +17,6 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.Standing
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.catalogue.pack.page.CataloguePackDetailScreen
 import dev.hivens.catalogue.pack.page.CataloguePackPageModule
 import dev.hivens.project.page.ModDetailScreen
@@ -66,11 +65,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenProvidesTest {
 
-    private val data = uiDataRegistry(
-        background       = MutableStateFlow(BackgroundSettings()),
-    )
+    private val data = uiDataRegistry()
 
-    private val commands = uiCommandRegistry({})
+    private val commands = uiCommandRegistry()
 
     init {
         // A page that is a module of its own declares what it hands its widgets. This probe draws the screens without

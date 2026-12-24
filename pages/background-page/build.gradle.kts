@@ -46,6 +46,7 @@ kotlin {
                 api(project(":pages:background-page-api"))
                 api(project(":modules:background-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":pages:history-api"))
                 implementation(project(":modules:i18n-api"))

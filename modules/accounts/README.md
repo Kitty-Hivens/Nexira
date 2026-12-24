@@ -15,7 +15,6 @@ Bring `AccountsModule` in like any other compiled module. It needs `nexira.host.
 | `SkinUploaders`                      | Required for skins. What dresses the accounts of each provider.                                   |
 | `ISettingsService`                   | Required. The person's choices.                                                                   |
 | `AccountsHost`                       | Optional. Says out loud what went wrong. Without it that goes to the log only.                    |
-| `TwoFactorLaunchGate`                | Optional. Without it a launch never asks for a code.                                              |
 
 The providers are in [`client-auth`](../../engine/client-auth/README.md).
 

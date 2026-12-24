@@ -72,8 +72,6 @@ class WidgetRegistryConsistencyTest {
             // the wallpaper on the composition's first plane, and what the background puts in front
             "backdrop.wallpaper",
             "backdrop.front",
-            // what the person switched on to look through, drawn over what stands in it
-            "effects.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "account.signout.prompt",
             "account.twofactor.prompt",
@@ -81,10 +79,8 @@ class WidgetRegistryConsistencyTest {
             "legacy.retired.clients",
             // the launcher's update on the about page, which reads the channel colours of the pack kit
             "about.update.panel",
-            // the wallpaper's sound, which reads what the host decodes, and the modules' screen effects, which the
-            // host's module list holds, both in the appearance page's slots
+            // the wallpaper's sound, which reads what the host decodes, in the appearance page's slot
             "bg.audio",
-            "bg.module.effects",
             // persistent notification history
             // per-instance persisted state widgets
             "notes.scratch",

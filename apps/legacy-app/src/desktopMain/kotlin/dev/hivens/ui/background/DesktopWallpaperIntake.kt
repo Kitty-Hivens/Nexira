@@ -1,8 +1,10 @@
 package dev.hivens.ui.background
 
+import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.WallpaperIntake
+import dev.hivens.services.SettingsChange
 import dev.hivens.ui.diag.Screens
-import dev.hivens.widget.api.PickedFile
+import dev.hivens.filepicker.api.PickedFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,7 @@ import java.nio.file.Path
  */
 class DesktopWallpaperIntake(
     private val optimizer: BackgroundOptimizer,
-    private val backgrounds: BackgroundManager,
+    private val change: (SettingsChange<BackgroundSettings>) -> Unit,
     private val copies: Path,
     private val scope: CoroutineScope,
 ) : WallpaperIntake {
@@ -35,7 +37,7 @@ class DesktopWallpaperIntake(
 
     override fun take(picked: PickedFile?) {
         if (picked == null) {
-            backgrounds.update { it.copy(imagePath = null, enabled = false) }
+            change { it.copy(imagePath = null, enabled = false) }
             optimizer.evictUnused(keep = null)
             scope.launch(Dispatchers.IO) { dropOlderCopies(copies, keep = null) }
             return
@@ -79,7 +81,7 @@ class DesktopWallpaperIntake(
         } else {
             picked
         }
-        backgrounds.update { it.copy(imagePath = resolved.toString(), enabled = true) }
+        change { it.copy(imagePath = resolved.toString(), enabled = true) }
         // The cache holds the wallpaper itself for video, and everything else in it is a transcode of a wallpaper that
         // is no longer set.
         optimizer.evictUnused(keep = resolved)

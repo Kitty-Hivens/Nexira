@@ -1,6 +1,6 @@
 package dev.hivens.background.api
 
-import dev.hivens.widget.api.PickedFile
+import dev.hivens.filepicker.api.PickedFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

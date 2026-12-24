@@ -50,6 +50,7 @@ kotlin {
                 // The package a pack's record carries, which this module publishes to a jar that reads one.
                 implementation(project(":artifacts:file-manifest"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":modules:accounts"))
                 // The list of what the launcher is doing, which this module tells of its work.
                 implementation(project(":modules:activity-api"))
@@ -59,6 +60,8 @@ kotlin {
                 implementation(project(":modules:notices-api"))
                 // The builds page, which the button of a waiting update opens.
                 implementation(project(":pages:pack-versions-page-api"))
+                // The console, which the button of a failed launch shows.
+                implementation(project(":modules:console-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":engine:launch"))
                 api(project(":engine:launch-api"))

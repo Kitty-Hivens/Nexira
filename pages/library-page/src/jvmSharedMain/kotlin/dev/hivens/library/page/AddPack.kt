@@ -55,10 +55,10 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.PickedFile
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.PickedFile
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import java.io.InputStream
 import java.nio.file.Paths
 import java.util.UUID
@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 internal fun AddPackTile(width: Dp, height: Dp) {
     val s = strings(LibraryPageModule.ID)
     val show = rememberScopedCommand(PagesKeys.Show) ?: {}
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val create = rememberScopedCommand(PackKeys.CreatePack)
     val import = rememberScopedCommand(PackKeys.ImportPack)
     val installs by rememberUpdatedState(rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty())

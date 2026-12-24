@@ -3,6 +3,7 @@ package dev.hivens.profile.page
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.nx.AccountsNxModule
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -52,6 +53,7 @@ object ProfilePageModule : CompiledModule {
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
         AccountsApi.ID to AccountsApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

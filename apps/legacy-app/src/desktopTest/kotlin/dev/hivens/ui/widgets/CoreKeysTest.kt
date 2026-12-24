@@ -67,7 +67,6 @@ import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.PackActions
 import dev.hivens.packs.PackOutcomes
-import dev.hivens.packs.PacksHost
 import dev.hivens.packs.PacksModule
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
@@ -76,7 +75,6 @@ import dev.hivens.launch.LaunchModule
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
-import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
@@ -98,7 +96,6 @@ import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.accounts.ClientAccountsHost
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostWords
 import dev.hivens.ui.host.LauncherHostAccess
@@ -109,13 +106,9 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
 import dev.hivens.ui.notifications.NotifiedCoreProblems
 import dev.hivens.notices.NoticeBoard
 import dev.hivens.notices.api.PersistedNotification
-import dev.hivens.ui.packs.ClientPacksHost
-import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.reportedTo
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.settle
@@ -487,12 +480,9 @@ class CoreKeysTest {
         val measured = AtomicInteger()
         val previews = ReattachPreviews(measure = { measured.incrementAndGet(); shownPreview }, operations = operations, scope = scope)
         val preferences = PreferenceWriter("core-keys-test").also { writers += it }
-        val indications = IndicationCenter()
         val hub = Hub()
-        val data = uiDataRegistry(
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val commands = uiCommandRegistry({})
+        val data = uiDataRegistry()
+        val commands = uiCommandRegistry()
 
         /** The modules' settings, written where the launcher writes them, under the test's data folder. */
         val domains = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), dir.resolve(SettingsService.FILE), preferences::write).also {
@@ -552,8 +542,6 @@ class CoreKeysTest {
                 val offline = HttpClientProvider { error("no network in a keys test") }
                 ModrinthClient(offline, TransferEngine(offline))
             }
-            single { indications }
-            single<PacksHost> { ClientPacksHost({ _, _ -> }, indications, reporter, scope) }
             single<AccountsHost> { ClientAccountsHost(reporter, preferences) }
             single { windows }
             single<SettingsStores> { domains }
@@ -934,26 +922,6 @@ class CoreKeysTest {
         assertEquals("Alex", launcher.actions.launched.last().first.playerName, "a signed-in launch runs as the session, at once")
     }
 
-    @Test
-    fun `launching a pack that is not installed fails out loud`() {
-        val launcher = Launcher()
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        assertEquals(listOf<CoreProblem>(CoreProblem.PackNotInstalled("not-installed")), launcher.problems.reported.toList())
-        assertTrue(launcher.actions.launched.isEmpty())
-    }
-
-    // Under a key of its own, so taking it back cannot take the launch driver's
-    // notices for the pack with it, and told each time, since each is a press of Play.
-    @Test
-    fun `a pack that is not installed is told under its own key each time it is launched`() {
-        val launcher = Launcher(notified = true)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        launcher.center.dismiss("core:pack:not-installed:not-installed")
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        assertEquals(listOf("core:pack:not-installed:not-installed"), launcher.center.groups.value.map { it.sourceKey })
-        assertEquals(2, launcher.archived.size)
-    }
-
     // The launcher's own Play reads "signing in" and does nothing while the launcher
     // finds out who it is. A launch started at once ran under the offline name in
     // front of the account about to sign in, and one kept waiting showed nothing and
@@ -975,32 +943,6 @@ class CoreKeysTest {
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
         assertEquals("Alex", launcher.actions.launched.single().first.playerName, "a press after it runs as the account")
-    }
-
-    // The notice is sticky, and says something that stops being true.
-    @Test
-    fun `a pack said to be missing is taken back once it launches`() {
-        val launcher = Launcher(notified = true)
-        settled(launcher)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertTrue(launcher.center.groups.value.any { it.sourceKey == "core:pack:later:not-installed" })
-
-        runBlocking { launcher.packs.put(pack.copy(id = "later", instanceDirName = "later")) }
-        launcher.session.signIn(SessionData(playerName = "Alex"))
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertEquals("later", launcher.actions.launched.single().second.id)
-        assertTrue(launcher.center.groups.value.none { it.sourceKey == "core:pack:later:not-installed" })
-    }
-
-    @Test
-    fun `a pack said to be missing is taken back once it is installed`() {
-        val launcher = Launcher(notified = true)
-        withdrawNoticesOfInstalledPacks(launcher.packs.observe(), launcher.reporter, scope)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertTrue(launcher.center.groups.value.any { it.sourceKey == "core:pack:later:not-installed" })
-
-        runBlocking { launcher.packs.put(pack.copy(id = "later", instanceDirName = "later")) }
-        awaitTrue("the notice taken back") { launcher.center.groups.value.none { it.sourceKey == "core:pack:later:not-installed" } }
     }
 
     @Test
@@ -1278,15 +1220,6 @@ class CoreKeysTest {
 
         awaitTrue("gone a while after it answered") { store.previews.value.isEmpty() }
         awaitTrue("and what it kept let go") { discarded.toList() == listOf(pack.id) }
-    }
-
-    @Test
-    fun `the launches source lists the packs in flight and drops one that ended`() {
-        val launcher = Launcher()
-        launcher.indications.setLaunchIndication(pack.id, LaunchIndication.Running)
-        awaitTrue("the pack in flight") { launcher.source(launcher.app, PackKeys.Launches) == mapOf(pack.id to PackLaunch.Running) }
-        launcher.indications.setLaunchIndication(pack.id, null)
-        awaitTrue("the pack dropped once it ended") { launcher.source(launcher.app, PackKeys.Launches).isEmpty() }
     }
 
     // ── Appearance and console ────────────────────────────────────────

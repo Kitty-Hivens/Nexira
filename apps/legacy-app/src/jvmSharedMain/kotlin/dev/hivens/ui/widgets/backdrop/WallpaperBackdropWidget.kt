@@ -21,8 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import dev.hivens.background.api.hasUsableImage
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.widgets.Commands
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.scope.PublishSource
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
@@ -74,7 +72,7 @@ fun WallpaperBackdropWidget() {
             onTone           = { tone -> tell?.invoke(tone) },
             // The one setting a player widget can move while the wallpaper is what its transport is pointed at, through
             // the settings, so the two sliders are one value.
-            onAudioVolume    = { volume -> update?.invoke { copy(audioVolume = volume) } },
+            onAudioVolume    = { volume -> update?.invoke { it.copy(audioVolume = volume) } },
         )
     }
 }

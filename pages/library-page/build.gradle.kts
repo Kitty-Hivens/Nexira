@@ -43,6 +43,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":pages:pack-ui-kit"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:packs-api"))

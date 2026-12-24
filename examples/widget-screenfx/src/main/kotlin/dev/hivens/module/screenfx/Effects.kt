@@ -1,9 +1,9 @@
 package dev.hivens.module.screenfx
 
 import dev.hivens.module.api.ModuleSetting
-import dev.hivens.widget.api.ScreenEffect
+import dev.hivens.decor.api.ScreenEffect
 import androidx.compose.runtime.Composable
-import dev.hivens.widget.api.ScreenEffectState
+import dev.hivens.decor.api.ScreenEffectState
 
 /**
  * The three effects, as the service file names them: each class is a thin handle on its shader, since

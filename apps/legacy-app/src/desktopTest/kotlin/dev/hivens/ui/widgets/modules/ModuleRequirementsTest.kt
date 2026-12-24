@@ -57,6 +57,9 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleList
 import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.news.api.NewsApi
+import dev.hivens.backgrounds.BackgroundsModule
+import dev.hivens.decor.api.DecorApi
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.news.curated.CuratedModule
 import dev.hivens.notices.NoticesModule
 import dev.hivens.notices.api.NoticesApi
@@ -115,7 +118,7 @@ class ModuleRequirementsTest {
      * so a new one cannot quietly widen what a module may name without declaring.
      */
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DecorApi.ID to DecorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, FilePickerApi.ID to FilePickerApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -136,6 +139,7 @@ class ModuleRequirementsTest {
         assertTrue(I18nModule.TRANSLATIONS_DIR in HandedOver, "the host hands over no folder by the name the language module claims")
         assertTrue(EditorSession.PRESETS in HandedOver, "the host hands over no folder by the name the editor claims")
         assertTrue(CuratedModule.POOL_FILE in HandedOver, "the host hands over no file by the name the curated channel claims")
+        assertTrue(BackgroundsModule.SETTINGS_FILE in HandedOver, "the host hands over no file by the name the backgrounds claim")
         assertTrue(NoticesModule.HISTORY_FILE in HandedOver, "the host hands over no file by the name the notices claim")
     }
 

@@ -39,7 +39,7 @@ sealed interface CoreProblem {
 
     /**
      * Whether the problem answers something the person asked for and may ask for
-     * again: a sign-out, a launch. Each attempt that fails is told, since the last
+     * again, a sign-out say. Each attempt that fails is told, since the last
      * notice may be dismissed by then and the new attempt otherwise says nothing.
      * A problem that is not is told once for the life of the process, however many
      * windows and reloads run into it.
@@ -75,16 +75,6 @@ sealed interface CoreProblem {
      */
     data class ModuleMissing(val moduleId: String, val name: String, val cause: Throwable) : CoreProblem {
         override val key: String get() = "core:module:$moduleId"
-    }
-
-    /**
-     * A launch was asked for the pack [packId], which is not installed. Under a key
-     * of its own rather than the pack's launch group, whose notices are the launch
-     * driver's, so taking this one back cannot take the driver's with it.
-     */
-    data class PackNotInstalled(val packId: String) : CoreProblem {
-        override val key: String get() = "core:pack:$packId:not-installed"
-        override val perAttempt: Boolean get() = true
     }
 }
 
@@ -166,7 +156,6 @@ class NotifiedCoreProblems(
         is CoreProblem.SignInFailed -> s.text("notifSignInFailedTitle")
         is CoreProblem.SignOutFailed -> s.text("notifSignOutFailedTitle")
         is CoreProblem.SignedOutNameKept -> s.text("notifSignOutNameKeptTitle")
-        is CoreProblem.PackNotInstalled -> s.text("notifLaunchNotInstalledTitle")
         is CoreProblem.PartMissing -> when (problem.part) {
             CorePart.Session -> s.text("notifCoreSessionMissingTitle")
             CorePart.Appearance -> s.text("notifCoreAppearanceMissingTitle")
@@ -180,7 +169,6 @@ class NotifiedCoreProblems(
         is CoreProblem.SignInFailed -> detail(problem.cause, s)
         is CoreProblem.SignOutFailed -> detail(problem.cause, s)
         is CoreProblem.SignedOutNameKept -> s.text("notifSignOutNameKeptBody")
-        is CoreProblem.PackNotInstalled -> s.text("notifReasonNotInstalled")
         is CoreProblem.PartMissing -> s.text("notifCorePartMissingBody")
         is CoreProblem.ModuleMissing -> s.text("notifCorePartMissingBody")
     }

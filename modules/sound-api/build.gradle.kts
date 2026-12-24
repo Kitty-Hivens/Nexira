@@ -41,7 +41,7 @@ kotlin {
 
         getByName("commonMain") {
             dependencies {
-                api(project(":kernel:widget-model"))
+                api(project(":kernel:module-model"))
             }
         }
 

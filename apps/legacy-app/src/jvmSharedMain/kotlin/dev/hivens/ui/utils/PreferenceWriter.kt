@@ -19,7 +19,11 @@ import kotlin.time.Duration
  * [drain] lets what is still queued land before the process goes, so a choice made
  * just before quitting is not lost to the move off the event thread.
  */
-class PreferenceWriter(threadName: String = "nexira-preferences") {
+class PreferenceWriter(
+    threadName: String = "nexira-preferences",
+    /** Whether nothing is to be saved any more, asked as each write is about to run. */
+    private val moot: () -> Boolean = { false },
+) {
     private val log = LoggerFactory.getLogger(PreferenceWriter::class.java)
     private val executor = Executors.newSingleThreadExecutor { task ->
         Thread(task, threadName).apply { isDaemon = true }
@@ -27,7 +31,10 @@ class PreferenceWriter(threadName: String = "nexira-preferences") {
 
     /** Queues [block], which saves [what]. A failure is logged, and the writes queued after it still run. */
     fun write(what: String, block: () -> Unit) {
-        val task = Runnable { runCatching(block).onFailure { log.warn("Could not save {}", what, it) } }
+        val task = Runnable {
+            if (moot()) log.debug("Not saving {}: what is on disk was reset", what)
+            else runCatching(block).onFailure { log.warn("Could not save {}", what, it) }
+        }
         // Refused only once draining has begun, and the caller is then on the way out
         // too, so the write is made where it was asked for rather than dropped.
         try {

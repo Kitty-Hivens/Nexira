@@ -18,8 +18,6 @@ app.find(NoticesKeys.Board)?.state?.value?.push(
 )
 ```
 
-A module that does not want to name this one posts the kernel's `Notice` with `NoticeKeys.Post`.
-
 ## Things to know
 
 - **A button is data.** `NoticeCall` holds the id of a command and the string it is run with, or null for a command that takes nothing. The surface that draws the notice runs it from where it stands, so a command of the composition, one that opens a page, is reached.

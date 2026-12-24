@@ -1,5 +1,8 @@
 package dev.hivens.module.screenfx
 
+import dev.hivens.decor.api.DecorApi
+import dev.hivens.decor.api.ScreenEffect
+import dev.hivens.widget.api.KernelContributions
 import dev.hivens.widget.loader.WidgetModuleLoader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -15,14 +18,20 @@ class PackagingTest {
         val jar = Path.of(requireNotNull(System.getProperty("nexira.test.moduleJar")) { "the module jar was not passed to the test JVM" })
         val dir = Files.createTempDirectory("screenfx-")
         Files.copy(jar, dir.resolve("screenfx.jar"))
-        val scan = WidgetModuleLoader(dir, parent = WithoutThisModule(javaClass.classLoader)).scan()
+        val scan = WidgetModuleLoader(
+            dir,
+            parent = WithoutThisModule(javaClass.classLoader),
+            contributionKinds = KernelContributions.kinds + ScreenEffect::class.java,
+            offered = mapOf(DecorApi.ID to DecorApi.VERSION),
+        ).scan()
         try {
             assertEquals(emptyList(), scan.rejected)
             val module = scan.loaded.single()
             assertEquals("screenfx", module.id)
             assertEquals(emptyMap(), module.registry.all())
-            assertEquals(setOf("screenfx.trip", "screenfx.retro", "screenfx.glitch"), module.effects.map { it.id }.toSet())
-            assertTrue(module.effects.all { it.javaClass.classLoader === module.loader }, "an effect resolved through the launcher's loader")
+            val effects = module.contributions.filterIsInstance<ScreenEffect>()
+            assertEquals(setOf("screenfx.trip", "screenfx.retro", "screenfx.glitch"), effects.map { it.id }.toSet())
+            assertTrue(effects.all { it.javaClass.classLoader === module.loader }, "an effect resolved through the launcher's loader")
         } finally {
             scan.loaded.forEach { it.loader.close() }
             Files.walk(dir).use { walk -> walk.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) } }

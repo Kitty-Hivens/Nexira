@@ -2,13 +2,16 @@ package dev.hivens.ui
 
 import android.content.Context
 import dev.hivens.ui.background.CopiedWallpaperIntake
+import dev.hivens.ui.background.changesWallpaper
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.host.WindowPolicy
 import dev.hivens.ui.widgets.modules.NoWidgetModuleHost
 import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.launcher.di.LauncherGraph
+import dev.hivens.scope.LevelScope
 import dev.hivens.services.Declarations
+import dev.hivens.services.Maker
 import java.nio.file.Path
 
 /**
@@ -26,7 +29,10 @@ fun Declarations.androidUi(graph: LauncherGraph, music: MusicPlayerService) {
     )
     single<MusicPlayerService> { music }
     // Where a picked wallpaper is taken in: copied, since the document provider's handle is good only for the moment.
-    single<WallpaperIntake> { CopiedWallpaperIntake(get<Path>().resolve("background-cache"), get(), get()) }
+    single<WallpaperIntake> {
+        val host: Maker = this
+        CopiedWallpaperIntake(get<Path>().resolve("background-cache"), changesWallpaper { host.get<LevelScope>() }, get())
+    }
 }
 
 /** What a request for a second window is told on a phone. */

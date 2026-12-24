@@ -53,6 +53,8 @@ class DesktopWindowBackend(
     override val state: StateFlow<WindowState> =
         window.state.map(::stateOf).stateIn(scope, SharingStarted.Eagerly, stateOf(window.state.value))
 
+    override val handle: Long get() = window.handle.id
+
     override fun run(command: WindowCommand) = onPlatform {
         if (command == WindowCommand.Close) {
             onClose()

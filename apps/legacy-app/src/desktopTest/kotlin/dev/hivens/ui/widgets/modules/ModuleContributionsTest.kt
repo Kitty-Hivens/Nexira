@@ -1,9 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
-import androidx.compose.ui.ExperimentalComposeUiApi
-import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.ThemeManager
@@ -13,16 +10,11 @@ import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemeScheme
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.host.launcherServices
-import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.ParticleContribution
-import dev.hivens.widget.api.ParticleMote
-import dev.hivens.widget.api.ParticlePalette
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.services.get
-import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,19 +26,16 @@ import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import dev.hivens.settings.files.SettingsDomainFiles
 import org.junit.jupiter.api.Tag
 
 /**
- * What a module's themes and particle fields become inside the launcher. The themes are taken by
+ * What a module's themes become inside the launcher. They are taken by
  * the themes module itself, from what the host hands the modules it trusts of the contributions the
  * modules brought in, as the module list changes.
  */
 @Tag("integration")
-@OptIn(ExperimentalComposeUiApi::class)
 class ModuleContributionsTest {
 
     private val dataDir: Path = Files.createTempDirectory("module-contributions")
@@ -154,44 +143,5 @@ class ModuleContributionsTest {
         following(shell, loaded(broken, Theme1(good)))
 
         assertEquals(listOf("looks/night"), themes.offered.value.map { it.id }.filter { it.startsWith("looks/") })
-    }
-
-    private class Field : ParticleContribution {
-        override val id = "sparks"
-        override val label = "sparks"
-        override fun palette(of: ParticlePalette) = listOf(Color.Yellow)
-        override fun moteAt(i: Int, t: Float, w: Float, h: Float) = ParticleMote(i * 3f % w, t % h, 2f, 0.5f, i)
-    }
-
-    private fun fields() = ModuleParticleWidgets(listOf(Contributed("looks", "Looks", Field() as ParticleContribution)))
-
-    @Test
-    fun `a particle field is a widget of its module with a density prop`() {
-        val descriptor = fields().all().values.single()
-
-        assertEquals("looks.particles.sparks", descriptor.kind.value)
-        assertEquals("sparks", descriptor.displayName)
-        assertTrue(descriptor.removable)
-        assertNotNull(descriptor.propsSerializer)
-        assertTrue("density" in descriptor.defaultPropsJson)
-        assertNull(fields()[WidgetKind("looks.particles.nope")])
-    }
-
-    @Test
-    fun `a particle field widget draws`() {
-        val descriptor = fields().all().values.single()
-        run {
-            val scene = TestScene(120, 120, density = Density(1f)) {
-                NxThemed(Themes.default, dark = true) {
-                    descriptor.Render(WidgetInstance(instanceId = "i", kind = descriptor.kind))
-                }
-            }
-            try {
-                scene.render(0L)
-                scene.render(500_000_000L)
-            } finally {
-                scene.close()
-            }
-        }
     }
 }

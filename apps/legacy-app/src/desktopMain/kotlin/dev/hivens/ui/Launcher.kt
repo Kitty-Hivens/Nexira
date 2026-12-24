@@ -14,7 +14,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
-import dev.hivens.filedialog.api.FileDialogs
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.ui.host.ownFrameAllowedBy
@@ -41,6 +40,7 @@ import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.audio.decodeArtwork
 import dev.hivens.ui.background.BackgroundOptimizer
 import dev.hivens.ui.background.DesktopWallpaperIntake
+import dev.hivens.ui.background.changesWallpaper
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
@@ -115,7 +115,6 @@ fun Declarations.ui(
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none. Declared only
     // where the assembly brought a provider, so a build without one has no file picker rather than a broken one.
-    FileDialogs.found?.let { dialogs -> single<FileDialogs> { dialogs } }
     // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
     clipboard?.let { held -> single<Clipboard> { held } }
     uiCore(
@@ -249,7 +248,10 @@ fun Declarations.ui(
         )
     }
     // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
-    single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
+    single<WallpaperIntake> {
+        val host: Maker = this
+        DesktopWallpaperIntake(get(), changesWallpaper { host.get<LevelScope>() }, get<Path>().resolve("background-cache"), get())
+    }
     // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
     // and the launcher points back at itself where it was moved. Unsupported off Linux.
     single { DesktopIntegration() }

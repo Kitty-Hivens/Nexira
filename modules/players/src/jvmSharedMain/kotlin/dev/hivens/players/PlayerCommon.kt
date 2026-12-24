@@ -19,9 +19,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxCycleState
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -70,7 +70,7 @@ internal fun rememberAudioFilesPicker(
 ): () -> Unit {
     val s = strings(PlayersModule.ID)
     val title = s.text("audioPickTrack")
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val copies = rememberScopedSource(PickedAudioSource).valueOrNull()
     return remember(pick, title, onPicked, copies) {
         {

@@ -3,8 +3,8 @@ package dev.hivens.ui.widgets
 import dev.hivens.scope.CommandKey
 
 /**
- * The host's own commands, the write side of [Sources]: what only the host's own surfaces fire. Every command a module
- * may fire is in an API, see [Sources].
+ * The host's own commands, what only the host's own surfaces fire. Every command a module
+ * may fire is in an API.
  */
 internal object Commands {
     /** Shows or hides the developer overlay. Answered only on a build that has one. */

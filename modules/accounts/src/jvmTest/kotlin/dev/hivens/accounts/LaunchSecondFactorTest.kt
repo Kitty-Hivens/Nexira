@@ -124,13 +124,4 @@ class LaunchSecondFactorTest {
         assertTrue(provider.asked.isEmpty(), "a closed one signed in for a launch")
         assertNull(asking.question.value)
     }
-
-    @Test
-    fun `with no gate nothing is ever asked`() {
-        val asking = LaunchSecondFactor(null, store, AuthProviderRegistry(listOf(provider)), provider, scope)
-        asking.answer("123456")
-        asking.dismiss()
-        assertNull(asking.question.value)
-        assertTrue(provider.asked.isEmpty())
-    }
 }

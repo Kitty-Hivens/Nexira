@@ -36,11 +36,10 @@ import kotlinx.coroutines.withContext
  * second factor: see [provesNoSecondFactor].
  *
  * What a widget sees is [question], which carries no secret: what is launched, and
- * where the code stands. With no [gate], a host that runs no launches, nothing is
- * ever asked.
+ * where the code stands.
  */
 class LaunchSecondFactor(
-    private val gate: TwoFactorLaunchGate?,
+    private val gate: TwoFactorLaunchGate,
     private val accounts: AccountStore,
     private val registry: AuthProviderRegistry,
     /** The provider for a launch whose provider the registry does not carry. */
@@ -59,17 +58,17 @@ class LaunchSecondFactor(
     // A second launch asking the gate starts this over, and a cancellation is not a
     // failure: read as one, it called gate.cancel() on that newer request, so neither
     // launch ever happened.
-    private val asking: Job? = gate?.let { slot -> scope.launch { slot.pending.collectLatest { request -> ask(slot, request) } } }
+    private val asking: Job = scope.launch { gate.pending.collectLatest(::ask) }
 
     /** The provider a launch's request signs in with. */
     private fun providerFor(request: TwoFactorLaunchGate.Request): AuthProvider = registry[request.provider] ?: auth
 
     /** Stops answering the gate. A launch still waiting stays waiting for whoever answers next. */
     override fun close() {
-        asking?.cancel()
+        asking.cancel()
     }
 
-    private suspend fun ask(gate: TwoFactorLaunchGate, request: TwoFactorLaunchGate.Request?) {
+    private suspend fun ask(request: TwoFactorLaunchGate.Request?) {
         asked = null
         _question.value = null
         if (request == null) return
@@ -115,7 +114,6 @@ class LaunchSecondFactor(
 
     /** Answers the asked question with [code]. Nothing happens while nothing is asked or a code is with the provider. */
     fun answer(code: String) {
-        val gate = gate ?: return
         val (request, continuation) = asked ?: return
         if (_question.value?.checking != false) return
         _question.update { it?.copy(checking = true, error = null) }
@@ -152,6 +150,6 @@ class LaunchSecondFactor(
 
     /** Gives the waiting launch up. */
     fun dismiss() {
-        gate?.cancel()
+        gate.cancel()
     }
 }

@@ -15,7 +15,6 @@ import dev.hivens.scope.service
 import dev.hivens.services.ScopeLevel
 import dev.hivens.services.find
 import dev.hivens.services.get
-import dev.hivens.widget.api.NoticeKeys
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What was posted and what is still on the board. It draws nothing: a surface reads both through the notices API. */
@@ -42,7 +41,6 @@ object NoticesKeysContribution : KeyContribution {
             NoticeHistory(file) { content -> if (files != null && file != null) files.write("the notices' history") { files.publish(file, content()) } }
         }
         keys.service(ScopeLevel.App) { context -> NoticeBoard(archive = context.services.get<NoticeHistory>()::record) }
-        keys.service(ScopeLevel.App) { context -> KernelNotices(context.services.get<NoticeBoard>()) }
 
         keys.source(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.services.get<NoticeBoard>())) }
         keys.source(NoticesKeys.History, sample = { emptyList() }) { app -> flowSource(app.services.get<NoticeHistory>().log) }
@@ -54,9 +52,5 @@ object NoticesKeysContribution : KeyContribution {
             val history = app.services.get<NoticeHistory>()
             command { gone -> history.remove { it in gone } }
         }
-
-        keys.command(NoticeKeys.Post) { app -> command(app.services.get<KernelNotices>()::post) }
-        keys.command(NoticeKeys.Withdraw) { app -> command(app.services.get<KernelNotices>()::withdraw) }
-        keys.command(KernelNotices.Run) { app -> command(app.services.get<KernelNotices>()::run) }
     }
 }

@@ -1,0 +1,122 @@
+package dev.hivens.packs.launches
+
+import dev.hivens.console.api.ConsoleKeys
+import dev.hivens.i18n.api.Strings
+import dev.hivens.launch.AuthRefreshFailure
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchLogEvent
+import dev.hivens.notices.api.Kind
+import dev.hivens.notices.api.NoticeCall
+import dev.hivens.notices.api.NotifAction
+import dev.hivens.notices.api.Notices
+import dev.hivens.notices.api.Severity
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackKeys
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * What is said of a launch: that the game runs, ended or failed, what the launch went ahead without, and that a pack is
+ * not installed. Nothing is said until [postOn] hands over a board.
+ */
+internal class LaunchNotices(
+    private val iconOf: (PackInstance) -> String?,
+    /** Whether there is a name the pack could be played under without an account. */
+    private val canPlayOffline: () -> Boolean,
+    /** The module's own strings, asked for at each notice, so it is in the language of that moment. */
+    private val strings: () -> Strings,
+) {
+    @Volatile private var board: Notices? = null
+
+    private val missing = ConcurrentHashMap.newKeySet<String>()
+
+    fun postOn(board: Notices) {
+        this.board = board
+    }
+
+    fun running(pack: PackInstance) = pack.say(launchOf(pack), Severity.Success, Kind.OneShot, strings().text("notifPackRunning", pack.displayName))
+
+    fun ended(pack: PackInstance) = pack.say(launchOf(pack), Severity.Success, Kind.OneShot, strings().text("notifPackSessionEnded", pack.displayName))
+
+    fun failed(pack: PackInstance, reason: LaunchError) {
+        val s = strings()
+        val actions = buildList {
+            add(NotifAction(s.text("notifActionShowConsole"), NoticeCall(ConsoleKeys.Show.id)))
+            if (reason.isOfSignIn() && canPlayOffline()) add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, pack.id)))
+        }
+        pack.say(launchOf(pack), Severity.Critical, Kind.Sticky, s.text("notifPackFailed", pack.displayName), s.reasonOf(reason), actions)
+    }
+
+    /**
+     * What the launch went ahead without. Each stays until it is read, since the game takes the focus as it is posted, and
+     * apart from how the launch ended, or whichever landed last would speak for both.
+     */
+    fun warned(pack: PackInstance, event: LaunchLogEvent) {
+        val s = strings()
+        when (event) {
+            is LaunchLogEvent.ForeignContentRemoved ->
+                pack.say("content:${pack.id}", Severity.Warn, Kind.Sticky, s.text("notifForeignContentRemovedTitle", event.paths.size), event.paths.joinToString(", "))
+            is LaunchLogEvent.InstanceUnverified ->
+                pack.say("content:${pack.id}", Severity.Critical, Kind.Sticky, s.text("notifInstanceUnverifiedTitle"), s.text("notifInstanceUnverifiedBody"))
+            is LaunchLogEvent.AuthFailed -> {
+                // A refusal is what the server will say again at the join. Unreached, the old token may still be good.
+                val (severity, body) = when (event.cause) {
+                    AuthRefreshFailure.Rejected -> Severity.Critical to "notifSessionStaleRejected"
+                    AuthRefreshFailure.Unreachable -> Severity.Warn to "notifSessionStaleUnreachable"
+                    AuthRefreshFailure.Unknown -> Severity.Warn to "notifSessionStaleUnknown"
+                }
+                pack.say("auth:${pack.id}", severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
+            }
+            else -> Unit
+        }
+    }
+
+    /** The pack [packId] was asked for and is not installed. Said at each press, since the last may be put away by then. */
+    fun missing(packId: String) {
+        val s = strings()
+        missing += packId
+        val _ = board?.push(
+            sourceKey = missingOf(packId),
+            sender = s.text("packs.name"),
+            iconUrl = null,
+            severity = Severity.Critical,
+            kind = Kind.Sticky,
+            title = s.text("notifLaunchNotInstalledTitle"),
+            body = s.text("notifReasonNotInstalled"),
+        )
+    }
+
+    /** Takes back that [packId] is not installed. */
+    fun found(packId: String) {
+        if (missing.remove(packId)) board?.dismiss(missingOf(packId))
+    }
+
+    private fun PackInstance.say(sourceKey: String, severity: Severity, kind: Kind, title: String, body: String? = null, actions: List<NotifAction> = emptyList()) {
+        val _ = board?.push(
+            sourceKey = sourceKey,
+            sender = displayName,
+            iconUrl = iconOf(this),
+            severity = severity,
+            kind = kind,
+            title = title,
+            body = body,
+            actions = actions,
+        )
+    }
+
+    private fun launchOf(pack: PackInstance): String = "pack:${pack.id}:launch"
+
+    private fun missingOf(packId: String): String = "pack:$packId:missing"
+
+    private fun LaunchError.isOfSignIn(): Boolean = this is LaunchError.MissingAuthProvider || this == LaunchError.TwoFactorExpired
+
+    private fun Strings.reasonOf(reason: LaunchError): String = when (reason) {
+        is LaunchError.ExitCode -> text("notifReasonExitCode", reason.code)
+        is LaunchError.Internal -> reason.message.ifBlank { null }?.let { text("notifReasonInternalDetail", it) } ?: text("notifReasonInternal")
+        is LaunchError.MissingAuthProvider -> text("notifReasonMissingAuthProvider", reason.providerKey)
+        is LaunchError.InstanceBusy -> text("notifReasonInstanceBusy")
+        LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
+        LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")
+        LaunchError.NoNatives -> text("notifReasonNoNatives")
+        LaunchError.TwoFactorExpired -> text("notifReasonTwoFactorExpired")
+    }
+}

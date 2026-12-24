@@ -1,6 +1,7 @@
 package dev.hivens.players
 
 import dev.hivens.ui.nx.NxUi
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -36,6 +37,7 @@ object PlayersModule : CompiledModule {
 
     override val uses: Map<String, ApiVersion> = mapOf(
         ThemesApi.ID to ThemesApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

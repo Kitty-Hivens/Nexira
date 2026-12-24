@@ -137,6 +137,8 @@
 :modules:news-syndication
 :modules:news-feed
 :modules:notices
+:modules:file-picker
+:modules:file-picker-android
 :modules:notices-api
 :modules:notices-nx
 :ui:nx-ui

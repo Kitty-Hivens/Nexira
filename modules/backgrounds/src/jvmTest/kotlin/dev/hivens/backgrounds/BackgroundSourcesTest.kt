@@ -5,8 +5,6 @@ import androidx.compose.ui.Modifier
 import dev.hivens.background.api.BackgroundFrame
 import dev.hivens.background.api.BackgroundSource
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ScreenEffect
-import dev.hivens.widget.api.ScreenEffectState
 import dev.hivens.module.api.TakenContribution
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,12 +21,9 @@ class BackgroundSourcesTest {
         override fun Draw(frame: BackgroundFrame, modifier: Modifier) = Unit
     }
 
-    private object Effect : ScreenEffect {
-        override val id: String = "effect"
-        override val label: String = "effect"
-
-        @Composable
-        override fun Apply(state: ScreenEffectState, content: @Composable () -> Unit) = content()
+    private object Other : ModuleContribution {
+        override val id: String = "other"
+        override val label: String = "other"
     }
 
     @Test
@@ -36,7 +31,7 @@ class BackgroundSourcesTest {
         val village = Source("village")
         val jar = Source("aquarium")
         val taken = MutableStateFlow<List<TakenContribution<ModuleContribution>>>(
-            listOf(TakenContribution("nexira.village", village), TakenContribution("effects", Effect), TakenContribution("jar", jar)),
+            listOf(TakenContribution("nexira.village", village), TakenContribution("other", Other), TakenContribution("jar", jar)),
         )
         val sources = sourcesOf(taken, backgroundScope)
         assertEquals(listOf("village", "aquarium"), sources.value.map { it.id })

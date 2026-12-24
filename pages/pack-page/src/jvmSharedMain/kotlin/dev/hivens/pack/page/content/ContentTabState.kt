@@ -40,10 +40,10 @@ import dev.hivens.launcher.instance.swapFor
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.widget.api.PickedCopies
-import dev.hivens.widget.api.FilePick
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.PickedCopies
+import dev.hivens.filepicker.api.FilePick
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.pickFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

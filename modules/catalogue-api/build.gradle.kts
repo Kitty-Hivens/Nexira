@@ -12,7 +12,7 @@ plugins {
 // the key ids as constants, the typed keys, the plain data they carry and the rule
 // that folds game versions into ranges, which every reader of a version list needs
 // to agree on. Also what a module implements to bring a source the catalogue lists
-// from: the source contributions, which need the widget kernel and so live in the JVM
+// from: the source contributions, which need the module contract and so live in the JVM
 // source set. No launcher type. The module that answers the keys and takes the
 // sources is :catalogue.
 kotlin {
@@ -44,16 +44,15 @@ kotlin {
 
         getByName("commonMain") {
             dependencies {
-                api(project(":kernel:widget-model"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
             }
         }
 
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":kernel:module-api"))
-                api(project(":kernel:module-model"))
-                api(project(":kernel:scope"))
-                api(project(":kernel:services"))
             }
         }
 

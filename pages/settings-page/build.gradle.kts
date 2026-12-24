@@ -47,6 +47,7 @@ kotlin {
                 // Who this application is, as its contract: the name and version this shows.
                 implementation(project(":modules:app-information-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":pages:about-page-api"))
                 implementation(project(":pages:background-page-api"))

@@ -15,7 +15,6 @@ import dev.hivens.packs.PacksModule
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.ui.HostKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.settle
@@ -36,7 +35,6 @@ import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -59,10 +57,8 @@ class ModuleKeysTest {
     private val graph = documentOf(SlotContent(widgets = listOf(WidgetInstance(kind = packList, instanceId = "one"))))
 
     private class Host(vararg compiled: CompiledModule) {
-        val data = uiDataRegistry(
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val commands = uiCommandRegistry({})
+        val data = uiDataRegistry()
+        val commands = uiCommandRegistry()
         val keys = HostKeys(data, commands, ContributedServices()).also {
             moduleKeys(it, compiled.toList(), jars = emptyList())
         }

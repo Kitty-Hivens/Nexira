@@ -118,8 +118,7 @@ import dev.hivens.services.SettingsDomain
  *    [dev.hivens.services.LevelServicesHost], [ServiceContext], [ContributedServices], the settings domains and
  *    their stores ([SettingsDomain], [dev.hivens.services.SettingsStores]) and the host marker
  *    ([dev.hivens.services.HostApi]) moved there from this package.
- * 6: the host and any module tell the person something through the kernel ([NoticeKeys], [Notice]), answered by
- *    whatever keeps the notices, so the host names no notices module. [PickedCopies] turns picked files into files on
+ * 6: the host and any module told the person something through the kernel, gone in 10. `PickedCopies` turns picked files into files on
  *    disk for any module, where it sat in one kit that modules outside it reached into.
  * 7: the kernel moved into the package dev.hivens, beside the domain the project has, so a module built for 6 finds
  *    none of its classes. A frame a module draws now SAYS where it can be grabbed (WindowKeys.Frame) instead of
@@ -154,9 +153,16 @@ import dev.hivens.services.SettingsDomain
  *    kernel places it, measures it and says when it arrives. `SurfaceInsets` stays as [dev.hivens.widget.model.Insets]:
  *    `Placement.padding` reserves room AROUND a widget and was never a surface's. A saved document that carries a
  *    plane still reads, since the reader ignores a key it does not know, and the plane is not drawn.
+ * 10: what is no widget's left. A notice is told through the notices API (`dev.hivens.notices.api`), whose buttons are
+ *    data, so `NoticeKeys`, `Notice`, `NoticeAction` and `NoticeSeverity` are gone. A screen effect and a field of
+ *    particles are brought through the decor API (`dev.hivens.decor.api`), under their old names, and a jar names
+ *    `nexira.decor`. Files are picked through the file picker API (`dev.hivens.filepicker.api`), where `FileRequest`,
+ *    `PickedFile`, `FilePick`, `pickFiles` and `PickedCopies` moved and `WindowKeys.PickFiles` is `FilePickerKeys.Pick`.
+ *    [DerivedWidgets] is how a module makes widgets of what others bring, and
+ *    [TakenContribution.moduleName] is what the person knows the module by.
  */
 object WidgetApi {
-    const val VERSION: Int = 9
+    const val VERSION: Int = 10
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

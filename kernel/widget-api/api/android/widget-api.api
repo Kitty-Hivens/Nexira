@@ -62,42 +62,12 @@ public final class dev/hivens/widget/api/ContentPaneKt {
 	public static final fun reportsContentPane (Landroidx/compose/ui/Modifier;Ldev/hivens/widget/api/ContentPane;)Landroidx/compose/ui/Modifier;
 }
 
-public final class dev/hivens/widget/api/FilePick {
-	public static final field $stable I
-	public fun <init> (Ldev/hivens/widget/api/FileRequest;Lkotlin/jvm/functions/Function1;)V
-	public final fun getAnswer ()Lkotlin/jvm/functions/Function1;
-	public final fun getRequest ()Ldev/hivens/widget/api/FileRequest;
-	public final fun onCancel (Lkotlin/jvm/functions/Function0;)V
+public abstract interface class dev/hivens/widget/api/DerivedWidgets : dev/hivens/module/api/ModuleContribution {
+	public abstract fun widgetsOf (Ljava/lang/String;Ljava/util/List;)Ldev/hivens/widget/api/WidgetRegistry;
 }
 
-public final class dev/hivens/widget/api/FileRequest {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Z
-	public final fun component4 ()Z
-	public final fun component5 ()Z
-	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;)Ldev/hivens/widget/api/FileRequest;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/FileRequest;Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/FileRequest;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDirectory ()Z
-	public final fun getExtensions ()Ljava/util/List;
-	public final fun getMedia ()Z
-	public final fun getMultiple ()Z
-	public final fun getStartIn ()Ljava/lang/String;
-	public final fun getTitle ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/FilesOnDisk {
-	public static final field $stable I
-	public final fun discard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getPaths ()Ljava/util/List;
+public final class dev/hivens/widget/api/DerivedWidgets$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/widget/api/DerivedWidgets;)Ljava/util/List;
 }
 
 public final class dev/hivens/widget/api/FramePart {
@@ -284,120 +254,6 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalWidgetStateHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
-public final class dev/hivens/widget/api/Notice {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ldev/hivens/widget/api/NoticeSeverity;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun component5 ()Ljava/lang/String;
-	public final fun component6 ()Z
-	public final fun component7 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)Ldev/hivens/widget/api/Notice;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/Notice;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/api/Notice;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getActions ()Ljava/util/List;
-	public final fun getBody ()Ljava/lang/String;
-	public final fun getLasting ()Z
-	public final fun getSender ()Ljava/lang/String;
-	public final fun getSeverity ()Ldev/hivens/widget/api/NoticeSeverity;
-	public final fun getSourceKey ()Ljava/lang/String;
-	public final fun getTitle ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/NoticeAction {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
-	public final fun getLabel ()Ljava/lang/String;
-	public final fun getRun ()Lkotlin/jvm/functions/Function0;
-}
-
-public final class dev/hivens/widget/api/NoticeKeys {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/hivens/widget/api/NoticeKeys;
-	public final fun getPost ()Ldev/hivens/scope/CommandKey;
-	public final fun getWithdraw ()Ldev/hivens/scope/CommandKey;
-}
-
-public final class dev/hivens/widget/api/NoticeSeverity : java/lang/Enum {
-	public static final field Critical Ldev/hivens/widget/api/NoticeSeverity;
-	public static final field Info Ldev/hivens/widget/api/NoticeSeverity;
-	public static final field Warning Ldev/hivens/widget/api/NoticeSeverity;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/NoticeSeverity;
-	public static fun values ()[Ldev/hivens/widget/api/NoticeSeverity;
-}
-
-public abstract interface class dev/hivens/widget/api/ParticleContribution : dev/hivens/module/api/ModuleContribution {
-	public abstract fun moteAt (IFFF)Ldev/hivens/widget/api/ParticleMote;
-	public abstract fun palette (Ldev/hivens/widget/api/ParticlePalette;)Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/ParticleContribution$DefaultImpls {
-	public static fun getSettings (Ldev/hivens/widget/api/ParticleContribution;)Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/ParticleMote {
-	public static final field $stable I
-	public fun <init> (FFFFI)V
-	public final fun component1 ()F
-	public final fun component2 ()F
-	public final fun component3 ()F
-	public final fun component4 ()F
-	public final fun component5 ()I
-	public final fun copy (FFFFI)Ldev/hivens/widget/api/ParticleMote;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ParticleMote;FFFFIILjava/lang/Object;)Ldev/hivens/widget/api/ParticleMote;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAlpha ()F
-	public final fun getColour ()I
-	public final fun getRadius ()F
-	public final fun getX ()F
-	public final fun getY ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ParticlePalette {
-	public static final field $stable I
-	public synthetic fun <init> (JJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-0d7_KjU ()J
-	public final fun component2-0d7_KjU ()J
-	public final fun component3 ()Ljava/util/List;
-	public final fun copy-jxsXWHM (JJLjava/util/List;)Ldev/hivens/widget/api/ParticlePalette;
-	public static synthetic fun copy-jxsXWHM$default (Ldev/hivens/widget/api/ParticlePalette;JJLjava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/api/ParticlePalette;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColors ()Ljava/util/List;
-	public final fun getInk-0d7_KjU ()J
-	public final fun getQuiet-0d7_KjU ()J
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/PickedCopies {
-	public static final field $stable I
-	public static final field Companion Ldev/hivens/widget/api/PickedCopies$Companion;
-	public final fun getDir ()Ljava/nio/file/Path;
-	public final fun keepOnly (Ldev/hivens/widget/api/FilesOnDisk;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun onDisk (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class dev/hivens/widget/api/PickedCopies$Companion {
-	public final fun audio (Ljava/nio/file/Path;)Ldev/hivens/widget/api/PickedCopies;
-	public final fun scratch (Ljava/nio/file/Path;Lkotlin/jvm/functions/Function0;)Ldev/hivens/widget/api/PickedCopies;
-	public static synthetic fun scratch$default (Ldev/hivens/widget/api/PickedCopies$Companion;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/hivens/widget/api/PickedCopies;
-}
-
-public abstract interface class dev/hivens/widget/api/PickedFile {
-	public abstract fun getExtension ()Ljava/lang/String;
-	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun getPath ()Ljava/lang/String;
-	public abstract fun openStream ()Ljava/io/InputStream;
-}
-
 public final class dev/hivens/widget/api/PlacementBounds {
 	public static final field $stable I
 	public static final field Companion Ldev/hivens/widget/api/PlacementBounds$Companion;
@@ -418,28 +274,6 @@ public final class dev/hivens/widget/api/PlacementBounds {
 
 public final class dev/hivens/widget/api/PlacementBounds$Companion {
 	public final fun getBOUNDED ()Ldev/hivens/widget/api/PlacementBounds;
-}
-
-public abstract interface class dev/hivens/widget/api/ScreenEffect : dev/hivens/module/api/ModuleContribution {
-	public abstract fun Apply (Ldev/hivens/widget/api/ScreenEffectState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class dev/hivens/widget/api/ScreenEffect$DefaultImpls {
-	public static fun getSettings (Ldev/hivens/widget/api/ScreenEffect;)Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/ScreenEffectState {
-	public static final field $stable I
-	public fun <init> (Ldev/hivens/module/api/ModuleValues;Z)V
-	public final fun component1 ()Ldev/hivens/module/api/ModuleValues;
-	public final fun component2 ()Z
-	public final fun copy (Ldev/hivens/module/api/ModuleValues;Z)Ldev/hivens/widget/api/ScreenEffectState;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScreenEffectState;Ldev/hivens/module/api/ModuleValues;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScreenEffectState;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getReducedMotion ()Z
-	public final fun getValues ()Ldev/hivens/module/api/ModuleValues;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/widget/api/ShadowedKind {
@@ -739,14 +573,9 @@ public final class dev/hivens/widget/api/WindowKeys {
 	public final fun getInput ()Ldev/hivens/scope/SourceKey;
 	public final fun getMaximize ()Ldev/hivens/scope/CommandKey;
 	public final fun getMinimize ()Ldev/hivens/scope/CommandKey;
-	public final fun getPickFiles ()Ldev/hivens/scope/CommandKey;
 	public final fun getPointer ()Ldev/hivens/scope/SourceKey;
 	public final fun getRestore ()Ldev/hivens/scope/CommandKey;
 	public final fun getState ()Ldev/hivens/scope/SourceKey;
-}
-
-public final class dev/hivens/widget/api/WindowKeysKt {
-	public static final fun pickFiles (Lkotlin/jvm/functions/Function1;Ldev/hivens/widget/api/FileRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/hivens/widget/api/WindowState {

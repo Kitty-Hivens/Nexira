@@ -46,6 +46,7 @@ kotlin {
             dependencies {
                 api(project(":pages:profile-page-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":modules:accounts-api"))
                 // The sign-in forms of its sections, which the card of accounts opens as well.
                 implementation(project(":modules:accounts-nx"))

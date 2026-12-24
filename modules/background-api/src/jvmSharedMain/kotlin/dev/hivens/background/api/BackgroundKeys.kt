@@ -1,8 +1,9 @@
 package dev.hivens.background.api
 
 import dev.hivens.scope.CommandKey
-import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.services.SettingsChange
 
 /** The background's keys, at the app level. Here rather than beside the settings, since the intake is a JVM type. */
 object BackgroundKeys {
@@ -15,8 +16,8 @@ object BackgroundKeys {
     /** The wallpaper and what is done to it. Changed through [Update]. */
     val Settings: SourceKey<BackgroundSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
 
-    /** Changes the wallpaper's settings by one change applied to what they are when it lands. */
-    val Update: CommandKey<BackgroundSettings.() -> BackgroundSettings> = CommandKey(UPDATE_ID, ScopeLevel.App)
+    /** Changes [Settings], by one change applied to what they are when it lands: `update { it.copy(blurRadius = 4f) }`. */
+    val Update: CommandKey<SettingsChange<BackgroundSettings>> = CommandKey(UPDATE_ID, ScopeLevel.App)
 
     /** Where a picked wallpaper is taken in, the way the platform keeps one, and whether one is being made ready. */
     val Wallpaper: SourceKey<WallpaperIntake> = SourceKey(WALLPAPER_ID, ScopeLevel.App)

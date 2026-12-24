@@ -1,7 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.accounts.AccountsHost
-import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
@@ -42,7 +41,6 @@ import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.packs.PacksHost
 import dev.hivens.module.api.BringIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
@@ -91,7 +89,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     PlatformPaths::class,
 
     // The packs: their records, an instance's files, snapshots, what the sources install and update with, and the launch.
-    PacksHost::class,
     // Where the clients of the game are, which the standard skins are read out of.
     WardrobeHost::class,
     LauncherController::class,
@@ -153,7 +150,6 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         SkinUploaders::class,
         AccountAppearances::class,
         AccountsHost::class,
-        TwoFactorLaunchGate::class,
     ),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),

@@ -5,7 +5,6 @@ import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.ui.launcherServices
 import dev.hivens.ui.HostKeys
 import androidx.compose.runtime.Composable
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.editor.DocumentAdmission
 import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.uiCommandRegistry
@@ -26,7 +25,6 @@ import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.contentAt
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,11 +39,9 @@ class KeyDeclarationDriftTest {
 
     // The registries the launcher's module builds, from stand-in flows, with the keys of
     // every module compiled in, the way the launcher registers them.
-    private val data = uiDataRegistry(
-        background       = MutableStateFlow(BackgroundSettings()),
-    )
+    private val data = uiDataRegistry()
 
-    private val commands = uiCommandRegistry({})
+    private val commands = uiCommandRegistry()
 
     init {
         moduleKeys(

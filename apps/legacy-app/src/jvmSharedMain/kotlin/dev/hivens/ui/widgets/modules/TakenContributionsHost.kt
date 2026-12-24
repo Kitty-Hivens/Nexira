@@ -55,7 +55,7 @@ internal class HostTakenContributions(
 
     private fun all(snapshot: WidgetModules.Snapshot): List<TakenContribution<ModuleContribution>> =
         everyCompiled +
-            snapshot.contributions.filter { item -> kinds.any { it.isInstance(item.item) } }.map { TakenContribution(it.moduleId, it.item, view(it.moduleId)) }
+            snapshot.contributions.filter { item -> kinds.any { it.isInstance(item.item) } }.map { TakenContribution(it.moduleId, it.item, view(it.moduleId), moduleName = it.moduleName) }
 
     override val all: StateFlow<List<TakenContribution<ModuleContribution>>> =
         jars.map(::all).stateIn(scope, SharingStarted.Eagerly, all(jars.value))
@@ -122,7 +122,7 @@ private fun compiledTaken(
         val (services, boot) = opened(module.id)
         readOf(module.id, "contributions", emptyList<ModuleContribution>()) { module.contributions }
             .filter { item -> kinds.any { it.isInstance(item) } }
-            .map { TakenContribution(module.id, it, services, boot) }
+            .map { TakenContribution(module.id, it, services, boot, module.name) }
     }
 
 /** A module's view, made the first time it is asked, once the levels it is a view of exist. */

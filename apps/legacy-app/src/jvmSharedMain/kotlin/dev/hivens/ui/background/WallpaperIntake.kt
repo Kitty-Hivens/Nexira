@@ -1,7 +1,11 @@
 package dev.hivens.ui.background
 
+import dev.hivens.background.api.BackgroundKeys
+import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.WallpaperIntake
-import dev.hivens.widget.api.PickedFile
+import dev.hivens.filepicker.api.PickedFile
+import dev.hivens.scope.LevelScope
+import dev.hivens.services.SettingsChange
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,11 +17,11 @@ import java.nio.file.Path
 
 /**
  * The intake of a platform that keeps a copy of every picked file in [dir], a phone whose document provider hands over
- * a handle good only for the moment, into [backgrounds], on [scope].
+ * a handle good only for the moment, and sets it through [change], on [scope].
  */
 class CopiedWallpaperIntake(
     private val dir: Path,
-    private val backgrounds: BackgroundManager,
+    private val change: (SettingsChange<BackgroundSettings>) -> Unit,
     private val scope: CoroutineScope,
 ) : WallpaperIntake {
     private val copying = MutableStateFlow(false)
@@ -25,7 +29,7 @@ class CopiedWallpaperIntake(
 
     override fun take(picked: PickedFile?) {
         if (picked == null) {
-            backgrounds.update { it.copy(imagePath = null, enabled = false) }
+            change { it.copy(imagePath = null, enabled = false) }
             scope.launch(Dispatchers.IO) { dropOlderCopies(dir, keep = null) }
             return
         }
@@ -33,7 +37,7 @@ class CopiedWallpaperIntake(
             copying.value = true
             try {
                 val stored = withContext(Dispatchers.IO) { storeCopy(picked, dir) }
-                backgrounds.update { it.copy(imagePath = stored.toString(), enabled = true) }
+                change { it.copy(imagePath = stored.toString(), enabled = true) }
                 withContext(Dispatchers.IO) { dropOlderCopies(dir, keep = stored) }
             } finally {
                 copying.value = false
@@ -42,6 +46,11 @@ class CopiedWallpaperIntake(
     }
 
     override fun cancel() = Unit
+}
+
+/** Changes the wallpaper's settings as whatever keeps them answers at the app level, looked up at each change, once there is a level. */
+fun changesWallpaper(app: () -> LevelScope): (SettingsChange<BackgroundSettings>) -> Unit = { change ->
+    app().findCommand(BackgroundKeys.Update)?.run(change)
 }
 
 /** A copy of [picked] in [dir], under a name of its own. Blocking. */

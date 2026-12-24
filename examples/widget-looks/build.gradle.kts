@@ -4,11 +4,12 @@ plugins {
 }
 
 // A worked example of a module that brings two themes and two particle fields and no widgets, and not part of the
-// launcher. It depends on the widget kernel, on Compose, and on the themes module's API, which a theme is brought
-// through. The jar this produces is discovered from the widgets directory at boot, like any other module.
+// launcher. It depends on the widget kernel, on Compose, and on the APIs a theme and a field are brought through, the
+// themes module's and the decor module's. The jar this produces is discovered from the widgets directory at boot, like any other module.
 dependencies {
     api(project(":kernel:widget-model"))
     api(project(":kernel:widget-api"))
+    implementation(project(":modules:decor-api"))
     implementation(project(":look:colour-nx-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
@@ -31,9 +32,10 @@ tasks.jar {
             "Nexira-Widget-Api" to providers.gradleProperty("nexira.widgetApi").get(),
             "Nexira-Module-Id" to "looks",
             "Nexira-Module-Name" to "Looks",
-            // The themes API its themes are brought through, which the loader checks the
-            // launcher's against and without which the jar cannot see it.
-            "Nexira-Module-Requires" to "nexira.themes=" + providers.gradleProperty("nexira.themesApi").get(),
+            // The APIs its themes and its fields are brought through, which the loader checks
+            // the launcher's against.
+            "Nexira-Module-Requires" to "nexira.themes=" + providers.gradleProperty("nexira.themesApi").get() +
+                ",nexira.decor=" + providers.gradleProperty("nexira.decorApi").get(),
         )
     }
 }

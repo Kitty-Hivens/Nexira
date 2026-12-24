@@ -2,6 +2,7 @@ package dev.hivens.library.page
 
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.browse.page.api.BrowsePageApi
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
@@ -50,6 +51,7 @@ object LibraryPageModule : CompiledModule {
         LaunchApi.ID to LaunchApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

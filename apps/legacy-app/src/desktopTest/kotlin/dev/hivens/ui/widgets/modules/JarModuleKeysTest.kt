@@ -13,7 +13,6 @@ import dev.hivens.packs.PacksModule
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.JarKeys
 import dev.hivens.ui.accounts.accountsEngineStandIns
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.followModuleReloads
 import dev.hivens.ui.jarKeysOf
 import dev.hivens.ui.moduleKeys
@@ -91,10 +90,8 @@ class JarModuleKeysTest {
 
     /** The host's keys with the modules [modules] has on, as the launcher builds them at a start. */
     private fun keys(modules: WidgetModules): HostKeys {
-        val data = uiDataRegistry(
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        return HostKeys(data, uiCommandRegistry({}), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
+        val data = uiDataRegistry()
+        return HostKeys(data, uiCommandRegistry(), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
             moduleKeys(it, compiled = listOf(PacksModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
     }
@@ -162,10 +159,8 @@ class JarModuleKeysTest {
             override val label = "Broken"
             override fun declare(keys: ModuleKeys) = TODO("written later")
         }
-        val data = uiDataRegistry(
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val keys = HostKeys(data, uiCommandRegistry({}), launcherServices(emptyList()))
+        val data = uiDataRegistry()
+        val keys = HostKeys(data, uiCommandRegistry(), launcherServices(emptyList()))
         moduleKeys(keys, compiled = emptyList(), jars = listOf(JarKeys("broken", "Broken", "broken.keys") { broken })) { id, cause ->
             crashed += id to cause
         }
@@ -221,10 +216,8 @@ class JarModuleKeysTest {
                 }
             }
         }
-        val data = uiDataRegistry(
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val keys = HostKeys(data, uiCommandRegistry({}), launcherServices(listOf(AccountsModule)))
+        val data = uiDataRegistry()
+        val keys = HostKeys(data, uiCommandRegistry(), launcherServices(listOf(AccountsModule)))
         moduleKeys(
             keys     = keys,
             compiled = listOf(AccountsModule),

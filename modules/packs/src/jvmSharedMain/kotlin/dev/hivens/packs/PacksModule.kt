@@ -10,7 +10,9 @@ import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.console.api.ConsoleApi
 import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.api.LaunchApi
@@ -39,6 +41,8 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.packs.api.SourceBuild
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
+import dev.hivens.packs.launches.LaunchNotices
+import dev.hivens.packs.launches.PackLaunches
 import dev.hivens.packs.notices.PackNotices
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.packs.update.PackSettingsDomain
@@ -93,6 +97,9 @@ object PacksModule : CompiledModule {
         NoticesApi.ID to NoticesApi.VERSION,
         // Where the button of a waiting update leads.
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
+        // Where the button of a failed launch leads.
+        ConsoleApi.ID to ConsoleApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution, PackActivitySource)
@@ -113,8 +120,14 @@ object PackKeysContribution : KeyContribution {
         declareServices(keys)
         keys.source(Running) { app ->
             val _ = app.services.get<PackStartup>()
-            val notices = app.services.get<PackNotices>()
-            app.find(NoticesKeys.Board)?.state?.value?.let(notices::postOn)
+            val launches = app.services.get<LaunchNotices>()
+            app.find(NoticesKeys.Board)?.state?.value?.let { board ->
+                app.services.get<PackNotices>().postOn(board)
+                launches.postOn(board)
+                // Said of a pack that has been installed since, it no longer holds.
+                val packs = app.services.get<PackRepository>().observe()
+                app.coroutineScope.launch { packs.collect { all -> all.forEach { launches.found(it.id) } } }
+            }
             flowSource(MutableStateFlow(Unit))
         }
 
@@ -131,7 +144,7 @@ object PackKeysContribution : KeyContribution {
             )
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
-            flowSource(app.packs.get<PacksHost>().launches)
+            flowSource(app.packs.get<PackLaunches>().all)
         }
         keys.source(PackKeys.Installs, sample = { emptyMap() }) { app ->
             mapped(app.packs.get<PackActions>().installs, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
@@ -172,7 +185,7 @@ object PackKeysContribution : KeyContribution {
                         operations = services.get<PackOperationService>().operations,
                         updates = services.get<PackUpdateStatusHub>().statuses,
                         content = services.get<InstanceContentUpdater>().runs,
-                        launches = services.get<PacksHost>().launches,
+                        launches = services.get<PackLaunches>().all,
                         launch = app.find(LaunchKeys.Launch)?.state ?: flowOf(LaunchView.Idle),
                         packs = services.get<PackRepository>().observe(),
                         iconOf = { pack -> covers.of(pack).iconUrl },
@@ -187,14 +200,14 @@ object PackKeysContribution : KeyContribution {
         // module is brought in.
         keys.command(PackKeys.LaunchPack) { app ->
             val services = app.packs
-            val host = services.get<PacksHost>()
+            val notices = services.get<LaunchNotices>()
             val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
             val settings = services.get<ISettingsService>()
             val byName = services.find<NameAuthProvider>()
             command { id ->
                 val identity = services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody
-                launchPack(id, identity, packs, actions, settings, byName, host, app.coroutineScope)
+                launchPack(id, identity, packs, actions, settings, byName, notices, app.coroutineScope)
             }
         }
         keys.command(PackKeys.PlayOffline) { app ->

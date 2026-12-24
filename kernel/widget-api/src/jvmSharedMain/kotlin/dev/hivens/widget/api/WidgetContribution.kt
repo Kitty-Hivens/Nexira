@@ -36,6 +36,17 @@ interface WidgetContribution : ModuleContribution {
 /** [widgets] as the contribution a module carries them in. */
 fun widgetsOf(widgets: WidgetRegistry): WidgetContribution = BroughtWidgets(widgets)
 
+/**
+ * Widgets a module compiled in makes out of what other modules bring: a module whose API takes something to draw, where
+ * each such thing is to be placed like any widget. The host asks it of every jar as the jar loads, and the widgets are
+ * then the jar's: they come and go with it and are named in its words, and in those of the module that made them where
+ * the jar has none.
+ */
+interface DerivedWidgets : ModuleContribution {
+    /** The widgets for what the module [moduleId] brings, empty where there is nothing to make one of. */
+    fun widgetsOf(moduleId: String, brought: List<ModuleContribution>): WidgetRegistry
+}
+
 private class BroughtWidgets(override val widgets: WidgetRegistry) : WidgetContribution
 
 /**

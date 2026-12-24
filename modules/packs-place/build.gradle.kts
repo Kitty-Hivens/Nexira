@@ -36,6 +36,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":kernel:widget-api"))
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:places-api"))
                 implementation(project(":ui:pixel-ui"))

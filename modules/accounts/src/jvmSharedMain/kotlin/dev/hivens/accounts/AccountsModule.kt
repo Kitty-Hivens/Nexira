@@ -103,11 +103,11 @@ object AccountKeysContribution : KeyContribution {
                 scope        = context.coroutineScope,
             )
         }
+        keys.service(ScopeLevel.App) { TwoFactorLaunchGate() }
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             LaunchSecondFactor(
-                // A host that runs no launches has no gate, and nothing is ever asked.
-                gate            = services.find<TwoFactorLaunchGate>(),
+                gate            = services.get<TwoFactorLaunchGate>(),
                 accounts        = services.get<AccountStore>(),
                 registry        = services.get<AuthProviderRegistry>(),
                 auth            = services.get<AuthProvider>(),

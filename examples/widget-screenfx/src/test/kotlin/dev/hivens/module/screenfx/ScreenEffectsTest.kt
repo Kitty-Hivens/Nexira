@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.module.api.ModuleValues
-import dev.hivens.widget.api.ScreenEffect
-import dev.hivens.widget.api.ScreenEffectState
+import dev.hivens.decor.api.ScreenEffect
+import dev.hivens.decor.api.ScreenEffectState
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.RuntimeEffect

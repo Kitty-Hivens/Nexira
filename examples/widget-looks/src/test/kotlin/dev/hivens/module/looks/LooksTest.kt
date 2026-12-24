@@ -4,8 +4,9 @@ import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.widget.api.KernelContributions
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ParticleContribution
-import dev.hivens.widget.api.ParticlePalette
+import dev.hivens.decor.api.DecorApi
+import dev.hivens.decor.api.ParticleContribution
+import dev.hivens.decor.api.ParticlePalette
 import dev.hivens.widget.loader.WidgetModuleLoader
 import androidx.compose.ui.graphics.Color
 import dev.hivens.module.ModuleWait
@@ -27,13 +28,13 @@ class LooksTest {
         val jar = Path.of(requireNotNull(System.getProperty("nexira.test.moduleJar")))
         val dir = Files.createTempDirectory("looks-")
         Files.copy(jar, dir.resolve("looks.jar"))
-        // As a launcher that carries the themes module loads it: the themes API offered, and its
-        // kind of contribution read beside the kernel's.
+        // As a launcher that carries the themes and the decor modules loads it: their APIs offered,
+        // and their kinds of contribution read beside the kernel's.
         val scan = WidgetModuleLoader(
             dir,
             parent = WithoutThisModule(javaClass.classLoader),
-            contributionKinds = KernelContributions.kinds + ThemeContribution::class.java,
-            offered = mapOf(ThemesApi.ID to ThemesApi.VERSION),
+            contributionKinds = KernelContributions.kinds + ThemeContribution::class.java + ParticleContribution::class.java,
+            offered = mapOf(ThemesApi.ID to ThemesApi.VERSION, DecorApi.ID to DecorApi.VERSION),
         ).scan()
         try {
             assertEquals(emptyList(), scan.rejected)
@@ -49,14 +50,14 @@ class LooksTest {
     }
 
     @Test
-    fun `the jar names the themes API it brings its themes through, and waits where the launcher carries none`() {
+    fun `the jar names the APIs it brings its themes and fields through, and waits where the launcher carries none`() {
         val jar = Path.of(requireNotNull(System.getProperty("nexira.test.moduleJar")))
         val dir = Files.createTempDirectory("looks-")
         Files.copy(jar, dir.resolve("looks.jar"))
         val scan = WidgetModuleLoader(dir, parent = WithoutThisModule(javaClass.classLoader)).scan()
         try {
             assertEquals(emptyList(), scan.loaded)
-            assertEquals(listOf<ModuleWait>(ModuleWait.Missing(ThemesApi.ID, ThemesApi.VERSION)), scan.waiting.single().reasons)
+            assertEquals(setOf<ModuleWait>(ModuleWait.Missing(ThemesApi.ID, ThemesApi.VERSION), ModuleWait.Missing(DecorApi.ID, DecorApi.VERSION)), scan.waiting.single().reasons.toSet())
         } finally {
             scan.loaded.forEach { it.loader.close() }
             Files.walk(dir).use { walk -> walk.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) } }

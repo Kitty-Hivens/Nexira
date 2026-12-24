@@ -3,8 +3,7 @@ package dev.hivens.background.api
 import dev.hivens.module.ApiVersion
 
 /**
- * The background API: what another module compiles against to read and change the wallpaper ([BackgroundKeys]). The
- * host answers it.
+ * The background API: what another module compiles against to read and change the wallpaper ([BackgroundKeys]).
  */
 object BackgroundApi {
     /** What a manifest names this API by. */
@@ -25,6 +24,9 @@ object BackgroundApi {
      * 1.4: in the JVM source set, `hasUsableImage`, whether the person's own picture can be drawn.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 3.0: in the JVM source set, `WallpaperIntake.take` takes a picked file of the file picker API, and
+     * `BackgroundKeys.Update` takes a `SettingsChange`, as every other settings command does.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

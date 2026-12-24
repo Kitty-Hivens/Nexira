@@ -22,9 +22,9 @@ import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -45,7 +45,7 @@ fun BgImagePickerWidget() {
     val scope = rememberCoroutineScope()
     val intake = rememberScopedSource(BackgroundKeys.Wallpaper).valueOrNull() ?: return
     val busy by intake.busy.collectAsState()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles) ?: return
+    val pick = rememberScopedCommand(FilePickerKeys.Pick) ?: return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(s.text("backgroundSectionImage"))

@@ -1,21 +1,17 @@
 package dev.hivens.ui
 
 import dev.hivens.accounts.AccountsHost
-import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.background.api.BackgroundKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.IdleWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
-import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.packs.PacksHost
 import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.pages.api.read
 import dev.hivens.services.ContributedServices
@@ -30,8 +26,7 @@ import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
 import dev.hivens.ui.accounts.ClientAccountsHost
-import dev.hivens.ui.background.BackgroundManager
-import dev.hivens.ui.background.BackgroundWrites
+import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.ui.customization.CustomizationManager
 import dev.hivens.ui.customization.CustomizationStore
 import dev.hivens.ui.debug.DebugOverlayState
@@ -53,12 +48,7 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.LaunchTarget
 import dev.hivens.ui.notifications.NotifiedCoreProblems
-import dev.hivens.ui.notifications.drivers.LaunchDriver
-import dev.hivens.ui.packs.ClientPacksHost
-import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.platform.SystemActions
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
@@ -68,7 +58,6 @@ import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Commands
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.widgets.backdrop.BackdropKeys
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.HOST_ID
@@ -184,11 +173,11 @@ fun Declarations.uiCore(
     // What the process does with the launches whatever the interface draws, started with it: the account a second
     // factor guards. The console's lines are the console module's, and the packs' repair and update the packs module's.
     single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
-    single(eager = true) { BackgroundWrites(get()).also { it.start(get()) } }
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
     single(eager = true) {
-        PreferenceWriter().also { writer ->
+        // The recovery deletes files the launcher holds in memory. What would be saved after that is what was reset.
+        PreferenceWriter(moot = { RecoveryIo.stateWasReset }).also { writer ->
             val drainFor = 3.seconds
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
         }
@@ -248,12 +237,11 @@ fun Declarations.uiCore(
     }
 
     // What the core could not do, said in the notification centre in the person's language.
-    // A pack said to be missing is taken back once a pack of that id is installed.
     single<CoreProblems> {
         val words: HostWords = get()
         NotifiedCoreProblems(notices = get<HostNotices>()::board, scope = get()) {
             words.strings(NexiraStrings.NAMESPACE)
-        }.also { problems -> withdrawNoticesOfInstalledPacks(get<PackRepository>().observe(), problems, get()) }
+        }
     }
 
 
@@ -316,18 +304,6 @@ fun Declarations.uiCore(
     // LocalWidgetServiceRegistry resolves before any @Widget renders.
     single { WidgetServiceRegistry() }
 
-    // What the packs module needs from the application around it: the launch notices,
-    // and where a missing pack is said.
-    single<PacksHost> {
-        val driver: LaunchDriver = get()
-        ClientPacksHost(
-            onLaunched  = { pack, iconUrl -> driver.observe(LaunchTarget(pack, iconUrl)) },
-            indications = get(),
-            problems    = get(),
-            scope       = get(),
-        )
-    }
-
     // Where the clients of the game are, which the wardrobe reads the standard skins out of.
     single<WardrobeHost> {
         val paths: PlatformPaths = get()
@@ -346,18 +322,15 @@ fun Declarations.uiCore(
     // complete before the first widget composes, so nothing reads a registry that a
     // module has not reached yet.
     single {
-        val backgrounds: BackgroundManager = get()
         val host: Maker = this
         val keys = HostKeys(
             sources = uiDataRegistry(
-                background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
             ).apply(platformSources),
             // Reactive write side: commands widgets fire via rememberCommand /
             // rememberAction without injecting the backing service. What only some
             // hosts can do is added by the host.
             commands = uiCommandRegistry(
-                updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
             ).apply { host.platformCommands(this) },
             services = graph.services.apply {
@@ -452,28 +425,6 @@ fun Declarations.uiCore(
     }
     single(eager = true) { WidgetStateFlushHook(get()) }
 
-    // The wallpaper settings, one per process because the manager carries the
-    // shutdown flush for its debounced writes.
-    single { BackgroundManager(get<Path>(), get()) }
-
-    single { IndicationCenter() }
-    // One-slot handoff: the launch driver parks "needs a code", the accounts module answers.
-    single { TwoFactorLaunchGate() }
-    single {
-        val settingsService: ISettingsService = get()
-        val words: HostWords = get()
-        LaunchDriver(
-            controller      = get(),
-            notices         = get<HostNotices>()::board,
-            indications     = get(),
-            appScope        = get(),
-            byName = find(),
-            settingsService = settingsService,
-            credentialStore = get(),
-            twoFactorGate   = get(),
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        )
-    }
 }
 
 /** The widgets the arrangement an older build saved at [file] names, none where there is no such file or it will not parse. */
@@ -516,20 +467,19 @@ private val CORE_PARTS: Map<String, CorePart> = buildMap {
  * registry from stand-in flows and checks every widget's needs against it.
  */
 internal fun uiDataRegistry(
-    background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): SourceRegistry = SourceRegistry().apply {
     // What the window's owner provides when it opens the window: its state as the host reads it.
     declare(WindowKeys.State) { WindowState.Sample }
     declare(WindowKeys.Input) { WindowInputs() }
     declare(WindowKeys.Pointer) { null }
+    declare(HostSystemKeys.Window) { null }
     // What the composition's backdrop publishes of what it shows.
     declare(BackdropKeys.Behind) { Backdrop.Page }
     // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
     declare(CompositionKeys.ContentPane)
-    register(BackgroundKeys.Settings, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
     // What the main screen is, which only the host can ask the windowing system and only on its own thread.
@@ -550,7 +500,6 @@ internal fun uiDataRegistry(
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
-    registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above: a composition of no document in particular.
@@ -570,13 +519,11 @@ private val SAMPLE_CONFIG = ConfigId("sample")
  * only it can run. Apart from the module for the reason [uiDataRegistry] is.
  */
 internal fun uiCommandRegistry(
-    updateBackground: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
     /** Where a link that passed the gate goes, the system's browser. */
     browse: (String) -> Unit = SystemActions::openUrl,
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
 ): CommandRegistry = CommandRegistry().apply {
-    register(BackgroundKeys.Update, command(updateBackground))
     // What the system the launcher runs on does for any widget.
     // Gated here, where every opener passes, since a link can come from a third party's description or the network.
     register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
@@ -614,7 +561,6 @@ internal fun uiCommandRegistry(
     declare(WindowKeys.Restore)
     declare(WindowKeys.Close)
     declare(WindowKeys.Frame)
-    declare(WindowKeys.PickFiles)
 }
 
 /** A module that brought keys: its id, and its name in the person's language as it is when asked. */

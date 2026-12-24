@@ -5,7 +5,6 @@ import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
-import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -44,7 +43,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.snapshotFlow
 import dev.hivens.ui.theme.Motion
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -69,14 +67,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.compose.LocalPlatformContext
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackInstance
@@ -125,7 +118,7 @@ import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.pack.page.picker.pickerIntentFor
 import dev.hivens.pack.page.picker.pickerVersionsOf
 import dev.hivens.pack.page.picker.VersionPickerWindow
-import dev.hivens.widget.api.WindowKeys
+import dev.hivens.filepicker.api.FilePickerKeys
 import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -168,7 +161,7 @@ internal fun ContentTabPane(
     // next start finds two builds of one mod.
     val runningGuard = rememberRunningPackGuard(instance.id)
     val scope = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
 
     LaunchedEffect(state) { state.load() }
     // Separate from load(): this one runs for as long as the tab is on screen,

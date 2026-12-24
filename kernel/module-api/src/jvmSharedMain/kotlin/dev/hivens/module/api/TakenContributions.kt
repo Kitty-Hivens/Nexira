@@ -10,6 +10,7 @@ import kotlin.reflect.KClass
  * the contribution is opened with: its code runs on its own module's rights, not on those of the module taking it.
  * The module's id is also the namespace what the contribution declares for a person to read is looked up in.
  *
+ * [moduleName] is what the person knows the module by, a key into its words or the name itself.
  * [services] are the app level's services as [moduleId] sees them, its own settings domains and no other module's.
  * [boot] is that module's boot context before the host is up, and null once it is.
  */
@@ -18,6 +19,7 @@ class TakenContribution<out T : ModuleContribution>(
     val item: T,
     val services: LevelServices = NoServices,
     val boot: BootContext? = null,
+    val moduleName: String = moduleId,
 ) {
     operator fun component1(): String = moduleId
 
@@ -55,4 +57,4 @@ interface TakenContributions {
 
 /** The contributions of kind [T] among these, in the same order, each with what its module sees. */
 inline fun <reified T : ModuleContribution> List<TakenContribution<ModuleContribution>>.ofKind(): List<TakenContribution<T>> =
-    mapNotNull { taken -> (taken.item as? T)?.let { TakenContribution(taken.moduleId, it, taken.services, taken.boot) } }
+    mapNotNull { taken -> (taken.item as? T)?.let { TakenContribution(taken.moduleId, it, taken.services, taken.boot, taken.moduleName) } }

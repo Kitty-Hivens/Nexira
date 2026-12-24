@@ -113,7 +113,7 @@ fun AppRoot() {
     val modules = hostServiceOrNull<WidgetModules>()
     // Names of a module's widgets in the person's language, which the editor panels read.
     val widgetModules = modules?.state?.collectAsState()?.value?.widgetModules.orEmpty()
-    val widgetWords = remember(widgetModules) { widgetWordsOf(WidgetLabels { widgetModules[it] }) }
+    val widgetWords = remember(widgetModules) { widgetWordsOf(WidgetLabels { widgetModules[it].orEmpty() }) }
     // The composition the window draws: the one the document starts on, whatever it is named.
     // A document that starts on another one makes the level anew, so nothing of the old one
     // is read under the new name.

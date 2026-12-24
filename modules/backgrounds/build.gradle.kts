@@ -8,9 +8,8 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// The backgrounds as a module: it takes the background sources the modules bring and answers the list of them, the
-// launcher's default first, for the host's backdrop and for whatever lets the person choose. A document that does
-// not bring it in has no sources, and the backdrop draws the person's picture or the page.
+// The backgrounds as a module: it keeps the wallpaper's settings, takes the background sources the modules bring and
+// answers the list of them, the launcher's default first, for the backdrop and for whatever lets the person choose.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -40,6 +39,8 @@ kotlin {
                 api(project(":kernel:module-model"))
                 api(project(":kernel:scope"))
                 api(project(":kernel:services"))
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.slf4j.api)
             }
         }
 

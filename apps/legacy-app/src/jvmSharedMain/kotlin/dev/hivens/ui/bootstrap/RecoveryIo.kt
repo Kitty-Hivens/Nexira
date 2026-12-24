@@ -24,7 +24,7 @@ import dev.hivens.settings.files.SettingsDomainFiles
 object RecoveryIo {
 
     // Customization leaf files, each of which its owner re-seeds when absent
-    // (ThemeManager, BackgroundManager, ConsoleSettings, CustomizationManager).
+    // (ThemeManager, the backgrounds module, ConsoleSettings, CustomizationManager).
     // Kept as literals mirroring those owners -- they are not Storage constants
     // there.
     //
@@ -137,6 +137,7 @@ object RecoveryIo {
      * it, the language the machine speaks among them.
      */
     fun resetSettings(dataDir: Path) {
+        stateWasReset = true
         val keep = readDisabledModules(dataDir)
         writeSettings(
             dataDir,

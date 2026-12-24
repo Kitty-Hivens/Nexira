@@ -44,6 +44,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 // The player every widget reads and drives, its state and the switch that says whether skinema may decode.
                 implementation(project(":engine:client-playback"))
                 // Where a picked track with no path of its own is copied.

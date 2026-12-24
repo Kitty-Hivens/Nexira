@@ -154,8 +154,6 @@ class WindowRegistryTest {
         val dead = registry.open("main", window = deadWindow)
         val pickerOfDead = FakeWindow()
         registry.open("picker", WindowOwner.Composition(dead.composition), pickerOfDead)
-        var deadDialog = 0
-        val _ = registry.holdDialog(dead.composition) { deadDialog++ }
         assertEquals(WindowId.Main, registry.focused.value)
 
         val restartedWindow = FakeWindow()
@@ -163,55 +161,14 @@ class WindowRegistryTest {
 
         assertEquals(listOf(restarted), registry.windows.value)
         assertEquals(1, pickerOfDead.closed, "what the dead shell owned goes with it")
-        assertEquals(1, deadDialog, "and so do its dialogs")
         assertEquals(0, deadWindow.closed, "the old window is not asked to close: what drew it is gone")
         assertNull(registry.focused.value, "the focus the dead window had is not carried over")
 
-        var restartedDialog = 0
-        val pending = registry.holdDialog(restarted.composition) { restartedDialog++ }
-        assertEquals(0, restartedDialog, "the restarted shell's pickers keep working")
         restartedWindow.live.value = restartedWindow.live.value.copy(focused = true)
         assertEquals(WindowId.Main, registry.focused.value, "and its focus is followed")
 
         // The dead shell's disposal catching up late changes nothing.
         registry.unregister(WindowId.Main, dead.composition)
         assertEquals(listOf(restarted), registry.windows.value)
-        pending.close()
-    }
-
-    @Test
-    fun `a system dialog is taken back when the composition that opened it goes`() {
-        val registry = WindowRegistry()
-        val main = registry.open("main")
-        val console = registry.open("console")
-        var mainDialog = 0
-        var consoleDialog = 0
-        val _ = registry.holdDialog(main.composition) { mainDialog++ }
-        val answered = registry.holdDialog(console.composition) { consoleDialog++ }
-        answered.close()
-
-        registry.unregister(WindowId.Main, main.composition)
-        registry.unregister(WindowId.Console, console.composition)
-
-        assertEquals(1, mainDialog, "the main window's dialog went with it")
-        assertEquals(0, consoleDialog, "a dialog already answered has nothing left to take back")
-    }
-
-    @Test
-    fun `a dialog is taken back at once only for a composition that has gone`() {
-        val registry = WindowRegistry()
-        val main = registry.open("main")
-        registry.unregister(WindowId.Main, main.composition)
-        var late = false
-        val _ = registry.holdDialog(main.composition) { late = true }
-        assertTrue(late, "a composition that left never comes back to answer it")
-
-        val notYet = CompositionId("not-registered-yet")
-        var early = 0
-        val _ = registry.holdDialog(notYet) { early++ }
-        assertEquals(0, early, "a composition not registered yet holds its dialog like any other")
-        registry.open("main", composition = notYet)
-        registry.unregister(WindowId.Main, notYet)
-        assertEquals(1, early, "and it goes when that composition does")
     }
 }

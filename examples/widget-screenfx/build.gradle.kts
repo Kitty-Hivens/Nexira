@@ -5,12 +5,13 @@ plugins {
 }
 
 // A worked example of a module that brings screen effects and no widgets, and not part of the
-// launcher. It depends on the widget kernel and on Compose, and draws through the Skia the
-// launcher already runs on. The jar this produces is discovered from the widgets directory at
+// launcher. It depends on the widget kernel, on Compose and on the decor module's API, which an
+// effect is brought through, and draws through the Skia the launcher already runs on. The jar this produces is discovered from the widgets directory at
 // boot, like any other module.
 dependencies {
     api(project(":kernel:widget-model"))
     api(project(":kernel:widget-api"))
+    implementation(project(":modules:decor-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
@@ -34,6 +35,8 @@ tasks.jar {
             "Nexira-Widget-Api" to providers.gradleProperty("nexira.widgetApi").get(),
             "Nexira-Module-Id" to "screenfx",
             "Nexira-Module-Name" to "Screen effects",
+            // The API its effects are brought through, which the loader checks the launcher's against.
+            "Nexira-Module-Requires" to "nexira.decor=" + providers.gradleProperty("nexira.decorApi").get(),
         )
     }
 }

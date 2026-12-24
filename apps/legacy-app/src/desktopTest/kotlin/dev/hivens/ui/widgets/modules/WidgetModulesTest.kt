@@ -1,11 +1,18 @@
 package dev.hivens.ui.widgets.modules
 
+import dev.hivens.decor.api.ScreenEffect
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleEntry
 import dev.hivens.i18n.I18nEngine
 import dev.hivens.i18n.wordsOf
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.api.ThemesApi
+import dev.hivens.widget.api.CompositeWidgetRegistry
+import dev.hivens.widget.api.DerivedWidgets
 import dev.hivens.widget.api.WidgetApi
+import dev.hivens.widget.api.WidgetDescriptor
+import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.ModuleWait
@@ -55,7 +62,7 @@ class WidgetModulesTest {
     @AfterTest
     fun tearDown() = stopThenDelete(scope, tmp, settle = opened::closeAll)
 
-    private fun modules() = WidgetModules(
+    private fun modules(compiled: List<CompiledModule> = emptyList()) = WidgetModules(
         directory = folder,
         stateFile = tmp.resolve("widget-modules.json"),
         json      = json,
@@ -71,6 +78,7 @@ class WidgetModulesTest {
                 contributionKinds = offeredContributionKinds(),
             ),
         ),
+        compiled  = compiled,
     )
 
     private fun install() = fixtureJar.copyTo(folder.resolve("fixture.jar"), overwrite = true)
@@ -129,49 +137,51 @@ class WidgetModulesTest {
     }
 
     @Test
-    fun `a module's effects are listed with their scope and its words`() {
+    fun `what a module brings is listed with its words`() {
         install()
-        val effect = modules().state.value.effects.single()
+        val state = modules().state.value
+        val effect = state.of<ScreenEffect>().single()
 
-        assertEquals("fixture/fixture.effect", effect.scope)
-        val words = modules().state.value.words.getValue(effect.moduleId)
+        assertEquals("fixture", effect.moduleId)
+        val words = state.words.getValue(effect.moduleId)
         val english = I18nEngine(null, "en").apply { contribute(effect.moduleId, words.wordsOf(effect.moduleId)) }
         assertEquals("Fixture Effect", english.strings(effect.moduleId).text(effect.item.label))
-        assertEquals(4, (modules().state.value.entries.single() as ModuleEntry.Loaded).contributions, "the fixture carries an effect, a theme, its keys and the widgets it brings")
+        assertEquals(4, (state.entries.single() as ModuleEntry.Loaded).contributions, "the fixture carries an effect, a theme, its keys and the widgets it brings")
     }
 
     @Test
-    fun `what is set for an effect is applied at once and survives a restart`() {
+    fun `what a compiled module makes of a jar's contributions is the jar's, and one that throws costs only itself`() {
         install()
-        val m = modules()
-        m.setEffectSetting("fixture/fixture.effect", WidgetModules.EFFECT_ENABLED, "true")
-        m.setEffectSetting("fixture/fixture.effect", "amount", "0.75")
+        val made = WidgetKind("fixture.made")
+        val maker = maker("test.maker") { id, brought -> widgetOf(WidgetKind("$id.made")).takeIf { brought.any { it is ScreenEffect } } }
+        val broken = maker("test.broken") { _, _ -> error("not today") }
+        val m = modules(compiled = listOf(broken, maker))
 
-        assertEquals(mapOf("enabled" to "true", "amount" to "0.75"), m.settings.value["fixture/fixture.effect"])
-        assertEquals("0.75", modules().settings.value["fixture/fixture.effect"]?.get("amount"))
-    }
-
-    @Test
-    fun `settings are kept for a module that is switched off`() {
-        install()
-        val m = modules()
-        m.setEffectSetting("fixture/fixture.effect", "amount", "0.75")
+        assertTrue(m.registry[made] != null)
+        assertEquals(listOf("fixture", "test.maker"), m.state.value.widgetModules[made], "named in the jar's words, then in the maker's")
         m.setEnabled("fixture", false)
-
-        assertEquals(emptyList(), m.state.value.effects)
-        assertEquals("0.75", m.settings.value["fixture/fixture.effect"]?.get("amount"))
+        assertNull(m.registry[made], "it goes with the jar")
     }
 
-    @Test
-    fun `forgetting a module forgets what was set for it`() {
-        install()
-        val m = modules()
-        m.setEffectSetting("fixture/fixture.effect", "amount", "0.75")
-        Files.delete(folder.resolve("fixture.jar"))
-        m.reload()
-        m.forget("fixture")
+    private fun maker(id: String, make: (String, List<ModuleContribution>) -> WidgetRegistry?) = object : CompiledModule {
+        override val id: String = id
+        override val name: String = id
+        override val contributions: List<ModuleContribution> = listOf(object : DerivedWidgets {
+            override val id: String = "made"
+            override val label: String = "made"
+            override fun widgetsOf(moduleId: String, brought: List<ModuleContribution>) = make(moduleId, brought) ?: CompositeWidgetRegistry(emptyList())
+        })
+    }
 
-        assertEquals(emptyMap(), m.settings.value)
+    /** A registry of one widget, which borrows another's drawing. */
+    private fun widgetOf(kind: WidgetKind): WidgetRegistry = object : WidgetRegistry {
+        private val widget = object : WidgetDescriptor by GeneratedWidgetRegistry.all().values.first() {
+            override val kind: WidgetKind = kind
+        }
+
+        override fun all(): Map<WidgetKind, WidgetDescriptor> = mapOf(kind to widget)
+
+        override fun get(kind: WidgetKind): WidgetDescriptor? = all()[kind]
     }
 
     @Test

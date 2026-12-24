@@ -386,8 +386,6 @@ kotlin {
                 implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-render3d"))
 
-                implementation(libs.filekit.core)
-                implementation(libs.filekit.dialogs.compose)
                 implementation(libs.ktor.client.core)
                 // Material You colour science -- wallpaper-seeded palette engine.
                 implementation(libs.material.color.utilities)
@@ -400,6 +398,8 @@ kotlin {
                 implementation(libs.skinema.compose)
                 // The raster codec on a phone, found by the raster contract on the class path.
                 runtimeOnly(project(":modules:raster-android"))
+                // The phone's own picker of files.
+                implementation(project(":modules:file-picker-android"))
             }
             // A SmartyCraft-bound pack joins through the authlib-redirect agent on a phone too, see the agent block below
             resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
@@ -427,7 +427,9 @@ kotlin {
                 // What is held down as the launcher starts, for the gesture that boots into recovery.
                 implementation(project(":host:input-api"))
                 implementation(project(":host:input-sdl"))
-                implementation(project(":host:file-dialog-sdl"))
+                // Where a person picks files, over whatever draws the dialogs.
+                implementation(project(":modules:file-picker"))
+                runtimeOnly(project(":host:file-dialog-sdl"))
                 implementation(project(":host:cursor-sdl"))
                 implementation(project(":host:clipboard-sdl"))
                 implementation(project(":host:opener-api"))

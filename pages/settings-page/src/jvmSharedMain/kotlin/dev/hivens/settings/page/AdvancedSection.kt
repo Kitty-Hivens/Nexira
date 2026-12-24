@@ -3,11 +3,9 @@ package dev.hivens.settings.page
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,9 +22,9 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.press.OutlinedButton
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -86,7 +84,7 @@ internal fun AdvancedSection(
     var showError     by remember { mutableStateOf<String?>(null) }
     var desktopDone   by remember { mutableStateOf(false) }
     val moveScope     = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
     val update = rememberScopedSource(UpdateKeys.Settings).valueOrNull()
     val changeUpdate = rememberScopedCommand(UpdateKeys.UpdateSettings)
@@ -202,11 +200,6 @@ internal fun AdvancedSection(
                 val pick = pick ?: return@NxButton
                 showError = null
                 moveScope.launch {
-                    // The window's dialog is filekit's, which uses xdg-desktop-portal on
-                    // Linux (native Hyprland / KDE / GNOME picker), IFileDialog on Windows,
-                    // NSOpenPanel on macOS. The ProGuard keep on io.github.vinceglb.filekit.**
-                    // is what makes the directory-hint overload survive shrinking. Without it
-                    // the button of a shrunk build does nothing at all.
                     val request = FileRequest(
                         title     = s.text("settingsDataDirMove"),
                         directory = true,

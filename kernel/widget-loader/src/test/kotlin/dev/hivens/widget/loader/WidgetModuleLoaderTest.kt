@@ -10,7 +10,7 @@ import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.ModuleValues
-import dev.hivens.widget.api.ScreenEffect
+import dev.hivens.decor.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
@@ -92,10 +92,16 @@ class WidgetModuleLoaderTest {
             offered = mapOf(ThemesApi.ID to ThemesApi.VERSION)
         ).scan().also { opened += it.loaded }
 
-    /** Scans, remembering what it opened, with each API [offered] sharing a package of its own. */
+    /**
+     * Scans, remembering what it opened, with each API [offered] sharing a package of its own. The kinds read are the
+     * kernel's and the decor API's, by which the fixture brings its effect.
+     */
     private fun scan(dir: Path = modules, offered: Map<String, ApiVersion> = emptyMap()): WidgetModuleScan =
-        WidgetModuleLoader(dir, offered = offered).scan()
+        WidgetModuleLoader(dir, contributionKinds = KernelContributions.kinds + ScreenEffect::class.java, offered = offered).scan()
             .also { opened += it.loaded }
+
+    /** The one effect the module brings. */
+    private fun LoadedWidgetModule.effect(): ScreenEffect = contributions.filterIsInstance<ScreenEffect>().single()
 
     @Test
     fun `a well-formed module is loaded, named, and brings its widgets`() {
@@ -195,7 +201,7 @@ class WidgetModuleLoaderTest {
     fun `a module brings its screen effects out of its own jar`() {
         install("good.jar")
 
-        val effect = scan().loaded.single().effects.single()
+        val effect = scan().loaded.single().effect()
 
         assertEquals("fixture.effect", effect.id)
         assertEquals("fixture.label", effect.label)
@@ -211,7 +217,7 @@ class WidgetModuleLoaderTest {
         assertEquals(emptyList(), scan.rejected)
         val module = scan.loaded.single()
         assertEquals(emptyMap(), module.registry.all())
-        assertEquals(listOf("fixture.effect"), module.effects.map { it.id })
+        assertEquals(listOf("fixture.effect"), listOf(module.effect().id))
     }
 
     @Test
@@ -232,7 +238,7 @@ class WidgetModuleLoaderTest {
     fun `a screen effect carries its settings with their declared defaults`() {
         install("good.jar")
 
-        val effect = scan().loaded.single().effects.single()
+        val effect = scan().loaded.single().effect()
 
         assertEquals(listOf("flag", "amount"), effect.settings.map { it.key })
         assertEquals(0.25f, ModuleValues(effect.settings).amount("amount"))

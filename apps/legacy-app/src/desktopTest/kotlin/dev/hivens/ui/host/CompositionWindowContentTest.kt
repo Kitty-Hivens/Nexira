@@ -88,7 +88,7 @@ class CompositionWindowContentTest {
                 register(ConsoleKeys.Console, flowSource(MutableStateFlow(console)))
             }
         }
-        single { uiCommandRegistry({}) }
+        single { uiCommandRegistry() }
         single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
         single { LevelScope.app(get(), graph.app, Dispatchers.Unconfined, get()) }
 

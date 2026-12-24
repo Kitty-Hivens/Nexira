@@ -138,7 +138,7 @@ public final class dev/hivens/background/api/IdleWallpaperIntake : dev/hivens/ba
 	public static final field INSTANCE Ldev/hivens/background/api/IdleWallpaperIntake;
 	public fun cancel ()V
 	public fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
-	public fun take (Ldev/hivens/widget/api/PickedFile;)V
+	public fun take (Ldev/hivens/filepicker/api/PickedFile;)V
 }
 
 public final class dev/hivens/background/api/Ledge {
@@ -188,6 +188,6 @@ public final class dev/hivens/background/api/UsableImageKt {
 public abstract interface class dev/hivens/background/api/WallpaperIntake {
 	public abstract fun cancel ()V
 	public abstract fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
-	public abstract fun take (Ldev/hivens/widget/api/PickedFile;)V
+	public abstract fun take (Ldev/hivens/filepicker/api/PickedFile;)V
 }
 

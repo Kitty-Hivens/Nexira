@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.OpenProjects
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -84,10 +83,8 @@ class HostedWindowTest {
     private fun launcherGraph(): LauncherGraph = testGraph { graph ->
         single {
             val keys = HostKeys(
-                sources = uiDataRegistry(
-                    background       = MutableStateFlow(BackgroundSettings()),
-                ),
-                commands = uiCommandRegistry({}),
+                sources = uiDataRegistry(),
+                commands = uiCommandRegistry(),
                 services = ContributedServices(),
             )
             moduleKeys(keys, compiled = listOf(CatalogueModule), jars = emptyList())

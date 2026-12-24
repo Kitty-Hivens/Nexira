@@ -195,6 +195,7 @@ class RecoveryIoTest {
             assertEquals(ThemesSettingsDomain.firstRun(), files.peek(ThemesSettingsDomain), "the first run's mode and scheme, and no theme chosen")
             assertFalse(Files.exists(domains / "${LookSettingsDomain.id}.json"), "a domain with no first run of its own is left to its defaults")
             assertTrue(Files.exists(domains / "notes.txt"), "only the domains' own files go")
+            assertTrue(RecoveryIo.stateWasReset, "a domain's write still queued would put back the settings just reset")
         } finally {
             Locale.setDefault(previous)
         }

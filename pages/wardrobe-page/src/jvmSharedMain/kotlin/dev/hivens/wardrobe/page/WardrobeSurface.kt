@@ -73,9 +73,9 @@ import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.wardrobe.api.WearLook
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.rememberScopedAction
@@ -176,7 +176,7 @@ private fun WardrobePose.label(s: Strings): String = when (this) {
 private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
     val s = strings(WardrobePageModule.ID)
     val scope = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val wear = rememberScopedCommand(WardrobeKeys.Wear)
     val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
     val add = rememberScopedCommand(WardrobeKeys.Add)

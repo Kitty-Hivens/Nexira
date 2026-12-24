@@ -4,6 +4,7 @@ import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.history.api.HistoryApi
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -48,6 +49,7 @@ object WardrobePageModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(
         AccountsApi.ID to AccountsApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

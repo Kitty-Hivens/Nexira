@@ -14,7 +14,7 @@ Add `nexira.packs` to the build. It needs the launch module, which starts the ga
 | `notices`   | Where the end of an install or an update is posted                      | Nothing is posted                  |
 | `i18n`      | The language of the notices                                             | The notices show the message keys  |
 
-The application implements `PacksHost`: the launch notices it keeps, and where a missing pack is said.
+The module needs nothing of the application around it. It posts through `notices-api` and reads who plays from the accounts module, where the build carries them.
 
 ## What to know
 

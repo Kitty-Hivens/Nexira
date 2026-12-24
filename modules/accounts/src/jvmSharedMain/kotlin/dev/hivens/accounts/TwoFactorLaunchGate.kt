@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * The accounts module knows how to sign in and ask for a code. Neither can reach the
  * other directly, hence this one-slot handoff: [request] parks what is needed, the
  * module collects [pending], and [resume] carries the fresh session back to the
- * relaunch. The host makes the one the two share.
+ * relaunch. It carries the session with its tokens, so it is a service of this module and
+ * no part of the accounts API, as [LaunchSessions] is.
  */
 class TwoFactorLaunchGate {
 

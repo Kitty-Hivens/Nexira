@@ -1,10 +1,16 @@
 package dev.hivens.packs
 
+import dev.hivens.accounts.LaunchIdentity
+import dev.hivens.accounts.LaunchSessions
+import dev.hivens.accounts.TwoFactorLaunchGate
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.catalogue.api.PackSources
+import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.PackImportService
@@ -18,6 +24,8 @@ import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
+import dev.hivens.packs.launches.LaunchNotices
+import dev.hivens.packs.launches.PackLaunches
 import dev.hivens.packs.notices.PackNotices
 import dev.hivens.packs.sources.FilePackArtMemory
 import dev.hivens.packs.sources.PackArtResolver
@@ -36,8 +44,10 @@ import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.transfer.KeptDownloads
-import dev.hivens.widget.api.PickedCopies
+import dev.hivens.filepicker.api.PickedCopies
 import java.nio.file.Path
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
@@ -138,12 +148,36 @@ internal fun declareServices(keys: ModuleKeys) {
         ).also { it.start(context.coroutineScope) }
     }
 
-    keys.service<PackActions>(ScopeLevel.App) { context ->
+    keys.service(ScopeLevel.App) { context ->
         val services = context.services
         val art = services.get<PackArtResolver>()
+        val settings = services.get<ISettingsService>()
+        LaunchNotices(
+            iconOf = { pack -> art.published(pack)?.iconUrl },
+            canPlayOffline = {
+                services.find<NameAuthProvider>() != null && offlineName(services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, settings) != null
+            },
+            strings = { services.packStrings() },
+        )
+    }
+    keys.service(ScopeLevel.App) { context ->
+        val services = context.services
+        // Read as a launch is followed: where the launches stand is asked for with no launch under way too.
+        val controller by lazy { services.get<LauncherController>() }
+        PackLaunches(
+            states = services.get<LaunchStates>().states,
+            events = flow { emitAll(controller.events) },
+            notices = services.get<LaunchNotices>(),
+            secondFactor = services.find<TwoFactorLaunchGate>(),
+            scope = context.coroutineScope,
+            relaunch = { session, pack -> controller.launchPackInstance(session, pack, sessionMintedForLaunch = true) },
+        )
+    }
+
+    keys.service<PackActions>(ScopeLevel.App) { context ->
+        val services = context.services
         LauncherPackActions(
             controller = services.get<LauncherController>(),
-            host = services.get<PacksHost>(),
             installService = services.get<PackInstallService>(),
             operations = services.get<PackOperationService>(),
             updater = services.get<PackUpdater>(),
@@ -153,7 +187,7 @@ internal fun declareServices(keys: ModuleKeys) {
             sources = services.get<SourceWorks>(),
             creator = services.get<LocalPackCreator>(),
             imports = services.get<PackImportService>(),
-            iconOf = { pack -> art.published(pack)?.iconUrl },
+            launched = services.get<PackLaunches>()::follow,
             copies = PickedCopies.scratch(services.dataDir),
         )
     }

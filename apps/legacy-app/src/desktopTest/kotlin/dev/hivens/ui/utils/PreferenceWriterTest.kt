@@ -41,6 +41,21 @@ class PreferenceWriterTest {
         assertEquals(listOf("next"), landed)
     }
 
+    /** The recovery deletes the files these writes replace, and one still queued would put back what was reset. */
+    @Test
+    fun `nothing is written once what is on disk was reset, a write already queued included`() {
+        var reset = false
+        val writer = PreferenceWriter(moot = { reset })
+        val landed = Collections.synchronizedList(mutableListOf<String>())
+        val gate = CountDownLatch(1)
+        writer.write("before") { landed += "before"; gate.await(5, TimeUnit.SECONDS); reset = true }
+        writer.write("queued") { landed += "queued" }
+        gate.countDown()
+
+        writer.drain(5.seconds)
+        assertEquals(listOf("before"), landed)
+    }
+
     /** A choice made just before quitting must still reach the disk. */
     @Test
     fun `draining lets the queued writes land, and a later one runs where it was asked`() {

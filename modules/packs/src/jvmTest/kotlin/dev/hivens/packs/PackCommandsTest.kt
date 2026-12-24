@@ -65,8 +65,8 @@ class PackCommandsTest {
     private fun TestScope.operations() = PackOperationService(this, mockk(relaxed = true), InstanceWorkRegistry())
 
     private fun actions(operations: PackOperationService, sources: SourceWorks = SourceWorks()) = LauncherPackActions(
-        controller = mockk(), host = mockk(), installService = mockk(), operations = operations, updater = updater, hub = hub,
-        instances = instances, packs = packs, sources = sources, creator = mockk(), imports = mockk(), iconOf = { null }, copies = mockk(),
+        controller = mockk(), installService = mockk(), operations = operations, updater = updater, hub = hub,
+        instances = instances, packs = packs, sources = sources, creator = mockk(), imports = mockk(), launched = {}, copies = mockk(),
     )
 
     @Test
