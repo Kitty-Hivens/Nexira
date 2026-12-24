@@ -52,7 +52,7 @@ class SoundCue(
 }
 
 /**
- * Every answer of the sound axis. A widget plays them through [rememberSound]. A provider fills them in with [build].
+ * Every answer of the sound axis. A widget plays them through [rememberSounds]. A provider fills them in with [build].
  *
  * Null leaves a role alone, and nothing is heard for it. A rule a provider leaves unfilled keeps that of the answers
  * it is built over, the base ones unless it says others. [BASE] is the sound axis when no provider is chosen for it:

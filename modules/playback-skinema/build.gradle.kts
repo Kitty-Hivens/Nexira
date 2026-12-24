@@ -12,13 +12,6 @@ dependencies {
     api(project(":kernel:module-api"))
     implementation(project(":host:audio-api"))
     implementation(project(":host:audio-skinema"))
-    api(libs.skinema.core)
-    implementation(libs.slf4j.api)
-
-    testImplementation(kotlin("test"))
-    testImplementation(libs.kotlinx.coroutines.test)
-}
-
-tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
+    implementation(project(":host:skinema-playback"))
+    implementation(libs.skinema.core)
 }

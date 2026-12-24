@@ -13,7 +13,8 @@ import dev.hivens.look.colour.nx.controls.ColourNxControls
 import dev.hivens.look.cursor.CursorModule
 import dev.hivens.look.cursor.nx.CursorNxModule
 import dev.hivens.look.cursor.system.CursorSystemModule
-import dev.hivens.look.sound.SoundModule
+import dev.hivens.look.sound.SoundModule as SoundAxisModule
+import dev.hivens.look.sound.nx.SoundNxModule
 import dev.hivens.look.sound.pixel.SoundPixelModule
 import dev.hivens.look.icon.IconModule
 import dev.hivens.look.icon.google.rounded.IconGoogleRoundedModule
@@ -89,6 +90,7 @@ import dev.hivens.places.PlacesModule
 import dev.hivens.media.player.MediaModule
 import dev.hivens.sky.SkyModule
 import dev.hivens.packs.place.PacksPlaceModule
+import dev.hivens.sound.SoundModule
 import dev.hivens.ui.layers.UiLayersModule
 import dev.hivens.ui.nx.NxUiModule
 import dev.hivens.news.NewsModule
@@ -98,7 +100,6 @@ import dev.hivens.news.curated.CuratedModule
 import dev.hivens.news.minecraft.MinecraftNewsModule
 import dev.hivens.news.packs.PacksNewsModule
 import dev.hivens.news.syndication.SyndicationModule
-import dev.hivens.background.api.BackgroundApi
 import dev.hivens.notices.NoticesModule
 import dev.hivens.activity.ActivityModule
 import dev.hivens.activity.nx.ActivityNxModule
@@ -129,7 +130,7 @@ val CompiledModules: List<CompiledModule> =
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayerModule, MusicModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
-        SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
+        SoundModule, SoundAxisModule, SoundNxModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,
     ) + PlatformModules
@@ -167,7 +168,6 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 /** The domain APIs the host answers. */
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
-    HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
 )
 
 /** The host's id in the module graph, which no module takes. */

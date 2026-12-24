@@ -11,6 +11,7 @@ import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.shape.api.ShapeApi
+import dev.hivens.look.sound.api.SoundApi
 import dev.hivens.look.stroke.api.StrokeApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.look.timing.api.TimingApi
@@ -26,7 +27,7 @@ import dev.hivens.ui.layers.UiLayersApi
  * calls as ordinary Compose. Thirty-two parts of this launcher draw with it, and until this existed
  * every one of them reached it with nothing declared on either side.
  *
- * What it requires is what it reads from: the look manager it reads an axis through, the ten axes
+ * What it requires is what it reads from: the look manager it reads an axis through, the eleven axes
  * themselves, and the layers a popup or a dialog stands in. Nothing waits for it, since it answers nothing,
  * and a module that names it gets the components.
  */
@@ -51,6 +52,7 @@ object NxUiModule : CompiledModule {
         TypeApi.ID to TypeApi.VERSION,
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
+        SoundApi.ID to SoundApi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 

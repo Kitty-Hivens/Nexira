@@ -15,28 +15,21 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * It replaces what the launcher used to ask AWT's graphics environment for. That answer was in the toolkit's logical
  * points rather than in pixels, and asking for it started AWT's X11 half in a launcher that draws through SDL.
- *
- * A host that never publishes leaves the readout unknown, which is what the phone does.
  */
 object Screens {
 
-    private val published = MutableStateFlow(ScreenFacts.unknown)
+    private val published = MutableStateFlow(emptyList<ScreenFacts>())
+    private val first = MutableStateFlow(ScreenFacts.unknown)
+
+    /** Every screen as they change, the main one first, none before a host has published them. */
+    val all: StateFlow<List<ScreenFacts>> = published.asStateFlow()
 
     /** The main screen as it changes, [ScreenFacts.unknown] before a host has published one. */
-    val state: StateFlow<ScreenFacts> = published.asStateFlow()
+    val main: StateFlow<ScreenFacts> = first.asStateFlow()
 
-    /**
-     * The tallest screen attached, in its own pixels, 0 before a host has published or where the system reported no
-     * screen at all. What a wallpaper is scaled down to: the tallest, because the window may be dragged to any of them
-     * and a copy made for the shorter one is a copy the framebuffer stretches back up.
-     */
-    @Volatile
-    var tallestPixelHeight: Int = 0
-        private set
-
-    /** Takes what the windowing system says now, both halves at once because they come from the same one read. */
-    fun publish(main: ScreenFacts, tallestPixelHeight: Int) {
-        published.value = main
-        this.tallestPixelHeight = tallestPixelHeight
+    /** Takes what the windowing system says now, the main screen first. */
+    fun publish(screens: List<ScreenFacts>) {
+        published.value = screens
+        first.value = screens.firstOrNull() ?: ScreenFacts.unknown
     }
 }

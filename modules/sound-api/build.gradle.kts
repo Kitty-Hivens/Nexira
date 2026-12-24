@@ -6,12 +6,13 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
 // What a module compiles against to make a sound: a clip of samples, and where it is played, once or round and
-// round, with the output the composition holds. Answered by the host, which mixes every module's sounds into one
-// stream of its own. No launcher type.
+// round, with the output the composition holds, and what the person set about it. Answered by the sound module, which
+// mixes every module's sounds into one stream. No launcher type.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -47,6 +48,9 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
+                api(libs.kotlinx.serialization.json)
                 // The output is held by the composition, so the contract names Compose's runtime.
                 api(libs.compose.runtime)
             }

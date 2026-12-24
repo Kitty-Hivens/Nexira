@@ -140,6 +140,7 @@ dependencies {
     implementation(project(":artifacts:transfers"))
     implementation(project(":modules:player-api"))
     implementation(project(":kernel:scope"))
+    implementation(project(":modules:system-api"))
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:launch"))
     implementation(project(":engine:client-core"))

@@ -103,6 +103,8 @@ include(":artifacts:cache")
 // in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
 // the packs, the catalogue, the news and the skins all draw pictures.
 include(":artifacts:pictures")
+// The pixels of a decoded picture as an image Compose draws, for whatever decodes one to draw it.
+include(":artifacts:raster-image")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.
@@ -336,6 +338,8 @@ include(":host:audio-api")
 include(":host:audio-libsound")
 // A stream of it as the sink a skinema player takes.
 include(":host:audio-skinema")
+// A skinema player as a playback, for the engine and for a wallpaper a player drives.
+include(":host:skinema-playback")
 include(":modules:sound")
 // Playing one file, and the answers to it: skinema on a desktop, Media3 on a phone. Above the sound and below the player.
 include(":modules:playback-api")
@@ -348,6 +352,8 @@ include(":modules:player")
 include(":modules:music")
 // A video wallpaper on it, and the desktop's media controls over it.
 include(":modules:backgrounds-skinema")
+// The parallax by the tilt of a phone.
+include(":modules:backgrounds-tilt")
 include(":modules:media-session")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":ui:pixel-art")
@@ -514,6 +520,7 @@ include(":look:sound-api")
 include(":look:sound")
 // The pixel sound provider: blips and swishes made in code, for the pixel interface, with no settings of its own.
 include(":look:sound-pixel")
+include(":look:sound-nx")
 // What previews and tests draw with: the interface it asks, and the
 // implementation, which is in no application.
 include(":look:preview-api")

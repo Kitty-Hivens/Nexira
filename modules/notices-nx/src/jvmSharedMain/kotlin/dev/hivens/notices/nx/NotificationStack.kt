@@ -1,5 +1,7 @@
 package dev.hivens.notices.nx
 
+import dev.hivens.look.sound.api.SoundRole
+import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -79,6 +81,15 @@ fun NotificationStack(center: Notices, muted: Boolean, run: (NoticeCall) -> Unit
     // animation, so unmounting on empty would cost every first toast its fade-in.
     // With no items the column measures to zero and overlays nothing.
     if (muted) return
+
+    // Heard for a notice that was not there a moment ago, and not for those already up when the stack is first drawn.
+    val sounds = rememberSounds()
+    var heard by remember { mutableStateOf(groups.map { it.sourceKey }.toSet()) }
+    LaunchedEffect(groups) {
+        val up = groups.map { it.sourceKey }.toSet()
+        if ((up - heard).isNotEmpty()) sounds.play(SoundRole.Notice)
+        heard = up
+    }
 
     val strings = strings(NoticesNxModule.ID)
     // Overflow expansion: click "+N more" to show every group instead of

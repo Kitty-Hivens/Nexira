@@ -46,6 +46,7 @@ kotlin {
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
+                implementation(project(":look:sound-api"))
                 implementation(libs.compose.foundation)
                 implementation(libs.slf4j.api)
                 // The kit's buttons still name Material's types in their parameters.

@@ -36,7 +36,9 @@ class SkiaRasters : Rasters {
 
     override fun measure(encoded: ByteArray): RasterSize? = runCatching {
         Data.makeFromBytes(encoded).use { data ->
-            Codec.makeFromData(data).use { codec -> RasterSize(codec.width, codec.height) }
+            Codec.makeFromData(data).use { codec ->
+                if (codec.encodedOrigin.swapsWidthHeight()) RasterSize(codec.height, codec.width) else RasterSize(codec.width, codec.height)
+            }
         }
     }.getOrNull()?.takeIf { it.width > 0 && it.height > 0 }
 
@@ -55,12 +57,22 @@ class SkiaRasters : Rasters {
         }.onFailure { log.debug("A picture could not be decoded", it) }.getOrNull()
     }
 
+    override fun isAnimated(encoded: ByteArray): Boolean = runCatching {
+        Data.makeFromBytes(encoded).use { data -> Codec.makeFromData(data).use { codec -> codec.frameCount > 1 } }
+    }.getOrDefault(false)
+
+    override fun scaled(raster: Raster, size: RasterSize): Raster? {
+        if (raster.size == size) return raster
+        return runCatching { image(raster).use { scaled(it, size) } }.onFailure { log.debug("A raster could not be scaled", it) }.getOrNull()
+    }
+
     override fun encodePng(raster: Raster): ByteArray? = runCatching {
-        val info = ImageInfo(raster.width, raster.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
-        Image.makeRaster(info, raster.pixels, raster.width * 4).use { image ->
+        image(raster).use { image ->
             image.encodeToData(EncodedImageFormat.PNG)?.use { it.bytes }
         }
     }.onFailure { log.debug("A raster could not be encoded as PNG", it) }.getOrNull()
+
+    private fun image(raster: Raster): Image = Image.makeRaster(straight(raster.width, raster.height), raster.pixels, raster.width * 4)
 
     /** [image]'s pixels at its own size, as straight RGBA. */
     private fun read(image: Image): Raster? = Bitmap().use { bitmap ->

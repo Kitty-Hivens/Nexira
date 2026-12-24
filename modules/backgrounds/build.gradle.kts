@@ -1,58 +1,51 @@
-import dev.hivens.android.launcherApi
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
-    alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
 }
 
-// The backgrounds as a module: it keeps the wallpaper's settings, takes the background sources the modules bring and
-// answers the list of them, the launcher's default first, for the backdrop and for whatever lets the person choose.
+// The background as a module: it answers the background API, keeps the wallpaper's settings, takes a picked file in, and draws
+// the wallpaper or the source chosen. Pictures it reads through the raster API. What moves is brought by another module.
 kotlin {
-    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
     jvmToolchain(25)
+}
 
-    jvm()
-    android {
-        namespace = "dev.hivens.backgrounds"
-        compileSdk { launcherApi(providers) }
-        minSdk = 31
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_25)
-        }
-    }
+dependencies {
+    implementation(libs.compose.runtime)
+    api(project(":modules:background-api"))
+    api(project(":kernel:widget-api"))
+    api(project(":kernel:module-api"))
+    api(project(":kernel:module-model"))
+    api(project(":kernel:scope"))
+    api(project(":kernel:services"))
+    implementation(project(":modules:file-picker-api"))
+    implementation(project(":modules:raster-api"))
+    implementation(project(":artifacts:raster-image"))
+    // How tall the screens are, which a picture is scaled down to.
+    implementation(project(":modules:system-api"))
+    // The colours of the wallpaper are told to whatever makes a theme of them.
+    implementation(project(":look:colour-nx-api"))
+    implementation(project(":ui:nx-ui"))
+    implementation(libs.compose.foundation)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.slf4j.api)
+    ksp(project(":kernel:widget-processor"))
 
-    sourceSets {
-        val jvmSharedMain = create("jvmSharedMain") {
-            dependsOn(getByName("commonMain"))
-        }
-        getByName("jvmMain").dependsOn(jvmSharedMain)
-        getByName("androidMain").dependsOn(jvmSharedMain)
-
-        getByName("jvmSharedMain") {
-            dependencies {
-                api(project(":modules:background-api"))
-                api(project(":kernel:module-api"))
-                api(project(":kernel:module-model"))
-                api(project(":kernel:scope"))
-                api(project(":kernel:services"))
-                implementation(libs.kotlinx.serialization.json)
-                implementation(libs.slf4j.api)
-            }
-        }
-
-        getByName("jvmTest") {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-            }
-        }
-    }
+    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
+    testImplementation(compose.desktop.currentOs)
+    testRuntimeOnly(project(":modules:raster-skia"))
 }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// The module's registry under a name of its own: two modules emitting the processor's default object would collide on
+// the class path and one would lose its widgets.
+ksp {
+    arg("widgetRegistryPackage", "dev.hivens.backgrounds.generated")
+    arg("widgetRegistryName", "BackgroundsWidgetRegistry")
 }

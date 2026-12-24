@@ -71,6 +71,8 @@ kotlin {
                 api(project(":look:icon-api"))
                 // The pointer over everything here: the cursor axis's answers, the same way.
                 api(project(":look:cursor-api"))
+                // The sound of a press, a step and an opening: the sound axis's answers, the same way.
+                api(project(":look:sound-api"))
                 // Where a preview or a test finds what draws it beyond what this module answers.
                 implementation(project(":look:preview-api"))
             }

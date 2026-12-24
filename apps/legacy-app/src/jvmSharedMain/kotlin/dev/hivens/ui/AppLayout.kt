@@ -11,15 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.hivens.about.page.api.AboutPage
-import dev.hivens.browse.page.api.BrowsePage
-import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.home.page.api.HomePage
 import dev.hivens.pages.api.PagesKeys
-import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
-import dev.hivens.profile.page.api.ProfilePage
-import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.ui.chrome.LocalWindowClass
 import dev.hivens.ui.chrome.rememberWindowClass
 import dev.hivens.pack.ui.kit.LocalLinkFollower
@@ -30,13 +23,10 @@ import dev.hivens.ui.screens.*
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.theme.LocalPlane
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Plane
 import dev.hivens.ui.focus.releaseFocusOnPress
-import dev.hivens.ui.widgets.Commands
 import dev.hivens.ui.widgets.MisplacedWidget
-import dev.hivens.ui.widgets.backdrop.BackdropKeys
-import dev.hivens.wardrobe.page.api.WardrobePage
+import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.LocalMisplacedWidget
 import dev.hivens.scope.LocalScope
@@ -76,7 +66,7 @@ fun AppLayout(
     // Transparent only over a picture the composition's backdrop says it shows, so the page's colour shows where there
     // is none, or no backdrop at all. Everything inside is told which of the two it sits on, so a plane over a picture
     // knows it is over one.
-    val overWallpaper = rememberScopedSource(BackdropKeys.Behind).valueOrNull() == Backdrop.Wallpaper
+    val overWallpaper = rememberScopedSource(BackgroundKeys.Behind).valueOrNull() == true
     val rowBackground = if (overWallpaper) Color.Transparent else NxColor.page
     val page = Plane(step = 0, color = NxColor.page, over = if (overWallpaper) Backdrop.Wallpaper else Backdrop.Page)
 

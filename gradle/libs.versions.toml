@@ -130,8 +130,7 @@ touchcontrollerProxy = "0.0.9"
 
 # Media decode/playback (Kitty-Hivens/skinema) -- FFmpeg via Panama, frames
 # out as Skia images, fail-closed/drop-late, built for looping backgrounds.
-# Replaces the in-tree Skia-Codec animation path in CustomBackground and adds
-# video wallpapers. dev.hivens family, mavenCentral; decode-only LGPL FFmpeg +
+# Plays the music, the videos and the wallpapers that move. dev.hivens family, mavenCentral; decode-only LGPL FFmpeg +
 # libass ship in per-platform skinema-natives classifier jars.
 # 0.10.0 makes Compose 1.13 a FLOOR rather than a preference: skiko is
 # compileOnly there, so the copy that runs is the one Compose brings, and the

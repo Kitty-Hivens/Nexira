@@ -6,6 +6,7 @@ import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.look.sound.api.SoundApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.notices.api.NoticesApi
 import dev.hivens.module.api.CompiledModule
@@ -33,6 +34,7 @@ object NoticesNxModule : CompiledModule {
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,
+        SoundApi.ID to SoundApi.VERSION,
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )

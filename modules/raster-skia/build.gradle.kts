@@ -29,6 +29,6 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.raster.skia"
-    provides("nexira.raster" to "1.0")
-    requires("nexira.raster.api" to "1.0")
+    provides("nexira.raster" to "1.1")
+    requires("nexira.raster.api" to "1.1")
 }

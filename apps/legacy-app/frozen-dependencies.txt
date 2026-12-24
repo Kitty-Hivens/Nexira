@@ -31,6 +31,7 @@
 :modules:playback-skinema
 :modules:playback-media3
 :modules:backgrounds-skinema
+:modules:backgrounds-tilt
 :modules:media-session
 :apps:authlib-agent
 :modules:background-api
@@ -127,6 +128,8 @@
 :look:sound
 :look:sound-api
 :look:sound-pixel
+:look:sound-nx
+:modules:sound
 :look:stroke
 :look:stroke-api
 :look:stroke-nx

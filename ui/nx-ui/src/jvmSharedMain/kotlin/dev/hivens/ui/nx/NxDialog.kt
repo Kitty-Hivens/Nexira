@@ -108,6 +108,7 @@ internal fun ModalLayer(
     insets: WindowInsets,
     content: @Composable () -> Unit,
 ) {
+    OpeningSound()
     val pane = paneTitle
     val arrival = remember { MutableTransitionState(false) }
     arrival.targetState = true

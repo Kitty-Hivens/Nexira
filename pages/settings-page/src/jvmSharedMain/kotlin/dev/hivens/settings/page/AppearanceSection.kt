@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,10 +26,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
+import dev.hivens.look.sound.api.SoundRole
+import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.sound.api.SoundKeys
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxChoiceItem
@@ -36,6 +40,7 @@ import dev.hivens.ui.nx.NxChoiceMenu
 import dev.hivens.ui.nx.NxMenuAlign
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSection
+import dev.hivens.ui.nx.NxSlider
 import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.familyForText
@@ -46,6 +51,8 @@ import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.childGap
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Interface + Behavior block. Drives anything user-facing about how the
@@ -140,6 +147,8 @@ fun AppearanceSection(
         SlotRenderer(instance, SlotId("theme.daynight"), gap)
 
         PackPageStyleRow(gap)
+
+        SoundRows(gap)
     }
 
     Spacer(Modifier.height(16.dp))
@@ -159,6 +168,49 @@ fun AppearanceSection(
 
         NxToggle(s.text("settingsOfflineMode"), form.isOfflineMode, description = s.text("settingsOfflineModeDesc"), icon = NxIcon.WifiOff, accent = NxColor.status(Status.Error)) {
             form.isOfflineMode = it; save()
+        }
+    }
+}
+
+/** The interface's sounds and how loud they are. Nothing where the build has none. */
+@Composable
+private fun SoundRows(modifier: Modifier) {
+    val settings = rememberScopedSource(SoundKeys.Settings).valueOrNull() ?: return
+    val update = rememberScopedCommand(SoundKeys.Update) ?: return
+    val s = strings(SettingsPageModule.ID)
+    val sounds = rememberSounds()
+    // Turning them on is heard, though the press that did it came while they were off.
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(settings.enabled) {
+        if (settings.enabled && asked) sounds.play(SoundRole.Open)
+        asked = false
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NxToggle(
+            s.text("settingsSounds"), settings.enabled,
+            description = s.text("settingsSoundsSub"), icon = if (settings.enabled) NxIcon.VolumeUp else NxIcon.VolumeOff, accent = NxColor.lead(),
+        ) { on ->
+            asked = on
+            update { it.copy(enabled = on) }
+        }
+        if (settings.enabled) {
+            // One knock at the volume chosen, once the hand has stopped.
+            var chosen by remember { mutableStateOf<Float?>(null) }
+            LaunchedEffect(chosen) {
+                if (chosen == null) return@LaunchedEffect
+                delay(200.milliseconds)
+                sounds.play(SoundRole.Press)
+            }
+            NxSlider(
+                label         = s.text("settingsSoundsVolume"),
+                value         = settings.volume,
+                range         = 0f..1f,
+                valueText     = "%.0f%%".format(settings.volume * 100),
+                onValueChange = { volume ->
+                    chosen = volume
+                    update { it.copy(volume = volume) }
+                },
+            )
         }
     }
 }

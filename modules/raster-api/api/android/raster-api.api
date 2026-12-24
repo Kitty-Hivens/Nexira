@@ -58,7 +58,9 @@ public abstract interface class dev/hivens/raster/api/Rasters {
 	public abstract fun decode ([BILdev/hivens/raster/api/RasterLimits;)Ldev/hivens/raster/api/Raster;
 	public static synthetic fun decode$default (Ldev/hivens/raster/api/Rasters;[BILdev/hivens/raster/api/RasterLimits;ILjava/lang/Object;)Ldev/hivens/raster/api/Raster;
 	public abstract fun encodePng (Ldev/hivens/raster/api/Raster;)[B
+	public fun isAnimated ([B)Z
 	public abstract fun measure ([B)Ldev/hivens/raster/api/RasterSize;
+	public fun scaled (Ldev/hivens/raster/api/Raster;Ldev/hivens/raster/api/RasterSize;)Ldev/hivens/raster/api/Raster;
 }
 
 public final class dev/hivens/raster/api/Rasters$Companion {
@@ -67,5 +69,7 @@ public final class dev/hivens/raster/api/Rasters$Companion {
 
 public final class dev/hivens/raster/api/Rasters$DefaultImpls {
 	public static synthetic fun decode$default (Ldev/hivens/raster/api/Rasters;[BILdev/hivens/raster/api/RasterLimits;ILjava/lang/Object;)Ldev/hivens/raster/api/Raster;
+	public static fun isAnimated (Ldev/hivens/raster/api/Rasters;[B)Z
+	public static fun scaled (Ldev/hivens/raster/api/Rasters;Ldev/hivens/raster/api/Raster;Ldev/hivens/raster/api/RasterSize;)Ldev/hivens/raster/api/Raster;
 }
 

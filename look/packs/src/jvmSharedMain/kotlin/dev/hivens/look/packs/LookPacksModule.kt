@@ -35,6 +35,6 @@ object NexiraPack : LookPack {
     // By id, as a pack knows no axis and no provider: every axis that exists, each answered by the nx family
     // but the corners, which are the rounded ones, and the icons, which are Google's.
     override val providers: Map<String, String> =
-        listOf("colour", "motion", "stroke", "surface", "timing", "feedback", "type", "cursor").associateWith { "nx" } +
+        listOf("colour", "motion", "stroke", "surface", "timing", "feedback", "type", "cursor", "sound").associateWith { "nx" } +
             mapOf("shape" to "rounded", "icon" to "google-rounded")
 }

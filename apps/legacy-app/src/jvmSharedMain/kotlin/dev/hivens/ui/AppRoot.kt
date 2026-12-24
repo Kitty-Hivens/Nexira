@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import coil3.ComponentRegistry
 import coil3.SingletonImageLoader
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.app.information.api.AppInformation
@@ -20,7 +18,6 @@ import dev.hivens.notices.api.Severity
 import dev.hivens.pictures.PictureRechecks
 import dev.hivens.pictures.pictureLoader
 import dev.hivens.ui.pictures.WarmLibrary
-import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -34,15 +31,6 @@ import dev.hivens.widget.api.LocalWidgetWords
 import dev.hivens.ui.widgets.modules.WidgetLabels
 import dev.hivens.ui.widgets.modules.WidgetModules
 import java.nio.file.Path
-
-/** The wallpaper behind the layout, which reports its tone upward. A host with no wallpaper draws nothing and reports none. */
-@Composable
-internal expect fun WallpaperLayer(
-    settings: BackgroundSettings,
-    mousePosProvider: () -> Offset,
-    onTone: (WallpaperTone) -> Unit,
-    onAudioVolume: (Float) -> Unit,
-)
 
 /**
  * The windows a composition owns, which [windows] has open: each a window of its own on a host that shows several,

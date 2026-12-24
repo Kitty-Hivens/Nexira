@@ -7,8 +7,12 @@ import java.util.ServiceLoader
 object RasterApi {
     const val ID: String = "nexira.raster.api"
 
-    /** A minor step only adds, a major step removes or changes. Equal to the `nexira.rasterApi` Gradle property. */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    /**
+     * A minor step only adds, a major step removes or changes. Equal to the `nexira.rasterApi` Gradle property.
+     *
+     * 1.1: [Rasters.isAnimated] and [Rasters.scaled].
+     */
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }
 
 /**
@@ -18,7 +22,10 @@ object RasterApi {
  */
 interface Rasters {
 
-    /** The size from the header, without decoding pixels, or null for bytes this codec does not read. */
+    /**
+     * The size from the header, without decoding pixels, or null for bytes this codec does not read. As the picture is shown:
+     * a photo turned by its tags has its sides as [decode] gives them.
+     */
     fun measure(encoded: ByteArray): RasterSize?
 
     /**
@@ -27,6 +34,12 @@ interface Rasters {
      * animated picture gives its first frame.
      */
     fun decode(encoded: ByteArray, maxEdge: Int = 0, limits: RasterLimits = RasterLimits.Default): Raster?
+
+    /** Whether it holds more than one frame. False for bytes this codec does not read, and from a codec that cannot tell. */
+    fun isAnimated(encoded: ByteArray): Boolean = false
+
+    /** [raster] at [size], larger or smaller, or null from a codec that does not scale. */
+    fun scaled(raster: Raster, size: RasterSize): Raster? = null
 
     /** [raster] encoded as PNG, or null where the codec cannot write PNG. */
     fun encodePng(raster: Raster): ByteArray?

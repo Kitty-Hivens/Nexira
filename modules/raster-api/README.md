@@ -18,16 +18,18 @@ val png: ByteArray? = codec.encodePng(raster)
 val argb: IntArray = raster.toArgb()                   // one Int per pixel, for a window icon
 ```
 
-| Member                              | What it does                                                                                      |
-|-------------------------------------|---------------------------------------------------------------------------------------------------|
-| `Rasters.found`                     | The codec on the class path, or null where the assembly brought none.                             |
-| `measure(encoded)`                  | The width and height the header declares, without decoding the pixels.                            |
-| `decode(encoded, maxEdge, limits)`  | The pixels, scaled down to fit `maxEdge` with the ratio kept. Null over `limits` or on bad bytes. |
-| `encodePng(raster)`                 | The raster as PNG bytes.                                                                          |
-| `Raster`                            | Width, height and RGBA8888 bytes, straight (not premultiplied) alpha.                             |
-| `RasterLimits`                      | `maxPixels` (16 million) and `maxSourceBytes` (32 MiB) an untrusted picture is held to.           |
-| `toArgb()`, `RasterSize.fitInto()`  | The pixels as ARGB ints, and the size that fits a square bound.                                   |
-| `alphaAt(x, y)`                     | The alpha of one pixel, 0 to 255.                                                                 |
+| Member                             | What it does                                                                                      |
+|------------------------------------|---------------------------------------------------------------------------------------------------|
+| `Rasters.found`                    | The codec on the class path, or null where the assembly brought none.                             |
+| `measure(encoded)`                 | The width and height the header declares, without decoding the pixels.                            |
+| `decode(encoded, maxEdge, limits)` | The pixels, scaled down to fit `maxEdge` with the ratio kept. Null over `limits` or on bad bytes. |
+| `encodePng(raster)`                | The raster as PNG bytes.                                                                          |
+| `isAnimated(encoded)`              | Whether there is more than one frame.                                                             |
+| `scaled(raster, size)`             | The raster at another size, or null from a codec that does not scale.                             |
+| `Raster`                           | Width, height and RGBA8888 bytes, straight (not premultiplied) alpha.                             |
+| `RasterLimits`                     | `maxPixels` (16 million) and `maxSourceBytes` (32 MiB) an untrusted picture is held to.           |
+| `toArgb()`, `RasterSize.fitInto()` | The pixels as ARGB ints, and the size that fits a square bound.                                   |
+| `alphaAt(x, y)`                    | The alpha of one pixel, 0 to 255.                                                                 |
 
 ## What to know
 
@@ -39,4 +41,4 @@ val argb: IntArray = raster.toArgb()                   // one Int per pixel, for
 
 ## What answers it
 
-[`raster-skia`](../raster-skia/README.md) on the desktop and [`raster-android`](../raster-android/README.md) on a phone. A module outside this tree names the API in its manifest as `nexira.raster.api=1.0`.
+[`raster-skia`](../raster-skia/README.md) on the desktop and [`raster-android`](../raster-android/README.md) on a phone. A module outside this tree names the API in its manifest as `nexira.raster.api=1.1`.

@@ -37,8 +37,7 @@ fun BackgroundScreenWidget(instance: WidgetInstance) {
  * island ([AppearanceThemeIsland]: the look providers' controls) at the end.
  *
  * No in-screen title or back button: the top-bar breadcrumb names the screen and drives
- * navigation, as on the other surfaces. There is also no preview -- the app's
- * [dev.hivens.ui.background.CustomBackground] renders behind the whole shell, so the screen
+ * navigation, as on the other surfaces. There is also no preview: the wallpaper is drawn behind the whole shell, so the screen
  * stays transparent apart from the islands and the LIVE UI is the preview: editing a
  * wallpaper knob or the theme updates the real background and interface at full size,
  * with no second video pipeline.

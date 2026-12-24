@@ -77,6 +77,7 @@ fun NxSideSheet(
     expandedWidth: Dp = 1120.dp,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
+    OpeningSound()
     // Null where the look holds decoration still: the sheet then stands where it lands.
     val slide = Motion.decoration(Motion.panelSlide)
     val still = slide == null

@@ -12,6 +12,7 @@ object BackgroundKeys {
     const val WALLPAPER_ID: String = "background.wallpaper"
     const val SOURCES_ID: String = "background.sources"
     const val LEDGES_ID: String = "background.ledges"
+    const val BEHIND_ID: String = "background.behind"
 
     /** The wallpaper and what is done to it. Changed through [Update]. */
     val Settings: SourceKey<BackgroundSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
@@ -34,4 +35,10 @@ object BackgroundKeys {
      * Answered by the backgrounds module.
      */
     val Ledges: SourceKey<LedgeBoard> = SourceKey(LEDGES_ID, ScopeLevel.Composition)
+
+    /**
+     * Whether a wallpaper or a source is drawn behind the composition, so what stands over it can be glass. Published by the
+     * backdrop, false where none is drawn.
+     */
+    val Behind: SourceKey<Boolean> = SourceKey(BEHIND_ID, ScopeLevel.Composition)
 }

@@ -49,6 +49,7 @@ kotlin {
                 implementation(project(":modules:player-api"))
                 // A track's cover.
                 implementation(project(":modules:raster-api"))
+                implementation(project(":artifacts:raster-image"))
                 // Where a picked track with no path of its own is copied.
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":engine:client-launcher"))

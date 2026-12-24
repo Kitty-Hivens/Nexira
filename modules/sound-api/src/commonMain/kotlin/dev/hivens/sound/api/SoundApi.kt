@@ -12,6 +12,8 @@ object SoundApi {
      * stamp their manifests from the `nexira.soundApi` Gradle property, which a test holds equal to this.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 2.1: `SoundOut.found`, `rememberSoundOut` and `SoundKeys`, what the person set about the sounds.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 }

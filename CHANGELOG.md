@@ -25,6 +25,28 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The interface has sounds
+
+- A knock for a press, a breath for a tab and for a dialog that opens or closes, and one soft tone for a notice. Off until they are turned on in the settings, with a volume of their own. Silent while a game runs and half as loud under music. While they are off nothing is made and no stream is opened.
+- `sound` is a module and answers `sound-api` 2.1. `SoundOut.found` is the launcher's mixer, which ran on the bench alone. `SoundKeys` holds what the person set.
+- `look/sound-nx` answers the sound axis, and the default pack names it. `look.sound` 2.1: `Sounds` plays any role at any pitch and works everything out as it plays.
+- The components of `nx-ui` play the sounds, so a module that draws with them is heard with no line of its own.
+
+### A linked video has a cover
+
+- A video wallpaper linked to the players shows the cover its file carries, or a frame of it, in the player widgets and in the desktop's media controls. It showed a note. A frame of about one colour is passed over, since a clip often begins on black, and another is looked at a second later.
+
+### The wallpaper is a module's
+
+- `modules/backgrounds` answers `background-api`, which the host answered: it draws the wallpaper with its effects and the parallax, holds the widgets `backdrop.wallpaper` and `backdrop.front`, and takes a picked file in. `CustomBackground`, `WallpaperLayer`, `DesktopWallpaperIntake`, `CopiedWallpaperIntake`, `BackgroundOptimizer` and `MediaParts` of the host are gone. A saved layout names the same widgets.
+- `background-api` 3.1: `WallpaperMedia` draws what the picture codec does not, `WallpaperSway` moves the wallpaper besides the pointer, and `BackgroundKeys.Behind` says whether anything is drawn behind the composition.
+- `backgrounds-skinema` plays videos and animations on the desktop and on Android, which had a player each, and holds the widget `bg.audio`. The sound of a wallpaper can be set and linked to the players on Android now. `backgrounds-tilt` is the tilt of the phone.
+- The frames of a clip are taken off the thread that draws, one at a time and only when there is one. The wallpaper asked for one at every refresh of the screen and copied it on the main thread, and kept the window drawing at that rate.
+- One wallpaper is taken in at a time, and the last one picked is set. Two transcodes ran side by side, and the one that ended last won.
+- A photo with its orientation in its tags is turned the way it was taken on the desktop too.
+- `raster-api` 1.1: `isAnimated` and `scaled`, and `measure` gives the sides of a turned photo as it is shown. On Android a picture is scaled down while it is read, by `ImageDecoder`. `system-api` 2.4: `HostSystemKeys.Screens`.
+- `raster-image` makes an image Compose draws of a `Raster`, and `skinema-playback` a `Playback` of a skinema player, so a wallpaper brings no second playback engine to a phone.
+
 ### The music pauses when the headphones go
 
 - `audio-api` 2.1: `AudioOutput.onLost`, an output that was sounding and is gone. `audio-libsound` answers it, with an effects processor in between as well. `player` pauses what holds the channel. A live stream has no pause and goes on, and another output chosen in the system's settings pauses nothing. On Android the playback does it itself.

@@ -20,6 +20,8 @@ import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.MotionModule
 import dev.hivens.look.shape.api.Shape
 import dev.hivens.look.shape.ShapeModule
+import dev.hivens.look.sound.SoundModule
+import dev.hivens.look.sound.api.Sound
 import dev.hivens.look.stroke.api.Stroke
 import dev.hivens.look.stroke.StrokeModule
 import dev.hivens.look.surface.api.Surface
@@ -62,7 +64,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The default pack names nx for colour, motion, stroke, surface, timing, feedback, type and cursor, the rounded
+ * The default pack names nx for colour, motion, stroke, surface, timing, feedback, type, cursor and sound, the rounded
  * corners for shape and Google's icons for icon, which is every axis that exists, and the look manager takes the colour axis and the pack from the modules compiled in, read
  * here the way the boot window reads them.
  */
@@ -71,10 +73,10 @@ class NexiraPackTest {
     @Test
     fun `the default pack names a family for every axis that exists, and no axis that does not exist`() {
         assertEquals(LookApi.DEFAULT_PACK, NexiraPack.id)
-        assertEquals(mapOf(Colour.id to "nx", Motion.id to "nx", Shape.id to "rounded", Stroke.id to "nx", Surface.id to "nx", Timing.id to "nx", Feedback.id to "nx", Type.id to "nx", Cursor.id to "nx", Icon.id to "google-rounded"), NexiraPack.providers)
+        assertEquals(mapOf(Colour.id to "nx", Motion.id to "nx", Shape.id to "rounded", Stroke.id to "nx", Surface.id to "nx", Timing.id to "nx", Feedback.id to "nx", Type.id to "nx", Cursor.id to "nx", Sound.id to "nx", Icon.id to "google-rounded"), NexiraPack.providers)
         val axes = (ColourModule.contributions + MotionModule.contributions + ShapeModule.contributions + StrokeModule.contributions +
             SurfaceModule.contributions + TimingModule.contributions + FeedbackModule.contributions +
-            TypeModule.contributions + IconModule.contributions + CursorModule.contributions)
+            TypeModule.contributions + IconModule.contributions + CursorModule.contributions + SoundModule.contributions)
             .filterIsInstance<LookAxis<*>>().map { it.id }.toSet()
         assertTrue(axes.containsAll(NexiraPack.providers.keys), "the pack names an axis no look module brings: ${NexiraPack.providers.keys - axes}")
         assertEquals(listOf<Any>(NexiraPack), LookPacksModule.contributions)

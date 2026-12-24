@@ -18,12 +18,14 @@ public final class dev/hivens/background/api/BackgroundFrame {
 
 public final class dev/hivens/background/api/BackgroundKeys {
 	public static final field $stable I
+	public static final field BEHIND_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/background/api/BackgroundKeys;
 	public static final field LEDGES_ID Ljava/lang/String;
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field SOURCES_ID Ljava/lang/String;
 	public static final field UPDATE_ID Ljava/lang/String;
 	public static final field WALLPAPER_ID Ljava/lang/String;
+	public final fun getBehind ()Ldev/hivens/scope/SourceKey;
 	public final fun getLedges ()Ldev/hivens/scope/SourceKey;
 	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
 	public final fun getSources ()Ldev/hivens/scope/SourceKey;
@@ -189,5 +191,35 @@ public abstract interface class dev/hivens/background/api/WallpaperIntake {
 	public abstract fun cancel ()V
 	public abstract fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun take (Ldev/hivens/filepicker/api/PickedFile;)V
+}
+
+public abstract interface class dev/hivens/background/api/WallpaperMedia : dev/hivens/module/api/ModuleContribution {
+	public fun fitted (Ljava/nio/file/Path;ILjava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun reads (Ljava/nio/file/Path;)Z
+	public abstract fun rememberPainter (Ldev/hivens/background/api/WallpaperScene;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/painter/Painter;
+}
+
+public final class dev/hivens/background/api/WallpaperMedia$DefaultImpls {
+	public static fun fitted (Ldev/hivens/background/api/WallpaperMedia;Ljava/nio/file/Path;ILjava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getSettings (Ldev/hivens/background/api/WallpaperMedia;)Ljava/util/List;
+}
+
+public final class dev/hivens/background/api/WallpaperScene {
+	public static final field $stable I
+	public fun <init> (Ljava/nio/file/Path;Ldev/hivens/background/api/BackgroundSettings;ZILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)V
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getKeepVolume ()Lkotlin/jvm/functions/Function1;
+	public final fun getMaxHeight ()I
+	public final fun getPictured ()Lkotlin/jvm/functions/Function3;
+	public final fun getSeen ()Z
+	public final fun getSettings ()Ldev/hivens/background/api/BackgroundSettings;
+}
+
+public abstract interface class dev/hivens/background/api/WallpaperSway : dev/hivens/module/api/ModuleContribution {
+	public abstract fun rememberSway (ZLandroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public final class dev/hivens/background/api/WallpaperSway$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/background/api/WallpaperSway;)Ljava/util/List;
 }
 

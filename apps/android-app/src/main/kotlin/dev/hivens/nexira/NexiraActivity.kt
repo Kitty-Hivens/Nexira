@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dev.hivens.scope.LevelScope
+import dev.hivens.system.api.ScreenFacts
 import dev.hivens.ui.AndroidShell
+import dev.hivens.ui.diag.Screens
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
 
@@ -25,6 +27,8 @@ class NexiraActivity : ComponentActivity() {
         // while that was still under way. Had here, waiting for that thread where it is making it, the level is there
         // before anything composes. The shell reads it first thing anyway, so the frame waits no longer.
         val _ = graph.get<LevelScope>()
+        val metrics = resources.displayMetrics
+        Screens.publish(listOf(ScreenFacts(metrics.widthPixels, metrics.heightPixels, metrics.density, display.refreshRate)))
         setContent { AndroidShell(graph) }
     }
 }

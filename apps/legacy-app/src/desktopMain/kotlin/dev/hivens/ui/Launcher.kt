@@ -31,10 +31,6 @@ import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
 import dev.hivens.tray.TrayController
-import dev.hivens.ui.background.BackgroundOptimizer
-import dev.hivens.ui.background.DesktopWallpaperIntake
-import dev.hivens.ui.background.changesWallpaper
-import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
 import dev.hivens.ui.diag.CrashNotice
@@ -125,12 +121,7 @@ fun Declarations.ui(
                 commands.register(ShowRetiredClients, command { host.get<RetiredClientsGate>().show() })
             },
     )
-    // What the desktop's media and the retired clients' reminder are made from, their composition roots, which they
-    // read through the desktop's keys.
-    single {
-        val host: Maker = this
-        MediaParts { type -> host.get(type) }
-    }
+    // What the retired clients' reminder is made from, its composition root, which it reads through the desktop's key.
     single {
         val host: Maker = this
         RetiredParts { type -> host.get(type) }
@@ -161,20 +152,6 @@ fun Declarations.ui(
             dataDir = get<Path>(),
             beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
         )
-    }
-    // Wallpaper transcode. A singleton because the work runs in the app scope and
-    // outlives the settings screen: the picker has to find the transcode it started
-    // still there (and still cancellable) after a trip through another screen.
-    single {
-        BackgroundOptimizer(
-            cacheDir = get<Path>().resolve("background-cache"),
-            scope    = get(),
-        )
-    }
-    // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
-    single<WallpaperIntake> {
-        val host: Maker = this
-        DesktopWallpaperIntake(get(), changesWallpaper { host.get<LevelScope>() }, get<Path>().resolve("background-cache"), get())
     }
     // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
     // and the launcher points back at itself where it was moved. Unsupported off Linux.

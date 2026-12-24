@@ -57,7 +57,8 @@ class HostBoundaryTest {
         "import dev.hivens.look.cursor.CursorModule",
         "import dev.hivens.look.cursor.system.CursorSystemModule",
         "import dev.hivens.look.cursor.nx.CursorNxModule",
-        "import dev.hivens.look.sound.SoundModule",
+        "import dev.hivens.look.sound.SoundModule as SoundAxisModule",
+        "import dev.hivens.look.sound.nx.SoundNxModule",
         "import dev.hivens.look.sound.pixel.SoundPixelModule",
     )
 
@@ -78,14 +79,11 @@ class HostBoundaryTest {
      * The host sources that still name the themes module's keys or inputs, each with what it names and
      * what takes it out. Nothing here is read to draw: every window draws in the look the manager
      * answers, the module reads the system's colour scheme itself, and a first start's values are each
-     * settings domain's own. What is left is the one input the host feeds it. The controls of the nx
+     * settings domain's own. None is left. The controls of the nx
      * colour provider are a module of their own, which the host draws by widget kind in the slots it
      * leaves for them.
      */
-    private val themesAllowances: Map<String, Set<String>> = mapOf(
-        // The tone of the wallpaper, told by the backdrop widget until the background is a widget module of its own.
-        "dev/hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt" to setOf("ThemesKeys.TellWallpaper"),
-    )
+    private val themesAllowances: Map<String, Set<String>> = emptyMap()
 
     /** Every name of the themes module's keys and inputs [line] holds, a key by its member where it names one. */
     private fun themesNames(line: String): Set<String> =
@@ -163,7 +161,6 @@ class HostBoundaryTest {
         assertEquals(1, findings("dev/hivens/ui/AppShell.kt", "val mode = app.readOrNull(ThemesKeys.Mode)").size, "nor the mode, which the module follows the system by itself")
         assertEquals(1, findings("dev/hivens/ui/AndroidShell.kt", "inputs?.systemScheme(SystemScheme(readable = true, dark = dark))").size, "nor tell the module the system's scheme")
         assertEquals(1, findings("dev/hivens/ui/bootstrap/FirstRunDefaults.kt", "themeMode = ThemeMode.Manual.name").size, "nor name a first start's mode")
-        assertEquals(emptyList(), findings("dev/hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt", "val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)"))
         assertEquals(emptyList(), findings("dev/hivens/ui/Somewhere.kt", " * the keys are in `dev.hivens.themes.api.ThemesKeys`"), "a comment naming the keys is not a read")
     }
 

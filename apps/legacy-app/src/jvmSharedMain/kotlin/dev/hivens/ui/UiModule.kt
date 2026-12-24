@@ -1,9 +1,6 @@
 package dev.hivens.ui
 
 import dev.hivens.accounts.AccountsHost
-import dev.hivens.background.api.BackgroundKeys
-import dev.hivens.background.api.IdleWallpaperIntake
-import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -54,11 +51,9 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
-import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Commands
-import dev.hivens.ui.widgets.backdrop.BackdropKeys
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.HOST_ID
 import dev.hivens.ui.widgets.modules.HostTakenContributions
@@ -471,16 +466,15 @@ internal fun uiDataRegistry(
     declare(WindowKeys.Input) { WindowInputs() }
     declare(WindowKeys.Pointer) { null }
     declare(HostSystemKeys.Window) { null }
-    // What the composition's backdrop publishes of what it shows.
-    declare(BackdropKeys.Behind) { Backdrop.Page }
     // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
     declare(CompositionKeys.ContentPane)
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
-    // What the main screen is, which only the host can ask the windowing system and only on its own thread.
-    register(HostSystemKeys.Screen, flowSource(Screens.state))
+    // What the screens are, which only the host can ask the windowing system and only on its own thread.
+    register(HostSystemKeys.Screen, flowSource(Screens.main))
+    register(HostSystemKeys.Screens, flowSource(Screens.all))
     // One per page, so a profile page kept in the history comes back on the section
     // it was left on.
     // Every key here carries the sample the palette and the editor show a widget on
@@ -493,7 +487,6 @@ internal fun uiDataRegistry(
     }
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
-    registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above: a composition of no document in particular.

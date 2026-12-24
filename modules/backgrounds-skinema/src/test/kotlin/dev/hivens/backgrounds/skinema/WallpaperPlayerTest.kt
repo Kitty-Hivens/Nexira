@@ -1,5 +1,6 @@
 package dev.hivens.backgrounds.skinema
 
+import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
 import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.playback.api.PlaybackSource
@@ -15,7 +16,9 @@ import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -26,7 +29,8 @@ class WallpaperPlayerTest {
     private val heard = mutableListOf<Float>()
     private val kept = mutableListOf<Float>()
     private val linked = MutableStateFlow<WallpaperClip?>(null)
-    private fun clip() = WallpaperClip(file, { playback }, heard::add, kept::add, volume = 0.6f)
+    private val picture = MutableStateFlow<Picture?>(null)
+    private fun clip() = WallpaperClip(file, { playback }, heard::add, kept::add, volume = 0.6f, picture = picture)
 
     private fun test(body: suspend (WallpaperPlayer) -> Unit) = runTest(UnconfinedTestDispatcher()) { body(WallpaperPlayer(linked, backgroundScope)) }
 
@@ -38,10 +42,23 @@ class WallpaperPlayerTest {
         linked.value = clip
         assertNotEquals(ChannelClaim.NONE, player.claim.order.value)
         assertEquals("sea", player.now.value.track?.title)
+        assertFalse("walls" in checkNotNull(player.now.value.track).id, "the desktop is not told where the file is")
         linked.value = null
         assertEquals(ChannelClaim.NONE, player.claim.order.value)
         assertEquals(NowPlaying(), player.now.value)
         assertTrue(playback.closed)
+    }
+
+    @Test
+    fun `a frame is the cover until the file has one of its own`() = test { player ->
+        linked.value = clip()
+        assertEquals(null, player.now.value.track?.picture)
+        val frame = Picture(byteArrayOf(1))
+        picture.value = frame
+        assertSame(frame, player.now.value.track?.picture)
+        val own = Picture(byteArrayOf(2))
+        playback.state.value = playback.state.value.copy(cover = own)
+        assertSame(own, player.now.value.track?.picture)
     }
 
     @Test

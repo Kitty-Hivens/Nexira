@@ -1,5 +1,6 @@
 package dev.hivens.backgrounds.skinema
 
+import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
 import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.playback.api.PlaybackState
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.nio.file.Path
 
 /** The linked wallpaper on the channel: one clip, with nothing before it and nothing after. */
 internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, scope: CoroutineScope) : ChannelPlayer {
@@ -50,15 +52,15 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
         playback = opened
         try {
             claim.take()
-            combine(opened.state, clip.volume, repeat) { state, volume, mode -> playing(clip, state, volume, mode) }.collect { shown.value = it }
+            combine(opened.state, clip.volume, repeat, clip.picture) { state, volume, mode, picture -> playing(clip, state, volume, mode, picture) }.collect { shown.value = it }
         } finally {
             playback = null
             opened.close()
         }
     }
 
-    private fun playing(clip: WallpaperClip, state: PlaybackState, volume: Float, repeat: RepeatMode): NowPlaying {
-        val track = fileTrack("wallpaper:${clip.file}", clip.file).tagged(state.tags, state.cover)
+    private fun playing(clip: WallpaperClip, state: PlaybackState, volume: Float, repeat: RepeatMode, picture: Picture?): NowPlaying {
+        val track = fileTrack(idOf(clip.file), clip.file).tagged(state.tags, state.cover ?: picture)
         return NowPlaying(
             status = when (state.phase) {
                 PlaybackPhase.Opening, PlaybackPhase.Playing -> PlayerStatus.Playing
@@ -109,5 +111,10 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
 
     override fun hold(held: Boolean) {
         linked.value?.hush(!held)
+    }
+
+    private companion object {
+        /** Without the path, which every program on the desktop would read in the media session. */
+        fun idOf(file: Path): String = "wallpaper:${Integer.toHexString(file.hashCode())}"
     }
 }

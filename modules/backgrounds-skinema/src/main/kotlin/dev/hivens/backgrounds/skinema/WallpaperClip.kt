@@ -1,5 +1,6 @@
 package dev.hivens.backgrounds.skinema
 
+import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,15 +14,17 @@ import java.nio.file.Path
  * [playback] follows the clip and is closed by the channel. [setVolume] is the clip's own volume, and [persist] is told of
  * a volume set from a player.
  */
-class WallpaperClip(
-    internal val file: Path,
-    internal val playback: () -> Playback,
+internal class WallpaperClip(
+    val file: Path,
+    val playback: () -> Playback,
     private val setVolume: (Float) -> Unit,
-    internal val persist: (Float) -> Unit,
+    val persist: (Float) -> Unit,
     volume: Float,
+    /** A picture of the clip, for a file that carries no cover, once there is one. */
+    val picture: StateFlow<Picture?>,
 ) {
     private val level = MutableStateFlow(volume)
-    internal val volume: StateFlow<Float> = level.asStateFlow()
+    val volume: StateFlow<Float> = level.asStateFlow()
     private var quiet = false
 
     init {
@@ -37,7 +40,7 @@ class WallpaperClip(
 
     /** Without the channel its picture goes on and its sound does not. */
     @Synchronized
-    internal fun hush(quiet: Boolean) {
+    fun hush(quiet: Boolean) {
         this.quiet = quiet
         setVolume(if (quiet) 0f else level.value)
     }
@@ -52,7 +55,7 @@ class WallpaperClip(
         }
     }
 
-    internal companion object {
+    companion object {
         private val shown = MutableStateFlow<WallpaperClip?>(null)
         val linked: StateFlow<WallpaperClip?> = shown.asStateFlow()
     }

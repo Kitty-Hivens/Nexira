@@ -34,6 +34,8 @@ kotlin.sourceSets.named("jvmTest") {
         implementation(project(":look:icon"))
         implementation(project(":look:cursor-api"))
         implementation(project(":look:cursor"))
+        implementation(project(":look:sound-api"))
+        implementation(project(":look:sound"))
         implementation(libs.compose.runtime)
     }
 }

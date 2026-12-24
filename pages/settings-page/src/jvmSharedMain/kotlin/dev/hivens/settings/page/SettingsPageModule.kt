@@ -24,6 +24,8 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
+import dev.hivens.look.sound.api.SoundApi
+import dev.hivens.sound.api.SoundApi as ClipsApi
 import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.packs.api.PacksApi
@@ -50,7 +52,7 @@ object SettingsPageModule : CompiledModule {
         AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
-    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, the styles of a pack's page, the bundle a report is sent with, what the host can do and the look of the kit, read
+    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
         AboutPageApi.ID to AboutPageApi.VERSION,
@@ -64,6 +66,8 @@ object SettingsPageModule : CompiledModule {
         DiagnosticsApi.ID to DiagnosticsApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
+        ClipsApi.ID to ClipsApi.VERSION,
+        SoundApi.ID to SoundApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,

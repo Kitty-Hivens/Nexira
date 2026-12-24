@@ -24,11 +24,13 @@ public final class dev/hivens/system/api/HostSystemKeys {
 	public static final field ACTIONS_ID Ljava/lang/String;
 	public static final field FACTS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/system/api/HostSystemKeys;
+	public static final field SCREENS_ID Ljava/lang/String;
 	public static final field SCREEN_ID Ljava/lang/String;
 	public static final field WINDOW_ID Ljava/lang/String;
 	public final fun getActions ()Ldev/hivens/scope/SourceKey;
 	public final fun getFacts ()Ldev/hivens/scope/SourceKey;
 	public final fun getScreen ()Ldev/hivens/scope/SourceKey;
+	public final fun getScreens ()Ldev/hivens/scope/SourceKey;
 	public final fun getWindow ()Ldev/hivens/scope/SourceKey;
 }
 

@@ -6,19 +6,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import coil3.ComponentRegistry
-import dev.hivens.background.api.BackgroundSettings
-import dev.hivens.ui.background.CustomBackground
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.OwnedCompositionWindows
 import dev.hivens.ui.layers.WindowLayers
 import dev.hivens.ui.render.SvgImageDecoder
-import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.InputEvent
 import dev.hivens.widget.api.WindowInputs
@@ -67,21 +63,6 @@ internal fun thumbBack(layers: WindowLayers, input: WindowInputs) {
 @OptIn(HostApi::class)
 internal fun thumbForward(layers: WindowLayers, input: WindowInputs) {
     input.deliver(InputEvent.Button("forward", modal = layers.modalOpen))
-}
-
-@Composable
-internal actual fun WallpaperLayer(
-    settings: BackgroundSettings,
-    mousePosProvider: () -> Offset,
-    onTone: (WallpaperTone) -> Unit,
-    onAudioVolume: (Float) -> Unit,
-) {
-    CustomBackground(
-        settings         = settings,
-        mousePosProvider = mousePosProvider,
-        onTone           = onTone,
-        onAudioVolume    = onAudioVolume,
-    )
 }
 
 @Composable

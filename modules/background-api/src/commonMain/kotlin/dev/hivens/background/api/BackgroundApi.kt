@@ -27,6 +27,8 @@ object BackgroundApi {
      *
      * 3.0: in the JVM source set, `WallpaperIntake.take` takes a picked file of the file picker API, and
      * `BackgroundKeys.Update` takes a `SettingsChange`, as every other settings command does.
+     *
+     * 3.1: in the JVM source set, `WallpaperMedia` and `WallpaperSway`, kinds of contribution, and `BackgroundKeys.Behind`.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 1)
 }

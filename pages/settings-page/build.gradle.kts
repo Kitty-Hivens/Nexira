@@ -52,6 +52,8 @@ kotlin {
                 implementation(project(":pages:about-page-api"))
                 implementation(project(":pages:background-page-api"))
                 implementation(project(":pages:pack-page-api"))
+                implementation(project(":modules:sound-api"))
+                implementation(project(":look:sound-api"))
                 implementation(project(":modules:console-api"))
                 // The console's Braille face, which the console section previews its art in.
                 implementation(project(":pages:console-page"))

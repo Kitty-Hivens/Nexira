@@ -1,7 +1,8 @@
 package dev.hivens.raster.android
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
+import android.graphics.ImageDecoder
 import android.util.Log
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.RasterLimits
@@ -12,35 +13,63 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
 /**
- * The raster codec on Android, through [BitmapFactory].
+ * The raster codec on Android, through [ImageDecoder], which scales a picture down while it reads it and turns a photo the
+ * way it was taken.
  *
- * The size check decodes the header only (`inJustDecodeBounds`), so a picture over the limits is refused before
+ * The size check reads the header only, so a picture over the limits is refused before
  * any pixel is allocated. Android keeps a bitmap premultiplied, and `getPixels` answers straight ARGB, which is
  * the alpha the contract promises.
  */
 class AndroidRasters : Rasters {
 
-    override fun measure(encoded: ByteArray): RasterSize? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
-        return RasterSize(bounds.outWidth, bounds.outHeight).takeIf { it.width > 0 && it.height > 0 }
-    }
+    override fun measure(encoded: ByteArray): RasterSize? = header(encoded)?.size?.takeIf { it.width > 0 && it.height > 0 }
 
     override fun decode(encoded: ByteArray, maxEdge: Int, limits: RasterLimits): Raster? {
         if (encoded.size.toLong() > limits.maxSourceBytes) return null
         val declared = measure(encoded) ?: return null
         if (declared.pixels > limits.maxPixels) return null
         return runCatching {
-            val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size) ?: return null
-            val target = RasterSize(decoded.width, decoded.height).fitInto(maxEdge)
-            val bitmap = if (target.width == decoded.width && target.height == decoded.height) decoded
-            else Bitmap.createScaledBitmap(decoded, target.width, target.height, true)
-            val argb = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            straightRgba(argb)
+            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(encoded))) { decoder, info, _ ->
+                // Software pixels, since they are read back, which a hardware bitmap refuses.
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                val own = RasterSize(info.size.width, info.size.height)
+                val target = own.fitInto(maxEdge)
+                if (target != own) decoder.setTargetSize(target.width, target.height)
+            }
+            straightRgba(bitmap)
         }.onFailure { Log.d(TAG, "A picture could not be decoded", it) }.getOrNull()
     }
 
+    override fun isAnimated(encoded: ByteArray): Boolean = header(encoded)?.animated ?: false
+
+    private class Header(val size: RasterSize, val animated: Boolean)
+
+    /** What the header says, which the decoder hands over just before it would decode. A photo's sides are already turned. */
+    private fun header(encoded: ByteArray): Header? {
+        var header: Header? = null
+        val _ = runCatching {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(encoded))) { _, info, _ ->
+                header = Header(RasterSize(info.size.width, info.size.height), info.isAnimated)
+                throw HeaderRead()
+            }
+        }
+        return header
+    }
+
+    override fun scaled(raster: Raster, size: RasterSize): Raster? {
+        if (raster.size == size) return raster
+        return runCatching { straightRgba(Bitmap.createScaledBitmap(bitmapOf(raster), size.width, size.height, true)) }
+            .onFailure { Log.d(TAG, "A raster could not be scaled", it) }
+            .getOrNull()
+    }
+
     override fun encodePng(raster: Raster): ByteArray? = runCatching {
+        val out = ByteArrayOutputStream()
+        if (bitmapOf(raster).compress(Bitmap.CompressFormat.PNG, 100, out)) out.toByteArray() else null
+    }.onFailure { Log.d(TAG, "A raster could not be encoded as PNG", it) }.getOrNull()
+
+    private fun bitmapOf(raster: Raster): Bitmap {
         // Android takes pixels as straight ARGB ints in setPixels, so the RGBA bytes are packed into that.
         val bitmap = Bitmap.createBitmap(raster.width, raster.height, Bitmap.Config.ARGB_8888)
         val argb = IntArray(raster.width * raster.height) { i ->
@@ -49,9 +78,8 @@ class AndroidRasters : Rasters {
                 ((raster.pixels[o + 1].toInt() and 0xFF) shl 8) or (raster.pixels[o + 2].toInt() and 0xFF)
         }
         bitmap.setPixels(argb, 0, raster.width, 0, 0, raster.width, raster.height)
-        val out = ByteArrayOutputStream()
-        if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) out.toByteArray() else null
-    }.onFailure { Log.d(TAG, "A raster could not be encoded as PNG", it) }.getOrNull()
+        return bitmap
+    }
 
     /**
      * [bitmap]'s pixels as straight RGBA bytes. `getPixels` already answers straight (unpremultiplied) ARGB ints,
@@ -68,6 +96,8 @@ class AndroidRasters : Rasters {
         }
         return Raster(w, h, out.array())
     }
+
+    private class HeaderRead : RuntimeException()
 
     private companion object {
         const val TAG = "AndroidRasters"
