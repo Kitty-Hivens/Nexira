@@ -45,6 +45,19 @@ feat(update): add isCritical flag detection from release title
 chore(deps): pin JNA to 5.18.1 on Windows
 ```
 
+## ── AI tools ──
+
+Use them if they help you. What you send is your work all the same: read it, run
+it, and be ready to answer for every line of it.
+
+- You are the author of your commits. No tool is named as an author or a
+  co-author, so no `Co-Authored-By` for a model. Some tools add it by
+  themselves, so look at `git log` before you push.
+- No "Generated with" line and no link to a session, in a commit or in the
+  description of a PR. Say what changed and why.
+- The files of the tools (`CLAUDE.md`, `AGENTS.md`, `.cursor/` and the like) stay
+  out of the repository. `.gitignore` lists them.
+
 ## ── Code quality ──
 
 Every PR runs Android Lint over every module (`lint.yml`), on the Android and the
