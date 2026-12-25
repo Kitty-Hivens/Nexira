@@ -340,6 +340,18 @@ class ContentTabRulesTest {
     }
 
     @Test
+    fun `a resource pack a source marks as optional has no switch and stays the pack's`() {
+        val entry = pack("faithful.zip", required = false)
+        val row = content("faithful.zip", kind = ContentKind.ResourcePack)
+        val rules = contentRowRules(row, entry = entry, userOwned = false, optionalEnabled = null)
+        assertFalse(rules.showToggle)
+        assertFalse(rules.optional)
+        assertFalse(rules.canDelete)
+        assertTrue(rules.effectiveEnabled)
+        assertEquals(1, lockedCount(listOf(row), userOwns = { false }, entryOf = byPath(entry)))
+    }
+
+    @Test
     fun `a resource pack the player added stays theirs on a tracked pack`() {
         val rules = contentRowRules(content("mine.zip", kind = ContentKind.ResourcePack), null, userOwned = false, optionalEnabled = null)
         assertFalse(rules.showToggle, "it is selected in the game")

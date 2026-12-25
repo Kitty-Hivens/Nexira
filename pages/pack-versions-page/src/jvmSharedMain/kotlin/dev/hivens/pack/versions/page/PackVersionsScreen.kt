@@ -65,6 +65,7 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.latest
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.DestructiveConfirmDialog
@@ -156,6 +157,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     var selected by remember(pack.id) { mutableStateOf<PackBuild?>(null) }
     var snapshots by remember(pack.id) { mutableStateOf<List<PackSnapshot>>(emptyList()) }
     var confirmTarget by remember(pack.id) { mutableStateOf<UpdateCheck.Available?>(null) }
+    var confirmRestore by remember(pack.id) { mutableStateOf<PackSnapshot?>(null) }
 
     // A switch and a rollback both rewrite the instance on disk. Warned about,
     // not blocked, when that instance is the one currently playing.
@@ -210,7 +212,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                     builds           = builds,
                     loadFailed       = loadFailed,
                     installedKey     = installedBuild?.key,
-                    latestKey        = builds?.firstOrNull()?.key,
+                    latestKey        = builds?.latest()?.key,
                     selected         = selected,
                     onSelect         = { selected = it },
                     onRetry          = { loadTick++ },
@@ -248,7 +250,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             SnapshotsSection(
                                 snapshots = snapshots,
                                 busy      = busy,
-                                onRestore = { snap -> runningGuard.run { rollBack?.invoke(RollbackRequest(pack.id, snap.id)) } },
+                                onRestore = { snap -> confirmRestore = snap },
                             )
                         }
                     } else if (builds != null && builds!!.isEmpty() && !loadFailed) {
@@ -283,6 +285,18 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                 runningGuard.run { switchTo?.invoke(SwitchRequest(pack.id, target)) }
             },
             onDismiss    = { confirmTarget = null },
+        )
+    }
+
+    // Asked of every restore: it drops whatever was done to the pack's files since, where a safe switch keeps it.
+    confirmRestore?.let { snap ->
+        DestructiveConfirmDialog(
+            title        = s.text("packVersionRestoreTitle"),
+            body         = s.text("packVersionRestoreBody", snap.whenTaken(), installedVersion ?: "?", snap.fromVersion ?: "?"),
+            confirmLabel = s.text("packVersionRestore"),
+            dismissLabel = s.text("editorCancel"),
+            onConfirm    = { runningGuard.run { rollBack?.invoke(RollbackRequest(pack.id, snap.id)) } },
+            onDismiss    = { confirmRestore = null },
         )
     }
 
@@ -766,10 +780,7 @@ private fun SnapshotsSection(
     val s = strings(PackVersionsPageModule.ID)
     NxSection(s.text("packVersionSnapshots")) {
         snapshots.forEach { snap ->
-            val whenLabel = runCatching {
-                formatBuildTime(Instant.ofEpochMilli(snap.createdAtEpoch))
-            }.getOrDefault(snap.id)
-            NxRow(title = whenLabel, subtitle = snap.fromVersion) {
+            NxRow(title = snap.whenTaken(), subtitle = snap.fromVersion) {
                 NxButton(
                     label   = s.text("packVersionRestore"),
                     onClick = { onRestore(snap) },
@@ -800,6 +811,8 @@ private fun StatusRow(operation: PackOperationView?) {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+private fun PackSnapshot.whenTaken(): String = runCatching { formatBuildTime(Instant.ofEpochMilli(createdAtEpoch)) }.getOrDefault(id)
 
 /** The release channel the build's source labels it with. */
 private fun PackBuild.channel(): VersionChannel = VersionChannel.of(versionType, versionNumber)

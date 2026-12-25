@@ -14,8 +14,8 @@ data class BuildContents(
     /** [entries] by [BuildEntry.path]. */
     val byPath: Map<String, BuildEntry> by lazy { entries.associateBy { it.path } }
 
-    /** The entries a person may switch off, in the build's order. */
-    val optional: List<BuildEntry> get() = entries.filter { it.optional }
+    /** The mods a person may switch off, in the build's order. */
+    val optional: List<BuildEntry> get() = entries.filter { it.switchable }
 }
 
 /** One file of a build. */
@@ -29,9 +29,9 @@ data class BuildEntry(
     val formerKeys: List<String> = emptyList(),
     val sha1: String,
     val size: Long,
-    /** Whether a person may switch it off. */
+    /** Whether the build works without it. Only a mod is switched off for that, see [switchable]. */
     val optional: Boolean = false,
-    /** Whether an [optional] one is on before anybody chose. */
+    /** Whether a [switchable] one is on before anybody chose. */
     val defaultOn: Boolean = true,
     /** Entries with one role stand in for each other, and one of them is on at a time: a recipe viewer, say. */
     val role: String? = null,
@@ -56,6 +56,9 @@ data class BuildEntry(
     val label: String get() = title?.takeIf { it.isNotBlank() } ?: fileName
 
     val isMod: Boolean get() = path.startsWith(MODS)
+
+    /** Whether a person may switch it off: an [optional] mod. Resource and shader packs are selected in the game, and any other file is on. */
+    val switchable: Boolean get() = optional && isMod
 }
 
 private const val MODS = "mods/"

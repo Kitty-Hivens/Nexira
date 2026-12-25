@@ -82,6 +82,8 @@ import dev.hivens.catalogue.kit.InstallDialog
 import dev.hivens.catalogue.kit.CardPhase
 import dev.hivens.catalogue.kit.CardInstall
 import dev.hivens.catalogue.kit.label
+import dev.hivens.catalogue.kit.phase
+import dev.hivens.catalogue.kit.tone
 import dev.hivens.catalogue.kit.categoryLabel
 import dev.hivens.catalogue.kit.kitWords
 
@@ -186,6 +188,7 @@ internal fun ProjectResults(
                                 iconSize = icon,
                                 stacked  = stacked,
                                 note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
+                                noteTone = problem?.tone ?: Status.Error,
                                 onOpen   = open,
                                 modifier = Modifier.animateItem(
                                     fadeInSpec    = Motion.fade,
@@ -203,7 +206,7 @@ internal fun ProjectResults(
                                             phase = when {
                                                 id in results.present -> CardPhase.Installed
                                                 id in results.working -> CardPhase.Working
-                                                problem != null -> CardPhase.Failed
+                                                problem != null -> problem.phase
                                                 else -> CardPhase.Offered
                                             },
                                             onInstall = install,
@@ -245,6 +248,7 @@ fun ProjectCard(
     /** The numbers and the action under the text rather than beside it, for a column too narrow to spare the width. */
     stacked: Boolean = false,
     note: String? = null,
+    noteTone: Status = Status.Error,
     onOpen: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -303,7 +307,7 @@ fun ProjectCard(
                     )
                 }
                 note?.let {
-                    NxText(it, style = NxType.labelMedium, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    NxText(it, style = NxType.labelMedium, color = NxColor.status(noteTone), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 ProjectTags(hit.displayCategories.ifEmpty { hit.categories }, max = if (action != null) TAGS_WITH_ACTION else TAGS)
             }

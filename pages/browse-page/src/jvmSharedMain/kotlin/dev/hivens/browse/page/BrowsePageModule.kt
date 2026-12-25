@@ -8,6 +8,7 @@ import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
 import dev.hivens.content.kit.ContentKitModule
+import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -53,10 +54,11 @@ object BrowsePageModule : CompiledModule {
     )
 
     // Each read where it is brought in: the catalogue it searches, the pages a result and the pack installed into
-    // open, the words by the language module and the look the kits read.
+    // open and the way back to that pack, the words by the language module and the look the kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
         CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

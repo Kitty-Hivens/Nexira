@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The files of a pack under their own names and their off ones. */
@@ -46,15 +45,6 @@ class SwitchedTest {
         assertEquals(emptyList(), switched.apply(mapOf("config/x.json" to false, "mods/gone.jar" to false, "mods/both.jar" to false)))
         assertTrue(dir.resolve("config/x.json").exists())
         assertTrue(dir.resolve("mods/both.jar").exists() && dir.resolve("mods/both.jar.disabled").exists())
-    }
-
-    @Test
-    fun `a pack is on or off as it lies, and a mod is the build's to say`() {
-        listOf("resourcepacks/on.zip", "resourcepacks/off.zip.disabled", "mods/off.jar.disabled").forEach(::put)
-        assertEquals(true, switched.placed("resourcepacks/on.zip"))
-        assertEquals(false, switched.placed("resourcepacks/off.zip"))
-        assertNull(switched.placed("resourcepacks/gone.zip"))
-        assertNull(switched.placed("mods/off.jar"))
     }
 
     @Test

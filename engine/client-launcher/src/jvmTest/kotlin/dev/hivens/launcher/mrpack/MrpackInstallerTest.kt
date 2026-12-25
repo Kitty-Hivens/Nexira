@@ -508,7 +508,7 @@ class MrpackInstallerTest {
     private val bothOn = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\",\"file/b.zip\"]\n"
 
     /** Updates from a version that selects both to one with [options], over what the player selected, and gives what is there after. */
-    private suspend fun optionsAfter(options: String): String {
+    private suspend fun optionsAfter(options: String?): String {
         val dataDir = tempDir("data")
         val installer = updatableInstaller(dataDir)
         val packs = mapOf("a.zip" to "A", "b.zip" to "B")
@@ -530,6 +530,12 @@ class MrpackInstallerTest {
     fun `a version that selects other packs has its own selection`() = runTest {
         val onlyA = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\"]\n"
         assertEquals(onlyA, optionsAfter(onlyA))
+    }
+
+    /** An author who moves the options into a mod of defaults ships the file no longer. It was deleted with the player's keys in it. */
+    @Test
+    fun `a version that ships no options any more leaves the player's`() = runTest {
+        assertEquals("fov:0.5\nresourcePacks:[\"vanilla\"]\n", optionsAfter(null))
     }
 
     @Test

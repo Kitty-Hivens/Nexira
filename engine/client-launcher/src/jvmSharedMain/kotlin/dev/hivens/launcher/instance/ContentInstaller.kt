@@ -74,8 +74,9 @@ sealed interface ContentDestination {
  * piece of work on the instance. The plan says what goes where and names every
  * project it leaves out and why, so a screen can show the reasons instead of a
  * bare count. Applying it is the part that touches the folders, and it runs with
- * the instance marked busy, so no game starts over a half-installed mod, and never
- * while its game is running.
+ * the instance marked busy, so no game starts over a half-installed mod. While its
+ * game is running only resource and shader packs go in: the game reads those folders
+ * when its own list of them is opened, and `mods/` once, as it starts.
  *
  * Each file is downloaded beside its folder and checked against the hash the
  * catalogue published before it is put in place. Another build of a project the
@@ -185,7 +186,10 @@ class ContentInstaller(
         val providers: Map<String, ContentRef> = emptyMap(),
         /** The mod ids among [providers] that only a switched-off file provides. */
         val providedOff: Set<String> = emptySet(),
-    )
+    ) {
+        /** Whether it puts a file into `mods/` or takes one out. */
+        val touchesMods: Boolean get() = steps.any { it.kind == ContentKind.Mod || it.replaces?.ref?.kind == ContentKind.Mod }
+    }
 
     /** One file that landed. */
     data class Landed(val projectId: String, val ref: ContentRef)
@@ -211,21 +215,26 @@ class ContentInstaller(
      * Install [head] into [destination] with its required dependencies, walked
      * [depth] levels down.
      *
-     * Refused while the pack's game runs or other work rewrites it. Another install
-     * is not a reason: it is waited for. The running game is asked about again once
-     * this install is marked, which closes the window in which a launch could be
-     * accepted between the two.
+     * Refused while other work rewrites the pack, and while its game runs where the
+     * install touches a mod, one pulled in as a dependency included. Another install
+     * is not a reason: it is waited for. The running game is asked about once this
+     * install is marked, which closes the window in which a launch could be accepted
+     * between the two, and before anything is asked of the catalogue for a mod.
      */
     suspend fun install(destination: ContentDestination.Pack, head: ModrinthVersion, depth: Int = MAX_DEPTH): Result {
         val id = destination.instanceId
-        if (running.runningPackInstanceId.value == id) return Result.Refused(Refusal.GameRunning)
+        fun playing() = running.runningPackInstanceId.value == id
+        val placed = head.placementIn(destination.loader, destination.mcVersion)
+        if (placed is Placement.Into && placed.kind == ContentKind.Mod && playing()) return Result.Refused(Refusal.GameRunning)
         val mark = when (val c = work.claim(id, InstanceWork.ContentInstall, alongside = setOf(InstanceWork.ContentInstall))) {
             is InstanceWorkRegistry.Claim.Held -> c.mark
             is InstanceWorkRegistry.Claim.Taken -> return Result.Refused(Refusal.Busy(c.by))
         }
         try {
-            if (running.runningPackInstanceId.value == id) return Result.Refused(Refusal.GameRunning)
-            return turns.computeIfAbsent(id) { Mutex() }.withLock { apply(plan(destination, head, depth)) }
+            return turns.computeIfAbsent(id) { Mutex() }.withLock {
+                val plan = plan(destination, head, depth)
+                if (plan.touchesMods && playing()) Result.Refused(Refusal.GameRunning) else apply(plan)
+            }
         } finally {
             mark.release()
         }

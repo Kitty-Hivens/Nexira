@@ -1,33 +1,32 @@
 package dev.hivens.packs.api
 
 /**
- * Whether each entry is on, by path, as [toggles] have it: one that is not optional always is, and one nobody chose about
- * lies as [placed] says it does on the disk, or as the build has it by default where that is null.
+ * Whether each entry is on, by path, as [toggles] have it: one that is not [BuildEntry.switchable] always is, and one
+ * nobody chose about is as the build has it by default.
  *
  * A choice a person made is kept with its conflicts: the pack is theirs to break, and [problems] says what is wrong with it.
  */
-fun BuildContents.switches(toggles: List<ContentToggle>, placed: (path: String) -> Boolean? = { null }): Map<String, Boolean> {
+fun BuildContents.switches(toggles: List<ContentToggle>): Map<String, Boolean> {
     val chosen = toggles.associate { it.entryId to it.enabled }
     return entries.associate { entry ->
-        entry.path to (!entry.optional || (entry.chosenIn(chosen) ?: placed(entry.path) ?: entry.defaultOn))
+        entry.path to (!entry.switchable || (entry.chosenIn(chosen) ?: entry.defaultOn))
     }
 }
 
 private fun BuildEntry.chosenIn(chosen: Map<String, Boolean>): Boolean? = chosen[key] ?: formerKeys.firstNotNullOfOrNull(chosen::get)
 
-/** The choice to keep for [switches], one toggle for each optional entry. With none given it is the choice of a fresh install. */
+/** The choice to keep for [switches], one toggle for each optional mod. With none given it is the choice of a fresh install. */
 fun BuildContents.toggles(switches: Map<String, Boolean> = emptyMap()): List<ContentToggle> =
     optional.map { ContentToggle(it.key, switches[it.path] ?: it.defaultOn) }
 
-/** [toggles] as this build names its entries, which is what a move to it keeps of the choice. [placed] as in [switches]. */
-fun BuildContents.carried(toggles: List<ContentToggle>, placed: (path: String) -> Boolean? = { null }): List<ContentToggle> =
-    toggles(switches(toggles, placed))
+/** [toggles] as this build names its entries, which is what a move to it keeps of the choice. */
+fun BuildContents.carried(toggles: List<ContentToggle>): List<ContentToggle> = toggles(switches(toggles))
 
 /**
  * [switches] with the entry at [path] turned [on].
  *
- * One turned on brings on everything it requires, however far that goes, and turns off the optional entries that cannot run
- * beside any of those. One that is not optional is never turned off, and neither is one just brought on: where a build
+ * One turned on brings on everything it requires, however far that goes, and turns off the optional mods that cannot run
+ * beside any of those. One that is not switchable is never turned off, and neither is one just brought on: where a build
  * contradicts itself, [problems] says so. One turned off takes nothing with it.
  */
 fun BuildContents.switched(switches: Map<String, Boolean>, path: String, on: Boolean): Map<String, Boolean> {
@@ -59,7 +58,7 @@ sealed interface EntryProblem {
 
 /** What is wrong with the entries under [switches], by path, both sides of each problem told. One with nothing wrong is absent. */
 fun BuildContents.problems(switches: Map<String, Boolean>): Map<String, List<EntryProblem>> {
-    fun on(entry: BuildEntry) = !entry.optional || (switches[entry.path] ?: entry.defaultOn)
+    fun on(entry: BuildEntry) = !entry.switchable || (switches[entry.path] ?: entry.defaultOn)
     val found = LinkedHashMap<String, MutableList<EntryProblem>>()
     fun tell(entry: BuildEntry, problem: EntryProblem) = found.getOrPut(entry.path) { mutableListOf() }.add(problem)
     // Only these can stand in another's way, and a pack of three hundred files has a handful of them.

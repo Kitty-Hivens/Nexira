@@ -36,15 +36,29 @@ object ResourcePackChoice {
         }.getOrNull()
     }
 
-    /** [shipped] with the selection of [players] in place of its own, and [shipped] as it is where [players] has none. */
-    fun keep(players: ByteArray, shipped: ByteArray): ByteArray {
+    /**
+     * The options of a pack that goes to a build which ships [shipped], over the [players] own.
+     *
+     * The selection is the player's, until a build selects other packs than the one before it did, [before]: then it is the
+     * build's. With null for [before] nothing tells whose the selection there is, so the build's stands too. Every other
+     * line is the player's where [othersArePlayers], and the build's where not.
+     */
+    fun merge(players: ByteArray, shipped: ByteArray, before: List<String>?, othersArePlayers: Boolean): ByteArray {
+        val selected = selectedIn(shipped)
+        val from = if (selected == null || selected == before) players else shipped
+        val others = if (othersArePlayers) players else shipped
+        return if (from === others) others else withSelection(others, from)
+    }
+
+    /** [options] with the selection of [from] in place of its own, and as it is where [from] has none. */
+    private fun withSelection(options: ByteArray, from: ByteArray): ByteArray {
         // Latin-1 gives every byte back as it was, whatever encoding the game wrote the names in.
-        val kept = players.toString(Charsets.ISO_8859_1).lines().filter { keyOf(it) in KEYS }.associateBy(::keyOf)
-        if (SELECTED !in kept) return shipped
-        val text = shipped.toString(Charsets.ISO_8859_1)
+        val taken = from.toString(Charsets.ISO_8859_1).lines().filter { keyOf(it) in KEYS }.associateBy(::keyOf)
+        if (SELECTED !in taken) return options
+        val text = options.toString(Charsets.ISO_8859_1)
         val lines = text.lines().dropLastWhile { it.isEmpty() }
         val present = lines.mapTo(HashSet(), ::keyOf)
-        val merged = lines.map { kept[keyOf(it)] ?: it } + kept.filterKeys { it !in present }.values
+        val merged = lines.map { taken[keyOf(it)] ?: it } + taken.filterKeys { it !in present }.values
         val end = if ("\r\n" in text) "\r\n" else "\n"
         return merged.joinToString(end, postfix = end).toByteArray(Charsets.ISO_8859_1)
     }

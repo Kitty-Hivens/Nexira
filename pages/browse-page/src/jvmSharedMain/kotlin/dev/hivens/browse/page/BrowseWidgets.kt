@@ -59,9 +59,13 @@ import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.catalogueTypeOf
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
+import dev.hivens.history.api.History
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.content.kit.hasLoaderGlyph
@@ -264,6 +268,8 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull() ?: return
     val setTarget = rememberScopedCommand(CatalogueKeys.SetTarget)
     val show = rememberScopedCommand(PagesKeys.Show)
+    val history = rememberScopedSource(HistoryKeys.History).valueOrNull()
+    val backTo = rememberScopedCommand(HistoryKeys.BackTo)
     val s = strings(BrowsePageModule.ID)
     val target = browse.target
     AnimatedVisibility(visible = target != null, enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
@@ -276,7 +282,11 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     NxTooltip(text = s.text("browseBackToPack")) {
-                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = { show?.invoke(PackPage.show(t.packId)) })
+                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = {
+                            val page = PackPage.show(t.packId)
+                            val behind = history?.behind(page)
+                            if (behind != null && backTo != null) backTo(behind) else show?.invoke(page)
+                        })
                     }
                     PackMark(t.packId, t.name, 48.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -314,6 +324,12 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
             }
         }
     }
+}
+
+/** The nearest entry behind the one shown whose page [page] opens, or null where the history has none. */
+internal fun History.behind(page: Show): HistoryEntry? {
+    val wanted = HistoryEntry(page.screen, page.values).page
+    return entries.dropLast(1).lastOrNull { it.page == wanted }
 }
 
 @Composable

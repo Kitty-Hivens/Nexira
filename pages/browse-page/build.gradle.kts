@@ -50,6 +50,8 @@ kotlin {
                 implementation(project(":pages:content-kit"))
                 implementation(project(":pages:catalogue-kit"))
                 implementation(project(":pages:pages-api"))
+                // The way back to the pack that is installed into.
+                implementation(project(":pages:history-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":pages:catalogue-pack-page-api"))
                 implementation(project(":pages:project-page-api"))

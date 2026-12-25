@@ -7,12 +7,17 @@ import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.latest
 import kotlinx.coroutines.CancellationException
 
-/** The builds a pack's source lists, newest first, and the one the pack is on, null where the source lists it no longer. */
+/** The latest build of a pack's source and the one the pack is on, null where the source lists it no longer. */
 internal class BuildFacts(val latest: PackBuild?, val installed: PackBuild?) {
     val installedChannel: VersionChannel? get() = installed?.let { VersionChannel.of(it.versionType, it.versionNumber) }
 }
+
+/** What [builds], as its source lists them, come to for [pack]. */
+internal fun buildFactsOf(builds: List<PackBuild>, pack: PackInstance): BuildFacts =
+    BuildFacts(builds.latest(), builds.firstOrNull { it.key == pack.installedBuildKey } ?: builds.firstOrNull { it.versionNumber == pack.installedVersion })
 
 /** [BuildFacts] of [pack], or null while they are read, offline, and for a pack whose source lists no builds. */
 @Composable
@@ -27,7 +32,6 @@ internal fun rememberBuildFacts(pack: PackInstance): State<BuildFacts?> {
         } catch (_: Exception) {
             return@produceState
         }
-        val on = builds.firstOrNull { it.key == pack.installedBuildKey } ?: builds.firstOrNull { it.versionNumber == pack.installedVersion }
-        value = BuildFacts(builds.firstOrNull(), on)
+        value = buildFactsOf(builds, pack)
     }
 }

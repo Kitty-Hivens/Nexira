@@ -238,6 +238,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1.4f),
             )
         }
@@ -247,6 +248,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -260,6 +262,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 style    = NxType.bodyMedium,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.width(HOURS_WIDTH),
             )
         }

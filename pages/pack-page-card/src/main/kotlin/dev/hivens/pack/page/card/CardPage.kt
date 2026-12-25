@@ -174,7 +174,7 @@ private fun Facts(pack: PackView, source: Boolean, playtime: Boolean, lines: Int
 ) {
     if (source) PackOrigin(pack.source.origin).let { FilledChip(sourceName(it), originColor(it).copy(alpha = 0.9f)) }
     pack.gameVersion?.let { Chip(onMinecraft(pack.loader, it)) }
-    pack.packVersion?.takeIf { it.isNotBlank() }?.let { Chip("v$it") }
+    pack.packVersion?.takeIf { it.isNotBlank() }?.let { Chip("v${it.removePrefix("v")}") }
     PendingUpdate(pack.id)
     if (playtime) playtimeLabel(pack.playtimeSeconds)?.let { Chip(it) }
     Chip(lastPlayedLabel(pack.lastPlayedEpochSecond))

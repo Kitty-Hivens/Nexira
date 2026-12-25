@@ -44,6 +44,14 @@ object OffPacks {
         DirectoryLock.withLock(clientDir) { putBack(clientDir) }
     }
 
+    /**
+     * [putBack] where the pack's lock is free now, and nothing where something holds it. For a screen, which would wait for
+     * as long as an update downloads, and an update and a repair put the packs back themselves.
+     */
+    suspend fun putBackIfFree(clientDir: Path): List<String> = withContext(Dispatchers.IO) {
+        DirectoryLock.tryWithLock(clientDir) { putBack(clientDir) }.orEmpty()
+    }
+
     private fun offIn(clientDir: Path, dir: String): List<String> {
         val folder = clientDir.resolve(dir)
         if (!Files.isDirectory(folder)) return emptyList()

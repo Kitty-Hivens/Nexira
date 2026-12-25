@@ -1,5 +1,6 @@
 package dev.hivens.launcher.smrt
 
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.PendingVariants
 import dev.hivens.test.testTransferEngine
@@ -215,6 +216,32 @@ class SmrtSyncServiceTest {
             Files.readAllBytes(dir.resolve("servers.dat")),
             "an asset the pack names must land even when a file is already there",
         )
+    }
+
+    /**
+     * The game rewrites its options at every exit, so a repair and the catch-up of a launch found them damaged in every
+     * pack that was played, and put the build's back over the player's keys and selection.
+     */
+    @Test
+    fun `a repair leaves the options of a game that was played and puts back ones that are gone`() = runTest {
+        val shipped = "fov:0.0\nresourcePacks:[\"file/a.zip\"]\n"
+        val manifest = parsed(assetManifest().replace("servers.dat", "options.txt").replace(sha1(serversBytes), sha1(shipped.toByteArray())).replace("\"size_bytes\":${serversBytes.size}", "\"size_bytes\":${shipped.length}"))
+        val service = serviceWith(MockEngine { respond(ByteReadChannel(shipped.toByteArray()), HttpStatusCode.OK) })
+        val dir = tempDir("options-repair")
+        val options = dir.resolve("options.txt")
+        service.sync(manifest, dir)
+        assertEquals(listOf("a.zip"), ResourcePackChoice.ofBuild(dir), "what the build selects is kept for the next one")
+
+        val played = "fov:0.5\nresourcePacks:[]\n"
+        Files.writeString(options, played)
+        val report = service.verifyAndRepair(dir, manifest)
+        assertEquals(played, Files.readString(options))
+        assertEquals(1, report.intact)
+        assertTrue(report.repaired.isEmpty())
+
+        Files.delete(options)
+        service.verifyAndRepair(dir, manifest)
+        assertEquals(shipped, Files.readString(options))
     }
 
     // ── Resource packs the player may switch off ─────────────────────────────

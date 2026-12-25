@@ -111,7 +111,7 @@ val work = services.find<PackWorks>()?.work(pack.packRef.origin)
 
 ## What a build contains
 
-`BuildContents` is the files of a build as its source says them, each a `BuildEntry` with its path, its digest and whether a person may switch it off. The rules are functions over it and name no source:
+`BuildContents` is the files of a build as its source says them, each a `BuildEntry` with its path, its digest and whether the build works without it. A person may switch off a mod of those and nothing else, which is `switchable`: resource and shader packs are selected in the game. The rules are functions over it and name no source:
 
 ```kotlin
 val build = work?.contents?.read(pack.packRef.id, pack.installedVersion)
@@ -132,6 +132,7 @@ An entry is followed from build to build by its `key`, since a path mostly carri
 - **`CreatePack` and `ImportPack` take a key you choose**, and `Installs` answers under it. A key still running is not started again. The work is the app's, so leaving the page does not stop it.
 - **`PackView.iconUrl` and `bannerUrl` are the pictures to draw**, and they change when the source answers. Do not write them down: one can be a file of this machine.
 - **A null field is one the source does not publish.** `PackBuild.modsCount` null is not known, zero is none.
+- **The latest build is `builds.latest()`, not the first of the listing.** A source may point back at an older one (`PackBuild.servedAsLatest`), and that is the one a check offers.
 - **A build's channel is the catalogue's word**: `VersionChannel.of(build.versionType, build.versionNumber)` in `catalogue-api`.
 - **`UpdateCheck.Available.plan` is null where the source cannot list a build's files** without the build being fetched. That is not an empty plan.
 

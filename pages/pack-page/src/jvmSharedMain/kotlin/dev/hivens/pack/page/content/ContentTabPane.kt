@@ -283,7 +283,8 @@ internal fun ContentTabPane(
                                 },
                                 resolveProject = { state.resolveProject(c) },
                                 update         = state.liveUpdates[ref],
-                                warning        = rules.problem?.let { problemReason(it, s) }
+                                warning        = (if (c.packPath() in state.unswitched) s.text("contentSwitchFailed") else null)
+                                    ?: rules.problem?.let { problemReason(it, s) }
                                     ?: state.dependencyProblems[ref]?.firstOrNull()?.let { dependencyReason(it, state::providerName, s) }
                                     ?: state.liveBehind[ref]?.let { s.text("contentBehindPin", it.neededBy, it.pinned.versionNumber) },
                                 onUpdate       = { runningGuard.run { state.update(c) } },

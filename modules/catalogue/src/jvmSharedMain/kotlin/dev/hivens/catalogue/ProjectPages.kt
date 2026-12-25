@@ -446,7 +446,8 @@ class ProjectPageModel(
             val refused = it.copy(installRefusal = outcome.refusal?.toView(), installLeftOut = leftOut)
             when {
                 outcome.ok -> refused.copy(install = InstallOffer.Present(pack.name), installMissing = outcome.missing)
-                headReason != null && outcome.refusal == null -> refused
+                // A refusal is no failure either: the pack was in use, and the line under the button says by what.
+                outcome.refusal != null || headReason != null -> refused
                 else -> refused.copy(installFailed = true)
             }
         }

@@ -8,7 +8,6 @@ import dev.hivens.packs.api.problems
 import dev.hivens.packs.api.switched
 import dev.hivens.packs.api.switches
 import dev.hivens.packs.api.toggles
-import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.ContentRef
@@ -319,6 +318,10 @@ internal class ContentTabState(
     /** Which of the build's files are on as the player has them set, by path. */
     private var switches by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
+    /** The files whose last switch could not be written, by path. They are as they were, and their rows say so until a switch is written. */
+    var unswitched by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     /**
      * The resource and shader packs the installed build names, by selection key, read
      * off the record rather than its contents. Those are a fetch and can fail,
@@ -333,7 +336,7 @@ internal class ContentTabState(
         }
     }
 
-    /** Filenames the pack lets the player turn off: its optional mods and its switchable assets. */
+    /** Filenames the pack lets the player turn off: its optional mods. */
     private val optionalNames: Set<String> by derivedStateOf {
         contents?.optional.orEmpty().mapTo(HashSet()) { it.fileName }
     }
@@ -401,16 +404,16 @@ internal class ContentTabState(
      * The installed list and its icons, alongside what the build contains where the
      * source says it. Alongside rather than after: that is a network fetch and only
      * decides how rows are labelled, so waiting for it would hold the list, a local
-     * directory read, behind the slowest thing on the screen.
+     * directory read, behind the slowest thing on the screen. The packs an earlier
+     * launcher left switched off come after the list for the same reason.
      */
     suspend fun load() = coroutineScope {
         work = workOf(instance)
         launch { readContents() }
-        // Not under the game, which holds the packs it has selected and writes its options as it exits.
-        if (controller.runningPackInstanceId.value != instance.id) {
-            val _ = withContext(NonCancellable) { OffPacks.putBackLocked(instanceDir) }
-        }
         rescan()
+        // Not under the game, which holds the packs it has selected and writes its options as it exits.
+        if (controller.runningPackInstanceId.value == instance.id) return@coroutineScope
+        if (withContext(NonCancellable) { OffPacks.putBackIfFree(instanceDir) }.isNotEmpty()) rescan()
     }
 
     /**
@@ -433,7 +436,7 @@ internal class ContentTabState(
     }
 
     private fun seedChoice(build: BuildContents, from: PackInstance) {
-        switches = build.switches(from.optionalContent, Switched(instanceDir)::placed)
+        switches = build.switches(from.optionalContent)
     }
 
     private suspend fun readContents() {
@@ -604,12 +607,21 @@ internal class ContentTabState(
     /**
      * Sets the optional files among [rows] and hands the whole choice to the launcher. Whole-selection writes supersede each
      * other there, so a rapid pair reaches the record as one value and the re-seed that follows agrees with what is on
-     * screen. No rescan: [switches] already drives the rows, and the files are switched behind it.
+     * screen. No rescan: [switches] already drives the rows, and the files are switched behind it. A choice that could not
+     * be written goes back to what the record has.
      */
     private fun choose(rows: List<InstalledContent>, on: Boolean) {
         val build = contents ?: return
         switches = rows.fold(switches) { now, row -> build.switched(now, row.packPath(), on) }
-        controller.setOptionalModsAsync(instance, build, build.toggles(switches))
+        val written = controller.setOptionalModsAsync(instance, build, build.toggles(switches))
+        scope.launch {
+            if (written.await()) {
+                unswitched = emptySet()
+            } else {
+                unswitched = unswitched + rows.map { it.packPath() }
+                contents?.let { seedChoice(it, instance) }
+            }
+        }
     }
 
     /**
@@ -1022,7 +1034,7 @@ internal fun contentRowRules(
     packFile: Boolean = false,
 ): ContentRowRules {
     val freeEdit = userOwned || (content.kind != ContentKind.Mod && entry == null && !packFile)
-    val optional = entry?.optional == true
+    val optional = entry?.switchable == true
     return ContentRowRules(
         effectiveEnabled = when {
             optional      -> optionalEnabled ?: content.enabled
@@ -1091,7 +1103,7 @@ internal fun lockedCount(
 ): Int = picked.count { c ->
     val entry = entryOf(c)
     val freeEdit = userOwns(c) || (c.kind != ContentKind.Mod && entry == null && c.selectionKey() !in packFiles)
-    !freeEdit && entry?.optional != true
+    !freeEdit && entry?.switchable != true
 }
 
 /** Stable across a rescan: kind plus filename is what the row is keyed on too. */

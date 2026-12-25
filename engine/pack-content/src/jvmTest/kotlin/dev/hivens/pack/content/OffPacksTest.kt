@@ -1,5 +1,7 @@
 package dev.hivens.pack.content
 
+import dev.hivens.files.DirectoryLock
+import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
@@ -47,6 +49,13 @@ class OffPacksTest {
         assertFalse(Files.exists(dir.resolve("mods/m.jar")))
         assertEquals("resourcepacks/a.zip", dir.resolve("resourcepacks/a.zip").readText())
         assertEquals(options, dir.resolve("options.txt").readText())
+    }
+
+    @Test fun `while an update holds the pack nothing is put back and nobody waits`() = runTest {
+        file("resourcepacks/a.zip.disabled")
+        DirectoryLock.withLock(dir) { assertEquals(emptyList(), OffPacks.putBackIfFree(dir)) }
+        assertTrue(Files.exists(dir.resolve("resourcepacks/a.zip.disabled")))
+        assertEquals(listOf("resourcepacks/a.zip"), OffPacks.putBackIfFree(dir))
     }
 
     @Test fun `a folder with neither packs nor options is left alone`() {

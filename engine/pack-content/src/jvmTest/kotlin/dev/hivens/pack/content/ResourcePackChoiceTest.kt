@@ -16,8 +16,8 @@ class ResourcePackChoiceTest {
         dir.toFile().deleteRecursively()
     }
 
-    private fun keep(players: String, shipped: String): String =
-        ResourcePackChoice.keep(players.toByteArray(), shipped.toByteArray()).decodeToString()
+    private fun merge(players: String, shipped: String, before: List<String>?, othersArePlayers: Boolean = false): String =
+        ResourcePackChoice.merge(players.toByteArray(), shipped.toByteArray(), before, othersArePlayers).decodeToString()
 
     @Test fun `a file is named without the prefix newer games give it`() {
         assertEquals(
@@ -36,18 +36,35 @@ class ResourcePackChoiceTest {
     @Test fun `the selection is the player's and the rest is the build's`() {
         assertEquals(
             "fov:1.0\nresourcePacks:[\"mine.zip\"]\nlang:ru_ru\nincompatibleResourcePacks:[\"mine.zip\"]\n",
-            keep(
+            merge(
                 players = "fov:0.0\nresourcePacks:[\"mine.zip\"]\nincompatibleResourcePacks:[\"mine.zip\"]\n",
                 shipped = "fov:1.0\nresourcePacks:[\"theirs.zip\"]\nlang:ru_ru\n",
+                before = listOf("theirs.zip"),
             ),
         )
-        assertEquals("resourcePacks:[\"a.zip\"]\n", keep(players = "fov:0.0\n", shipped = "resourcePacks:[\"a.zip\"]\n"))
+        assertEquals("resourcePacks:[\"a.zip\"]\n", merge(players = "fov:0.0\n", shipped = "resourcePacks:[\"a.zip\"]\n", before = listOf("a.zip")))
+    }
+
+    @Test fun `a build that selects other packs than the one before has its selection, over the player's other options`() {
+        val players = "fov:0.0\r\nresourcePacks:[\"mine.zip\"]\r\nlang:ru_ru\r\n"
+        val shipped = "fov:1.0\nresourcePacks:[\"new.zip\"]\n"
+        val taken = "fov:0.0\r\nresourcePacks:[\"new.zip\"]\r\nlang:ru_ru\r\n"
+        assertEquals(taken, merge(players, shipped, before = listOf("old.zip"), othersArePlayers = true))
+        assertEquals(taken, merge(players, shipped, before = null, othersArePlayers = true), "with nothing to compare with it stands too")
+        assertEquals(players, merge(players, shipped, before = listOf("new.zip"), othersArePlayers = true))
+        assertEquals(shipped, merge(players, shipped, before = listOf("old.zip")))
+    }
+
+    @Test fun `a build that says nothing of the selection leaves the player's, whatever is known of the one before`() {
+        for (before in listOf(null, listOf("old.zip"))) {
+            assertEquals("fov:1.0\nresourcePacks:[\"mine.zip\"]\n", merge("resourcePacks:[\"mine.zip\"]\n", "fov:1.0\n", before))
+        }
     }
 
     @Test fun `bytes of another encoding come through as they were`() {
         val name = byteArrayOf(0xA7.toByte(), 0xCF.toByte())
         val players = "resourcePacks:[\"".toByteArray() + name + "\"]\n".toByteArray()
-        assertContentEquals(players, ResourcePackChoice.keep(players, "resourcePacks:[]\n".toByteArray()))
+        assertContentEquals(players, ResourcePackChoice.merge(players, "resourcePacks:[]\n".toByteArray(), before = emptyList(), othersArePlayers = false))
     }
 
     @Test fun `what a build selects is kept, and nothing is not the same as unknown`() {

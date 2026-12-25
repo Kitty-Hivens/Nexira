@@ -47,14 +47,22 @@ class OptionalContentTest {
         assertEquals(listOf(ContentToggle("jei", false)), next.carried(listOf(ContentToggle("jei-1.jar", false))))
     }
 
-    /** Switched off by hand while the pack still shipped it as plain content, with no choice written down. */
+    /** A source may mark any file as one the build works without, and only a mod is switched for that. */
     @Test
-    fun `one nobody chose about lies as it does on the disk, and a choice wins over the disk`() {
-        val build = contents(entry("resourcepacks/a.zip"), entry("resourcepacks/b.zip"), entry("resourcepacks/c.zip"), entry("resourcepacks/d.zip", optional = false))
-        val disk = mapOf("resourcepacks/a.zip" to false, "resourcepacks/b.zip" to false, "resourcepacks/d.zip" to false)
-        val on = build.switches(listOf(ContentToggle("resourcepacks/b.zip", true)), disk::get)
-        assertEquals(listOf(false, true, true, true), build.entries.map { on[it.path] })
-        assertEquals(false, build.carried(emptyList(), disk::get).first().enabled, "and the first rewrite of the record writes it down")
+    fun `nothing but a mod is switched, whatever a source marks as optional`() {
+        val pack = entry("resourcepacks/a.zip", on = false)
+        val shader = entry("shaderpacks/s.zip")
+        val config = entry("config/c.json", on = false)
+        val mod = entry("mods/a.jar", on = false, excludes = listOf("resourcepacks/a.zip"))
+        val build = contents(pack, shader, config, mod)
+
+        assertEquals(listOf(mod), build.optional)
+        assertEquals(listOf("mods/a.jar"), build.toggles().map { it.entryId })
+        val on = build.switches(listOf(ContentToggle("resourcepacks/a.zip", false), ContentToggle("shaderpacks/s.zip", false)))
+        assertEquals(listOf(true, true, true, false), build.entries.map { on[it.path] })
+        assertEquals(emptyList(), build.carried(listOf(ContentToggle("resourcepacks/a.zip", false))).filterNot { it.entryId == "mods/a.jar" }, "and a choice kept from before is not carried on")
+        assertEquals(true, build.switched(on, "mods/a.jar", on = true)["resourcepacks/a.zip"], "nor turned off by what it cannot run beside")
+        assertIs<EntryProblem.ConflictsWith>(build.problems(on + ("mods/a.jar" to true))["mods/a.jar"]?.single())
     }
 
     @Test

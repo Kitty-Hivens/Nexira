@@ -1,6 +1,7 @@
 package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.InstallOffer
+import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.http.HttpClientProvider
@@ -11,6 +12,7 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.modrinth.ModrinthClient
 import io.ktor.client.HttpClient
@@ -175,6 +177,23 @@ class ProjectPageModelTest {
 
         assertEquals(listOf(chosen.id, chosen.id), install.asked)
         assertEquals(InstallOffer.Present("Industrial"), page.view.value?.install)
+    }
+
+    /** Drawn as a failure the button became a retry, which was refused for as long as the game ran. */
+    @Test
+    fun `a refused install is told and not offered as a retry`() {
+        val page = page(object : PageInstall {
+            override suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String) =
+                ModInstaller.Outcome(refusal = ContentInstaller.Refusal.GameRunning)
+            override suspend fun presentProjects(dir: Path): Set<String> = emptySet()
+        })
+
+        page.install(builds.last().id)
+        val refused = page.await("the refusal") { it.installRefusal != null && !it.installing }
+
+        assertEquals(InstallRefusal.GameRunning, refused.installRefusal)
+        assertFalse(refused.installFailed)
+        assertEquals<InstallOffer>(InstallOffer.Install("Industrial"), refused.install)
     }
 
     /**

@@ -7,6 +7,7 @@ import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.OffPacks
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
@@ -135,6 +136,7 @@ class SmrtSyncService(
 
             writeSourceMarker(marker, SOURCE_MIRROR)
             roster.write(clientDir, digestsOf(manifest).keys)
+            recordSelection(clientDir, manifest)
         }
     }
 
@@ -144,7 +146,7 @@ class SmrtSyncService(
 
     /** Whether each file of the manifest is on, by path: as [switches] has it, or as the manifest says of one they do not name. */
     private fun SmrtPackManifest.placing(switches: Map<String, Boolean>): Map<String, Boolean> =
-        contents().entries.associate { it.path to (!it.optional || (switches[it.path] ?: it.defaultOn)) }
+        contents().entries.associate { it.path to (!it.switchable || (switches[it.path] ?: it.defaultOn)) }
 
     /**
      * Checks an installed pack against [manifest] and puts right whatever does not
@@ -163,7 +165,8 @@ class SmrtSyncService(
      * locate. For a repair the user asked for, that is the right trade -- the
      * alternative is an API round trip per entry every time.
      *
-     * Protected paths are left alone. A config the user edited is not damage.
+     * The game's options are not measured while they are there: the game rewrites them
+     * at every exit, so they differ from the build's in every pack that was played.
      */
     suspend fun verifyAndRepair(
         clientDir: Path,
@@ -187,6 +190,7 @@ class SmrtSyncService(
                 sink.accept(name, planMod(mod, clientDir, enabled, stuck))
             }
             for (asset in manifest.assets) {
+                if (asset.dest == ResourcePackChoice.OPTIONS && Files.exists(clientDir.resolve(asset.dest))) continue
                 sink.accept(asset.dest.substringAfterLast('/'), planAsset(asset, clientDir))
             }
             val suspect = sink.transfers
@@ -195,6 +199,7 @@ class SmrtSyncService(
                 progress?.invoke(p.filesDone, p.filesTotal, p.current)
             }
             settleStuck(clientDir, manifest.packId, stuck, manifest.mods.map { it.filename })
+            recordSelection(clientDir, manifest)
             // A verify is a full comparison against the manifest, so it is exactly the
             // moment the instance can be vouched for -- write the roster here too.
             // Without this, "verify and repair" checked every file and still left the
@@ -239,7 +244,8 @@ class SmrtSyncService(
      *   decides active (`mods/<name>`) vs disabled (`mods/<name>.disabled`) and the
      *   stale variant is dropped first, so a user's optional-off choice is kept.
      * - conflicts: the pack's version is written beside the user's edit as
-     *   `<path>.new`; the user's file is never overwritten.
+     *   `<path>.new`; the user's file is never overwritten. The game's options take
+     *   the build's selection of resource packs where it changed, see [mergeOptions].
      * - toDelete: removed (both variants for a mod path).
      * - skippedProtected: never touched.
      *
@@ -306,6 +312,9 @@ class SmrtSyncService(
             (plan.toAdd + plan.toUpdate).filter { it.startsWith(MODS_PREFIX) }.map { it.removePrefix(MODS_PREFIX) },
         )
 
+        if (ResourcePackChoice.OPTIONS in plan.conflicts) mergeOptions(clientDir, manifest)
+        recordSelection(clientDir, manifest)
+
         for (path in plan.toDelete) {
             current++
             progress?.invoke(current, total, path)
@@ -325,6 +334,35 @@ class SmrtSyncService(
 
         roster.write(clientDir, digestsOf(manifest).keys)
     }
+
+    /** Puts the selection of the build's options, which lie beside the player's now, into theirs where [ResourcePackChoice.merge] has it so. */
+    private fun mergeOptions(clientDir: Path, manifest: SmrtPackManifest) {
+        val shipped = shippedOptions(clientDir, manifest) ?: return
+        val options = clientDir.resolve(ResourcePackChoice.OPTIONS)
+        val players = Files.readAllBytes(options)
+        val merged = ResourcePackChoice.merge(players, shipped, ResourcePackChoice.ofBuild(clientDir), othersArePlayers = true)
+        // Replaced whole: the snapshot of the update holds the old file by a hardlink.
+        if (!merged.contentEquals(players)) AtomicFiles.writeBytes(options, merged)
+    }
+
+    /**
+     * Keeps which resource packs [manifest] selects, for the next build to be compared with. Where its options are not on
+     * the disk the player's are kept over the very file the build before shipped too, so what is recorded already stands.
+     */
+    private fun recordSelection(clientDir: Path, manifest: SmrtPackManifest) {
+        val selected = if (manifest.options == null) emptyList() else ResourcePackChoice.selectedIn(shippedOptions(clientDir, manifest) ?: return).orEmpty()
+        ResourcePackChoice.recordBuild(clientDir, selected)
+    }
+
+    /** The bytes of the options [manifest] ships, in place or beside the player's, or null where neither is them. */
+    private fun shippedOptions(clientDir: Path, manifest: SmrtPackManifest): ByteArray? {
+        val options = manifest.options ?: return null
+        return listOf(options.dest, "${options.dest}.new").map(clientDir::resolve)
+            .firstOrNull { isUpToDate(it, options.sha1, options.sizeBytes) }
+            ?.let(Files::readAllBytes)
+    }
+
+    private val SmrtPackManifest.options: SmrtAssetEntry? get() = assets.firstOrNull { it.dest == ResourcePackChoice.OPTIONS }
 
     private data class ResolvableEntry(val source: SmrtSource, val sha1: String, val size: Long)
 

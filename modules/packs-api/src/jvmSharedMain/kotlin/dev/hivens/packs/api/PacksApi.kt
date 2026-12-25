@@ -73,8 +73,9 @@ object PacksApi {
      * [PackKeys.Sizes] and [PackKeys.Abilities] say what holds a pack, what it takes and what can be done to it.
      * [PackKeys.Settings] and [PackKeys.UpdateSettings] are what the person chose about packs updating by themselves.
      * A source says what its builds contain, [SourcePackWork.contents], in place of `PackUpdater.describesBuildContents`.
-     * What a person may switch off in a build and what one build changed since another are functions over [BuildContents],
-     * and [PackWorks] finds the work of a source by a pack's record.
+     * Which mods a person may switch off in a build and what one build changed since another are functions over [BuildContents],
+     * and [PackWorks] finds the work of a source by a pack's record. [PackBuild] says whether its source serves it as the
+     * latest, which [latest] reads.
      * [SignInNeed] says who a pack needs the person signed in as, with any provider, in place of `PackAuthRequirement`,
      * which named two.
      */

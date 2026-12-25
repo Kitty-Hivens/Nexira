@@ -67,6 +67,15 @@ fun InstallProblem.label(s: Strings): String = when (this) {
     InstallProblem.SourceCannotInstall -> s.text("installSourceCannotInstall")
 }
 
+/**
+ * Where a card stands after this. A refusal is no failure of the install: the pack was in use, so the same action is
+ * offered as before, and never as a retry.
+ */
+val InstallProblem.phase: CardPhase get() = if (this is InstallProblem.Refused) CardPhase.Offered else CardPhase.Failed
+
+/** What the line that says this is coloured by. */
+val InstallProblem.tone: Status get() = if (this is InstallProblem.Refused) Status.Warning else Status.Error
+
 /** Why an install left a project out, in the reader's words. */
 fun SkipReason.reason(s: Strings): String = when (this) {
     SkipReason.NoBuild -> s.text("installTargetNoBuild")

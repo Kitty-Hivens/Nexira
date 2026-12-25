@@ -5,7 +5,6 @@ import dev.hivens.packs.api.problems
 import dev.hivens.packs.api.switched
 import dev.hivens.packs.api.switches
 import dev.hivens.packs.api.toggles
-import dev.hivens.pack.content.Switched
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxText
@@ -17,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
@@ -37,11 +37,11 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.icons.NxIcon
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
- * What the installed build of a pack lets the player switch off, mods and resource
- * and shader packs, as switches driven by the same rules the Content tab uses. The
- * contents are read of the pack's source, and an offline read collapses to a plain
+ * The mods the installed build of a pack lets the player switch off, as switches
+ * driven by the same rules the Content tab uses. The contents are read of the pack's source, and an offline read collapses to a plain
  * unavailable state. Only a pack whose source says what its builds contain reaches
  * this section at all, see [PackSettingsCategory.needsOptionalContent].
  *
@@ -54,7 +54,6 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     val s = strings(PackPageModule.ID)
     val engine = packPageEngine()
     val controller = packPageEngine().controller
-    val paths = packPageEngine().paths
     val version = pack.installedVersion
 
     var contents by remember(pack.id) { mutableStateOf<BuildContents?>(null) }
@@ -83,8 +82,12 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     // the Content tab writes the same field, and this is what keeps the two
     // surfaces from telling the user different things about the same mod.
     val state = remember(contents, pack.optionalContent) {
-        contents?.switches(pack.optionalContent, Switched(pack.folderIn(paths.dataDir))::placed).orEmpty()
+        contents?.switches(pack.optionalContent).orEmpty()
     }
+
+    val scope = rememberCoroutineScope()
+    // The switches that could not be written. They stand as the record has them, and say why they went back.
+    var unswitched by remember(pack.id) { mutableStateOf(emptySet<String>()) }
 
     // The whole choice in one write, so a flip of one entry does not drop what was chosen about another.
     fun choose(build: BuildContents, path: String, on: Boolean) {
@@ -93,7 +96,8 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
         // launcher's and lands behind it, and a pair of flips made inside that
         // window must not both start from the record.
         adopt { it.copy(optionalContent = toggles) }
-        controller.setOptionalModsAsync(pack, build, toggles)
+        val written = controller.setOptionalModsAsync(pack, build, toggles)
+        scope.launch { unswitched = if (written.await()) emptySet() else unswitched + path }
     }
     val problems = remember(contents, state) { contents?.problems(state).orEmpty() }
 
@@ -109,7 +113,8 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
                     val problem = problems[entry.path]?.firstOrNull()
                     // What the rules say will go wrong in place of the description, and
                     // nothing more: the switch still does what the player asks.
-                    NxSettingRow(entry.label, detail = problem?.let { problemReason(it, s) } ?: entry.about) {
+                    val detail = if (entry.path in unswitched) s.text("contentSwitchFailed") else problem?.let { problemReason(it, s) } ?: entry.about
+                    NxSettingRow(entry.label, detail = detail) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (problem != null) Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Error), size = 18.dp)
                             entry.side?.let { NxMetaChip(it.label(s), tone = NxMetaChipTone.Surface) }

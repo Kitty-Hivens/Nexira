@@ -26,6 +26,8 @@ data class PackBuild(
     val sizeBytes: Long? = null,
     /** The source's own id for the build. Null where the label is unique and is the identity. */
     val id: String? = null,
+    /** Whether the source serves this build as its latest, which need not be the newest it lists. Read through [latest]. */
+    val servedAsLatest: Boolean = false,
 ) {
     /**
      * What identifies the build: [id] where the source has one, the label otherwise. A source may publish
@@ -33,3 +35,6 @@ data class PackBuild(
      */
     val key: String get() = id ?: versionNumber
 }
+
+/** The build a pack that follows its source is moved to: the one the source points at, or the first of the listing where it points at none. */
+fun List<PackBuild>.latest(): PackBuild? = firstOrNull { it.servedAsLatest } ?: firstOrNull()

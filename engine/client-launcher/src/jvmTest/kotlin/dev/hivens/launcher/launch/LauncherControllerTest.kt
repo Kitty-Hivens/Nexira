@@ -1,6 +1,8 @@
 package dev.hivens.launcher.launch
 
 import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.ContentToggle
 import dev.hivens.packs.api.BuildReader
 import dev.hivens.packs.api.PackRepair
 import dev.hivens.packs.api.PackRepairer
@@ -416,6 +418,21 @@ class LauncherControllerTest {
             "and the field the toggle does own is the one that changed",
         )
         assertEquals("2026.06.01.1", returned.pinnedPackVersion, "the caller adopts the record as written")
+    }
+
+    /** The switch stayed where the player put it and the record kept a choice no file had taken. */
+    @Test
+    fun `a choice the files do not take goes back on the record and is told to have failed`() = runTest {
+        val pack = packInstance("i-refused").copy(optionalContent = listOf(ContentToggle("out", enabled = true)))
+        val puts = mutableListOf<PackInstance>()
+        coEvery { packRepository.get(pack.id) } answers { puts.lastOrNull() ?: pack }
+        coJustRun { packRepository.put(capture(puts)) }
+        val build = BuildContents(listOf(BuildEntry("mods/../../out.jar", key = "out", sha1 = "x", size = 1, optional = true)))
+
+        val written = newController(this).setOptionalModsAsync(pack, build, listOf(ContentToggle("out", enabled = false)))
+
+        assertEquals(false, written.await())
+        assertEquals(pack.optionalContent, puts.last().optionalContent)
     }
 
     /**

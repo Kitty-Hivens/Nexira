@@ -716,7 +716,7 @@ class ModInstallerTest {
     // ── when it runs ────────────────────────────────────────────────────────
 
     @Test
-    fun `nothing is installed into a pack whose game is running`() = runTest {
+    fun `no mod is installed into a pack whose game is running`() = runTest {
         val c = Catalogue()
         val mod = c.publish("sodium", "sodium-1")
         val p = pack()
@@ -724,6 +724,27 @@ class ModInstallerTest {
 
         assertFalse(c.install(p, mod).ok)
         assertTrue(c.fetched.isEmpty())
+    }
+
+    /** The game reads both folders when its own list of them is opened. Neither had to wait for it to be closed. */
+    @Test
+    fun `a resource pack and a shader pack go in while the game runs, and one that brings a mod does not`() = runTest {
+        val c = Catalogue()
+        val rp = c.publish("faithful", "faithful-1", fileName = "faithful.zip", loaders = listOf("minecraft"))
+        val shader = c.publish("bsl", "bsl-1", fileName = "bsl.zip", loaders = listOf("iris"))
+        c.publish("entity-textures", "et-1")
+        val needy = c.publish("fresh", "fresh-1", fileName = "fresh.zip", loaders = listOf("minecraft"), deps = listOf(requires("entity-textures")))
+        val p = pack()
+        runningId.value = p.id
+
+        assertTrue(c.install(p, rp).ok)
+        assertTrue(c.install(p, shader).ok)
+        assertEquals(ContentInstaller.Refusal.GameRunning, c.install(p, needy).refusal)
+
+        assertEquals(setOf("faithful.zip"), files(p.dir, "resourcepacks"))
+        assertEquals(setOf("bsl.zip"), files(p.dir, "shaderpacks"))
+        assertTrue(files(p.dir).isEmpty(), "nothing went into mods")
+        assertEquals(null, work.workOn(p.id))
     }
 
     @Test

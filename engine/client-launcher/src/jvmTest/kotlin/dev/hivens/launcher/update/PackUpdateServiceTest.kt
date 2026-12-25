@@ -19,6 +19,7 @@ import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
+import dev.hivens.packs.api.latest
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
@@ -415,6 +416,18 @@ class PackUpdateServiceTest {
         assertEquals(VersionChannel.Release, VersionChannel.of(builds.first().versionType, builds.first().versionNumber))
         assertEquals(2, builds.first().modsCount)
         assertEquals("bb", builds.first().fingerprint)
+        assertEquals(V2, builds.latest()?.versionNumber)
+    }
+
+    /** What a check offers is the build the bare manifest serves, so the listing has to name the same one. */
+    @Test
+    fun `a listing whose latest was put back names that build as the latest and keeps its order`() = runTest {
+        val h = Harness()
+        val instance = h.installV1()
+        h.versionsBody = h.versionsBody.replace("\"latest\":\"$V2\"", "\"latest\":\"$V1\"")
+        val builds = h.service.availableBuilds(instance)
+        assertEquals(listOf(V2, V1), builds.map { it.versionNumber })
+        assertEquals(V1, builds.latest()?.versionNumber)
     }
 
     @Test
@@ -498,6 +511,31 @@ class PackUpdateServiceTest {
 
         assertEquals("OPTB-V1", readText(h.clientDir.resolve("mods/optB.jar")), "the restored bytes, under the name the choice gives them")
         assertFalse(Files.exists(h.clientDir.resolve("mods/optB.jar.disabled")))
+    }
+
+    /**
+     * A snapshot of an older launcher holds a resource pack under its off name and options that still select it. Given its
+     * name back alone, the pack came on in the game.
+     */
+    @Test
+    fun `a pack a rollback finds switched off gets its name back and stays out of the game's selection`() = runTest {
+        val h = Harness()
+        val build = "2026.03.03"
+        val bytes = "PACK".toByteArray()
+        h.extra["$MANIFEST_URL/$build"] = manifest(build, emptyList(), listOf(asset("resourcepacks/a.zip", bytes, "$MIRROR/dl/pack"))).toByteArray()
+        val instance = h.installV1().copy(packRef = PackReference(EngineSources.Mirror, "test", build), pinnedPackVersion = build)
+        h.repo.put(instance)
+        Files.createDirectories(h.clientDir.resolve("resourcepacks"))
+        Files.write(h.clientDir.resolve("resourcepacks/a.zip.disabled"), bytes)
+        Files.writeString(h.clientDir.resolve("options.txt"), "resourcePacks:[\"vanilla\",\"file/a.zip\"]\n")
+        val snapshot = h.snapshots.capture(h.clientDir, instance, setOf("resourcepacks/a.zip.disabled", "options.txt"), "old", 1L)
+        Files.delete(h.clientDir.resolve("resourcepacks/a.zip.disabled"))
+
+        h.service.rollback(instance, snapshot.id)
+
+        assertEquals("PACK", readText(h.clientDir.resolve("resourcepacks/a.zip")))
+        assertFalse(Files.exists(h.clientDir.resolve("resourcepacks/a.zip.disabled")))
+        assertEquals("resourcePacks:[\"vanilla\"]\n", readText(h.clientDir.resolve("options.txt")))
     }
 
     @Test
@@ -586,6 +624,62 @@ class PackUpdateServiceTest {
         assertFalse(Files.exists(h.clientDir.resolve("servers.dat.new")))
         // The rest of the update still landed.
         assertEquals("REQ-V2", readText(h.clientDir.resolve("mods/req.jar")))
+    }
+
+    /** The first build's mods and config on [version], with the game's options as [options] has them where it ships any. */
+    private fun Harness.buildWithOptions(version: String, options: String?): String {
+        val url = "$MIRROR/dl/options-$version"
+        options?.let { extra[url] = it.toByteArray() }
+        return manifest(
+            version,
+            listOf(
+                mod("req.jar", REQ_V1, REQ_V1_URL, required = true, defaultEnabled = true),
+                mod("optB.jar", OPTB_V1, OPTB_V1_URL, required = false, defaultEnabled = true),
+                mod("drop.jar", DROP, DROP_URL, required = true, defaultEnabled = true),
+            ),
+            listOfNotNull(asset("config/x.cfg", CFG, CFG_URL), options?.let { asset("options.txt", it.toByteArray(), url) }),
+        )
+    }
+
+    /** The options on the disk once a pack played with [players] goes from a build that ships [from] to one that ships [to]. */
+    private suspend fun Harness.optionsAfter(from: String?, to: String?, players: String, withBaseline: Boolean = true): String {
+        manifestBody = buildWithOptions(V1, from)
+        val installed = installV1()
+        if (!withBaseline) repo.put(installed.copy(installedManifest = null))
+        Files.writeString(clientDir.resolve("options.txt"), players)
+        manifestBody = buildWithOptions(V2, to)
+        assertTrue(service.applyUpdate(installed, null, null) is UpdateOutcome.Applied)
+        return readText(clientDir.resolve("options.txt"))
+    }
+
+    private val playedOptions = "fov:0.5\nresourcePacks:[\"vanilla\"]\nkey_key.jump:key.keyboard.g\n"
+
+    @Test
+    fun `a build that selects other resource packs has them selected among the player's own options`() = runTest {
+        val h = Harness()
+        val after = h.optionsAfter("fov:0.0\nresourcePacks:[\"file/a.zip\"]\n", "fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", playedOptions)
+
+        assertEquals("fov:0.5\nresourcePacks:[\"file/b.zip\"]\nkey_key.jump:key.keyboard.g\n", after)
+        assertEquals("fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", readText(h.clientDir.resolve("options.txt.new")), "the build's own lies beside it")
+    }
+
+    @Test
+    fun `a build that changes other options leaves the player's file as it is`() = runTest {
+        assertEquals(playedOptions, Harness().optionsAfter("fov:0.0\nresourcePacks:[\"file/a.zip\"]\n", "fov:1.0\nresourcePacks:[\"file/a.zip\"]\n", playedOptions))
+    }
+
+    @Test
+    fun `a build that ships no options any more leaves them, played with or not`() = runTest {
+        val shipped = "fov:0.0\nresourcePacks:[\"file/a.zip\"]\n"
+        for (players in listOf(playedOptions, shipped)) assertEquals(players, Harness().optionsAfter(shipped, null, players))
+    }
+
+    @Test
+    fun `a build that is the first to ship options does not write over the player's`() = runTest {
+        for (withBaseline in listOf(true, false)) {
+            val after = Harness().optionsAfter(null, "fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", playedOptions, withBaseline)
+            assertEquals("fov:0.5\nresourcePacks:[\"file/b.zip\"]\nkey_key.jump:key.keyboard.g\n", after, "with a baseline: $withBaseline")
+        }
     }
 
     @Test

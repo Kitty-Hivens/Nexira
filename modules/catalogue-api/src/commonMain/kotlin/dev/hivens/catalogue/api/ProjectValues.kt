@@ -287,7 +287,7 @@ data class ProjectPageView(
     val file: InstalledFile? = null,
     val install: InstallOffer = InstallOffer.None,
     val installing: Boolean = false,
-    /** The last install did not land. */
+    /** The last install went wrong, and trying it again may work. One that was refused is [installRefusal]'s to say. */
     val installFailed: Boolean = false,
     /** The project has nothing that runs on the pack, which a retry will not change. */
     val installNoBuild: Boolean = false,

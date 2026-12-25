@@ -232,8 +232,6 @@ class MrpackInstaller(
 
             val selected = selectionOf(zip, overrides)
             val selectedBefore = ResourcePackChoice.ofBuild(clientDir) ?: installedArchive?.let(::selectionOf)
-            // Not known what the version before selected, the selection there is may be that one's and not the player's.
-            val keepSelection = selectedBefore != null && (selected == null || selected == selectedBefore)
 
             // A mod the player switched off by its name is the pack's bytes already:
             // put back under its own name rather than fetched again beside it.
@@ -260,7 +258,7 @@ class MrpackInstaller(
                 }
             }
 
-            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, keepSelection, progress)
+            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, selectedBefore, progress)
 
             // Retiring last, not first. A file this version drops is one the old
             // version was still using, so removing it before the replacements are
@@ -268,7 +266,7 @@ class MrpackInstaller(
             // version. The launcher that defines the format deletes first and has
             // no filesystem rollback, and an interrupted update there empties the
             // instance.
-            retire(clientDir, old.keys - ours)
+            retire(clientDir, retiredBy(old.keys, ours))
 
             val pinned = (source?.version ?: index.versionId).ifBlank { null }
             val updated = instance.copy(
@@ -375,8 +373,8 @@ class MrpackInstaller(
      * edit the player made to a config this version does not care about.
      *
      * [strictMods] holds an override under `mods/` to the disk instead, see [update].
-     * [keepSelection] leaves the player's resource packs selected in the game's options,
-     * whatever else of that file this version changes.
+     * [selectedBefore] is what the version before selects in the game's options, see
+     * [ResourcePackChoice.merge].
      *
      * [progress] counts them as a step of its own. An exported pack carries tens of
      * thousands, and a cancel stops between two of them.
@@ -388,7 +386,7 @@ class MrpackInstaller(
         old: Map<String, PackFileEntry>,
         budget: UnpackBudget,
         strictMods: Boolean = false,
-        keepSelection: Boolean = false,
+        selectedBefore: List<String>? = null,
         progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
     ) {
         var written = 0
@@ -415,8 +413,8 @@ class MrpackInstaller(
             val staged = dest.resolveSibling("${dest.fileName}$STAGING_SUFFIX")
             try {
                 readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) } }
-                if (keepSelection && relative == ResourcePackChoice.OPTIONS && Files.isRegularFile(dest)) {
-                    Files.write(staged, ResourcePackChoice.keep(players = Files.readAllBytes(dest), shipped = Files.readAllBytes(staged)))
+                if (relative == ResourcePackChoice.OPTIONS && Files.isRegularFile(dest)) {
+                    Files.write(staged, ResourcePackChoice.merge(Files.readAllBytes(dest), Files.readAllBytes(staged), selectedBefore, othersArePlayers = false))
                 }
                 moveAtomic(staged, dest)
             } catch (e: Throwable) {
@@ -500,7 +498,7 @@ class MrpackInstaller(
         overrides.forEach { (path, entry) ->
             if (writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
         }
-        val retired = (old.keys - ours).filter { relative ->
+        val retired = retiredBy(old.keys, ours).filter { relative ->
             runCatching { Files.isRegularFile(safeResolve(clientDir, relative)) }.getOrDefault(false)
         }
         val mods = LinkedHashMap<String, String>()
@@ -584,6 +582,12 @@ class MrpackInstaller(
     private fun touchedSince(file: Path, rec: PackFileEntry): Boolean = runCatching {
         Files.size(file) != rec.size || Files.getLastModifiedTime(file).toMillis() != rec.mtimeMs
     }.getOrDefault(false)
+
+    /**
+     * What a version that places [ours] retires of what the one before placed. Never the game's options: from the first
+     * start on they are the player's, whoever shipped the file.
+     */
+    private fun retiredBy(placed: Set<String>, ours: Set<String>): Set<String> = placed - ours - ResourcePackChoice.OPTIONS
 
     /** Drops files this version no longer ships, and any directory they emptied. */
     private fun retire(clientDir: Path, gone: Set<String>) {

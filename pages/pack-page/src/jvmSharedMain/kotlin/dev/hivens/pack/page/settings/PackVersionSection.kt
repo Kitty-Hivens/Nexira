@@ -52,6 +52,8 @@ import dev.hivens.ui.theme.NxInk
 internal fun PackVersionSection(
     pack: PackInstance,
     operation: PackOperationView?,
+    /** Null while the source is asked and where it cannot be: the settings stay usable, the lines just do not render. */
+    builds: BuildFacts?,
     save: (PackEdit) -> Unit,
     onOpenVersions: () -> Unit = {},
 ) {
@@ -69,8 +71,6 @@ internal fun PackVersionSection(
 
     val current = pack.installedVersion ?: "?"
 
-    // Best effort: offline settings stay usable, the lines just do not render.
-    val builds by rememberBuildFacts(pack)
     val latestLine = builds?.latest?.let { build -> formatBuildTimestamp(build.datePublished)?.let { s.text("packVersionLatestBuilt", build.versionNumber, it) } }
 
     // An apply rewrites the instance's files, so it is warned about when that

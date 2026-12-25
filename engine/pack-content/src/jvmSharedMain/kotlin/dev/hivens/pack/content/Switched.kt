@@ -9,21 +9,10 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /**
- * The files of a pack that can be switched off, as they lie under [folder] and as they are put there: a file that is off
- * keeps its bytes under its [OffName].
+ * The files of a pack that can be switched off, as they are put under [folder]: a file that is off keeps its bytes under
+ * its [OffName].
  */
 class Switched(private val folder: Path) {
-
-    /**
-     * How the file at [path] lies now: on under its own name, off where only its off name is there, null where neither is.
-     * A mod always answers null: whether one nobody chose about is on is the build's to say and not the folder's.
-     */
-    fun placed(path: String): Boolean? = when {
-        path.startsWith(MODS) -> null
-        Files.exists(folder.resolve(path)) -> true
-        Files.exists(folder.resolve(OffName.of(path))) -> false
-        else -> null
-    }
 
     /**
      * Gives every file in [on] the name its value asks for, and answers with those that could not be moved now.

@@ -418,7 +418,8 @@ private fun CandidateRow(
                     note ?: runtimeLabel(candidate.mcVersion, candidate.loader),
                     style = NxType.labelMedium,
                     color = when {
-                        state is CandidateState.Failed || missing != null -> NxColor.status(Status.Error)
+                        state is CandidateState.Failed -> NxColor.status(state.problem.tone)
+                        missing != null -> NxColor.status(Status.Error)
                         else -> NxInk.quiet
                     },
                     maxLines = 1,
@@ -431,7 +432,7 @@ private fun CandidateRow(
         val phase = when {
             present -> CardPhase.Installed
             state == CandidateState.Working -> CardPhase.Working
-            state is CandidateState.Failed -> CardPhase.Failed
+            state is CandidateState.Failed -> state.problem.phase
             fits -> CardPhase.Offered
             else -> null
         }

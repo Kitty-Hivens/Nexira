@@ -189,6 +189,8 @@ fun PackSettingsSheet(
     if (selected !in categories) selected = PackSettingsCategory.General
     var expanded by remember(pack.id) { mutableStateOf(false) }
 
+    // Read once for the header and the version section, since a source may have no cache of its listing.
+    val builds by rememberBuildFacts(shown)
     val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(pack.id)
     val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
 
@@ -204,6 +206,7 @@ fun PackSettingsSheet(
         SheetHeader(
             pack       = shown,
             hasFeed    = hasVersionFeed,
+            builds     = builds,
             expanded   = expanded,
             onExpand   = { expanded = !expanded },
             onClose    = close,
@@ -254,7 +257,7 @@ fun PackSettingsSheet(
                     PackSettingsCategory.Runtime ->
                         PackRuntimeSection(shown, instanceDir, save)
                     PackSettingsCategory.Version ->
-                        PackVersionSection(shown, operation, save, onOpenVersions)
+                        PackVersionSection(shown, operation, builds, save, onOpenVersions)
                     PackSettingsCategory.Content ->
                         PackContentSection(shown, adopt)
                     PackSettingsCategory.Data ->
@@ -280,13 +283,13 @@ private const val SECTION_TRAVEL = 24
 private fun SheetHeader(
     pack: PackInstance,
     hasFeed: Boolean,
+    builds: BuildFacts?,
     expanded: Boolean,
     onExpand: () -> Unit,
     onClose: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
     val installed = pack.installedVersion
-    val builds by rememberBuildFacts(pack)
 
     Row(
         modifier = Modifier
@@ -313,7 +316,7 @@ private fun SheetHeader(
             )
         }
         if (hasFeed && !installed.isNullOrBlank()) {
-            NxMetaChip("v$installed", tone = NxMetaChipTone.Surface)
+            NxMetaChip("v${installed.removePrefix("v")}", tone = NxMetaChipTone.Surface)
             builds?.installedChannel?.let { ChannelChip(it) }
         }
         NxIconButton(

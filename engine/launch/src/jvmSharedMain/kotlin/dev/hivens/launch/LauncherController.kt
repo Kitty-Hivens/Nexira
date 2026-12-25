@@ -94,6 +94,7 @@ class LauncherController(
      * Persists a pack instance's optional-content [toggles] and switches the
      * files on disk to match, with no network ([Switched]). [contents] is what the installed build
      * holds, which the caller has read already. Returns the updated instance for the UI to adopt.
+     * Where the files could not be switched the record gets the choice it had back, and the failure is thrown.
      */
     suspend fun setOptionalMods(
         instance: PackInstance,
@@ -106,13 +107,24 @@ class LauncherController(
         // Writing the captured copy back whole restores all three to the build the
         // update had just left, so a checkbox would silently undo an update. The other
         // writers in this file do the same for the same reason.
-        val updated = packRepository.update(instance.id) { it.copy(optionalContent = toggles) }
-            ?: instance.copy(optionalContent = toggles)
+        var before: List<ContentToggle>? = null
+        val updated = packRepository.update(instance.id) {
+            before = it.optionalContent
+            it.copy(optionalContent = toggles)
+        } ?: instance.copy(optionalContent = toggles)
         val clientDir = updated.folderIn(dataDirectory)
         val deferred = withContext(Dispatchers.IO) {
             DirectoryLock.withLock(clientDir) {
-                val switched = Switched(clientDir)
-                switched.apply(contents.switches(toggles, switched::placed))
+                try {
+                    val _ = OffPacks.putBack(clientDir)
+                    Switched(clientDir).apply(contents.switches(toggles))
+                } catch (e: Exception) {
+                    before?.let { kept ->
+                        val _ = runCatching { Switched(clientDir).apply(contents.switches(kept)) }
+                        val _ = packRepository.update(instance.id) { it.copy(optionalContent = kept) }
+                    }
+                    throw e
+                }
             }
         }
         if (deferred.isEmpty()) {
@@ -141,17 +153,29 @@ class LauncherController(
      * order and the older selection could be the one left on disk -- a toggle
      * the user flipped last, silently undone. Superseded calls are dropped, and
      * what is left runs one at a time per instance.
+     *
+     * Answers false where the choice could not be written, and the record is then as it was. A superseded
+     * call answers true: how the choice ends is the later call's to say.
      */
     fun setOptionalModsAsync(
         instance: PackInstance,
         contents: BuildContents,
         toggles: List<ContentToggle>,
-    ) {
+    ): Deferred<Boolean> {
         val latest = optionalWriteSeq.computeIfAbsent(instance.id) { AtomicLong() }.incrementAndGet()
-        appScope.launch {
+        return appScope.async {
             optionalWriteLocks.computeIfAbsent(instance.id) { Mutex() }.withLock {
-                if (optionalWriteSeq[instance.id]?.get() != latest) return@withLock
-                setOptionalMods(instance, contents, toggles)
+                if (optionalWriteSeq[instance.id]?.get() != latest) return@withLock true
+                try {
+                    val _ = setOptionalMods(instance, contents, toggles)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.warn("The optional content of {} could not be switched", instance.displayName, e)
+                    ActionRing.record("${instance.displayName}: the optional content could not be switched")
+                    false
+                }
             }
         }
     }

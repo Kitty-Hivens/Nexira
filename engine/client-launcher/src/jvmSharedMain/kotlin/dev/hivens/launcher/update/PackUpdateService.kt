@@ -7,6 +7,7 @@ import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.OffPacks
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.pack.content.scanInstanceState
 import dev.hivens.pack.content.managedRealPaths
 import dev.hivens.pack.apply.SnapshotRollback
@@ -155,7 +156,7 @@ class PackUpdateService(
                 val paths = fresh.installedManifest?.flatten()?.keys.orEmpty() + targetManifest.flatten().keys
                 val plan = computePlan(fresh, target, targetManifest, scanInstanceState(clientDir, paths), fetchBaselineMods(fresh))
                 val compat = gradeCompat(fresh, target)
-                val switches = target.contents().switches(fresh.optionalContent, Switched(clientDir)::placed)
+                val switches = target.contents().switches(fresh.optionalContent)
                 val commitBuild: suspend () -> Unit = {
                     syncService.applyUpdate(clientDir, target, plan, switches, progress)
                     commit(fresh, target, pinExplicit = targetVersion != null)
@@ -206,7 +207,7 @@ class PackUpdateService(
             client.fetchManifest(packId)
         }
         val clientDir = instance.folderIn(dataDir)
-        val switches = manifest.contents().switches(instance.optionalContent, Switched(clientDir)::placed)
+        val switches = manifest.contents().switches(instance.optionalContent)
         val report = syncService.verifyAndRepair(clientDir, manifest, switches, progress)
         log.info(
             "repair: pack={} version={} checked={} intact={} repaired={} fetched={}B failed={}",
@@ -282,7 +283,7 @@ class PackUpdateService(
                 baseline = instance.installedManifest,
                 target = targetManifest,
                 current = current,
-            )
+            ).sparingOptions(instance.installedManifest)
         }
         val modPlan = reconcileMods(baselineMods, target.mods, current)
         val assetPlan = UpdateReconciler.reconcile(
@@ -290,7 +291,21 @@ class PackUpdateService(
             target = assetsOnly(targetManifest),
             current = current,
         )
-        return modPlan.mergedWith(assetPlan)
+        return modPlan.mergedWith(assetPlan).sparingOptions(instance.installedManifest)
+    }
+
+    /**
+     * The game's options are the player's from the first start on. So no build deletes them, and one that ships them where
+     * [baseline] tells of none, which leaves nothing to know an edit by, puts its own beside them.
+     */
+    private fun UpdatePlan.sparingOptions(baseline: FileManifest?): UpdatePlan {
+        val path = ResourcePackChoice.OPTIONS
+        val beside = path in toUpdate && baseline?.flatten().orEmpty()[path] == null
+        return copy(
+            toUpdate = if (beside) toUpdate - path else toUpdate,
+            toDelete = toDelete - path,
+            conflicts = if (beside) conflicts + path else conflicts,
+        )
     }
 
     /**
@@ -357,7 +372,7 @@ class PackUpdateService(
                 // The choice as it stands now, carried onto the new build. The files
                 // were placed from the choice read when the apply began, and a switch
                 // made during it is relabelled once the lock is released.
-                optionalContent = target.contents().carried(current.optionalContent, Switched(current.folderIn(dataDir))::placed),
+                optionalContent = target.contents().carried(current.optionalContent),
             )
         }
 
@@ -404,7 +419,7 @@ class PackUpdateService(
                 // everything else.
                 val managed = managedRealPaths(measured.baseline, target.toBaselineManifest()) +
                     filesUnder(clientDir, measured.preview.removed)
-                val switches = target.contents().switches(fresh.optionalContent, Switched(clientDir)::placed)
+                val switches = target.contents().switches(fresh.optionalContent)
                 guard.apply(clientDir, fresh, managed, fresh.installedVersion, target.packVersion, reattach = true) {
                     // The download is checked against the file in place before it is
                     // fetched, and through a link that check reads the link's target.
@@ -506,7 +521,7 @@ class PackUpdateService(
                 !on && active && !off -> turnedOff += path
             }
         }
-        target.contents().switches(record.optionalContent, Switched(clientDir)::placed).filterKeys(OffName::appliesTo).forEach(::sortByName)
+        target.contents().switches(record.optionalContent).filterKeys(OffName::appliesTo).forEach(::sortByName)
         val scan = roster.strays(
             clientDir,
             expected = target.mods.associate { it.filename to it.sha1 },
@@ -567,16 +582,13 @@ class PackUpdateService(
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
         val tags = languages()
-        client.listBuilds(instance.packRef.id).builds.map { it.toPackBuild(tags) }
+        client.listBuilds(instance.packRef.id).toPackBuilds(tags)
     }
 
     /** The same listing, stale-then-fresh, for a screen that must not miss a build the cache predates. */
     override fun availableBuildsStream(instance: PackInstance): Flow<List<PackBuild>> =
         client.buildsStream(instance.packRef.id)
-            .map { listing ->
-                val tags = languages()
-                listing.builds.map { it.toPackBuild(tags) }
-            }
+            .map { it.toPackBuilds(languages()) }
             .flowOn(Dispatchers.IO)
 
     /** Snapshots [instance] can be rolled back to, newest first. */
@@ -602,8 +614,8 @@ class PackUpdateService(
      * Puts the restored files under the names the record's choice gives them.
      *
      * A snapshot gives each file back under the name it had when it was taken, and
-     * the record keeps the choice as it is now, so a mod or a resource pack switched
-     * since came back under its old name: on in the record and off in the game, or
+     * the record keeps the choice as it is now, so a mod switched since came back
+     * under its old name: on in the record and off in the game, or
      * the other way round. Which files are switchable at all is the restored build's
      * manifest's to say, so without it (offline, a build the mirror retired) the
      * names stay as restored and the next sync or update relabels them.
@@ -620,15 +632,14 @@ class PackUpdateService(
         }
         DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
-                val switched = Switched(clientDir)
-                val _ = switched.apply(manifest.contents().switches(instance.optionalContent, switched::placed))
+                // First: it takes such a pack out of the game's selection, which the switches leave as it is.
+                val _ = OffPacks.putBack(clientDir)
+                val _ = Switched(clientDir).apply(manifest.contents().switches(instance.optionalContent))
             }
         }
     }
 
 }
-
-/** The name a switched-off file sits under, beside its own. */
 
 /**
  * How long each step of a measurement took, for the log line that reports it. A

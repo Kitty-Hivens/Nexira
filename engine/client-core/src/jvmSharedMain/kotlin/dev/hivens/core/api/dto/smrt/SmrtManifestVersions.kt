@@ -28,7 +28,11 @@ import kotlinx.serialization.json.contentOrNull
 data class SmrtManifestVersions(
     val latest: String? = null,
     val builds: List<SmrtBuild> = emptyList(),
-)
+) {
+    /** [builds] as any source's builds read, with the one [latest] names marked, their notes in the reader's languages [tags]. */
+    fun toPackBuilds(tags: List<String> = emptyList()): List<PackBuild> =
+        builds.map { it.toPackBuild(tags).copy(servedAsLatest = it.versionNumber == latest) }
+}
 
 /**
  * One build in the mirror's listing, as the wire names its fields. The cached

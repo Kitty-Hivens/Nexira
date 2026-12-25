@@ -29,10 +29,12 @@ class PackVersionsPageModuleTest {
     }
 
     @Test
-    fun `the screen is named in every language the module ships`() {
+    fun `the screen is named and a restore says what it takes in every language the module ships`() {
         listOf("en", "ru", "de", "ja").forEach { tag ->
             val words = assertNotNull(PackVersionsPageModule.strings.tables[tag], tag)
-            listOf(PackVersionsPageModule.name, "screen.pack.versions").forEach { assertTrue(words[it].orEmpty().isNotBlank(), "$it in $tag") }
+            listOf(PackVersionsPageModule.name, "screen.pack.versions", "packVersionRestoreTitle").forEach { assertTrue(words[it].orEmpty().isNotBlank(), "$it in $tag") }
+            // When the point was taken, the build the pack leaves and the one it goes back to.
+            (0..2).forEach { assertTrue("{$it}" in words["packVersionRestoreBody"].orEmpty(), "argument $it in $tag") }
         }
     }
 }
