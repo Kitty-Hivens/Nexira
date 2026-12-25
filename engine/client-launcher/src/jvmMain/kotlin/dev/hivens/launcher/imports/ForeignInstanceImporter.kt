@@ -105,6 +105,7 @@ class ForeignInstanceImporter(
                 // What was resolved, which is what the source named when it named one.
                 loaderVersion = resolved.loaderVersion ?: instance.loaderVersion.orEmpty(),
                 javaMajor = javaManager.detectJavaVersion(mc),
+                javaDeclared = false,
             ),
         )
         repository.put(packInstance)

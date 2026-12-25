@@ -152,6 +152,7 @@ class MrpackInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
             repository.put(instance)
@@ -278,6 +279,7 @@ class MrpackInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
 

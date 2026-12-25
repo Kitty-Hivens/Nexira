@@ -48,13 +48,14 @@ class AndroidGameHost(
         val home = javaHome(request.javaMajor) { onLog(it, LauncherLogType.INFO) }
             ?: throw PackPrepBlocked(LaunchError.Internal("android-java-${request.javaMajor}-unavailable"))
         onLog("Java ${request.javaMajor} from $home", LauncherLogType.INFO)
-        return AndroidRuntime(context.applicationContext, home)
+        return AndroidRuntime(context.applicationContext, home, request.javaMajor)
     }
 }
 
 private class AndroidRuntime(
     private val context: Context,
     private val home: Path,
+    override val javaMajor: Int,
 ) : PreparedRuntime {
 
     override val description: String get() = home.toString()
@@ -200,9 +201,9 @@ private class ServiceLaunchHandle(
 ) : LaunchHandle {
 
     private val exit = CompletableDeferred<Int>()
-    private var service: Messenger? = null
+    @Volatile private var service: Messenger? = null
 
-    /** Whether the game was asked to end before its process was there to be told. */
+    /** Whether the game was asked to end. Written before [service] is read, and read after START is sent. */
     @Volatile private var ended = false
 
     // Not the main thread: a message carrying a line is handed to a stream a reader
@@ -232,6 +233,10 @@ private class ServiceLaunchHandle(
                 return finish(STOPPED)
             }
             messenger.send(start)
+            // Asked to end since the look above, the request went ahead of START, and a process that runs nothing ignores it.
+            if (ended) {
+                val _ = runCatching { messenger.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
+            }
             GameSession.connected(messenger)
         }
 

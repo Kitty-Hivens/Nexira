@@ -96,7 +96,7 @@ object LaunchKeysContribution : KeyContribution {
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
-        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>(), context.services.get<IJavaManager>()) as RuntimeChoices }
+        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
@@ -110,13 +110,13 @@ object LaunchKeysContribution : KeyContribution {
 }
 
 /** What [provisioner] can prepare. */
-private class ProvisionedChoices(private val provisioner: RuntimeProvisioner, private val java: IJavaManager) : RuntimeChoices {
+private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : RuntimeChoices {
     override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
 
     override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
 
     override suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String, declared: Int?): Int =
-        IJavaManager.runsOn(provisioner.knownJavaMajor(gameVersion, loader, loaderVersion, declared) ?: java.detectJavaVersion(gameVersion))
+        provisioner.knownJavaMajor(gameVersion, loader, loaderVersion, declared)
 
     override suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption> =
         withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loader, gameVersion) }
@@ -147,6 +147,7 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
     LaunchError.NoNatives -> LaunchView.Failed("no-natives")
+    LaunchError.NoWindow -> LaunchView.Failed("no-window")
 }
 
 /** `LoaderBump` as `loader-bump`: an enum's name the way an API spells a word. */

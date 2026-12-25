@@ -6,7 +6,9 @@ import kotlin.io.path.div
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class JavaBinaryTest {
@@ -40,6 +42,22 @@ class JavaBinaryTest {
         assertTrue(JavaBinary.isNativeExecutable(file("pe", byteArrayOf(0x4D, 0x5A, 0x90.toByte(), 0x00))))
         assertTrue(JavaBinary.isNativeExecutable(file("macho", byteArrayOf(0xCF.toByte(), 0xFA.toByte(), 0xED.toByte(), 0xFE.toByte()))))
         assertTrue(JavaBinary.isNativeExecutable(file("fat", byteArrayOf(0xCA.toByte(), 0xFE.toByte(), 0xBA.toByte(), 0xBE.toByte()))))
+    }
+
+    private fun javaIn(home: String, release: String, version: String): Path {
+        Files.createDirectories(workDir / home / "bin")
+        Files.createDirectories(workDir / release)
+        Files.writeString(workDir / release / "release", "IMPLEMENTOR=\"BellSoft\"\nJAVA_VERSION=\"$version\"\n")
+        return Files.write(workDir / home / "bin" / "java", ByteArray(0))
+    }
+
+    @Test
+    fun `the major is read out of the release file, which Java 8 has a folder above its jre`() {
+        assertEquals(21, JavaBinary.majorOf(javaIn("jdk21", "jdk21", "21.0.4")))
+        assertEquals(25, JavaBinary.majorOf(javaIn("jdk25", "jdk25", "25")))
+        assertEquals(8, JavaBinary.majorOf(javaIn("jdk8/jre", "jdk8", "1.8.0_402")))
+        assertNull(JavaBinary.majorOf(file("java", ByteArray(0))), "a program with no such file beside it")
+        assertNull(JavaBinary.majorOf(workDir / "absent"))
     }
 
     /** A launch about to hand over a token is the wrong place for a benefit of the doubt. */

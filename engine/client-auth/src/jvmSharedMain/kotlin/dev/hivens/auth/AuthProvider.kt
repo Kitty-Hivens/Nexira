@@ -33,6 +33,12 @@ interface AuthProvider {
     val registerUrl: String? get() = null
 
     /**
+     * What the game is told an account of this provider is, its `--userType`. `mojang` by default, which is also right for
+     * a service that stands in for Mojang's.
+     */
+    val gameUserType: String get() = SessionData.MOJANG_USER
+
+    /**
      * Authenticates against the backend.
      *
      * @throws dev.hivens.auth.TwoFactorRequiredException when the account has

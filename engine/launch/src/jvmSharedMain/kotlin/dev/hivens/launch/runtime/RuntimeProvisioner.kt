@@ -12,6 +12,7 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.machine.Libc
 import dev.hivens.machine.OS
 import dev.hivens.machine.Platform
+import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.runtime.loader.DownloadProgress
 import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderChoice
@@ -150,11 +151,25 @@ class RuntimeProvisioner(
     )
 
     /**
-     * The Java a launch of [mcVersion] with [loaderName] takes, as far as it is known without the network: the loader's
-     * own, then the one [declared] by the author of the pack, then Mojang's for a version that was read before.
+     * The Java a launch of [mcVersion] with [loaderName] takes, by [IJavaManager.forLaunch] and as far as it is known
+     * without the network: the loader's best word, and Mojang's for a version that was read before.
      */
-    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, loaderVersion: String, declared: Int? = null): Int? = withContext(Dispatchers.IO) {
-        loaderRegistry.resolverFor(loaderName, mcVersion)?.knownJava(mcVersion, loaderVersion) ?: declared ?: keptVersion(mcVersion)?.javaVersion?.majorVersion
+    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, loaderVersion: String, declared: Int? = null): Int = withContext(Dispatchers.IO) {
+        IJavaManager.forLaunch(
+            mcVersion,
+            loader = loaderRegistry.resolverFor(loaderName, mcVersion)?.knownJava(mcVersion, loaderVersion),
+            author = declared,
+            mojang = keptVersion(mcVersion)?.javaVersion?.majorVersion,
+        )
+    }
+
+    /**
+     * Whether [mcVersion] starts with no sounds and languages: it reads them by name, and only the store by hash that came
+     * with 1.7.3 is laid out here. Asks the network for a version that was never read.
+     */
+    suspend fun startsWithoutSounds(mcVersion: String): Boolean = withContext(Dispatchers.IO) {
+        val ref = loadOrFetchVersion(mcVersion).assetIndex
+        ensureAssetIndex(ref.id, ref.url, ref.sha1).let { it.virtual || it.mapToResources }
     }
 
     /**
@@ -288,7 +303,7 @@ class RuntimeProvisioner(
         }
         val jars = source.natives(lwjgl) { progress(0, 0, it) }
         if (jars.isEmpty()) log.warn("the host has no LWJGL {} natives", lwjgl)
-        return runtime.copy(natives = runtime.natives + jars)
+        return runtime.copy(natives = runtime.natives + jars, hasWindow = opensWindow(runtime, jars))
     }
 
     /**

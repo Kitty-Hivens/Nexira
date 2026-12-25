@@ -6,6 +6,8 @@ import dev.hivens.core.data.SettingsData
 import dev.hivens.core.data.foldLegacyExperimentalGate
 import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
@@ -39,12 +41,6 @@ class SettingsService(
     /** The file's text when this object last read or wrote it, null when it was absent. */
     private var lastSeenText: String? = null
 
-    /**
-     * Whether this start began on a file nobody could read. What it held is unknown then, so only what is chosen since is
-     * written: a default written for a field that a module keeps now reads there as the choice of an older build.
-     */
-    private var lost = false
-
     init {
         synchronized(lock) { reload() }
     }
@@ -59,13 +55,27 @@ class SettingsService(
             cachedSettings = settings
             try {
                 // Atomic: a torn write here is not a corrupt setting, it is every setting.
-                val text = (if (lost) chosenOnly else json).encodeToString(settings)
+                val text = json.encodeToString(JsonObject.serializer(), fieldsOf(settings))
                 AtomicFiles.writeString(settingsFile, text)
                 lastSeenText = text
             } catch (e: IOException) {
                 log.error("Failed to save settings", e)
             }
         }
+    }
+
+    /**
+     * Caller must hold [lock]. What of [settings] goes into the file: every field the file holds already, and of the rest
+     * only what is not the default.
+     *
+     * A field the file lacks was lost with an earlier file or never chosen. The modules mirror some of theirs there and put
+     * a missing one back as their settings are opened, which for a module switched off is at some later start. A default
+     * written before that is taken there for the choice of an older build, and replaces the module's own.
+     */
+    private fun fieldsOf(settings: SettingsData): JsonObject {
+        val chosen = chosenOnly.encodeToJsonElement(SettingsData.serializer(), settings).jsonObject.keys
+        val held = readTextOrNull()?.let { runCatching { json.parseToJsonElement(it).jsonObject.keys }.getOrNull() }.orEmpty()
+        return JsonObject(json.encodeToJsonElement(SettingsData.serializer(), settings).jsonObject.filterKeys { it in chosen || it in held })
     }
 
     override fun updateSettings(transform: (SettingsData) -> SettingsData): SettingsData =
@@ -100,9 +110,9 @@ class SettingsService(
             cachedSettings = foldLegacyExperimentalGate(json.decodeFromString<SettingsData>(text))
         } catch (e: Exception) {
             // What this process holds already is the last that could be read.
-            lost = cachedSettings == null
-            cachedSettings = cachedSettings ?: SettingsData()
-            setAside(e)
+            val before = cachedSettings
+            cachedSettings = before ?: SettingsData()
+            setAside(e, goingOnWith = if (before == null) "the defaults" else "what was read before")
         }
     }
 
@@ -110,11 +120,11 @@ class SettingsService(
      * Caller must hold [lock]. Keeps a file that could not be read under a name of its own, since the next save writes over
      * it: one comma too many in an edit by hand cost everything the file held.
      */
-    private fun setAside(cause: Exception) {
+    private fun setAside(cause: Exception, goingOnWith: String) {
         val kept = settingsFile.resolveSibling("${settingsFile.fileName}.unreadable-${System.currentTimeMillis()}")
         lastSeenText = null
         runCatching { Files.move(settingsFile, kept) }
-            .onSuccess { log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, if (lost) "the defaults" else "what was read before", cause) }
+            .onSuccess { log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, goingOnWith, cause) }
             .onFailure { log.error("{} could not be read, nor set aside: {}", settingsFile, it.toString(), cause) }
     }
 

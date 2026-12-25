@@ -54,6 +54,9 @@ class MsaAuthProviderTest {
     }
 
     @Test
+    fun `the game is told a Microsoft account is one`() = assertEquals("msa", provider(happyEngine()).gameUserType)
+
+    @Test
     fun `device code request returns the user code and verification url`() = runTest {
         val challenge = provider(happyEngine()).requestDeviceCode()
         assertEquals("ABCD-EFGH", challenge.userCode)

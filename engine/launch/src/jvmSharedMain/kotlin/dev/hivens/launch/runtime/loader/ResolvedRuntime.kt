@@ -56,6 +56,8 @@ data class ResolvedRuntime(
     val loaderJavaMajor: Int? = null,
     /** The loader version resolved for this runtime, or null for vanilla. */
     val loaderVersion: String? = null,
+    /** Whether the library the game opens its window with is there. False only on a host that brings natives of its own and lacks it. */
+    val hasWindow: Boolean = true,
 )
 
 /**

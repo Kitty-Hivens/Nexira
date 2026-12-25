@@ -43,7 +43,18 @@ data class SessionData(
      * this first and go with the session in hand.
      */
     val twoFactor: Boolean = false,
+
+    /**
+     * What a game is told this account is, put in by the launch from [AuthProvider.gameUserType]. Runtime only. An
+     * [offline] session is told as `legacy` whatever stands here.
+     */
+    val gameUserType: String = MOJANG_USER,
 ) {
+    companion object {
+        /** The game's name for an account of Mojang's own service. */
+        const val MOJANG_USER: String = "mojang"
+    }
+
     // Redact the four secrets (uid / accessToken / cachedPassword / refreshToken) so a stray log line or an
     // exception carrying the session never prints them. The uid is one of them: it is what every signed action
     // is signed with, and the credential store keeps it in the vault for that reason. equals and hashCode still

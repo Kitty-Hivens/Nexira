@@ -109,7 +109,7 @@ internal fun withLoader(pack: PackInstance, loaderId: String?, version: String):
             manifest.copy(
                 loaderName = loader,
                 loaderVersion = if (loaderId == null) "" else version.trim(),
-                javaDeclared = manifest.javaDeclared && loader.equals(manifest.loaderName, ignoreCase = true),
+                javaDeclared = if (loader.equals(manifest.loaderName, ignoreCase = true)) manifest.javaDeclared else false,
             )
         },
     )

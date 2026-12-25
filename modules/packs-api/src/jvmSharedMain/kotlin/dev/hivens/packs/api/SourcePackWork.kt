@@ -27,6 +27,9 @@ interface SourcePackWork {
     /** Whether `mods/` of the source's packs is held to the build, so that a mod a person put there is not kept. */
     val keepsModsToTheBuild: Boolean get() = false
 
+    /** Whether every build of the source names the Java it was made for, see [CachedManifestSnapshot.javaDeclared]. */
+    val namesJava: Boolean get() = false
+
     /**
      * The cover the source publishes for its pack [packId]. Null where it publishes none.
      * Asked over the network where the source has to, and a failure is thrown.

@@ -83,6 +83,7 @@ class LocalPackCreator(
                 loaderName = loaderId ?: "vanilla",
                 loaderVersion = resolved.loaderVersion ?: "",
                 javaMajor = javaManager.detectJavaVersion(mc),
+                javaDeclared = false,
             ),
         )
         repository.put(instance)

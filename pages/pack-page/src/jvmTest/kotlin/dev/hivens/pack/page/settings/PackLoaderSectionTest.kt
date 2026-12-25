@@ -52,5 +52,7 @@ class PackLoaderSectionTest {
         assertEquals(true, withLoader(named, own, "1.0").cachedManifest?.javaDeclared, "another build of the same loader")
         assertEquals(false, withLoader(named, "somethingelse", "1.0").cachedManifest?.javaDeclared)
         assertEquals(false, withLoader(named, null, "").cachedManifest?.javaDeclared)
+        assertEquals(null, withLoader(pack, own, "1.0").cachedManifest?.javaDeclared, "a record that does not hold whose word it is stays so")
+        assertEquals(false, withLoader(pack, "somethingelse", "1.0").cachedManifest?.javaDeclared)
     }
 }

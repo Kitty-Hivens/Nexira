@@ -87,18 +87,21 @@ class RuntimeProvisionerTest {
             override fun knownJava(mcVersion: String, loaderVersion: String): Int = 25
             override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile = error("a profile is not needed to know the Java")
         }
-        val kept = librariesDir.resolve(provisioner(offline).versionJsonRelPath("1.12.2"))
-        Files.createDirectories(kept.parent)
-        Files.writeString(
-            kept,
-            """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"libraries":[],"javaVersion":{"component":"jre-legacy","majorVersion":8}}""",
-        )
+        for ((version, major) in listOf("1.12.2" to 8, "1.17.1" to 16)) {
+            val kept = librariesDir.resolve(provisioner(offline).versionJsonRelPath(version))
+            Files.createDirectories(kept.parent)
+            Files.writeString(
+                kept,
+                """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"libraries":[],"javaVersion":{"component":"jre-legacy","majorVersion":$major}}""",
+            )
+        }
 
         assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1"))
         assertEquals(8, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", null, ""))
         assertEquals(17, provisioner(offline).knownJavaMajor("1.12.2", null, "", declared = 17), "the author of the pack knows better than Mojang")
         assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1", declared = 17), "and the loader better than the author")
-        assertEquals(null, provisioner(offline).knownJavaMajor("1.7.10", null, ""), "a version never read is not known")
+        assertEquals(8, provisioner(offline).knownJavaMajor("1.7.10", null, ""), "a version never read goes by its number")
+        assertEquals(17, provisioner(offline).knownJavaMajor("1.17.1", null, ""), "what Mojang names 16 for runs on 17")
     }
 
     // -- pure logic -----------------------------------------------------------
@@ -567,6 +570,33 @@ class RuntimeProvisionerTest {
         val again = p.ensureVanilla("1.12.2")
         assertEquals("1.12", again.assetIndexId)
         assertTrue(requests.isEmpty(), "a warm relaunch must make ZERO network requests, got: $requests")
+    }
+
+    /** The two layouts before the store by hash, neither of which is built, and each marked in the asset index alone. */
+    @Test
+    fun `a version whose assets are read by name is known to start without sounds, and once read without the network`() = runTest {
+        val marks = mapOf("1.7.10" to "", "1.6.4" to ""","virtual":true""", "1.5.2" to ""","map_to_resources":true""")
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { req ->
+            val url = req.url.toString()
+            requests += url
+            val version = marks.keys.firstOrNull { it in url }
+            when {
+                url == MANIFEST_URL -> respond(marks.keys.joinToString(",", """{"versions":[""", "]}") { """{"id":"$it","url":"https://test.invalid/$it.json"}""" }, HttpStatusCode.OK, jsonHeaders)
+                version != null && "index" in url -> respond("""{"objects":{}${marks.getValue(version)}}""", HttpStatusCode.OK, jsonHeaders)
+                version != null -> respond(
+                    """{"assetIndex":{"id":"i-$version","sha1":"${sha1("""{"objects":{}${marks.getValue(version)}}""")}","url":"https://test.invalid/index-$version"},"downloads":{"client":{"sha1":"c","size":1,"url":"u"}}}""",
+                    HttpStatusCode.OK, jsonHeaders,
+                )
+                else -> respond("missing: $url", HttpStatusCode.NotFound)
+            }
+        }
+        val p = provisioner(HttpClient(engine))
+
+        assertEquals(listOf(false, true, true), listOf("1.7.10", "1.6.4", "1.5.2").map { p.startsWithoutSounds(it) })
+        requests.clear()
+        assertTrue(p.startsWithoutSounds("1.6.4"))
+        assertTrue(requests.isEmpty(), "got $requests")
     }
 
     // Another launcher's tree is offered, not trusted: what matches the manifest is

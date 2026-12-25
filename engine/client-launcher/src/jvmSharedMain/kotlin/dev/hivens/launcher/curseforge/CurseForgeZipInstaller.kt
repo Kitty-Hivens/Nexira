@@ -105,6 +105,7 @@ class CurseForgeZipInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
             repository.put(instance)

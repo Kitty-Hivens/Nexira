@@ -100,6 +100,25 @@ class LanguageInFormerSettingsTest {
         assertEquals(I18nSettings("de"), files().peek(I18nSettingsDomain))
     }
 
+    /** A module switched off opens its settings at no start until it is switched on, long after others have saved. */
+    @Test
+    fun `a lost old file resets nothing of a module whose settings are opened only starts later`() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
+        fun files(service: SettingsService) = SettingsDomainFiles(dir, LegacySettingsThroughService(legacy, service, json))
+        files(SettingsService(json, legacy)).of(I18nSettingsDomain).update { it.copy(language = "de") }
+
+        legacy.writeText("{")
+        repeat(2) { start -> SettingsService(json, legacy).updateSettings { it.copy(audioQueueIndex = start) } }
+
+        val service = SettingsService(json, legacy)
+        val store = files(service).of(I18nSettingsDomain)
+        assertEquals(I18nSettings("de"), store.value.value)
+        assertEquals("de", service.getSettings().locale, "and the old file has it back")
+
+        store.update { it.copy(language = "en") }
+        assertEquals("en", legacyJson().getValue("locale").jsonPrimitive.content, "the default too, which an older build reads")
+    }
+
     @Test
     fun `a domain file that cannot be read takes what the old file holds, and is left as it is`() {
         legacy.writeText("""{"locale":"ru"}""")

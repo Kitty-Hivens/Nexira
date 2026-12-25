@@ -69,6 +69,7 @@ class GameCommandBuilderTest {
         javaMajor: Int = 8,
         redirectAuthHost: Boolean = true,
         authlibAgentJarPath: Path? = null,
+        played: SessionData = session(),
     ) = builder.buildPackCommand(
         javaExec = "/usr/bin/java",
         memoryMB = 4096,
@@ -79,7 +80,7 @@ class GameCommandBuilderTest {
         versionLabel = "Forge 1.12.2",
         javaMajor = javaMajor,
         runtime = runtime,
-        session = session(),
+        session = played,
         jvmArgsOverride = null,
         redirectAuthHost = redirectAuthHost,
         authlibAgentJarPath = authlibAgentJarPath,
@@ -141,6 +142,15 @@ class GameCommandBuilderTest {
     fun `a launch that leaves the loading screen alone or wants it adds nothing`() {
         assertFalse(earlyScreenCommand(null).any { it.startsWith("-Dfml.earlyprogresswindow") })
         assertFalse(earlyScreenCommand(true).any { it.startsWith("-Dfml.earlyprogresswindow") })
+    }
+
+    @Test
+    fun `the user type is the session's own, and legacy where it is offline`() {
+        fun typeOf(session: SessionData) = packCommand(played = session).let { it[it.indexOf("--userType") + 1] }
+
+        assertEquals("mojang", typeOf(session()))
+        assertEquals("msa", typeOf(session().copy(gameUserType = "msa")))
+        assertEquals("legacy", typeOf(session().copy(gameUserType = "msa", offline = true)))
     }
 
     @Test

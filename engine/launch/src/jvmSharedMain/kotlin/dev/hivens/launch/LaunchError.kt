@@ -32,6 +32,12 @@ sealed class LaunchError {
      */
     data object NoNatives : LaunchError()
 
+    /**
+     * This host has the natives of LWJGL and among them none of the library the game opens its window with. A phone has
+     * one for GLFW, which Minecraft leaves for SDL in 26.3.
+     */
+    data object NoWindow : LaunchError()
+
     /** Offline mode launched without an installed client directory. */
     data object OfflineNoClient : LaunchError()
 

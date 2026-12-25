@@ -50,7 +50,8 @@ class ProcessGameHost(
             onLog("The Java runtime at $javaExec is not a program -- refusing to launch", LauncherLogType.ERROR)
             throw PackPrepBlocked(LaunchError.Internal("java-not-executable"))
         }
-        return ProcessRuntime(javaExec, logHandler)
+        val major = JavaBinary.majorOf(Path.of(javaExec)) ?: request.javaMajor.takeIf { pinned.isNullOrEmpty() }
+        return ProcessRuntime(javaExec, major, logHandler)
     }
 
     internal companion object {
@@ -65,6 +66,7 @@ class ProcessGameHost(
 
 private class ProcessRuntime(
     private val javaExec: String,
+    override val javaMajor: Int?,
     private val logHandler: ProcessLogHandler,
 ) : PreparedRuntime {
 

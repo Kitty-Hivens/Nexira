@@ -49,6 +49,8 @@ class MirrorPackWork(
 
     override val keepsModsToTheBuild: Boolean = true
 
+    override val namesJava: Boolean = true
+
     override val contents: BuildReader = object : BuildReader {
         override suspend fun read(packId: String, build: String?): BuildContents =
             (if (build.isNullOrBlank()) client.fetchManifest(packId) else client.fetchManifestVersion(packId, build)).contents()

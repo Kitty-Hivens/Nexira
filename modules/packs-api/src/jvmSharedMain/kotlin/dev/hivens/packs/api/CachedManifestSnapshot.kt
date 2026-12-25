@@ -25,10 +25,23 @@ data class CachedManifestSnapshot(
     val authRequirement: SignInNeed? = null,
     /**
      * Whether [javaMajor] is what the author of the pack named. False where the source names none and it is only what
-     * the Minecraft version was read as when the pack was installed.
+     * the Minecraft version was read as when the pack was installed. Null on a record from before this field, which
+     * [runsOnBy] settles.
      */
-    val javaDeclared: Boolean = false,
+    val javaDeclared: Boolean? = null,
 ) {
     /** The Java the author of the pack named, or null where nobody did. */
-    val declaredJava: Int? get() = javaMajor.takeIf { javaDeclared }
+    val declaredJava: Int? get() = javaMajor.takeIf { javaDeclared == true }
+}
+
+/**
+ * [PackInstance.cachedManifest] as a launch reads it. A record from before [CachedManifestSnapshot.javaDeclared] does not hold
+ * whose word its Java is, so there the source of the pack answers, found in [works]: one whose builds all name their Java
+ * ([SourcePackWork.namesJava]) named this one too. A pack detached from its source keeps the word of that source.
+ */
+fun PackInstance.runsOnBy(works: PackWorks?): CachedManifestSnapshot? {
+    val kept = cachedManifest ?: return null
+    if (kept.javaDeclared != null) return kept
+    val named = works?.work((forkedFrom ?: packRef).origin)?.namesJava == true
+    return if (named) kept.copy(javaDeclared = true) else kept
 }

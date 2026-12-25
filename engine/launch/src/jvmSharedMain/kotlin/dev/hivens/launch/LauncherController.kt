@@ -2,6 +2,7 @@ package dev.hivens.launch
 
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.runsOnBy
 import dev.hivens.packs.api.switches
 import dev.hivens.pack.content.Switched
 import java.io.IOException
@@ -16,6 +17,7 @@ import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
+import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.NameUuid
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.GameSessions
@@ -80,6 +82,10 @@ class LauncherController(
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
+    /** The sign-in providers of this build, each of which names what the game is told its accounts are. */
+    private val providers: () -> AuthProviderRegistry? = { null },
+    /** Whether a version of Minecraft starts with no sounds, see [LaunchLogEvent.NoSounds]. */
+    private val startsWithoutSounds: suspend (gameVersion: String) -> Boolean = { false },
     /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
     private val settlePending: suspend (Path) -> List<String> = { folder -> PendingVariants.settleLocked(folder).also { OffPacks.putBackLocked(folder) } },
     /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
@@ -770,6 +776,13 @@ class LauncherController(
         // the same Minecraft on another loader can need another one.
         attempt.setStage(PrepareStage.JVM, 0.7f)
 
+        // A game with no sounds looks broken from inside, so it is told before there is one. A version that could not be
+        // read is no reason to stop here: the runtime is asked for it next, and that is where it fails.
+        val silent = runCatchingUnlessStopped { startsWithoutSounds(manifestSnapshot.minecraftVersion) }
+            .onFailure { logger.warn("Could not read how Minecraft {} keeps its sounds", manifestSnapshot.minecraftVersion, it) }
+            .getOrDefault(false)
+        if (silent) emit(LaunchLogEvent.NoSounds(manifestSnapshot.minecraftVersion))
+
         // 5. Spawn binding handed back to launchInternal.
         val contentFailed = AtomicBoolean(false)
         val guardFailed = AtomicBoolean(false)
@@ -1029,7 +1042,7 @@ class LauncherController(
     private suspend fun resolveOrFetchManifest(
         instance: PackInstance,
     ): Pair<CachedManifestSnapshot, PackInstance> {
-        instance.cachedManifest?.let { return it to instance }
+        instance.runsOnBy(works)?.let { return it to instance }
 
         val pin = instance.installedVersion
         logger.info(
@@ -1057,7 +1070,10 @@ class LauncherController(
      */
     private suspend fun openSession(attempt: Attempt, need: SignInNeed, shown: SessionData, instance: PackInstance, bound: Boolean): SessionData? =
         when (val answer = sessions()?.open(need.provider, need.server, instance.displayName) ?: SessionAnswer.NoProvider) {
-            is SessionAnswer.Ready -> answer.session.also { if (bound) emit(LaunchLogEvent.AuthSucceeded(it.uuid)) }
+            is SessionAnswer.Ready -> {
+                if (bound) emit(LaunchLogEvent.AuthSucceeded(answer.session.uuid))
+                providers()?.get(need.provider)?.let { answer.session.copy(gameUserType = it.gameUserType) } ?: answer.session
+            }
             SessionAnswer.NoProvider -> {
                 emit(if (bound) LaunchLogEvent.OfflineSkipAuth else LaunchLogEvent.UnboundOffline)
                 shown.toOffline()

@@ -101,6 +101,7 @@ class ShelfPacks(listing: PackListing) : PackListing by listing, SourcePackWork 
 | `repairer`            | Measures a pack against the build it is on and puts right what does not match: `PackRepair`. |
 | `contents`            | `BuildReader`: what a build contains, file by file, and what it changed since another.       |
 | `keepsModsToTheBuild` | Whether `mods/` is held to the build, so a mod a person put there is not kept.               |
+| `namesJava`           | Whether every build names the Java it was made for. False: the game version decides it.      |
 | `art`                 | The pack's cover, asked again on every start.                                                |
 
 The work is taken from whichever module brought the source, a jar's among them. Another module finds it by a pack's record:

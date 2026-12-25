@@ -3,9 +3,14 @@ package dev.hivens.launch.runtime
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
+import java.nio.file.Files
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The loader says what LWJGL a game has and with which natives, and only what nobody brought is named as missing. */
 class LwjglNativesTest {
@@ -18,6 +23,25 @@ class LwjglNativesTest {
 
     private fun missing(libraries: List<String>, natives: List<String> = emptyList()): List<String> =
         missingLwjglNatives(runtime(libraries, natives), "natives-linux-arm64").map { it.relativePath.substringAfterLast('/') }
+
+    /** Minecraft left GLFW for SDL in 26.3, and the natives built for a phone hold GLFW alone. */
+    @Test
+    fun `a game that opens its window through SDL needs it among the natives of the host`() {
+        val dir = Files.createTempDirectory("nexira-natives-")
+        fun jar(name: String, vararg entries: String): Path = dir.resolve(name).also { path ->
+            ZipOutputStream(Files.newOutputStream(path)).use { zip -> entries.forEach { zip.putNextEntry(ZipEntry(it)) } }
+        }
+        try {
+            val phone = listOf(jar("lwjgl.jar", "arm64/liblwjgl.so"), jar("host.jar", "arm64/libglfw.so"))
+            val sdl = runtime(listOf("org.lwjgl:lwjgl:3.4.3-mojang", "org.lwjgl:lwjgl-sdl:3.4.3-mojang"))
+
+            assertFalse(opensWindow(sdl, phone))
+            assertTrue(opensWindow(sdl, phone + jar("later.jar", "arm64/libSDL3.so")), "natives that bring it are enough")
+            assertTrue(opensWindow(runtime(listOf("org.lwjgl:lwjgl:3.4.1", "org.lwjgl:lwjgl-glfw:3.4.1")), phone), "26.2 and older")
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
 
     @Test
     fun `every module with no native is named at its own release, a variant's suffix dropped`() {

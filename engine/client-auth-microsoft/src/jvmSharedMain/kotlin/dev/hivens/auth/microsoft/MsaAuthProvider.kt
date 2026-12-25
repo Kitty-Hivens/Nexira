@@ -49,6 +49,7 @@ class MsaAuthProvider(
     override val id: String = PROVIDER_KEY
     override val displayName: String = "Microsoft"
     override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
+    override val gameUserType: String = "msa"
 
     override suspend fun login(username: String, password: String, serverId: String): SessionData =
         throw UnsupportedOperationException("Microsoft uses the device-code flow, not username/password")

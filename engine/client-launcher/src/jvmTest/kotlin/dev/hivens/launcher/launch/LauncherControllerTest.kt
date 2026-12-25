@@ -4,6 +4,7 @@ import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackRepair
 import dev.hivens.packs.api.PackRepairer
 import dev.hivens.packs.api.PackWorks
@@ -23,6 +24,8 @@ import dev.hivens.launch.SpawnResult
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
 
+import dev.hivens.auth.AuthProvider
+import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.GameSessions
 import dev.hivens.auth.SessionAnswer
 import dev.hivens.auth.SignInFailure
@@ -55,6 +58,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.awaitCancellation
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
@@ -95,6 +99,9 @@ class LauncherControllerTest {
         if (provider == SignInNeed.SMARTYCRAFT) SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token"))
         else SessionAnswer.NoProvider
     }
+
+    /** The sign-in providers of the build, or null where a test asks nothing of them. */
+    private var providers: AuthProviderRegistry? = null
 
     /** What was asked of them, the provider with the server. */
     private val asked = mutableListOf<Pair<String, String?>>()
@@ -159,6 +166,7 @@ class LauncherControllerTest {
         playTick: Duration = Duration.INFINITE,
         nanoTime: () -> Long = System::nanoTime,
         works: PackWorks = PackWorks { source },
+        startsWithoutSounds: suspend (String) -> Boolean = { false },
     ) = LauncherController(
         sessions           = { sessions },
         settingsService    = settingsService,
@@ -171,6 +179,8 @@ class LauncherControllerTest {
         appScope           = scope,
         work               = work,
         launchDefaults     = defaults,
+        providers          = { providers },
+        startsWithoutSounds = startsWithoutSounds,
         playTick           = playTick,
         nanoTime           = nanoTime,
     )
@@ -369,6 +379,25 @@ class LauncherControllerTest {
 
         assertEquals(runs, puts.first().cachedManifest)
         coVerify(exactly = 1) { contents.read(any(), any()) }
+    }
+
+    /** The record does not hold whose word its Java is, and Mojang's was taken over the author's. */
+    @Test
+    fun `a record from before the author's Java was marked is launched with it where the source always names one`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        val pack = packInstance("i-java").let { it.copy(cachedManifest = it.cachedManifest!!.copy(javaMajor = 17)) }
+        Files.createDirectories(sandbox.resolve("instances").resolve(pack.instanceDirName))
+        coEvery { packRepository.get(pack.id) } returns pack
+        val launched = slot<CachedManifestSnapshot>()
+        coEvery {
+            launcherService.launchPackClient(any(), capture(launched), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Failed(LaunchError.NoNatives)
+
+        val naming = PackWorks { object : SourcePackWork { override val namesJava = true } }
+        newController(this, works = naming).launchPackInstance(SessionData(playerName = "tester", uuid = "u"), pack)
+        advanceUntilIdle()
+
+        assertEquals(17, launched.captured.declaredJava)
     }
 
     /** Legacy Forge substitutes a published build for one that never was; the pack keeps what it names. */
@@ -1099,6 +1128,21 @@ class LauncherControllerTest {
         assertEquals("licensed", captured.captured.playerName)
     }
 
+    /** Every session was told as a Mojang one, a Microsoft account included. */
+    @Test
+    fun `the game is told what the provider of its account names it`() = runTest {
+        fun provider(id: String, type: String) = mockk<AuthProvider> {
+            every { this@mockk.id } returns id
+            every { gameUserType } returns type
+        }
+        providers = AuthProviderRegistry(listOf(provider(SignInNeed.MICROSOFT, "msa"), provider(SignInNeed.SMARTYCRAFT, "mojang")))
+        accounts = { SessionAnswer.Ready(SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "token")) }
+        val shown = SessionData(playerName = "tester", uuid = "u")
+
+        assertEquals("msa", capturePackSession(shown, scBoundPackInstance(authRequirement = null))?.gameUserType)
+        assertEquals("mojang", capturePackSession(shown, scBoundPackInstance())?.gameUserType)
+    }
+
     /** A pack that names nobody wants a licence, and a SmartyCraft account is none. Offline mode does not stand in for one. */
     @Test
     fun `an unbound pack is refused by name where nobody is signed in with Microsoft`() = runTest {
@@ -1198,6 +1242,35 @@ class LauncherControllerTest {
         assertEquals("tester", session?.playerName, "as the account of the pack, and not the one that is shown")
         assertEquals("", session?.accessToken, "a launch that never reached auth is an offline launch")
         assertEquals(true, session?.offline)
+    }
+
+    /** Nothing in a silent game says why it is silent. */
+    @Test
+    fun `a version that starts without its sounds is told before the game is started, and one that cannot be read starts`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        coJustRun { packRepository.put(any()) }
+        val events = mutableListOf<LaunchLogEvent>()
+        var toldBefore: Boolean? = null
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } coAnswers {
+            toldBefore = LaunchLogEvent.NoSounds("1.12.2") in events
+            SpawnResult.Failed(LaunchError.NoNatives)
+        }
+        suspend fun launchWith(sounds: suspend (String) -> Boolean) {
+            val controller = newController(this, startsWithoutSounds = sounds)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { controller.events.toList(events) }
+            controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u"), scBoundPackInstance(authRequirement = null))
+            advanceUntilIdle()
+            collector.cancel()
+        }
+
+        launchWith { true }
+        assertEquals(true, toldBefore)
+
+        events.clear()
+        launchWith { throw IOException("no network") }
+        assertEquals(false, toldBefore, "the game was asked for all the same")
     }
 
     /** The question is put while the launch waits, so giving it up ends that launch, and there is nothing to report. */

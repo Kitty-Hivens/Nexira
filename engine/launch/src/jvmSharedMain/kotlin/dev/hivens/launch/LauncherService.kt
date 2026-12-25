@@ -8,6 +8,7 @@ import dev.hivens.launch.LauncherLogType
 import dev.hivens.auth.SessionData
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.HeapDeriver
+import dev.hivens.jvm.JavaFlags
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.SpawnResult
@@ -119,15 +120,18 @@ class LauncherService(
         }
 
         // 3. Java. The one the loader's build is made for first, then what the author of
-        // the pack named, then Mojang's for the version. What the record
-        // carries besides is an old reading of the version, for when Mojang names none.
+        // the pack named, then Mojang's for the version, then a reading of the version.
         // Which Java that major means, and whether one has to be fetched, is the host's
         // to answer.
-        val javaMajor = IJavaManager.runsOn(resolved.loaderJavaMajor ?: manifest.declaredJava ?: resolved.javaMajor ?: manifest.javaMajor)
+        val javaMajor = IJavaManager.forLaunch(mcVersion, loader = resolved.loaderJavaMajor, author = manifest.declaredJava, mojang = resolved.javaMajor)
         // Before a Java is fetched for a game that cannot start on it.
         if (!resolved.hasLwjglNatives) {
             log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })
             throw PackPrepBlocked(LaunchError.NoNatives)
+        }
+        if (!resolved.hasWindow) {
+            log.error("Not starting {}: {} opens its window through a library that is not among {}", displayName, mcVersion, resolved.natives.map { it.fileName })
+            throw PackPrepBlocked(LaunchError.NoWindow)
         }
         val prepared = host.prepare(
             RuntimeRequest(
@@ -138,6 +142,15 @@ class LauncherService(
             onLog,
         )
         val javaExec = prepared.description
+
+        // The arguments were written for the Java the pack had then, by hand or by the builder.
+        val typedArgs = runtime.jvmArgs?.split(WHITESPACE)?.filter { it.isNotEmpty() }.orEmpty()
+        val refusedArgs = prepared.javaMajor?.let { JavaFlags.refusedBy(it, typedArgs) }.orEmpty()
+        if (refusedArgs.isNotEmpty()) {
+            val left = "Left out of the JVM arguments, Java ${prepared.javaMajor} has no such option: ${refusedArgs.joinToString(" ")}"
+            log.warn("{}: {}", displayName, left)
+            onLog(left, LauncherLogType.WARN)
+        }
 
         val typedHeap = JvmHeapArgs.maxIn(runtime.jvmArgs)
         if (typedHeap.isEmpty()) {
@@ -195,7 +208,7 @@ class LauncherService(
             javaMajor = javaMajor,
             runtime = resolved,
             session = sessionData,
-            jvmArgsOverride = runtime.jvmArgs,
+            jvmArgsOverride = (typedArgs - refusedArgs.toSet()).joinToString(" "),
             redirectAuthHost = redirectAuthHost,
             restrictJvmArgs = boundLaunch,
             agentJarPath = adaptive.agentJar,
@@ -283,9 +296,10 @@ class LauncherService(
         // the deriver.
         val samples = HeapDeriver.foldSample(profile.recentSamples, last, ProfilerProfileStore.SAMPLE_WINDOW)
 
-        // 1024 == the modded-client floor normalizeMemory also enforces.
+        // 1024 == the modded-client floor normalizeMemory also enforces. Before anything was derived the heap the pack
+        // ran with is the baseline, and without it one light session took the heap down to its own peak.
         val derived = HeapDeriver.derive(
-            samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = profile.derivedHeapMb,
+            samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = profile.derivedHeapMb ?: baseMemoryMb,
         )
         if (samples != profile.recentSamples || derived != profile.derivedHeapMb) {
             profilerStore.writeProfile(
@@ -312,6 +326,8 @@ class LauncherService(
     }
 
     internal companion object {
+        private val WHITESPACE = Regex("\\s+")
+
         /**
          * Whether a launch bound to a SmartyCraft server can join it: bound, and
          * carrying a session with a token. An offline session has none to send.

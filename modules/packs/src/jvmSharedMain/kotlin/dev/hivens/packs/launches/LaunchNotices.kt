@@ -67,6 +67,8 @@ internal class LaunchNotices(
                 }
                 pack.say("auth:${pack.id}", severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
             }
+            is LaunchLogEvent.NoSounds ->
+                pack.say("sounds:${pack.id}", Severity.Warn, Kind.Sticky, s.text("notifNoSoundsTitle"), s.text("notifNoSoundsBody", event.version))
             else -> Unit
         }
     }
@@ -127,5 +129,6 @@ internal class LaunchNotices(
         LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
         LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")
         LaunchError.NoNatives -> text("notifReasonNoNatives")
+        LaunchError.NoWindow -> text("notifReasonNoWindow")
     }
 }

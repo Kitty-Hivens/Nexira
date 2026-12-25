@@ -4,6 +4,7 @@ import dev.hivens.launch.api.loader.MojangJavaVersion
 import dev.hivens.launch.api.loader.MojangArguments
 import dev.hivens.launch.api.loader.MojangArtifact
 import dev.hivens.launch.api.loader.MojangLibrary
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -71,6 +72,10 @@ data class MojangDownloads(
 @Serializable
 data class MojangAssetIndex(
     val objects: Map<String, MojangAssetObject> = emptyMap(),
+    /** Whether the game reads the files by name from a folder of their own, as 1.6 to 1.7.2 do. */
+    val virtual: Boolean = false,
+    /** Whether it reads them by name from `resources/` in its own folder, as 1.5.2 and older do. */
+    @SerialName("map_to_resources") val mapToResources: Boolean = false,
 )
 
 @Serializable

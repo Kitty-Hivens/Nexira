@@ -151,6 +151,7 @@ class RetiredClientAdopter(
                 // on every launch, which moved and needed the network.
                 loaderVersion = loaderVersion.orEmpty(),
                 javaMajor = javaManager.detectJavaVersion(mc),
+                javaDeclared = false,
             ),
         )
         repository.put(instance)

@@ -473,6 +473,8 @@ fun Declarations.launchPipeline() {
             work                 = get(),
             // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
             launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
+            providers            = { find<AuthProviderRegistry>() },
+            startsWithoutSounds  = { version -> get<RuntimeProvisioner>().startsWithoutSounds(version) },
         )
     }
 

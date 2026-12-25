@@ -1,8 +1,10 @@
 package dev.hivens.pack.page
 
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.api.runsOnBy
 import androidx.compose.runtime.Composable
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.packs.api.PackRepository
@@ -38,6 +40,9 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
     /** What the source of [pack] does to its packs, or null where the pack has none or it is not loaded. */
     fun workOf(pack: PackInstance): SourcePackWork? = services.find<PackWorks>()?.work(pack.packRef.origin)
+
+    /** What [pack] runs on, as its launch reads it. */
+    fun runsOn(pack: PackInstance): CachedManifestSnapshot? = pack.runsOnBy(services.find<PackWorks>())
 
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }

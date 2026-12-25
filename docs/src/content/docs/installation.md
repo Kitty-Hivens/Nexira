@@ -68,7 +68,7 @@ The launcher declares no oldest version of its own. It reads Mojang's version ma
 
 The real limit is the assets. From **1.7.3** Mojang publishes the asset index the launcher builds, hashed objects in a shared store, and everything from there to the newest release is complete.
 
-Older versions ask for one of two other layouts, and the launcher builds neither. Checked against Mojang's manifest rather than inferred: 1.6 through 1.7.2 carry the `legacy` index marked `virtual`, whose files have to be written out by name before the game starts, and 1.5.2 and older carry the `pre-1.6` index marked `map_to_resources`, whose files go into the game directory itself. Those versions start, and they start without the sounds and the language files those layouts carry.
+Older versions ask for one of two other layouts, and the launcher builds neither. Checked against Mojang's manifest rather than inferred: 1.6 through 1.7.2 carry the `legacy` index marked `virtual`, whose files have to be written out by name before the game starts, and 1.5.2 and older carry the `pre-1.6` index marked `map_to_resources`, whose files go into the game directory itself. Those versions start, and they start without the sounds and the language files those layouts carry. A notice says so before the game is up.
 
 So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is why LiteLoader, whose own range begins at 1.5, is offered.
 
@@ -79,7 +79,7 @@ So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is wh
 2. Open it and allow installing apps from that source when Android asks
 3. Install and open Nexira
 
-It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop.
+It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 to 26.2, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop. From 26.3 on Minecraft opens its window through SDL, which there is no build of for a phone yet, so those versions are refused there by name.
 
 ## First launch
 

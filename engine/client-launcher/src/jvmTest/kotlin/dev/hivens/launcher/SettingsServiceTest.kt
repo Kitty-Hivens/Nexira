@@ -9,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -64,6 +65,36 @@ class SettingsServiceTest {
         assertEquals("{\"audioQueueIndex\":3}", Files.readString(file), "a default here would read as a choice")
         assertEquals(3, SettingsService(json, file).getSettings().audioQueueIndex)
     }
+
+    @Test
+    fun `a field the file lacks is not written as its default, at the next start or after a second broken file`() {
+        val file = workDir / "settings.json"
+        Files.writeString(file, "{")
+        SettingsService(json, file).updateSettings { it.copy(audioQueueIndex = 3) }
+
+        val next = SettingsService(json, file)
+        next.updateSettings { it.copy(locale = "de") }
+        assertEquals(setOf("locale", "audioQueueIndex"), fieldsIn(file))
+
+        Files.writeString(file, "{")
+        next.updateSettings { it.copy(offlinePlayerName = "Steve") }
+        assertEquals(setOf("locale", "audioQueueIndex", "offlinePlayerName"), fieldsIn(file))
+
+        Files.delete(file)
+        SettingsService(json, file).updateSettings { it.copy(closeAfterStart = true) }
+        assertEquals(setOf("closeAfterStart"), fieldsIn(file), "a deleted file is a lost one as well")
+    }
+
+    @Test
+    fun `a field the file holds stays in it as it goes back to its default`() {
+        val file = workDir / "settings.json"
+        val svc = SettingsService(json, file)
+        svc.updateSettings { it.copy(audioVolume = 0.5f) }
+        svc.updateSettings { it.copy(audioVolume = 1f) }
+        assertEquals("{\"audioVolume\":1.0}", Files.readString(file))
+    }
+
+    private fun fieldsIn(file: Path): Set<String> = json.parseToJsonElement(Files.readString(file)).jsonObject.keys
 
     @Test
     fun `an edit by hand that cannot be read costs a running launcher nothing`() {

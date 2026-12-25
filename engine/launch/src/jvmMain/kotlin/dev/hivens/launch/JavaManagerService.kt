@@ -61,7 +61,7 @@ class JavaManagerService(
     override suspend fun installed(): List<JavaRuntime> = withContext(Dispatchers.IO) {
         majors.mapNotNull { major ->
             val folder = folderOf(major)
-            val version = findJavaExecutable(folder)?.let(::versionOf) ?: return@mapNotNull null
+            val version = findJavaExecutable(folder)?.let(JavaBinary::versionOf) ?: return@mapNotNull null
             // A file may go while it is being counted, where one is being replaced.
             val bytes = runCatching { Files.walk(folder).use { all -> all.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }.mapToLong(Files::size).sum() } }
             JavaRuntime(major, version, folder, bytes.getOrDefault(0L))
@@ -89,12 +89,6 @@ class JavaManagerService(
     }
 
     private fun folderOf(major: Int): Path = runtimesDir.resolve(runtimeFolderName(major, RuntimeTarget.current()))
-
-    /** `JAVA_VERSION` out of the `release` file every JDK carries beside its `bin`. */
-    private fun versionOf(java: Path): String? = runCatching {
-        Files.readAllLines(java.parent.parent.resolve("release")).firstOrNull { it.startsWith("JAVA_VERSION=") }
-            ?.substringAfter('=')?.trim('"')?.takeIf { it.isNotBlank() }
-    }.getOrNull()
 
     private suspend fun provision(
         javaMajor: Int,

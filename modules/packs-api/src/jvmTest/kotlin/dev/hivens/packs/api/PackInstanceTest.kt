@@ -42,4 +42,19 @@ class PackInstanceTest {
 
         assertFalse("installedVersion" in written, written)
     }
+
+    /** The field came after the packs did, and every record from before it reads as null. */
+    @Test
+    fun `a Java kept before anybody wrote whose word it is, is the author's where the source always names one`() {
+        val before = json.decodeFromString(CachedManifestSnapshot.serializer(), """{"minecraftVersion":"1.16.5","loaderName":"forge","loaderVersion":"36","javaMajor":17}""")
+        val kept = pack("1.1", "1.0").copy(cachedManifest = before)
+        val works = PackWorks { origin -> object : SourcePackWork { override val namesJava = origin.id == "Mirror" } }
+        assertNull(before.declaredJava)
+
+        assertEquals(17, kept.runsOnBy(works)?.declaredJava)
+        assertEquals(17, kept.copy(packRef = kept.packRef.copy(origin = PackOrigin.Local), forkedFrom = kept.packRef).runsOnBy(works)?.declaredJava, "detached from that source")
+        assertNull(kept.copy(packRef = kept.packRef.copy(origin = PackOrigin("Modrinth"))).runsOnBy(works)?.declaredJava, "a source that names none")
+        assertNull(kept.runsOnBy(null)?.declaredJava, "the source is not here to ask")
+        assertNull(kept.copy(cachedManifest = before.copy(javaDeclared = false)).runsOnBy(works)?.declaredJava, "what is written stands")
+    }
 }

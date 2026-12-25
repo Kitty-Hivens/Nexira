@@ -38,6 +38,12 @@ interface PreparedRuntime {
     val description: String
 
     /**
+     * The major of the Java the game will run on, which is not the one asked for where the instance has a Java of its own.
+     * Null where it cannot be told.
+     */
+    val javaMajor: Int?
+
+    /**
      * Starts [launch] with [workDir] as the game directory. Output lines go to
      * [onLog], [onDrained] runs once both of the game's output streams have ended,
      * and [afterExit] once the game has exited.

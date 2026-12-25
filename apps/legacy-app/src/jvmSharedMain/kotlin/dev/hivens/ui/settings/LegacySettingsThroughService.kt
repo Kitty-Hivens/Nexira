@@ -23,6 +23,10 @@ class LegacySettingsThroughService(
 
     override fun write(fields: Map<String, JsonElement>) {
         service.updateSettings { current ->
+            // The service writes a default only for a field the file holds already, and a mirrored one belongs there whatever
+            // its value. Put in here, since nothing else writes the file while the service runs this.
+            val former = LegacySettingsFile(file)
+            if (former.read()?.keys?.containsAll(fields.keys) != true) former.write(fields)
             val now = json.encodeToJsonElement(SettingsData.serializer(), current).jsonObject
             json.decodeFromJsonElement(SettingsData.serializer(), JsonObject(now + fields))
         }

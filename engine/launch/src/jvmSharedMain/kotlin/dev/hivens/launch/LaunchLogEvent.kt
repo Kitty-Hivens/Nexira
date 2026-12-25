@@ -70,6 +70,9 @@ sealed class LaunchLogEvent {
      */
     data object InstanceUnverified : LaunchLogEvent()
 
+    /** The launch goes ahead without the sounds and languages of Minecraft [version], whose assets have a layout nothing here builds. */
+    data class NoSounds(val version: String) : LaunchLogEvent()
+
     data object Launching : LaunchLogEvent()
 
     /** A single line from the spawned game process's stdout or stderr. */

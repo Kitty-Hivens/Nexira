@@ -71,9 +71,10 @@ internal fun PackRuntimeSection(
     save: (PackEdit) -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val profilerStore = packPageEngine().profiles
-    val settingsService = packPageEngine().settings
-    val runtimes = packPageEngine().runtimes
+    val engine = packPageEngine()
+    val profilerStore = engine.profiles
+    val settingsService = engine.settings
+    val runtimes = engine.runtimes
     val runtime = pack.runtime
     val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
     val launched = runtime.filledFrom(defaults)
@@ -109,7 +110,7 @@ internal fun PackRuntimeSection(
     // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.
     val manifest = pack.cachedManifest
     val major by produceState<Int?>(null, runtimes, manifest) {
-        value = manifest?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.loaderVersion, it.declaredJava) }
+        value = engine.runsOn(pack)?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.loaderVersion, it.declaredJava) }
     }
 
     var showJvmBuilder by remember(pack.id) { mutableStateOf(false) }

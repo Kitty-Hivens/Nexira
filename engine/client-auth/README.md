@@ -35,6 +35,7 @@ It takes as long as the person does, and cancelling it takes the question away.
 
 ## What to know
 
+- **`gameUserType` is what the game is told an account is**, its `--userType`. Leave `mojang` for a service that stands in for Mojang's, and name your own otherwise.
 - **A provider is a backend.** It speaks to its service and hands back values. It draws nothing and reads no picture: whether a skin has narrow arms comes to it in `upload`, and a wrong size is the service's to refuse.
 - **`bare` is not the same as nothing known.** An account known to have no skin is drawn in a default one. Where the service did not answer, leave `bare` false.
 - **`Permitted.Unknown` is an answer.** Give it rather than `No` when the service could not be asked.

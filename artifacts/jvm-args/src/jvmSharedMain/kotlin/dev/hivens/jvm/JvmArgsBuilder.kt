@@ -324,24 +324,19 @@ data class ZgcTuning(
     val generational: Boolean = true,
 ) {
     /**
-     * [javaMajor] is the runtime these args are composed for. `-XX:+ZGenerational`
-     * is known to JDK 21 to 23 alone: before them ZGC has no generations, and after
-     * them it has no other mode. Anywhere else the flag is not ignored but rejected,
-     * `Unrecognized VM option 'ZGenerational'`, and the game does not start. A null
-     * major is a target nobody knows, so the flag is left out there as well.
+     * [javaMajor] is the runtime these args are composed for, and `-XX:+ZGenerational`
+     * is written where [JavaFlags] has it. A null major is a target nobody knows, so
+     * the flag is left out there as well.
      */
     fun toArgs(javaMajor: Int? = null): List<String> = buildList {
         if (unlockExperimentalVMOptions) add("-XX:+UnlockExperimentalVMOptions")
-        if (generational && javaMajor in ZGENERATIONAL_KNOWN_TO) {
+        if (generational && javaMajor != null && JavaFlags.has("ZGenerational", javaMajor)) {
             add("-XX:+ZGenerational")
         }
     }
 
     companion object {
         val Defaults = ZgcTuning()
-
-        /** The JDKs that recognise `-XX:+ZGenerational`. */
-        val ZGENERATIONAL_KNOWN_TO = 21..23
     }
 }
 
