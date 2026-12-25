@@ -146,7 +146,18 @@ class WardrobeTest {
         assertEquals(AddedView.NOT_A_PICTURE, wardrobe.added.until { it?.ticket == "bytes" }?.refusal)
         wardrobe.add(AddLook(png(BLUE, 100, 70), "x", LookKind.Skin, "size"))
         assertEquals(AddedView.WRONG_SIZE, wardrobe.added.until { it?.ticket == "size" }?.refusal)
+        wardrobe.add(AddLook(png(BLUE, 4160, 4160), "x", LookKind.Skin, "large"))
+        assertEquals(AddedView.WRONG_SIZE, wardrobe.added.until { it?.ticket == "large" }?.refusal, "more pixels than are ever decoded")
         assertTrue(wardrobe.view.value!!.skins.isEmpty())
+    }
+
+    @Test
+    fun `the largest HD skin is taken in`() = runBlocking {
+        val wardrobe = wardrobe()
+        wardrobe.add(AddLook(png(BLUE, 4096, 4096), "HD", LookKind.Skin, "hd"))
+        val added = withTimeout(30_000) { wardrobe.added.first { it?.ticket == "hd" } }
+        assertNull(added?.refusal)
+        assertEquals(1, wardrobe.view.value!!.skins.size)
     }
 
     @Test

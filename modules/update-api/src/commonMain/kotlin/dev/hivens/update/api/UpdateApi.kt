@@ -26,6 +26,8 @@ object UpdateApi {
      * 3.0: the update keeps its own settings, [UpdateKeys.Settings] and [UpdateKeys.UpdateSettings] over
      * [LauncherUpdateSettings], where the launcher's one settings file held them. [ReleaseChannel] and
      * [LauncherUpdateMode] are this API's now.
+     *
+     * 3.1: [UpdateKeys.Origin], which launcher runs.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 1)
 }

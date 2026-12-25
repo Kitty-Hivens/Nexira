@@ -473,6 +473,11 @@ class ModrinthPackUpdaterTest {
         assertEquals("INNER", dir.resolve("mods/1.20.1/inner.jar").readText())
     }
 
+    /** Whether a reattach holds an archive of its own under [home]. */
+    private fun tookOver(home: Path): Boolean = Files.list(home).use { entries ->
+        entries.filter { it.fileName.toString().startsWith("apply-") }.toList()
+    }.any { held -> Files.list(held).use { files -> files.anyMatch { it.fileName.toString().endsWith(".mrpack") } } }
+
     /**
      * A cancelled preview's cleanup and a new preview's tidying each deleted the
      * instance's archive folder, which a running reattach was reading its archive
@@ -493,7 +498,8 @@ class ModrinthPackUpdaterTest {
             val running = launch(Dispatchers.IO) { h.instances.reattach(detached, shown.confirmation) }
             // Bounded, so a reattach that never takes the archive over fails here and says so.
             withTimeout(30.seconds) {
-                while (Files.list(home).use { entries -> entries.noneMatch { it.fileName.toString().startsWith("apply-") } }) delay(10)
+                // The archive and not its folder, which is made first: a cleanup in between takes the archive from the preview.
+                while (!tookOver(home)) delay(10)
             }
             failing.set(true)
             val failed = runCatching { h.instances.previewReattach(detached) }

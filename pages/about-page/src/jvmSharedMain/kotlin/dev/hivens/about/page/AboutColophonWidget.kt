@@ -162,7 +162,8 @@ private fun Masthead(s: Strings) {
 /**
  * The version that runs and when its commit was made, on one quiet line, and the newer one where the launcher's own
  * update knows of it. The update's dialog says the rest, so this only opens it, named for where the update stands: one
- * that is ready says so, and one that has to be installed is drawn as the warning it is.
+ * that is ready says so, one that has to be installed is drawn as the warning it is, and one that did not start is not
+ * offered.
  */
 @Composable
 private fun Build(s: Strings) {
@@ -186,17 +187,23 @@ private fun Build(s: Strings) {
     if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return
     val named = "v" + target.removePrefix("v")
     val ready = view.phase == UpdatePhase.Ready
-    val urgent = view.urgency != UpdateUrgency.Normal && !ready
+    val givenUp = view.phase is UpdatePhase.RolledBack
+    val urgent = view.urgency != UpdateUrgency.Normal && !ready && !givenUp
     Spacer(Modifier.height(12.dp))
     NxButton(
         label   = when {
+            givenUp -> s.text("aboutNewVersionGivenUp", named)
             ready -> s.text("aboutNewVersionReady", named)
             urgent -> s.text("aboutNewVersionUrgent", named)
             else -> s.text("aboutNewVersion", named)
         },
         onClick = details,
         style   = if (urgent) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
-        icon    = if (ready) NxIcon.RestartAlt else NxIcon.Download,
+        icon    = when {
+            givenUp -> NxIcon.Warning
+            ready -> NxIcon.RestartAlt
+            else -> NxIcon.Download
+        },
         compact = true,
     )
 }

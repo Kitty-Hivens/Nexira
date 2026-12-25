@@ -9,13 +9,14 @@ data class RasterSize(val width: Int, val height: Int) {
 }
 
 /**
- * Limits for an untrusted picture, checked before decoding. [maxPixels] 16 million is 4000 by 4000.
+ * Limits for an untrusted picture, checked before decoding. [maxPixels] is 4096 by 4096, the largest skin there is, which
+ * decodes to 64 MiB.
  *
  * One constructor overload per default, so a module compiled against these two limits keeps working when a third is
  * added.
  */
 data class RasterLimits @JvmOverloads constructor(
-    val maxPixels: Long = 16_000_000L,
+    val maxPixels: Long = 4096L * 4096L,
     val maxSourceBytes: Long = 32L * 1024 * 1024,
 ) {
     companion object {

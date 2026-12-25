@@ -13,6 +13,7 @@ import dev.hivens.auth.Permitted
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.raster.api.Raster
+import dev.hivens.raster.api.RasterLimits
 import dev.hivens.raster.api.Rasters
 import dev.hivens.wardrobe.api.AddLook
 import dev.hivens.wardrobe.api.AddedView
@@ -237,7 +238,7 @@ internal class Wardrobe(
         val work = change("take a look in") {
             val raster = decode(request.png)
             ended = when {
-                raster == null -> AddedView(request.ticket, refusal = AddedView.NOT_A_PICTURE)
+                raster == null -> AddedView(request.ticket, refusal = if (tooLarge(request.png)) AddedView.WRONG_SIZE else AddedView.NOT_A_PICTURE)
                 request.kind == LookKind.Skin && !raster.isSkin -> AddedView(request.ticket, refusal = AddedView.WRONG_SIZE)
                 else -> AddedView(
                     request.ticket,
@@ -291,6 +292,9 @@ internal class Wardrobe(
         entry.kind == SkinLibrary.Kind.Skin && library.bytes(entry.id)?.let(::decode)?.isSlim == true
 
     private fun decode(bytes: ByteArray): Raster? = rasters?.decode(bytes)
+
+    /** Whether [bytes] are a picture of more pixels than [decode] takes, by its header. */
+    private fun tooLarge(bytes: ByteArray): Boolean = (rasters?.measure(bytes)?.pixels ?: 0) > RasterLimits.Default.maxPixels
 
     private val LookKind.kept: SkinLibrary.Kind get() = if (this == LookKind.Cape) SkinLibrary.Kind.Cape else SkinLibrary.Kind.Skin
 

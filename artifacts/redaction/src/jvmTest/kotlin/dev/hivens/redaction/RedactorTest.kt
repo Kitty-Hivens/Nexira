@@ -155,6 +155,30 @@ class RedactorTest {
     }
 
     @Test
+    fun `a sign-in answer leaks no secret under the names the bridge and OAuth give them`() {
+        val (token, ticket, continuation) = listOf("game-token", "ticket-1", "carry.me")
+        val (access, refresh, device) = listOf("MSA_AT", "M.C5_BAY.0.U.-Cg*!x", "DEV-1")
+        val lines = listOf(
+            """{"playerName":"Steve","token":"$token","ticket":"$ticket"}""",
+            """{"state":"needs-code","continuation" : "$continuation"}""",
+            """{"access_token":"$access","refresh_token":"$refresh","expires_in":3600}""",
+            """{\"device_code\":\"$device\"}""",
+        )
+        val redacted = lines.map(Redactor::redact)
+        for (secret in listOf(token, ticket, continuation, access, refresh, device)) assertTrue(redacted.none { secret in it }, "$secret leaked: $redacted")
+        assertTrue("Steve" in redacted.first(), "the rest of the body stays readable")
+        assertEquals(redacted, redacted.map(Redactor::redact))
+    }
+
+    @Test
+    fun `an object written out leaks no ticket, and prose about tokens is left alone`() {
+        val ticket = "Zm9vYmFyYmF6cXV4Zm9vYmFy"
+        assertFalse(ticket in Redactor.redact("BridgeSession(playerName=Steve, token=$ticket, ticket=$ticket, money=3)"))
+        val text = "token refresh failed: 400 invalid_grant, a continuation of the sign-in is needed"
+        assertEquals(text, Redactor.redact(text))
+    }
+
+    @Test
     fun `the uid rule keeps its hands off uuid`() {
         // "uuid" contains "uid", and the two have separate rules with separate
         // replacements: one is a credential, the other an identifier.

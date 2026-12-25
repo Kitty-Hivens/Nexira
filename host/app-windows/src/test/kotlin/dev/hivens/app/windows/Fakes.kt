@@ -2,6 +2,7 @@ package dev.hivens.app.windows
 
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.draw.api.DrawTargets
+import dev.hivens.draw.api.DrawsWith
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.Platform
@@ -144,9 +145,17 @@ class FakeWindows(private val say: Say) : Windows {
     /** What the windowing system hands back instead of what was asked for, as every tiling one does. */
     var gives: ((WindowSpec) -> WindowState)? = null
 
+    /** What the windowing system throws instead of opening, or null to open. */
+    var refuses: (WindowSpec) -> Throwable? = { null }
+
+    /** What every window was asked for, the refused ones too. */
+    val asked = ArrayList<WindowSpec>()
+
     private var next = 1L
 
     override fun open(spec: WindowSpec): Window {
+        asked += spec
+        refuses(spec)?.let { throw it }
         val handle = WindowHandle(next++)
         val gave = gives?.invoke(spec) ?: WindowState(
             width = spec.width,
@@ -208,10 +217,16 @@ class FakeWindow(
 }
 
 /** Somewhere to draw that draws nowhere. */
-class FakeTargets(private val say: Say) : DrawTargets {
+class FakeTargets(private val say: Say, override val drawsWith: DrawsWith = DrawsWith.Processor) : DrawTargets {
     val made = ArrayList<FakeTarget>()
-    override fun open(handle: Long, width: Int, height: Int): DrawTarget =
-        FakeTarget(handle, width, height, say).also { made += it }
+
+    /** Thrown instead of making a target, as a system that gives the window no context does. */
+    var refuses: (() -> Throwable)? = null
+
+    override fun open(handle: Long, width: Int, height: Int): DrawTarget {
+        refuses?.let { throw it() }
+        return FakeTarget(handle, width, height, say).also { made += it }
+    }
 }
 
 class FakeTarget(val handle: Long, width: Int, height: Int, private val say: Say) : DrawTarget {

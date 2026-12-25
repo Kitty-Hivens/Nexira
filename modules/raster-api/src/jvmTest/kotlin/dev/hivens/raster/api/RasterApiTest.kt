@@ -65,8 +65,8 @@ class RasterApiTest {
     }
 
     @Test
-    fun `the default limits are 16 million pixels and 32 MiB`() {
-        assertEquals(16_000_000L, RasterLimits.Default.maxPixels)
+    fun `the default limits are 4096 by 4096 pixels and 32 MiB`() {
+        assertEquals(RasterSize(4096, 4096).pixels, RasterLimits.Default.maxPixels)
         assertEquals(32L * 1024 * 1024, RasterLimits.Default.maxSourceBytes)
     }
 }

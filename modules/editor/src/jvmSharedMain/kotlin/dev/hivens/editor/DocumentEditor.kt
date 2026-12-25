@@ -69,6 +69,8 @@ class DocumentEditor(
     private val mint: (String) -> String = { "${it.substringBefore('#')}#${UUID.randomUUID().toString().take(8)}" },
     /** Gives a widget copied under a new name the state of the one it was copied from. */
     private val copyState: (from: String, to: String) -> Unit = { _, _ -> },
+    /** Keeps the document as a session of arranging found it, handed over once, with the first change of the session. */
+    private val keepFound: (Document) -> Unit = {},
 ) {
     @Volatile
     private var admission: DocumentAdmission = admission
@@ -89,6 +91,7 @@ class DocumentEditor(
     // Touched only on [writes].
     private val history = EditHistory<Document>()
     private var recording = false
+    private var found = false
 
     private val _canUndo = mutableStateOf(false)
     private val _canRedo = mutableStateOf(false)
@@ -116,6 +119,7 @@ class DocumentEditor(
         _editing.value = on
         scope.launch(writes) {
             recording = on
+            found = false
             if (!on) history.clear()
             publish()
         }
@@ -162,7 +166,18 @@ class DocumentEditor(
         val after = store.document.value
         if (recording) history.record(key, before, after)
         publish()
+        keepIfFirst(before, after)
         if (before != after) landed?.invoke(before, after)
+    }
+
+    /**
+     * With the first change and not as the editor opens: the way back is a preset, which is applied from the editor, so
+     * opening it to go back would put what is wrong now over what was kept.
+     */
+    private fun keepIfFirst(before: Document, after: Document) {
+        if (!recording || found || before == after) return
+        found = true
+        keepFound(before)
     }
 
     /** The person's word on [consent]: yes makes the document theirs and lands the waiting edit, no drops it. */
@@ -414,11 +429,14 @@ class DocumentEditor(
 
     /**
      * Gives up the person's own document: the standard one is drawn again and each update replaces it again. What they
-     * arranged on the screens goes with it. Not a step: nothing of theirs is left to step back into.
+     * arranged on the screens goes with it. Not a step: nothing of theirs is left to step back into. What the session found is
+     * kept as with any other change.
      */
     fun backToStandard() {
         scope.launch(writes) {
+            val before = store.document.value
             if (!store.dropOwn()) return@launch
+            keepIfFirst(before, store.document.value)
             history.clear()
             publish()
         }

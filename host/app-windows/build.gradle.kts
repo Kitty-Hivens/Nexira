@@ -47,11 +47,11 @@ tasks.withType<Test>().configureEach {
 // nothing to open a window with.
 module {
     id = "nexira.app.windows"
-    provides("nexira.app.windows" to "1.1")
+    provides("nexira.app.windows" to "1.2")
     requires(
         "nexira.platform.api" to "1.0",
         "nexira.window.api" to "2.0",
-        "nexira.draw.api" to "1.0",
+        "nexira.draw.api" to "1.2",
         "nexira.toolkit.api" to "1.1",
         "nexira.platform" to "1.0",
         "nexira.window" to "1.0",

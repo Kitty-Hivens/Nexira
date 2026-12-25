@@ -44,6 +44,18 @@ class WholeFileUpdateLeftoversTest {
     }
 
     @Test
+    fun `a launcher that handed its start over ends the probation of the file it was started from`() {
+        val exe = file("Nexira-x86_64.AppImage", "NEW")
+        val backup = file("Nexira-x86_64.AppImage.backup", "OLD")
+        val pending = file("Nexira-x86_64.AppImage.update-pending", "")
+
+        WholeFileUpdateLeftovers.tidy(dir.resolve("data"), exe)
+
+        assertFalse(Files.exists(pending))
+        assertFalse(Files.exists(backup))
+    }
+
+    @Test
     fun `the old downloads go, beside the AppImage and in the data directory, and nothing else`() {
         val exe = file("Nexira-x86_64.AppImage")
         val staged = file("Nexira-x86_64.AppImage.new")

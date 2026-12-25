@@ -74,6 +74,7 @@ import kotlin.system.exitProcess
  * person is asked first, and a version that is ready is started from here. Closing the dialog leaves the update going.
  *
  * A critical or mandatory update cannot be closed from the backdrop, and a mandatory one offers to quit instead of later.
+ * One that did not start holds nobody, since nothing here gets it running.
  */
 @Composable
 fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
@@ -85,13 +86,15 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
     val primaryFocus = remember { FocusRequester() }
 
     val phase = view.phase
-    val mandatory = view.urgency as? UpdateUrgency.Mandatory
-    val blocking = view.urgency != UpdateUrgency.Normal
+    val givenUp = phase as? UpdatePhase.RolledBack
+    val mandatory = (view.urgency as? UpdateUrgency.Mandatory)?.takeIf { givenUp == null }
+    val blocking = view.urgency != UpdateUrgency.Normal && givenUp == null
     val ready = phase == UpdatePhase.Ready
     val working = phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.WaitingForNetwork
 
 
     val title = when {
+        givenUp != null -> s.text("updateGivenUpTitle", givenUp.from)
         ready -> s.text("updateReadyTitle")
         mandatory != null -> s.text("updateTitleMandatory")
         view.urgency == UpdateUrgency.Critical -> s.text("updateTitleCritical")
@@ -164,6 +167,11 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
                             title = s.text("updateErrorTitle"),
                             text = failed.reason.ifBlank { s.text("updateErrorUnknown") } + if (failed.retrying) "\n" + s.text("updateRetriesItself") else "",
                         )
+                        Spacer(Modifier.height(16.dp))
+                    }
+
+                    if (givenUp != null) {
+                        Banner(listOf(givenUp.reason, s.text("updateGivenUpStays", view.running)).filter { it.isNotBlank() }.joinToString("\n"))
                         Spacer(Modifier.height(16.dp))
                     }
 

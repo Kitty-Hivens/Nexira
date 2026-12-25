@@ -39,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -280,6 +282,23 @@ class SourceShelfTest {
         val offered = withTimeout(5.seconds) { choices.view.first { it?.subject?.projectId == "engine-project" && it.candidates != null } }
         assertEquals(false, offered?.unsupported)
         assertEquals(1, work.asked.get(), "its own source's project is read as before")
+    }
+
+    @Test
+    fun `a read of the packs that runs out of its time ends as one that failed, and is read again when asked`() = runBlocking {
+        var reads = 0
+        val work = object : InstallWork by Work(ownSource = "Engine") {
+            override suspend fun listVersions(projectId: String): List<ModrinthVersion> =
+                if (reads++ == 0) withTimeout(20.milliseconds) { awaitCancellation() } else emptyList()
+        }
+        val choices = InstallChoices(work, scope, scope)
+        choices.choose(InstallSubject("slow-project", "Slow", source = "Engine"))
+        val ended = withTimeout(5.seconds) { choices.view.first { it?.candidates != null } }
+        assertEquals(true, ended?.failed)
+
+        choices.retry()
+        val again = withTimeout(5.seconds) { choices.view.first { it?.candidates != null && !it.failed } }
+        assertEquals(emptyList(), again?.candidates)
     }
 
     @Test

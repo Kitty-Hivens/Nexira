@@ -64,6 +64,17 @@ class SetStore(val root: Path) {
         return InstalledSet(name, dir, index)
     }
 
+    /**
+     * Why the installed launcher starts [version] no more, or null where it may start: there is no set of it, or one of
+     * them was not given up.
+     */
+    fun givenUp(version: String): GivenUp? {
+        if (!sets.isDirectory()) return null
+        val made = sets.listDirectoryEntries().mapNotNull { set(it.name) }.filter { it.index.version == version }
+        val reasons = made.map { it.givenUp() }
+        return if (null in reasons) null else reasons.firstOrNull()
+    }
+
     private fun pointed(pointer: Path): InstalledSet? =
         if (pointer.exists()) runCatching { pointer.readText().trim() }.getOrNull()?.let(::set) else null
 

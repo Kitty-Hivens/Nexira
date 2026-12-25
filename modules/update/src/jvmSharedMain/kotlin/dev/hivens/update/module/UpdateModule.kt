@@ -3,12 +3,17 @@ package dev.hivens.update.module
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
+import dev.hivens.i18n.api.Translator
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.notices.api.Notices
+import dev.hivens.notices.api.NoticesApi
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
 import dev.hivens.scope.ModuleKeys
@@ -24,6 +29,7 @@ import dev.hivens.system.api.SystemApi
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.update.api.LauncherOrigin
 import dev.hivens.update.api.LauncherUpdateMode
 import dev.hivens.update.api.LauncherUpdateSettings
 import dev.hivens.update.api.ReleaseChannel
@@ -71,8 +77,13 @@ object UpdateModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(AppInformationApi.ID to AppInformationApi.VERSION)
 
     // The notes are read in the person's language where the language module is there, and in English where not. A
-    // restart is offered where the host can restart, and a set made is still run by the next start where it cannot.
-    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, SystemApi.ID to SystemApi.VERSION)
+    // restart is offered where the host can restart, and a set made is still run by the next start where it cannot. An
+    // update that did not start is posted where something keeps the notices.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        I18nApi.ID to I18nApi.VERSION,
+        SystemApi.ID to SystemApi.VERSION,
+        NoticesApi.ID to NoticesApi.VERSION,
+    )
 
     override val contributions: List<ModuleContribution> = listOf(UpdateKeysContribution)
 
@@ -101,11 +112,17 @@ object UpdateKeysContribution : KeyContribution {
                 withoutUpdates = withoutUpdates(running),
                 settings = { settings.value.value },
                 languages = { services.find<Translations>()?.readingOrder ?: listOf(ENGLISH) },
+                strings = { (services.find<Translations>()?.current?.value ?: Translator.KEYS).strings(UpdateApi.ID) },
                 scope = context.coroutineScope,
             )
         }
         keys.source(UpdateKeys.State, sample = { UpdateView(running = SAMPLE_VERSION, phase = UpdatePhase.UpToDate) }) { app ->
-            flowSource(app.update().state)
+            val update = app.update()
+            app.find(NoticesKeys.Board)?.state?.value?.let(update::postOn)
+            flowSource(update.state)
+        }
+        keys.source(UpdateKeys.Origin, sample = { LauncherOrigin(set = "$SAMPLE_VERSION-88fc1ef7d0ab", installed = "Nexira.AppImage") }) {
+            flowSource(MutableStateFlow(launcherOrigin()))
         }
         keys.command(UpdateKeys.Check) { app -> command { app.update().check() } }
         keys.command(UpdateKeys.Fetch) { app -> command { app.update().fetch() } }
@@ -141,6 +158,15 @@ internal fun withoutUpdates(running: String): String? = when {
 
 /** Why the system rather than this module updates the launcher, or null where nothing does but this module. */
 internal expect val packagedUpdate: String?
+
+/** Which launcher this start runs. */
+internal expect fun launcherOrigin(): LauncherOrigin
+
+/** [set] and the path of the [installed] launcher as the start named them, the path cut to its file name. */
+internal fun originOf(set: String?, installed: String?): LauncherOrigin = LauncherOrigin(
+    set = set?.ifBlank { null },
+    installed = installed?.substringAfterLast('/')?.substringAfterLast('\\')?.ifBlank { null },
+)
 
 /** The platform a release index names this launcher's build by. */
 internal expect fun releasePlatform(): String
@@ -181,12 +207,14 @@ internal class LauncherUpdate(
     withoutUpdates: String?,
     private val settings: () -> LauncherUpdateSettings,
     private val languages: () -> List<String>,
+    strings: () -> Strings,
     scope: CoroutineScope,
     network: NetworkWatch = ResolvingNetworkWatch(),
     text: suspend (String) -> String = textOver(transfers, store.downloads),
     private val floorEvery: Duration = 5.minutes,
 ) {
     private val feed = GitHubReleases(text)
+    private val notice = GivenUpNotice(running, strings)
 
     private val runner: UpdateRunner? = if (withoutUpdates != null) {
         null
@@ -201,6 +229,8 @@ internal class LauncherUpdate(
             network = network,
             stateFile = store.root.resolve(STATE_FILE),
             fetchWithoutAsking = { settings().mode != LauncherUpdateMode.Ask },
+            explain = notice::reason,
+            tell = notice::post,
         )
     }
 
@@ -212,6 +242,12 @@ internal class LauncherUpdate(
             scope.launch(Dispatchers.IO) { update.run() }
             scope.launch(Dispatchers.IO) { watchFloor(update) }
         }
+    }
+
+    /** Posts on [board] what the update has to tell of itself, an update that did not start. */
+    fun postOn(board: Notices) {
+        notice.postOn(board)
+        runner?.tellOfGivenUp()
     }
 
     fun check() {

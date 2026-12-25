@@ -63,12 +63,19 @@ class GlDrawTargets : DrawTargets {
         // work only because the probe below had already set it for the process before any real window existed.
         val context = SDL_GL_CreateContext(pointer)
         check(context != 0L) { "no GL context for the window: ${SDL_GetError()}" }
-        SDL_GL_MakeCurrent(pointer, context)
-        // No waiting for the display: the frame loop decides when to draw, and a swap that blocks would hold the
-        // one thread every window shares.
-        SDL_GL_SetSwapInterval(0)
-        log.info("GL context on window {}, {}x{}", handle, width, height)
-        return GlDrawTarget(pointer, context, width, height)
+        try {
+            // Skia faults over a context that is not current, which nothing can catch. See [ask].
+            check(SDL_GL_MakeCurrent(pointer, context)) { "the GL context would not be made current: ${SDL_GetError()}" }
+            // No waiting for the display: the frame loop decides when to draw, and a swap that blocks would hold the
+            // one thread every window shares.
+            SDL_GL_SetSwapInterval(0)
+            val target = GlDrawTarget(pointer, context, width, height)
+            log.info("GL context on window {}, {}x{}", handle, width, height)
+            return target
+        } catch (refused: Throwable) {
+            SDL_GL_DestroyContext(context)
+            throw refused
+        }
     }
 
     override val drawsWith: DrawsWith get() = DrawsWith.OpenGL
@@ -227,7 +234,14 @@ private class GlDrawTarget(
     private var closed = false
 
     init {
-        remake()
+        try {
+            remake()
+        } catch (refused: Throwable) {
+            // While the context is still there to delete from. Whoever made the context lets go of it.
+            renderTarget?.close()
+            skia.close()
+            throw refused
+        }
     }
 
     override fun frame(block: (Canvas) -> Unit) {

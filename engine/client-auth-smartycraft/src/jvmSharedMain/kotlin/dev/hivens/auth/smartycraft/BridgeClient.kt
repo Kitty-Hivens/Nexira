@@ -111,10 +111,10 @@ internal class BridgeClient(
         }
         return try {
             json.decodeFromString<T>(text)
-        } catch (e: SerializationException) {
-            // Neither the body nor the throwable's message: a sign-in answer carries a token, and
-            // the decoder appends an excerpt of its input to what it says.
-            throw BridgeAnswerUnreadable(url, response.status.value, e)
+        } catch (_: SerializationException) {
+            // Neither the body nor the throwable, as a message or as a cause: a sign-in answer carries a
+            // token, the decoder appends an excerpt of its input to what it says, and a log prints causes.
+            throw BridgeAnswerUnreadable(url, response.status.value)
         }
     }
 
@@ -135,5 +135,5 @@ internal class UpstreamUnreadableException(val detail: String) :
     RuntimeException("the bridge could not read what SmartyCraft answered for $detail")
 
 /** The bridge answered something this launcher cannot read, which means the two have drifted. */
-internal class BridgeAnswerUnreadable(url: String, status: Int, cause: Throwable) :
-    RuntimeException("the bridge answered $status at $url in a shape this launcher cannot read", cause)
+internal class BridgeAnswerUnreadable(url: String, status: Int) :
+    RuntimeException("the bridge answered $status at $url in a shape this launcher cannot read")

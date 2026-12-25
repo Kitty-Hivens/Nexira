@@ -62,9 +62,19 @@ sealed interface UpdatePhase {
     /** The attempt failed for [reason]. [retrying] is whether the update tries again by itself, at [UpdateView.nextAttempt]. */
     data class Failed(val reason: String, val retrying: Boolean) : UpdatePhase
 
-    /** The set of [from] would not start, and the launcher went back to the one before it. */
+    /**
+     * The set of [from] would not start, for [reason] in the person's language, and the launcher went back to the one
+     * before it. It is not offered again: the phase lasts until there is another version.
+     */
     data class RolledBack(val from: String, val reason: String) : UpdatePhase
 }
+
+/**
+ * Which launcher runs: [set] names the set an update made, null for the launcher as it was installed. [installed] is the
+ * file name of the installed launcher, without its folder, which is the person's own, null where nothing says it, a build
+ * run from source or a phone.
+ */
+data class LauncherOrigin(val set: String? = null, val installed: String? = null)
 
 /** How pressing an update is, as the release says. */
 sealed interface UpdateUrgency {

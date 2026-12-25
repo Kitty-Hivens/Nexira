@@ -8,7 +8,6 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
-import dev.hivens.draw.api.DrawsWith
 import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -23,7 +22,6 @@ import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
@@ -77,7 +75,7 @@ fun main(args: Array<String>) {
                 val window = open(
                     WindowSpec(
                         title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
-                        chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
+                        chrome = WindowChrome.System, visibility = WindowVisibility.Maximized, icon = icon(),
                     ),
                     content(),
                     onCloseRequest = { desk.closed() },
@@ -97,11 +95,3 @@ internal fun icon(): WindowIcon {
     val logo = Bitmap.makeFromImage(Image.makeFromEncoded(checkNotNull(Words::class.java.getResourceAsStream("/mottie/icon.png")).use { it.readBytes() }))
     return WindowIcon(logo.width, logo.height, IntArray(logo.width * logo.height) { logo.getColor(it % logo.width, it / logo.width) })
 }
-
-private val DrawsWith.surface: WindowSurface
-    get() = when (this) {
-        DrawsWith.Processor -> WindowSurface.None
-        DrawsWith.OpenGL -> WindowSurface.OpenGL
-        DrawsWith.Vulkan -> WindowSurface.Vulkan
-        DrawsWith.Metal -> WindowSurface.Metal
-    }

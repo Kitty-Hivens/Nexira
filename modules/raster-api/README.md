@@ -27,7 +27,7 @@ val argb: IntArray = raster.toArgb()                   // one Int per pixel, for
 | `isAnimated(encoded)`              | Whether there is more than one frame.                                                             |
 | `scaled(raster, size)`             | The raster at another size, or null from a codec that does not scale.                             |
 | `Raster`                           | Width, height and RGBA8888 bytes, straight (not premultiplied) alpha.                             |
-| `RasterLimits`                     | `maxPixels` (16 million) and `maxSourceBytes` (32 MiB) an untrusted picture is held to.           |
+| `RasterLimits`                     | `maxPixels` (4096 by 4096) and `maxSourceBytes` (32 MiB) an untrusted picture is held to.         |
 | `toArgb()`, `RasterSize.fitInto()` | The pixels as ARGB ints, and the size that fits a square bound.                                   |
 | `alphaAt(x, y)`                    | The alpha of one pixel, 0 to 255.                                                                 |
 

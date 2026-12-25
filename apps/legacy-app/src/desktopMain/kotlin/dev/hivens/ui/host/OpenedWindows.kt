@@ -39,7 +39,6 @@ import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Document
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.keepMinimumSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -70,10 +69,9 @@ fun OpenedWindows(look: ShellLook, graph: LauncherGraph) {
         val store: DocumentStore = hostService()
         val appLevel: LevelScope = hostService()
         val registry: WindowRegistry = hostService()
-        val surface: WindowSurface = hostService()
 
         LaunchedEffect(app, windows) {
-            val opener = CompositionWindowOpener(app, platform, registry, appLevel, graph, look, surface)
+            val opener = CompositionWindowOpener(app, platform, registry, appLevel, graph, look)
             opener.follow(windows, look.words) { name -> store.document.value.compositions[name] }
         }
     }
@@ -93,15 +91,14 @@ fun OwnedCompositionWindows(document: Document, windows: CompositionWindows) {
     val registry: WindowRegistry? = hostServiceOrNull()
     val appLevel: LevelScope? = hostServiceOrNull()
     val graph: LauncherGraph? = hostServiceOrNull()
-    val surface: WindowSurface? = hostServiceOrNull()
     // A composition drawn where the host has no window for it owns nothing it could be held to.
     val opener = LocalHostWindow.current
     if (open.isEmpty() || opener == null) return
-    if (app == null || platform == null || registry == null || appLevel == null || graph == null || surface == null) return
+    if (app == null || platform == null || registry == null || appLevel == null || graph == null) return
     // Read here, where there is a composition to read it in: a window is titled when it opens, which is outside one.
     val words = appLevel.read(ShellLookValues.Words)
     LaunchedEffect(app, windows, opener, words) {
-        CompositionWindowOpener(app, platform, registry, appLevel, graph, look = null, surface = surface, under = opener.composition.value)
+        CompositionWindowOpener(app, platform, registry, appLevel, graph, look = null, under = opener.composition.value)
             .follow(windows, words) { name -> document.compositions[name] }
     }
 }
@@ -120,7 +117,6 @@ private class CompositionWindowOpener(
     private val appLevel: LevelScope,
     private val graph: LauncherGraph,
     private val look: ShellLook?,
-    private val surface: WindowSurface,
     private val under: String? = null,
 ) {
     private val open = HashMap<CompositionName, AppWindow<ComposeUi>>()
@@ -171,9 +167,6 @@ private class CompositionWindowOpener(
                 allows = frame.allows,
                 chrome = frame.drawnBy,
                 visibility = if (frame.opensMaximized) WindowVisibility.Maximized else WindowVisibility.Normal,
-                // The same kind the application settled on: a window made for one way of drawing cannot be drawn
-                // the other way, and this application draws every window through one thing.
-                surface = surface,
             ),
             content = ComposeUi {},
             // Closing the window closes the composition, which is what takes this window out of the list.

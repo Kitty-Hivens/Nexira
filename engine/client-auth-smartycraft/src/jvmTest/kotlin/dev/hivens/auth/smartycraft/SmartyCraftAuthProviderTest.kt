@@ -23,6 +23,7 @@ import javax.net.ssl.SSLHandshakeException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -215,6 +216,16 @@ class SmartyCraftAuthProviderTest {
     fun `an answer in a shape this launcher cannot read is a failure of its own`() = runTest {
         val failure = assertFailsWith<AuthException> { provider(body = "not json at all").signIn() }
         assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+    }
+
+    /** The decoder quotes the answer it could not read, and a log prints a cause with its message. */
+    @Test
+    fun `an answer that cannot be read is not quoted by the failure`() = runTest {
+        val engine = MockEngine { respond("""{"state":"signed-in","session":{"token":"game-token","ticket":["ticket-1"]}}""", HttpStatusCode.OK) }
+        val bridge = BridgeClient(HttpClientProvider { HttpClient(engine) }, BridgeConfig())
+        val failure = assertFailsWith<BridgeAnswerUnreadable> { bridge.signIn("Steve", "secret", "Industrial") }
+        val printed = failure.stackTraceToString()
+        assertFalse("game-token" in printed || "ticket-1" in printed, printed)
     }
 
     @Test

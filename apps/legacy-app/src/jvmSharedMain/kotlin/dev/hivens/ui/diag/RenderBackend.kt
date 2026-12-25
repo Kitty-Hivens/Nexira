@@ -34,7 +34,7 @@ object RenderBackend {
     /** The published backend, or null while none has been. */
     val published: String? get() = cached
 
-    /** Records the backend the host found. Stable for the process: the API is picked once per layer. */
+    /** Records the backend the host draws a new window with. */
     fun publish(value: String) {
         cached = value
         resolved.value = value

@@ -2,6 +2,7 @@ package dev.hivens.app.windows
 
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.draw.api.DrawTargets
+import dev.hivens.draw.api.DrawsWith
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
@@ -11,7 +12,11 @@ import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSpec
+import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.slf4j.LoggerFactory
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -32,7 +37,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * ```
  * val app = AppWindows(platform, windows, targets, ComposeToolkit(platform), typing)
  * val ended = app.run {
- *     open(WindowSpec(title = "Nexira", surface = WindowSurface.OpenGL), ComposeUi { Shell() })
+ *     open(WindowSpec(title = "Nexira"), ComposeUi { Shell() })
  * }
  * ```
  *
@@ -44,7 +49,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 class AppWindows<C : Any>(
     private val platform: Platform,
     private val windows: Windows,
-    private val targets: DrawTargets,
+    private var targets: DrawTargets,
     private val toolkit: Toolkit<C>,
     /**
      * Where the interface wants typing is told to the system through this, where an assembly brought one.
@@ -54,6 +59,8 @@ class AppWindows<C : Any>(
      * typed characters are reported at all: that is the provider's own rule and not this module hiding anything.
      */
     private val typing: TextInput? = null,
+    /** What draws from here on where the system refused a window made for [targets]. */
+    private val processor: () -> DrawTargets? = { DrawTargets.processor() },
 ) {
 
     private val log = LoggerFactory.getLogger(AppWindows::class.java)
@@ -68,6 +75,11 @@ class AppWindows<C : Any>(
     private var ever = false
     private var ended: Ended? = null
     private var quitting = false
+
+    private val _drawsWith = MutableStateFlow(targets.drawsWith)
+
+    /** What a window opened now is drawn with. It changes once at most, to the processor, see [open]. */
+    val drawsWith: StateFlow<DrawsWith> = _drawsWith.asStateFlow()
 
     /** The windows of this application now, in the order they opened. */
     val all: List<AppWindow<C>> get() = live.values.toList()
@@ -135,6 +147,10 @@ class AppWindows<C : Any>(
      * window manager that places windows itself hands back another, and a surface smaller than the window's
      * framebuffer draws into a corner of it, which reads as nothing having been drawn.
      *
+     * [WindowSpec.surface] is filled in here, since it has to match what draws. A window refused for the GPU is opened
+     * once more for the processor, which then draws every window opened after it. One already open keeps the target
+     * it has.
+     *
      * [onCloseRequest] is asked when the person closes this window. The default closes it. Anything that does
      * something else, a launcher hiding to its tray icon say, answers here, and a window nobody closes stays open.
      *
@@ -150,13 +166,7 @@ class AppWindows<C : Any>(
         onCrash: (AppWindow<C>, Throwable) -> Unit = { _, _ -> },
     ): AppWindow<C> {
         check(platform.onMain()) { "a window is opened on the platform's thread, see Platform.main" }
-        val window = windows.open(spec)
-        val gave = window.state.value
-        val target = targets.open(
-            window.handle.id,
-            gave.width.takeIf { it > 0 } ?: spec.width,
-            gave.height.takeIf { it > 0 } ?: spec.height,
-        )
+        val (window, target) = drawable(spec)
         val root = runCatching { toolkit.open(window, target, content) }.getOrElse { crash ->
             // Nothing was running yet, so there is nothing to report through onCrash and nobody to recover to: the
             // window and the target are given back, and the throw goes to whoever asked for the window.
@@ -167,9 +177,51 @@ class AppWindows<C : Any>(
         val opened = Live(window, target, root, onCloseRequest, onCrash)
         live[window.handle.id] = opened
         window.takesPress { x, y -> opened.takesPress(x, y) }
-        log.info("Window {} opened, {}x{}", window.handle.id, target.width, target.height)
+        log.info("Window {} opened, {}x{}, drawn with {}", window.handle.id, target.width, target.height, targets.drawsWith)
         platform.invalidate()
         return opened
+    }
+
+    /** A window as [spec] asks with somewhere to draw in it. */
+    private fun drawable(spec: WindowSpec): Pair<Window, DrawTarget> =
+        try {
+            windowFor(spec, targets)
+        } catch (refused: Throwable) {
+            drawableByProcessor(spec, refused)
+        }
+
+    /**
+     * The one retry. Nothing changes where the processor is refused as well: then it was the window itself that the
+     * system would not open.
+     */
+    private fun drawableByProcessor(spec: WindowSpec, refused: Throwable): Pair<Window, DrawTarget> {
+        val instead = (if (targets.drawsWith == DrawsWith.Processor) null else processor()) ?: throw refused
+        val made = try {
+            windowFor(spec, instead)
+        } catch (again: Throwable) {
+            again.addSuppressed(refused)
+            throw again
+        }
+        log.warn("The system refused a window drawn with {}, so this one and every later one are drawn with the processor", targets.drawsWith, refused)
+        targets = instead
+        _drawsWith.value = instead.drawsWith
+        return made
+    }
+
+    private fun windowFor(spec: WindowSpec, drawing: DrawTargets): Pair<Window, DrawTarget> {
+        val window = windows.open(spec.copy(surface = drawing.drawsWith.surface))
+        val gave = window.state.value
+        val target = try {
+            drawing.open(
+                window.handle.id,
+                gave.width.takeIf { it > 0 } ?: spec.width,
+                gave.height.takeIf { it > 0 } ?: spec.height,
+            )
+        } catch (refused: Throwable) {
+            window.close()
+            throw refused
+        }
+        return window to target
     }
 
     /**
@@ -361,6 +413,15 @@ class AppWindows<C : Any>(
         }
     }
 }
+
+/** The surface a window has to be opened with to be drawn on this way. */
+private val DrawsWith.surface: WindowSurface
+    get() = when (this) {
+        DrawsWith.Processor -> WindowSurface.None
+        DrawsWith.OpenGL -> WindowSurface.OpenGL
+        DrawsWith.Vulkan -> WindowSurface.Vulkan
+        DrawsWith.Metal -> WindowSurface.Metal
+    }
 
 /**
  * One window of an application, with an interface running in it.

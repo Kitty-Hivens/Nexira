@@ -15,6 +15,7 @@ object UpdateKeys {
     const val DETAILS_ASKED_ID: String = "update.details.asked"
     const val SETTINGS_ID: String = "update.settings"
     const val UPDATE_SETTINGS_ID: String = "update.settings.update"
+    const val ORIGIN_ID: String = "update.origin"
 
     /** The update as it is now, [UpdatePhase.Unavailable] where this launcher takes no update of its own. */
     val State: SourceKey<UpdateView> = SourceKey(STATE_ID, ScopeLevel.App)
@@ -42,4 +43,7 @@ object UpdateKeys {
 
     /** Changes what the person chose: `update { it.copy(mode = LauncherUpdateMode.Ask) }`. */
     val UpdateSettings: CommandKey<SettingsChange<LauncherUpdateSettings>> = CommandKey(UPDATE_SETTINGS_ID, ScopeLevel.App)
+
+    /** Which launcher runs, the installed one or a set an update made. It does not change while it runs. */
+    val Origin: SourceKey<LauncherOrigin> = SourceKey(ORIGIN_ID, ScopeLevel.App)
 }

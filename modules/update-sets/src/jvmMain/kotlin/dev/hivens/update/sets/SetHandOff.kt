@@ -22,7 +22,8 @@ private val log = LoggerFactory.getLogger("dev.hivens.update.sets.SetHandOff")
  * it did not fail to start. It is started with the wrapper's own path, so a restart from inside goes through the wrapper
  * again, and the wrapper waits until the set says it is up ([HEALTHY]) or exits. A set that fails before it is up, or is
  * not up within the wait, is given up: the pointer goes back to the set before it, and the wrapper runs itself, so a
- * broken update costs one slow start and nothing more.
+ * broken update costs one slow start and nothing more. Why it was given up is kept in the set ([GivenUp]), where
+ * the launcher that runs instead reads it.
  *
  * Only a failure is held against a set, and a stop from outside is not one. A set that is ended by a signal before it
  * is up, Ctrl+C, a closed terminal or a session that ends, takes back its own [STARTING] mark as it goes
@@ -57,23 +58,24 @@ class SetHandOff(
             if (LauncherVersions.compare(set.index.version, installed) <= 0) return Decision.RunHere
             val refused = refusal(set)
             if (refused == null) return Decision.Run(set)
-            log.warn("The update {} is not run: {}", set.name, refused)
+            log.warn("The update {} is not run: {}", set.name, refused.detail ?: "it did not start when it was tried")
+            if (set.givenUp() == null) keep(set, refused)
             if (!store.rollback()) return Decision.RunHere
         }
         return Decision.RunHere
     }
 
     /** Why [set] may not run, or null where it may. */
-    private fun refusal(set: InstalledSet): String? {
+    private fun refusal(set: InstalledSet): GivenUp? {
         val index = set.dir.resolve(INDEX)
         val signature = set.dir.resolve(SIGNATURE)
-        if (!index.exists() || !signature.exists()) return "its index or the index's signature is missing"
+        if (!index.exists() || !signature.exists()) return GivenUp(GivenUp.Cause.Refused, "its index or the index's signature is missing")
         when (val opened = SignedIndex.open(index.readBytes(), signature.readBytes(), trusted, platform)) {
-            is SignedIndex.Opened.Refused -> return opened.reason
+            is SignedIndex.Opened.Refused -> return GivenUp(GivenUp.Cause.Refused, opened.reason)
             is SignedIndex.Opened.Valid -> Unit
         }
         val starting = set.dir.resolve(STARTING)
-        if (starting.exists() && !set.dir.resolve(HEALTHY).exists() && tries(starting) >= MAX_TRIES) return "it did not start when it was tried"
+        if (starting.exists() && !set.dir.resolve(HEALTHY).exists() && tries(starting) >= MAX_TRIES) return GivenUp(GivenUp.Cause.Unknown)
         return null
     }
 
@@ -90,11 +92,12 @@ class SetHandOff(
         // came up starts the count again.
         val tried = if (healthy.exists() || !starting.exists()) 1 else tries(starting) + 1
         Files.deleteIfExists(healthy)
+        set.forgetGivenUp()
         Files.writeString(starting, tried.toString())
         val output = set.dir.resolve(OUTPUT)
         val process = runCatching { command(set, args, wrapper, healthy, output).start() }.getOrElse { e ->
             log.error("The update {} could not be started", set.name, e)
-            giveUp(set)
+            giveUp(set, GivenUp(GivenUp.Cause.Unstarted, e.message))
             return false
         }
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(wait)
@@ -113,7 +116,7 @@ class SetHandOff(
                     return true
                 }
                 log.error("The update {} exited with {} before it was up{}", set.name, code, said(output))
-                giveUp(set)
+                giveUp(set, GivenUp(GivenUp.Cause.Exited, code.toString()))
                 return false
             }
             Thread.sleep(POLL_MS)
@@ -122,17 +125,22 @@ class SetHandOff(
         process.destroy()
         // Waited for, since the set takes its mark back on the way out of a stop and the mark given up below must stay.
         val _ = process.waitFor(GONE_SECONDS, TimeUnit.SECONDS)
-        giveUp(set)
+        giveUp(set, GivenUp(GivenUp.Cause.Silent, wait.toString()))
         return false
     }
 
-    private fun giveUp(set: InstalledSet) {
+    private fun giveUp(set: InstalledSet, why: GivenUp) {
         // Marked as failed outright, so the set is refused from here on even where there is nothing to go back to.
         runCatching { Files.writeString(set.dir.resolve(STARTING), MAX_TRIES.toString()) }
             .onFailure { log.warn("Could not mark the update {} as failed", set.name, it) }
+        keep(set, why)
         if (store.current()?.name == set.name) {
             val _ = store.rollback()
         }
+    }
+
+    private fun keep(set: InstalledSet, why: GivenUp) {
+        runCatching { set.keepGivenUp(why) }.onFailure { log.warn("Could not keep why the update {} was given up", set.name, it) }
     }
 
     /**
@@ -189,12 +197,6 @@ class SetHandOff(
         private const val INDEX = "index.json"
         private const val SIGNATURE = "index.sig"
 
-        /** The mark a start leaves in the set until it is up: how many starts in a row went without an answer. */
-        internal const val STARTING = ".starting"
-
-        /** Starts in a row that end with nothing said before a set is given up. */
-        internal const val MAX_TRIES = 2
-
         /** How long a set stopped after the wait is given to go. */
         private const val GONE_SECONDS = 5L
 
@@ -211,10 +213,7 @@ class SetHandOff(
         /** How many of its last lines a failed start puts in the log. Enough for a stack trace's head. */
         private const val OUTPUT_LINES = 40
 
-        /** The file a launcher writes when it draws its first frame, named to it by [HEALTH_PROPERTY] or [HEALTH_ENV]. */
-        const val HEALTHY = ".healthy"
-
-        /** The system property a set reads the path of its [HEALTHY] file from. */
+        /** The system property a set reads the path of its [HEALTHY] file from, the same path as in [HEALTH_ENV]. */
         const val HEALTH_PROPERTY = "nexira.set.health"
 
         /**

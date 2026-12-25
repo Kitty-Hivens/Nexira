@@ -8,6 +8,7 @@ import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.transfer.rangesOwed
+import dev.hivens.update.sets.GivenUp
 import dev.hivens.update.sets.Layer
 import dev.hivens.update.sets.LayerBlob
 import dev.hivens.update.sets.SetStore
@@ -76,6 +77,10 @@ fun interface NetworkWatch {
  *
  * Where [fetchWithoutAsking] says no, a newer release stops at [UpdatePhase.Available] until the person asks for it
  * ([fetch]), and from then on it is fetched like any other, across restarts, until it is made.
+ *
+ * A release whose set the installed launcher gave up on stays [UpdatePhase.RolledBack], for the reason [explain] gives,
+ * until there is another version. It is neither fetched nor switched to again. [tell] is asked to tell the person of it
+ * and answers whether it could, and is not asked about the same version twice, across restarts.
  */
 class UpdateRunner(
     private val store: SetStore,
@@ -90,6 +95,8 @@ class UpdateRunner(
     private val checkEvery: Duration = 6.hours,
     private val retryAfter: List<Duration> = listOf(1.minutes, 5.minutes, 15.minutes, 30.minutes),
     private val fetchWithoutAsking: () -> Boolean = { true },
+    private val explain: (GivenUp) -> String = { it.detail.orEmpty() },
+    private val tell: (UpdatePhase.RolledBack) -> Boolean = { false },
 ) {
     private val restoredKept = kept()
     private val mutable = MutableStateFlow(restored(restoredKept))
@@ -97,6 +104,10 @@ class UpdateRunner(
     /** The version the person asked to fetch, kept across restarts. */
     @Volatile
     private var approved: String? = restoredKept?.approved
+
+    /** The version given up on that the person was told of, kept across restarts. */
+    @Volatile
+    private var told: String? = restoredKept?.told
 
     /** The update as it is now. */
     val state: StateFlow<UpdateView> = mutable.asStateFlow()
@@ -116,8 +127,18 @@ class UpdateRunner(
         checkNow()
     }
 
+    /** Tells of the update that was given up on, where there is one and the person was not told of it yet. */
+    @Synchronized
+    fun tellOfGivenUp() {
+        val back = state.value.phase as? UpdatePhase.RolledBack ?: return
+        if (told == back.from || !tell(back)) return
+        told = back.from
+        save(state.value)
+    }
+
     /** Runs the update for as long as the caller's scope lives. */
     suspend fun run() {
+        tellOfGivenUp()
         var failures = 0
         while (true) {
             val wait = when (once()) {
@@ -167,6 +188,22 @@ class UpdateRunner(
             publish {
                 it.copy(phase = UpdatePhase.UpToDate, target = null, notes = null, urgency = UpdateUrgency.Normal, page = null, layers = emptyList(), link = null, lastChecked = checked)
             }
+            return Outcome.Done
+        }
+        store.givenUp(location.version)?.let { why ->
+            publish {
+                it.copy(
+                    phase = UpdatePhase.RolledBack(location.version, explain(why)),
+                    target = location.version,
+                    notes = location.notes,
+                    urgency = location.urgency,
+                    page = location.page,
+                    layers = emptyList(),
+                    link = null,
+                    lastChecked = checked,
+                )
+            }
+            tellOfGivenUp()
             return Outcome.Done
         }
         val current = store.current()
@@ -311,10 +348,15 @@ class UpdateRunner(
         target = view.target,
         notes = view.notes,
         phase = phaseName(view.phase),
-        reason = (view.phase as? UpdatePhase.Failed)?.reason,
+        reason = when (val phase = view.phase) {
+            is UpdatePhase.Failed -> phase.reason
+            is UpdatePhase.RolledBack -> phase.reason
+            else -> null
+        },
         lastChecked = view.lastChecked,
         nextAttempt = view.nextAttempt,
         approved = approved,
+        told = told,
         urgency = when (view.urgency) {
             UpdateUrgency.Normal -> null
             UpdateUrgency.Critical -> CRITICAL
@@ -334,12 +376,15 @@ class UpdateRunner(
 
     /**
      * What [kept] says, as the state a launcher starts with: a fetch cut by a restart resumes, so it reads as asking
-     * again, and a release still waiting for the person's word is shown as waiting at once.
+     * again, and a release still waiting for the person's word is shown as waiting at once. A release that was ready and
+     * given up on by the start since is known from its set, whatever was kept.
      */
     private fun restored(kept: Kept?): UpdateView {
         val target = kept?.target?.takeIf { it != running }
+        val givenUp = target?.let { version -> store.givenUp(version)?.let { UpdatePhase.RolledBack(version, explain(it)) } }
         val readyAndKept = kept?.phase == "Ready" && target != null && store.current()?.index?.version == target
         val phase = when {
+            givenUp != null -> givenUp
             readyAndKept -> UpdatePhase.Ready
             kept?.phase == "Available" && target != null -> UpdatePhase.Available
             kept?.phase == "Failed" -> UpdatePhase.Failed(kept.reason.orEmpty(), retrying = true)
@@ -370,6 +415,7 @@ class UpdateRunner(
         val lastChecked: Long? = null,
         val nextAttempt: Long? = null,
         val approved: String? = null,
+        val told: String? = null,
         val urgency: String? = null,
         val mandatoryReason: String? = null,
         val page: String? = null,

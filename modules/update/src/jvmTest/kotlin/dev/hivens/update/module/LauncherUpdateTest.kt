@@ -2,7 +2,10 @@ package dev.hivens.update.module
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.i18n.api.Translator
+import dev.hivens.update.api.LauncherOrigin
 import dev.hivens.update.api.LauncherUpdateSettings
+import dev.hivens.update.api.UpdateApi
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.sets.SetStore
 import io.ktor.client.HttpClient
@@ -40,6 +43,7 @@ class LauncherUpdateTest {
         withoutUpdates = withoutUpdates,
         settings = { LauncherUpdateSettings() },
         languages = { listOf("en") },
+        strings = { Translator.KEYS.strings(UpdateApi.ID) },
         scope = scope,
         network = { },
         text = text,
@@ -64,6 +68,13 @@ class LauncherUpdateTest {
         update(null).restart { restarted = true }
 
         assertFalse(restarted)
+    }
+
+    @Test
+    fun `where the launcher came from names its file and not its folder`() {
+        assertEquals(LauncherOrigin("2.5.1-88fc1ef7d0ab", "Nexira.AppImage"), originOf("2.5.1-88fc1ef7d0ab", "/home/someone/Apps/Nexira.AppImage"))
+        assertEquals(LauncherOrigin(null, "Nexira.exe"), originOf(null, "C:\\Users\\someone\\Nexira.exe"))
+        assertEquals(LauncherOrigin(), originOf("", null))
     }
 
     @Test

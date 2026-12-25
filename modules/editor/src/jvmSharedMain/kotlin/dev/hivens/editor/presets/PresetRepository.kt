@@ -204,6 +204,11 @@ class PresetRepository(
         )
         return if (Files.exists(legacy)) legacy else current
     }
+
+    companion object {
+        /** The preset the editor writes itself: the interface as the last session that changed it found it. Listed in the person's language. */
+        const val FOUND: String = "before-last-arranging"
+    }
 }
 
 /** Whether this preset's arrangement is in a form this build does not apply: none at all, or an older schema of the document than this build reads. */

@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -136,11 +137,13 @@ class InstallChoices(
                 val found = launcher.candidates(subject.projectId, builds)
                 candidates = found.associateBy { it.pack.id }
                 edit(opened) { it.copy(listing = builds.map { b -> b.toBuild() }, candidates = found.map { c -> c.toView() }) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // A bound that ran out inside the read ends it as a failure does. Only a choice that was closed or read
+                // again has nobody to tell, and any other end left untold is a list that is read for ever.
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
                 log.warn("reading where {} could go failed", subject.projectId, e)
                 edit(opened) { it.copy(failed = true, candidates = emptyList()) }
+                if (e is Error && e !is LinkageError) throw e
             }
         }
     }

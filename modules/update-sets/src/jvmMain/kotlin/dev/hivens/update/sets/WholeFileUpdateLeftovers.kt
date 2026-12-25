@@ -7,7 +7,8 @@ import java.nio.file.Paths
 
 /**
  * What a launcher from before the update by sets leaves behind when it replaced itself with this one as a whole file,
- * which this one ends and tidies.
+ * which this one ends and tidies: in the interface once it has stayed up, and where a start was handed over to a set, since
+ * the launcher that hands over ends at once and draws nothing.
  *
  * The AppImage it replaced keeps the version before it as `<AppImage>.backup` and a marker `<AppImage>.update-pending`,
  * and a watchdog it left running puts the backup back when this launcher exits with the marker still there. So the
@@ -17,9 +18,8 @@ import java.nio.file.Paths
 object WholeFileUpdateLeftovers {
     private val log = LoggerFactory.getLogger(WholeFileUpdateLeftovers::class.java)
 
-    /** Ends the probation an older launcher's update left on the running AppImage, and sweeps its downloads under [dataDir]. Never throws. */
-    fun tidy(dataDir: Path) {
-        val appImage = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let { Paths.get(it) }
+    /** Ends the probation an older launcher's update left on [appImage], the running one, and sweeps its downloads under [dataDir]. Never throws. */
+    fun tidy(dataDir: Path, appImage: Path? = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let { Paths.get(it) }) {
         runCatching { appImage?.let(::endProbation) }.onFailure { log.warn("Could not end the update probation of {}", appImage, it) }
         runCatching { sweep(dataDir, appImage) }.onFailure { log.warn("Could not sweep what the whole-file update left", it) }
     }

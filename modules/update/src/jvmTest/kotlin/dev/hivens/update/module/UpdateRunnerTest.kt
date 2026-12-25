@@ -4,6 +4,8 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.AdaptiveGate
 import dev.hivens.transfer.HELD_GAP
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.update.sets.GivenUp
+import dev.hivens.update.sets.InstalledSet
 import dev.hivens.update.sets.KEY_ALGORITHM
 import dev.hivens.update.sets.Layer
 import dev.hivens.update.sets.LayerFile
@@ -31,6 +33,7 @@ import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,7 +105,83 @@ class UpdateRunnerTest {
         network = { },
         stateFile = dir.resolve("update-state.json"),
         fetchWithoutAsking = { !ask },
+        explain = { why -> "${why.cause} ${why.detail}" },
+        tell = { back -> told += back; hasBoard },
     )
+
+    /** What the person was told of updates given up on. */
+    private val told = ArrayList<UpdatePhase.RolledBack>()
+    private var hasBoard = true
+
+    /** Leaves in [set] what the installed launcher does where the set exits with 1 before it is up. */
+    private fun giveUp(set: InstalledSet) {
+        set.dir.resolve(".starting").writeText("2")
+        set.dir.resolve(".given-up").writeText("${GivenUp.Cause.Exited}\n1")
+        val _ = store.rollback()
+    }
+
+    private fun at(version: String) = { ReleaseLocation(version, listOf("https://example.test/r")) }
+
+    private val failed = UpdatePhase.RolledBack("2.5.1", "Exited 1")
+
+    @Test
+    fun `an update that did not start is told once and not switched to again`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        served.clear()
+
+        for (start in 1..2) {
+            val runner = runner("2.5.0", at("2.5.1"), { v251 })
+            assertEquals(failed, runner.state.value.phase, "start $start says so before anything is asked")
+            assertEquals(UpdateRunner.Outcome.Done, runner.once())
+            assertEquals(failed, runner.state.value.phase)
+            assertEquals("2.5.1", runner.state.value.target)
+        }
+
+        assertEquals("2.5.0", store.current()?.index?.version)
+        assertTrue(served.isEmpty(), "it was fetched again: $served")
+        assertEquals(listOf(failed), told.toList())
+    }
+
+    @Test
+    fun `a first update that did not start is not ready either, though the pointer still names it`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        assertEquals("2.5.1", store.current()?.index?.version, "there was no set to go back to")
+
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+        runner.once()
+
+        assertEquals(failed, runner.state.value.phase)
+    }
+
+    @Test
+    fun `where the person could not be told, the next chance tells`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        hasBoard = false
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+        runner.once()
+        hasBoard = true
+
+        runner.tellOfGivenUp()
+        runner.tellOfGivenUp()
+
+        assertEquals(2, told.size, "once in vain and once heard")
+    }
+
+    @Test
+    fun `the version after one that did not start is made as any other`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        giveUp(store.current()!!)
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+
+        assertEquals(UpdateRunner.Outcome.Done, runner.once())
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertEquals("2.5.1", store.current()?.index?.version)
+    }
 
     private val v250 = release("2.5.0", mapOf("runtime" to mapOf("bin/java" to "jvm"), "app" to mapOf("lib/nexira.jar" to "one")))
     private val v251 = release("2.5.1", mapOf("runtime" to mapOf("bin/java" to "jvm"), "app" to mapOf("lib/nexira.jar" to "two")))

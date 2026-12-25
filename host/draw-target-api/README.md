@@ -24,6 +24,7 @@ when (targets.drawsWith) {               // what the window has to be opened for
 - **`found()` is a function because the answer depends on the machine.** Each provider says for itself whether it can draw here, and the processor is asked last. The answer is not kept, so hold on to it.
 - **`attempt` guards a question that can end the process.** Some drivers take the application down when asked. Pass a file, and the next start finds it and goes another way.
 - It throws where nothing can draw.
+- **A yes can still be wrong.** The machine is asked before the window exists. Where the window is then refused, `DrawTargets.processor()` is the provider to open it again with. [`app-windows`](../app-windows/README.md) does that by itself.
 
 ## What answers it
 

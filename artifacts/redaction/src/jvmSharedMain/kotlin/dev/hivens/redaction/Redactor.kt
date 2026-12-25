@@ -111,6 +111,12 @@ object Redactor {
         // accepted trade (see the conservative-RIGHT note above).
         Regex("""(?i)(password["'\s:=]+)([^"',&}\r\n]+)""") to "$1<redacted>",
         Regex("""(?i)((?:session|refresh|auth|api)Token["'\s:=]+)($TOKEN_CHARS{6,}=*)""") to "$1<redacted>",
+        // A secret under its own key in JSON: the bridge names them `token`, `ticket` and `continuation`, and
+        // OAuth `access_token`, `refresh_token` and `device_code`. A quoted key with a quoted value is never
+        // prose, so the value goes whole and at any length, also from an excerpt that quotes its quotes.
+        Regex("""(?i)(["'](?:\w*token|ticket|continuation|device_code)\\?["']\s*:\s*\\?["'])([^"'\\\r\n]+)""") to "$1<redacted>",
+        // The same keys as an object's text form writes them, where the length keeps the rule off prose.
+        Regex("""(?i)(\b(?:\w*_token|token|ticket|continuation|device_code)\s*[:=]\s*)($TOKEN_CHARS{20,}=*)""") to "$1<redacted>",
         // The two SmartyCraft wire keys. Neither ends in "Token", so the rule above
         // never saw them, while the protocol's own model calls uid the input to
         // every signed action and session the input to the game token.

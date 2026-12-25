@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
+import java.util.Collections
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +73,51 @@ class DocumentEditorTest {
     private fun DocumentEditor.settle() = runBlocking { awaitWrites() }
 
     private fun DocumentStore.widgets() = assertNotNull(document.value.contentAt(root)).widgets
+
+    // The way back after a session
+
+    @Test
+    fun `a session keeps the document it found once, with its first change`() {
+        val store = DocumentStore({ standard(clock) }).apply { val _ = takeOwn() }
+        val kept = Collections.synchronizedList(ArrayList<Document>())
+        val editor = DocumentEditor(store, scope, keepFound = { kept += it })
+        val found = store.document.value
+
+        editor.reportEditing(true)
+        editor.remove(root, "nobody")
+        editor.settle()
+        assertEquals(emptyList(), kept.toList(), "opening the editor is not a change, and the way back stays what it was")
+
+        editor.offset(root, "clock", 90f, 0f)
+        editor.remove(root, "clock")
+        editor.settle()
+        assertEquals(listOf(found), kept.toList())
+
+        editor.reportEditing(false)
+        editor.settle()
+        val left = store.document.value
+        editor.reportEditing(true)
+        editor.applyPreset(found)
+        editor.settle()
+        assertEquals(found, store.document.value, "the way back leads there after the editor was closed")
+        assertEquals(listOf(found, left), kept.toList(), "and is a way back itself")
+    }
+
+    @Test
+    fun `giving the interface up for the standard one keeps it as well`() {
+        val store = DocumentStore({ standard(clock) }).apply { val _ = takeOwn() }
+        val _ = store.update { standard() }
+        val mine = store.document.value
+        val kept = Collections.synchronizedList(ArrayList<Document>())
+        val editor = DocumentEditor(store, scope, keepFound = { kept += it })
+        editor.reportEditing(true)
+
+        editor.backToStandard()
+        editor.settle()
+
+        assertFalse(store.own.value)
+        assertEquals(listOf(mine), kept.toList())
+    }
 
     // Consent
 

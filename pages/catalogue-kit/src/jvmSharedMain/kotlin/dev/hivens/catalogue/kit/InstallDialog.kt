@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -86,6 +87,8 @@ import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where a catalogue project goes, asked when an install has no pack behind it.
@@ -261,7 +264,8 @@ private fun rememberInstallDialogModel(subject: InstallSubject): InstallDialogMo
         rows = choice?.rows.orEmpty(),
         newPack = choice?.newPack ?: NewPackState.Idle,
         install = { candidate -> into?.invoke(candidate.packId) },
-        retry = { retry?.invoke() },
+        // The choice itself may never have come in, and then there is no read to repeat.
+        retry = { if (choice == null) choose?.invoke(subject) else retry?.invoke() },
         createAndInstall = { name, mc, loader -> newPack?.invoke(NewPackRequest(name, mc, loader)) },
         openPack = { id -> show?.invoke(PackPage.show(id)) },
     )
@@ -340,9 +344,7 @@ private fun ExistingPacks(model: InstallDialogModel) {
         Spacer(Modifier.height(10.dp))
         val list = model.candidates
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-            }
+            list == null -> StillReading(model.retry)
             model.unsupported -> Note(s.text("installSourceCannotInstall"))
             model.failed -> Note(s.text("installPickerFailed"), retry = model.retry)
             else -> {
@@ -368,6 +370,36 @@ private fun ExistingPacks(model: InstallDialogModel) {
         }
     }
 }
+
+/**
+ * The wait for the packs. The read goes on past [LONG_READ] and its answer still draws, but from then on the person has a
+ * way to start it over.
+ */
+@Composable
+private fun StillReading(retry: () -> Unit) {
+    var attempt by remember { mutableIntStateOf(0) }
+    var late by remember(attempt) { mutableStateOf(false) }
+    LaunchedEffect(attempt) {
+        delay(LONG_READ)
+        late = true
+    }
+    if (late) {
+        Note(
+            strings(CatalogueKitModule.ID).text("installPickerSlow"),
+            retry = {
+                attempt++
+                retry()
+            },
+        )
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** How long the packs are read before the dialog offers to read them again. */
+private val LONG_READ = 15.seconds
 
 @Composable
 private fun CandidateRow(

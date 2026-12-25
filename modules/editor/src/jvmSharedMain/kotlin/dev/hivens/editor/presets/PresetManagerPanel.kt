@@ -276,7 +276,7 @@ private fun PresetRow(
         ) {
             Column(Modifier.weight(1f)) {
                 NxText(
-                    text       = meta.name,
+                    text       = if (meta.name == PresetRepository.FOUND) s.text("editorPresetFound") else meta.name,
                     style      = NxType.bodyLarge,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,

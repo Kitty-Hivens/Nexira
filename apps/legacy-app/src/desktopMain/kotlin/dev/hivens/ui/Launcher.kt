@@ -20,7 +20,6 @@ import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.model.Frame
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
@@ -59,8 +58,10 @@ import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
 import dev.hivens.scope.command
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import dev.hivens.launcher.di.LauncherGraph
@@ -85,16 +86,12 @@ fun Declarations.ui(
     graph: LauncherGraph,
     platform: Platform,
     app: AppWindows<ComposeUi>,
-    surface: WindowSurface,
 ) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
     // one thread the system insists on, and everything that opens one needs the application that owns the loop.
     single { platform }
     single { app }
-    // What kind of graphics surface every window of this application is made with, settled once above. A window
-    // opened for one way of drawing cannot be drawn on the other way, so every window has to agree.
-    single { surface }
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none. Declared only
     // where the assembly brought a provider, so a build without one has no file picker rather than a broken one.
@@ -181,7 +178,6 @@ fun runLauncher(args: Array<String>) {
     StallProbe.install(platform)
     PreviewLoop.install(platform)
     val app = host.app
-    val surface = host.surface
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -221,7 +217,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app) }) { phase ->
                 bootStage.value = phase.toStage()
                 LoggerFactory.getLogger("Main").info("Boot: {} at {} ms", phase, sinceStart())
                 if (slowMs > 0) Thread.sleep(slowMs)
@@ -269,7 +265,7 @@ fun runLauncher(args: Array<String>) {
     // drawn on. Reported and then EXITED, because the alternative was measured: the launcher threw, nothing was on
     // screen, and the process stayed up on its own non-daemon threads holding the single-instance lock, so the next
     // start found an invisible one already running. A launcher with no interface is a launcher that is over.
-    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app, surface) }
+    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app) }
     outcome.onFailure { failure -> couldNotStart(pre, "The launcher could not run its interface", failure) }
 
     // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
@@ -283,11 +279,10 @@ fun runLauncher(args: Array<String>) {
     exitProcess(if (gaveUp) 1 else 0)
 }
 
-/** The windowing system, the application made of its windows, and the kind of surface every one of them carries. */
+/** The windowing system and the application made of its windows. */
 private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
-    val surface: WindowSurface,
 )
 
 /**
@@ -310,31 +305,24 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
     val drawing = DrawTargets.found(dataDir.resolve("cache").resolve("gl-probe.attempt"))
-    // What it draws with. Which windowing system it talks to is the provider's own word for its own backends, and
-    // nothing above a provider reads one, so the provider says it in the log and this says what was drawn through.
-    RenderBackend.publish(if (drawing.drawsWith == DrawsWith.Processor) RenderBackend.SOFTWARE else drawing.drawsWith.name.uppercase())
-    val surface = when (drawing.drawsWith) {
-        DrawsWith.Processor -> WindowSurface.None
-        DrawsWith.OpenGL -> WindowSurface.OpenGL
-        DrawsWith.Vulkan -> WindowSurface.Vulkan
-        DrawsWith.Metal -> WindowSurface.Metal
-    }
     // What the fields copy to. Absent where the assembly brought nothing that holds a clipboard.
     val clipboard: Clipboard? = Clipboard.found?.let { OnTheSystemThread(it, platform) }
-    return WindowSystem(
+    val app = AppWindows(
         platform = platform,
-        app = AppWindows(
-            platform = platform,
-            windows = Windows.found,
-            targets = drawing,
-            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
-            // one thing still named outright: what an interface is written in is what the application chose to write
-            // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
-            toolkit = ComposeToolkit(platform, Cursors.found, clipboard),
-            typing = TextInput.found,
-        ),
-        surface = surface,
+        windows = Windows.found,
+        targets = drawing,
+        // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
+        // one thing still named outright: what an interface is written in is what the application chose to write
+        // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
+        toolkit = ComposeToolkit(platform, Cursors.found, clipboard),
+        typing = TextInput.found,
     )
+    // What it draws with, now and where a window refused for the GPU changes it. Unconfined, so the first value is
+    // there before anything reads it.
+    CoroutineScope(Dispatchers.Unconfined).launch {
+        app.drawsWith.collect { RenderBackend.publish(if (it == DrawsWith.Processor) RenderBackend.SOFTWARE else it.name.uppercase()) }
+    }
+    return WindowSystem(platform, app)
 }
 
 /**
@@ -397,7 +385,6 @@ private fun runShellWithRecovery(
     startupUpdate: StartupUpdate,
     platform: Platform,
     app: AppWindows<ComposeUi>,
-    surface: WindowSurface,
 ): Boolean {
     val log = LoggerFactory.getLogger("ShellRecovery")
     val chrome = WindowChromeHooks(defaultClose = { app.quit() })
@@ -549,7 +536,7 @@ private fun runShellWithRecovery(
         }
         opening = openingOf(pre, frame, screens)
         val window = open(
-            spec = mainWindowSpec(frame, opening, words.strings(NexiraStrings.NAMESPACE), surface),
+            spec = mainWindowSpec(frame, opening, words.strings(NexiraStrings.NAMESPACE)),
             content = ComposeUi {},
             onCloseRequest = { chrome.onCloseRequest() },
             onCrash = { which, crash -> fellOver(which, crash) },

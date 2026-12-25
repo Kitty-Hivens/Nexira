@@ -56,6 +56,14 @@ interface DrawTargets {
                 .sortedBy { it.drawsWith == DrawsWith.Processor }
                 .firstOrNull { it.usable(attempt) }
                 ?: error("Nothing answers nexira.draw on this machine: the assembly brought no way to draw that works here")
+
+        /**
+         * The provider that draws with the processor, for a window refused to the one [found] returned. Null where the
+         * assembly brought none.
+         */
+        fun processor(): DrawTargets? =
+            ServiceLoader.load(DrawTargets::class.java, DrawTargets::class.java.classLoader)
+                .firstOrNull { it.drawsWith == DrawsWith.Processor && it.usable() }
     }
 }
 

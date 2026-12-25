@@ -56,6 +56,7 @@ import org.lwjgl.sdl.SDL_HitTest
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.memGetInt
 import org.slf4j.LoggerFactory
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * One SDL window. Every call into SDL happens on the platform's thread: a command made anywhere else is handed over
@@ -211,7 +212,7 @@ internal class SdlWindow(
 
     /** Apart from [onPlatform] because that refuses to touch a closed window, and this is what closes it. */
     override fun close() {
-        if (platform.onMain()) closeNow() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { closeNow() }
+        if (platform.onMain()) closeNow() else platform.main.dispatch(EmptyCoroutineContext) { closeNow() }
     }
 
     private fun closeNow() {
@@ -254,13 +255,19 @@ internal class SdlWindow(
      * Runs [block] on the platform's thread, now if that is where the caller already is, and never on a window that
      * has been closed.
      *
-     * The closed check is not tidiness. A command handed over from another thread lands a pass later, so a title set
-     * or a frame registered as a window closes would arrive at a pointer the windowing system has already freed, and
-     * what it reads out of that freed memory decides whether it merely does nothing.
+     * The closed check is not tidiness, and it is made where [block] runs. A command handed over from another thread
+     * lands a pass later, so a title set as a window closes would arrive at a pointer the windowing system has already
+     * freed, and what it reads out of that freed memory decides whether it merely does nothing.
      */
-    private inline fun onPlatform(crossinline block: () -> Unit) {
-        if (closed) return
-        if (platform.onMain()) block() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
+    private fun onPlatform(block: () -> Unit) = platform.command({ closed }, block)
+}
+
+/** Runs [block] on the platform's thread, now where the caller is on it, unless the window is [closed] by then. */
+internal fun Platform.command(closed: () -> Boolean, block: () -> Unit) {
+    if (onMain()) {
+        if (!closed()) block()
+    } else {
+        main.dispatch(EmptyCoroutineContext) { if (!closed()) block() }
     }
 }
 

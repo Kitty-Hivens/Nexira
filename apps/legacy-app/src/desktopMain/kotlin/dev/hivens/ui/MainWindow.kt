@@ -18,7 +18,6 @@ import dev.hivens.window.OpeningFrame
 import dev.hivens.window.SavedWindow
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.openingFrame
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -27,14 +26,13 @@ import org.slf4j.LoggerFactory
  * What the launcher's main window is asked for, worked out before it is opened.
  *
  * Everything here has to be settled at creation time and never after: a frame cannot be put on a window or taken off
- * it without the window flashing, nor can a window be told later what kind of graphics surface it carries. So the
- * document's frame is read off the disk the way the store reads it, before the store exists.
+ * it without the window flashing. So the document's frame is read off the disk the way the store reads it, before the
+ * store exists.
  */
 internal fun mainWindowSpec(
     frame: Frame,
     opening: OpeningFrame,
     words: Strings,
-    surface: WindowSurface,
 ): WindowSpec =
     WindowSpec(
         title = frame.titleIn(words),
@@ -47,7 +45,6 @@ internal fun mainWindowSpec(
         allows = frame.allows,
         chrome = frame.drawnBy,
         visibility = if (opening.maximized) WindowVisibility.Maximized else WindowVisibility.Normal,
-        surface = surface,
         icon = launcherIcon(),
     )
 
