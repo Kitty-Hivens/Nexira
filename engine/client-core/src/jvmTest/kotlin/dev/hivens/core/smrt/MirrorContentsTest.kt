@@ -50,16 +50,16 @@ class MirrorContentsTest {
     }
 
     @Test
-    fun `a choice kept by a file name or by a path is read, and written under the key`() {
+    fun `a choice kept by a file name is read and written under the key, and one about a resource pack is let go`() {
         val build = manifest(listOf(mod("jei-1.jar", "JEI")), listOf(asset("resourcepacks/Faithful-1.zip", "FAITH"))).contents()
         val kept = listOf(ContentToggle("jei-1.jar", false), ContentToggle("asset:resourcepacks/Faithful-1.zip", false))
         val on = build.switches(kept)
-        assertEquals(mapOf("mods/jei-1.jar" to false, "resourcepacks/Faithful-1.zip" to false), on)
-        assertEquals(listOf("modrinth:JEI", "asset:modrinth:FAITH"), build.toggles(on).map { it.entryId })
+        assertEquals(mapOf("mods/jei-1.jar" to false, "resourcepacks/Faithful-1.zip" to true), on)
+        assertEquals(listOf("modrinth:JEI"), build.toggles(on).map { it.entryId })
     }
 
     @Test
-    fun `two switchable resource packs of one project are two choices, and a mod of it a third`() {
+    fun `two resource packs of one project are two entries, and a mod of it a third`() {
         val build = manifest(listOf(mod("duo.jar", "DUO")), listOf(asset("resourcepacks/Day.zip", "DUO"), asset("resourcepacks/Night.zip", "DUO"))).contents()
         val keys = build.entries.map { it.key }
         assertEquals(3, keys.toSet().size, "$keys")
@@ -67,9 +67,9 @@ class MirrorContentsTest {
     }
 
     @Test
-    fun `a config is placed whatever its flag says, since a game has no off for a file it reads by its path`() {
-        val build = manifest(assets = listOf(asset("config/a.json"), asset("shaderpacks/b.zip"), asset("shaderpacks/c.zip", required = true))).contents()
-        assertEquals(listOf("shaderpacks/b.zip"), build.optional.map { it.path })
+    fun `a mod can be switched off where its flag says so, and nothing else can`() {
+        val build = manifest(listOf(mod("a-1.jar")), listOf(asset("config/a.json"), asset("shaderpacks/b.zip"), asset("shaderpacks/c.zip", required = true))).contents()
+        assertEquals(listOf("mods/a-1.jar"), build.optional.map { it.path })
     }
 
     @Test

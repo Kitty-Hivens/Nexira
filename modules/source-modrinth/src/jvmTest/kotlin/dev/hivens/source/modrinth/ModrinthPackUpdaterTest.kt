@@ -139,6 +139,7 @@ class ModrinthPackUpdaterTest {
             if (!second) {
                 zos.putNextEntry(ZipEntry("overrides/config/gone.txt")); zos.write("GONE".toByteArray()); zos.closeEntry()
             }
+            zos.putNextEntry(ZipEntry("overrides/resourcepacks/look.zip")); zos.write((if (second) "LOOK-V2" else "LOOK").toByteArray()); zos.closeEntry()
             if (inner) {
                 zos.putNextEntry(ZipEntry("overrides/mods/1.20.1/inner.jar")); zos.write("INNER".toByteArray()); zos.closeEntry()
             }
@@ -297,6 +298,21 @@ class ModrinthPackUpdaterTest {
         assertEquals(V1, h.repo.get(instance.id)?.pinnedPackVersion)
     }
 
+    @Test
+    fun `a resource pack an earlier launcher left off is updated under its own name, and a rollback has its old bytes`() = runTest {
+        val h = Harness()
+        val instance = h.installV1()
+        val dir = h.clientDirOf(instance)
+        Files.move(dir.resolve("resourcepacks/look.zip"), dir.resolve("resourcepacks/look.zip.disabled"))
+
+        h.updater.applyUpdate(instance, null, null)
+        assertEquals("LOOK-V2", dir.resolve("resourcepacks/look.zip").readText())
+        assertFalse(Files.exists(dir.resolve("resourcepacks/look.zip.disabled")), "not a second copy")
+
+        h.updater.rollback(instance, h.updater.listSnapshots(instance).single().id)
+        assertEquals("LOOK", dir.resolve("resourcepacks/look.zip").readText())
+    }
+
     /** The mirror path's case, through the archive path: a delete that held the lock first is final. */
     @Test
     fun `an update that finds its instance deleted writes nothing`() = runTest {
@@ -333,7 +349,7 @@ class ModrinthPackUpdaterTest {
         assertEquals(CompatChange.Same, preview.compat)
         assertEquals(listOf("config/gone.txt", "mods/extra.jar", "mods/lib-1.0.jar"), preview.removed)
         assertEquals(listOf("config/foo.txt", "mods/lib-2.0.jar"), preview.restored)
-        assertEquals(listOf("mods/cool.jar"), preview.replaced)
+        assertEquals(listOf("mods/cool.jar", "resourcepacks/look.zip"), preview.replaced)
 
         val back = h.instances.reattach(detached, preview.confirmation)
 

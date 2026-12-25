@@ -213,21 +213,7 @@ data class SmrtAssetEntry(
     val source: SmrtSource,
     val display: SmrtDisplay? = null,
 ) {
-    /**
-     * Whether the player may switch this asset off: one the curator did not mark
-     * required, in a folder the game reads packs from, where a `.disabled` name
-     * keeps the file and stops the game listing it. A config is placed whatever its
-     * flag says, since there is no off for a file the game reads by its path.
-     */
-    val toggleable: Boolean
-        get() = !required && hasOffName
-
-    /**
-     * Whether this asset can sit under a `.disabled` name at all, required or not.
-     * A required one is never put there by the launcher, but it can be found there:
-     * switched off while it was optional, or by hand before it was the pack's to
-     * guard. Every path that places it has to move it back.
-     */
+    /** Whether this asset is a pack the game lists, which an earlier launcher could leave under a `.disabled` name. */
     val hasOffName: Boolean
         get() = OffName.isPackArchive(dest)
 

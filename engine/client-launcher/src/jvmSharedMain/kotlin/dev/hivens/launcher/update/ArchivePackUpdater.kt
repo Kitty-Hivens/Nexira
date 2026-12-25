@@ -2,6 +2,7 @@ package dev.hivens.launcher.update
 
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
 import dev.hivens.pack.apply.SnapshotRollback
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
@@ -193,6 +194,7 @@ class ArchivePackUpdater(
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, current)
+                val _ = OffPacks.putBack(clientDir)
                 // A directory, so the archive path does not exist yet: downloadTo
                 // skips a target that is already on disk, and createTempFile
                 // creates one, so handing it a temp FILE downloaded nothing and
@@ -342,6 +344,7 @@ class ArchivePackUpdater(
                     // player read, or nothing is.
                     val measured = measure(clientDir, current, archive, target)
                     measured.preview.requireConfirmed(confirmed, instance.id)
+                    val _ = OffPacks.putBack(clientDir)
                     val managed = PackFileRecord.read(clientDir).keys + installer.archivePaths(archive) +
                         filesUnder(clientDir, measured.preview.removed) + measured.preview.turnedOn.map(OffName::of) +
                         PackFileRecord.FILE_NAME

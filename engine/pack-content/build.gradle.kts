@@ -38,6 +38,8 @@ kotlin {
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:transfers"))
                 implementation(libs.kotlinx.coroutines.core)
+                // The game writes the list of its resource packs as JSON.
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }

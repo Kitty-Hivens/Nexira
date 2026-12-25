@@ -35,6 +35,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `SignInNeed` of the packs API names any provider and a server of it, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
 - `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry starts with no token, where it was handed the session of whoever is shown.
 
+### Resource and shader packs are selected in the game
+
+- The launcher has no switch for a resource or a shader pack, in the Content tab or in a pack's settings, whatever source the pack came from. Such a file does nothing until it is selected in the game, and the switch renamed it to `.disabled`: 1.12.2 kept the selection over that, later versions drop a missing pack from it. A mod keeps its switch, since a loader runs whatever lies in `mods/`.
+- `OffPacks.putBack` gives a pack that lies under its `.disabled` name its own name back, at a launch, an update, a repair and as the Content tab opens, and takes it out of `resourcePacks` in `options.txt`, so it does not come on by itself. An update of a Modrinth pack fetched the file a second time beside such a one.
+- The `required` flag of the mirror's assets decides nothing in the launcher. `SmrtAssetEntry.toggleable` is gone.
+- The player's `resourcePacks` line stays when an update of a pack changes other lines of `options.txt`. A version that selects other packs than the one before it has its own selection. What the installed build selects is kept in `.nexira-resourcepacks` by `ResourcePackChoice`, since the game rewrites `options.txt` on every exit. An instance from before that takes the file of the pack once, as it did.
+
 ### A source says what its builds contain
 
 - `BuildContents` in the packs API is what a build of a pack puts into it, file by file: the path, the digest, whether a person may switch it off, what it requires and what it cannot run beside. A source answers it as `SourcePackWork.contents`, one from a jar as one compiled in. The content tab, the optional content in a pack's settings, the changes on the builds page and the launch each read the mirror's manifest and asked whether the pack was the mirror's.

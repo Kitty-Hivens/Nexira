@@ -34,7 +34,7 @@ fun SmrtPackManifest.contents(): BuildContents {
     val byKey = mods.groupBy({ it.stableKey }, { it.filename })
     fun paths(references: List<String>) = references.flatMap { if (it in names) listOf(it) else byKey[it].orEmpty() }.distinct().map { MODS + it }
     // Two resource packs of one project would be one choice under their stable key, so each goes by its own path.
-    val shared = assets.filter { it.toggleable }.groupingBy { it.stableKey }.eachCount().filterValues { it > 1 }.keys
+    val shared = assets.filter { it.hasOffName }.groupingBy { it.stableKey }.eachCount().filterValues { it > 1 }.keys
     return BuildContents(
         entries = mods.map { it.entry(::paths) } + assets.map { it.entry(if (it.stableKey in shared) it.pathKey else it.stableKey) },
         runsOn = CachedManifestSnapshot(
@@ -73,7 +73,6 @@ private fun SmrtAssetEntry.entry(key: String) = BuildEntry(
     formerKeys = listOf(pathKey),
     sha1 = sha1,
     size = sizeBytes,
-    optional = toggleable,
     title = display?.name,
     about = display?.description,
     iconUrl = display?.iconUrl,

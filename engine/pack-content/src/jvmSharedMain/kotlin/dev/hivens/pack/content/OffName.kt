@@ -39,6 +39,10 @@ object OffName {
         path.startsWith(dir) && '/' !in path.removePrefix(dir) && path.endsWith(".zip", ignoreCase = true)
     }
 
+    /** Whether [path] is one of [isPackArchive] the game lists among its resource packs. */
+    fun isResourcePack(path: String): Boolean = path.startsWith(RESOURCE_PACKS) && isPackArchive(path)
+
     private const val MODS = "mods/"
-    private val PACK_DIRS = listOf("resourcepacks/", "shaderpacks/")
+    private const val RESOURCE_PACKS = "resourcepacks/"
+    private val PACK_DIRS = listOf(RESOURCE_PACKS, "shaderpacks/")
 }

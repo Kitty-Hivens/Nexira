@@ -93,7 +93,6 @@ class ContentTabRulesTest {
     fun `cosmetics stay user-managed on a tracked instance`() {
         for (kind in listOf(ContentKind.ResourcePack, ContentKind.ShaderPack)) {
             val rules = contentRowRules(content("pretty.zip", kind = kind), null, userOwned = false, optionalEnabled = null)
-            assertTrue(rules.showToggle, "$kind is not part of the pack contract")
             assertTrue(rules.canDelete, "$kind is not part of the pack contract")
         }
     }
@@ -341,36 +340,21 @@ class ContentTabRulesTest {
     }
 
     @Test
-    fun `a resource pack the pack offers is switched through the pack and not deleted`() {
-        val rules = contentRowRules(
-            content("faithful.zip", kind = ContentKind.ResourcePack),
-            entry = pack("faithful.zip", required = false),
-            userOwned = false,
-            optionalEnabled = false,
-        )
-        assertTrue(rules.optional)
-        assertTrue(rules.showToggle)
-        assertFalse(rules.effectiveEnabled, "the pack's record says off, whatever the name on disk says")
-        assertFalse(rules.canDelete)
-    }
-
-    @Test
     fun `a resource pack the player added stays theirs on a tracked pack`() {
         val rules = contentRowRules(content("mine.zip", kind = ContentKind.ResourcePack), null, userOwned = false, optionalEnabled = null)
-        assertTrue(rules.showToggle)
+        assertFalse(rules.showToggle, "it is selected in the game")
         assertTrue(rules.canDelete)
         assertFalse(rules.optional)
     }
 
+    /** A pack is selected in the game, and lying in its folder it does nothing. A detached pack is no different. */
     @Test
-    fun `a required pack resource pack counts among what blocks an action, an optional one does not`() {
-        val picked = listOf(
-            content("faithful.zip", kind = ContentKind.ResourcePack),
-            content("extra.zip", kind = ContentKind.ResourcePack),
-            content("mine.zip", kind = ContentKind.ResourcePack),
-        )
-        val named = byPath(pack("faithful.zip", required = true), pack("extra.zip", required = false))
-        assertEquals(1, lockedCount(picked, userOwns = { false }, entryOf = named))
+    fun `no resource or shader pack has a switch, whoever owns it, and a mod of the player's does`() {
+        for (kind in ContentKind.entries) {
+            val rules = contentRowRules(content("mine", kind = kind), null, userOwned = true, optionalEnabled = null)
+            assertEquals(kind == ContentKind.Mod, rules.showToggle, "$kind")
+            assertTrue(rules.canDelete)
+        }
     }
 
     /**

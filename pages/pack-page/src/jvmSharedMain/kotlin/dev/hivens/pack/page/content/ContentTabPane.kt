@@ -184,7 +184,10 @@ internal fun ContentTabPane(
     val blocked = if (state.lockedCount > 0) s.text("selectionBlockedByPack", state.lockedCount) else null
     val selection = if (picked.isEmpty()) null else Selection(
         items = picked.map { SelectionItem(it.selectionKey(), it.displayName, state.iconFor(it)?.model()) },
-        actions = SelectionActionKind.entries.map { SelectionAction(it, blocked) },
+        // A resource or shader pack is selected in the game, so there is nothing to switch among those alone.
+        actions = SelectionActionKind.entries
+            .filter { it == SelectionActionKind.Delete || blocked != null || picked.any { row -> state.rulesFor(row).showToggle } }
+            .map { SelectionAction(it, blocked) },
     )
     PublishSource(ActivityKeys.Selection, selection)
     PublishCommand(ActivityKeys.ActOnSelection) { request ->

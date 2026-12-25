@@ -30,6 +30,8 @@ val reading = roster.inspect(clientDir, baseline)  // during a session: the same
 - **No record and an empty record are different answers.** `PackFileRecord.placedIn` is null for an instance that carries none, and empty for one whose pack placed nothing.
 - **`PackFileRecord.captureAll` is for an install only.** After an update the folder also holds what the player added, so an update records its own paths through `captureOf`.
 - **`InstanceState.FILES` are replaced, never written into.** A snapshot holds them by a hardlink.
+- **`ResourcePackChoice` keeps what the installed build selects in the game's options.** The file on disk is the player's, since the game rewrites it on every exit. `ofBuild` is null where nothing tells, and empty where the build selects nothing.
+- **`OffPacks.putBack` is for what an earlier launcher left behind.** Resource and shader packs are selected in the game and have no switch. One found under its off name gets its own back and leaves the game's selection.
 - **`ModRoster` is one rule for every source.** A sync (`prune`), a launch (`enforce`), a session under way (`inspect`) and a reattach (`strays`, `dropStrays`) all judge `mods/` by it. A build is given as `mods/` file name to sha1.
 - **It judges what a loader would execute and nothing else.** A mod's own folder, a loader's cache and a config under `mods/` are left alone.
 - **A file that will not open is `unreadable`, never foreign and never mismatched.** It is kept, and the instance stays unverified.

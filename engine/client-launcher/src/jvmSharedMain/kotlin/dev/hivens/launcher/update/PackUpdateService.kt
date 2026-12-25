@@ -6,6 +6,7 @@ import dev.hivens.packs.api.carried
 import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
 import dev.hivens.pack.content.scanInstanceState
 import dev.hivens.pack.content.managedRealPaths
 import dev.hivens.pack.apply.SnapshotRollback
@@ -149,6 +150,7 @@ class PackUpdateService(
             withContext(Dispatchers.IO) {
                 val fresh = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, fresh)
+                val _ = OffPacks.putBack(clientDir)
                 val targetManifest = target.toBaselineManifest()
                 val paths = fresh.installedManifest?.flatten()?.keys.orEmpty() + targetManifest.flatten().keys
                 val plan = computePlan(fresh, target, targetManifest, scanInstanceState(clientDir, paths), fetchBaselineMods(fresh))
@@ -396,6 +398,7 @@ class PackUpdateService(
                 // player read, or nothing is.
                 val measured = reattachPlan(clientDir, fresh, target)
                 measured.preview.requireConfirmed(confirmed, instance.id)
+                val _ = OffPacks.putBack(clientDir)
                 // What the sweep takes is captured too, folders file by file, so a
                 // reattach that fails part way puts the player's mods back with
                 // everything else.

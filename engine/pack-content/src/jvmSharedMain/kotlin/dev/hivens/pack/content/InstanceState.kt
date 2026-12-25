@@ -18,5 +18,8 @@ object InstanceState {
     /** Which source the last sync ran against. */
     const val SYNC_SOURCE = ".nexira-sync-source"
 
-    val FILES: List<String> = listOf(ROSTER, SYNC_SOURCE, PendingVariants.FILE_NAME)
+    /** The resource packs the installed build switches on, see [ResourcePackChoice]. */
+    const val RESOURCE_PACKS = ".nexira-resourcepacks"
+
+    val FILES: List<String> = listOf(ROSTER, SYNC_SOURCE, PendingVariants.FILE_NAME, RESOURCE_PACKS)
 }

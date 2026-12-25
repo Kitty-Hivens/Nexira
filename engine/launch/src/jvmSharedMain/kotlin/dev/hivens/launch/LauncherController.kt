@@ -7,6 +7,7 @@ import dev.hivens.pack.content.Switched
 import java.io.IOException
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
 import dev.hivens.pack.content.PendingVariants
 import dev.hivens.pack.content.RosterVerdict
 import dev.hivens.core.api.interfaces.*
@@ -80,7 +81,7 @@ class LauncherController(
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
     /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
-    private val settlePending: suspend (Path) -> List<String> = PendingVariants::settleLocked,
+    private val settlePending: suspend (Path) -> List<String> = { folder -> PendingVariants.settleLocked(folder).also { OffPacks.putBackLocked(folder) } },
     /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
     private val playTick: Duration = 30.seconds,
     /** The clock time played is read off, one that does not jump. */

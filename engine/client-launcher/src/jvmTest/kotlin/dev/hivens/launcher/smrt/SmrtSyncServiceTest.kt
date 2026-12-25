@@ -245,87 +245,22 @@ class SmrtSyncServiceTest {
         }
     )
 
+    /** An earlier launcher let a player switch one off by its name. The manifest's flag about it decides nothing. */
     @Test
-    fun `a resource pack the player switched off is placed off, and a repair keeps it off without fetching it again`() = runTest {
-        val dir = tempDir("asset-off")
-        val fetches = mutableListOf<String>()
-        val service = switchableService(fetches)
-        val off = mapOf(rpDest to false)
-
-        service.sync(parsed(switchableManifest()), dir, switches = off)
-
-        assertFalse(Files.exists(dir.resolve(rpDest)), "the game would list it under its own name")
-        assertContentEquals(rpBytes, Files.readAllBytes(dir.resolve("$rpDest.disabled")))
-
-        val report = service.verifyAndRepair(dir, parsed(switchableManifest()), switches = off)
-
-        assertTrue(report.failed.isEmpty())
-        assertFalse(Files.exists(dir.resolve(rpDest)), "a repair used to put the pack's copy back beside the one switched off")
-        assertEquals(1, fetches.size, "the copy under the off name is the pack's bytes and is not fetched again")
-    }
-
-    @Test
-    fun `switching a pack's resource pack moves it between its names and leaves a required asset alone`() = runTest {
-        val dir = tempDir("asset-relabel")
-        val service = switchableService()
-        val m = parsed(switchableManifest())
-        service.sync(m, dir)
-
-        assertTrue(Switched(dir).apply(mapOf(rpDest to false, "servers.dat" to false)).isEmpty())
-        assertTrue(Files.exists(dir.resolve("$rpDest.disabled")))
-        assertTrue(Files.exists(dir.resolve("servers.dat")), "a required asset has no off")
-
-        Switched(dir).apply(mapOf(rpDest to true))
-        assertTrue(Files.exists(dir.resolve(rpDest)))
-        assertFalse(Files.exists(dir.resolve("$rpDest.disabled")))
-    }
-
-    @Test
-    fun `an update to a new build of a switched-off resource pack lands it off and takes the old one away`() = runTest {
-        val dir = tempDir("asset-update")
-        Files.createDirectories(dir.resolve("resourcepacks"))
-        Files.write(dir.resolve("$rpDest.disabled"), "OLD".toByteArray())
-        val nextDest = "resourcepacks/faithful-2.zip"
-        val target = parsed(switchableManifest().replace(rpDest, nextDest))
-
-        switchableService().applyUpdate(
-            dir,
-            target,
-            UpdatePlan(toAdd = listOf(nextDest, "servers.dat"), toDelete = listOf(rpDest)),
-            switches = mapOf(nextDest to false),
-        )
-
-        assertTrue(Files.exists(dir.resolve("$nextDest.disabled")))
-        assertFalse(Files.exists(dir.resolve(nextDest)))
-        assertFalse(Files.exists(dir.resolve("$rpDest.disabled")), "the retired build goes under its off name too")
-    }
-
-    /**
-     * The player switched a resource pack off while it was optional, and the next
-     * build makes it required with the same bytes. The scan finds the bytes under
-     * the off name and plans nothing, so it is the placement that has to move it:
-     * the pass over the names skipped anything not switchable and left it off for good,
-     * while the Content tab drew it on and locked.
-     */
-    @Test
-    fun `a required resource pack found switched off is moved back on, by an update and by a repair, without fetching it`() = runTest {
-        val required = parsed(switchableManifest().replace("\"required\":false", "\"required\":true"))
-        for (run in listOf("update", "repair")) {
-            val dir = tempDir("asset-required-$run")
+    fun `a resource pack found under its off name is given its own back, without fetching it`() = runTest {
+        for (flag in listOf("false", "true")) for (run in listOf("sync", "repair")) {
+            val dir = tempDir("asset-$flag-$run")
             Files.createDirectories(dir.resolve("resourcepacks"))
             Files.write(dir.resolve("$rpDest.disabled"), rpBytes)
-            Files.write(dir.resolve("servers.dat"), serversBytes)
             val fetches = mutableListOf<String>()
             val service = switchableService(fetches)
+            val manifest = parsed(switchableManifest().replace("\"required\":false", "\"required\":$flag"))
 
-            when (run) {
-                "update" -> service.applyUpdate(dir, required, UpdatePlan())
-                else -> service.verifyAndRepair(dir, required)
-            }
+            if (run == "sync") service.sync(manifest, dir, switches = mapOf(rpDest to false)) else service.verifyAndRepair(dir, manifest)
 
-            assertContentEquals(rpBytes, Files.readAllBytes(dir.resolve(rpDest)), run)
-            assertFalse(Files.exists(dir.resolve("$rpDest.disabled")), "$run: no copy left under the off name")
-            assertTrue(fetches.isEmpty(), "$run: the bytes were already there")
+            assertContentEquals(rpBytes, Files.readAllBytes(dir.resolve(rpDest)), "$run, required $flag")
+            assertFalse(Files.exists(dir.resolve("$rpDest.disabled")))
+            assertTrue(fetches.isEmpty(), "the bytes were already there")
         }
     }
 
@@ -829,36 +764,4 @@ class SmrtSyncServiceTest {
         assertTrue(Files.exists(dir.resolve("mods/opt.jar")), "the older choice must not come back and switch it off")
         assertFalse(Files.exists(dir.resolve(PendingVariants.FILE_NAME)))
     }
-
-    /**
-     * The game keeps a selected resource pack's zip open, and on Windows that refuses
-     * the rename while it runs. The refusal was only logged and said to wait for the
-     * next sync, so after the restart the pack loaded while the record said off.
-     */
-    @Test
-    fun `a resource pack switch the game held is carried out at the next launch`() = runTest {
-        val dir = tempDir("pending-asset")
-        val service = switchableService()
-        val m = parsed(switchableManifest())
-        service.sync(m, dir)
-        if (!FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) return@runTest
-        val packs = dir.resolve("resourcepacks")
-        val perms = Files.getPosixFilePermissions(packs)
-        Files.setPosixFilePermissions(packs, setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
-        val deferred = try {
-            if (Files.isWritable(packs)) return@runTest
-            Switched(dir).apply(mapOf(rpDest to false))
-        } finally {
-            Files.setPosixFilePermissions(packs, perms)
-        }
-        assertEquals(listOf(rpDest), deferred)
-        assertTrue(Files.exists(dir.resolve(rpDest)), "still on while held")
-
-        assertTrue(PendingVariants.settleLocked(dir).isEmpty())
-
-        assertFalse(Files.exists(dir.resolve(rpDest)), "the pack the player switched off no longer loads")
-        assertTrue(Files.exists(dir.resolve("$rpDest.disabled")))
-        assertFalse(Files.exists(dir.resolve(PendingVariants.FILE_NAME)))
-    }
-
 }

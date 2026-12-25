@@ -5,6 +5,7 @@ import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.PackFileEntry
 import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
@@ -122,6 +123,7 @@ class MrpackInstaller(
                     archiveCrc32 = overrideCrcs,
                 ),
             )
+            ResourcePackChoice.recordBuild(clientDir, selectionOf(zip, overrides).orEmpty())
 
             // 4. Canonical runtime into the shared roots (idempotent).
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
@@ -171,6 +173,10 @@ class MrpackInstaller(
      * resolves to the pack's copy and a line in the log. Deciding it any other
      * way makes the launcher answerable for someone else's pack, and a merge in
      * a directory nobody controls is worse than a plain rule loudly stated.
+     *
+     * The resource packs the player selected in the game's options stay selected,
+     * until a version selects other packs than the one before it did: then its
+     * selection stands.
      *
      * An instance with no record (installed before records existed) updates as a
      * full write of the pack's content and deletes nothing at all: not knowing
@@ -224,6 +230,11 @@ class MrpackInstaller(
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
             val ours = files.map { it.path }.toSet() + overrides.keys
 
+            val selected = selectionOf(zip, overrides)
+            val selectedBefore = ResourcePackChoice.ofBuild(clientDir) ?: installedArchive?.let(::selectionOf)
+            // Not known what the version before selected, the selection there is may be that one's and not the player's.
+            val keepSelection = selectedBefore != null && (selected == null || selected == selectedBefore)
+
             // A mod the player switched off by its name is the pack's bytes already:
             // put back under its own name rather than fetched again beside it.
             if (strictMods) {
@@ -249,7 +260,7 @@ class MrpackInstaller(
                 }
             }
 
-            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, progress)
+            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, keepSelection, progress)
 
             // Retiring last, not first. A file this version drops is one the old
             // version was still using, so removing it before the replacements are
@@ -281,6 +292,7 @@ class MrpackInstaller(
                     archiveCrc32 = overrides.mapNotNull { (path, e) -> e.crc?.let { path to it } }.toMap(),
                 ),
             )
+            ResourcePackChoice.recordBuild(clientDir, selected.orEmpty())
             // The build fields onto the record as it is now: the update took minutes,
             // and what was written meanwhile (playtime at a game's exit) is not ours.
             val written = repository.update(instance.id) { it.withBuildOf(updated) } ?: updated
@@ -363,6 +375,8 @@ class MrpackInstaller(
      * edit the player made to a config this version does not care about.
      *
      * [strictMods] holds an override under `mods/` to the disk instead, see [update].
+     * [keepSelection] leaves the player's resource packs selected in the game's options,
+     * whatever else of that file this version changes.
      *
      * [progress] counts them as a step of its own. An exported pack carries tens of
      * thousands, and a cancel stops between two of them.
@@ -374,6 +388,7 @@ class MrpackInstaller(
         old: Map<String, PackFileEntry>,
         budget: UnpackBudget,
         strictMods: Boolean = false,
+        keepSelection: Boolean = false,
         progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
     ) {
         var written = 0
@@ -400,6 +415,9 @@ class MrpackInstaller(
             val staged = dest.resolveSibling("${dest.fileName}$STAGING_SUFFIX")
             try {
                 readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) } }
+                if (keepSelection && relative == ResourcePackChoice.OPTIONS && Files.isRegularFile(dest)) {
+                    Files.write(staged, ResourcePackChoice.keep(players = Files.readAllBytes(dest), shipped = Files.readAllBytes(staged)))
+                }
                 moveAtomic(staged, dest)
             } catch (e: Throwable) {
                 val _ = runCatching { Files.deleteIfExists(staged) }
@@ -462,6 +480,7 @@ class MrpackInstaller(
         val missing = ArrayList<String>()
         val changed = ArrayList<String>()
         val turnedOn = ArrayList<String>()
+        val ours = files.map { it.path }.toSet() + overrides.keys
         fun sort(path: String, state: OnDisk) {
             when (state) {
                 OnDisk.Missing -> missing += path
@@ -481,7 +500,6 @@ class MrpackInstaller(
         overrides.forEach { (path, entry) ->
             if (writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
         }
-        val ours = files.map { it.path }.toSet() + overrides.keys
         val retired = (old.keys - ours).filter { relative ->
             runCatching { Files.isRegularFile(safeResolve(clientDir, relative)) }.getOrDefault(false)
         }
@@ -510,6 +528,16 @@ class MrpackInstaller(
         }
         return off.takeIf { same }
     }
+
+    /** The resource packs the version in [zip] selects in the game's options, or null where it leaves them be. */
+    private fun selectionOf(zip: ZipFile, overrides: Map<String, OverrideEntry>): List<String>? {
+        val entry = overrides[ResourcePackChoice.OPTIONS] ?: return null
+        return ResourcePackChoice.selectedIn(readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { it.readBytes() } })
+    }
+
+    private fun selectionOf(archive: Path): List<String>? = runCatching {
+        ZipFile(archive.toFile()).use { zip -> selectionOf(zip, overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)).orEmpty() }
+    }.getOrNull()
 
     /** The file name of [path] when it sits directly in `mods/`, where the loader reads it. */
     private fun topLevelMod(path: String): String? =

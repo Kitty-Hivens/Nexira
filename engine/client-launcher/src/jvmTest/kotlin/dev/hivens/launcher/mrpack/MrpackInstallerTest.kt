@@ -1,5 +1,6 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
@@ -488,6 +489,61 @@ class MrpackInstallerTest {
         assertTrue(Files.exists(clientDir.resolve("config/gone.txt")))
         assertTrue(Files.exists(clientDir.resolve("mods/lib-1.0.jar")))
         assertEquals(recordBefore, clientDir.resolve(PackFileRecord.FILE_NAME).readText())
+    }
+
+    /** A version that ships [packs] among its overrides, and the game's options where [options] is given. */
+    private fun buildPackOfPacks(packs: Map<String, String>, options: String?): Path {
+        val file = Files.createTempFile("test-rp", ".mrpack").also { tempDirs.add(it) }
+        ZipOutputStream(Files.newOutputStream(file)).use { zos ->
+            fun entry(name: String, text: String) {
+                zos.putNextEntry(ZipEntry(name)); zos.write(text.toByteArray()); zos.closeEntry()
+            }
+            entry("modrinth.index.json", """{"formatVersion":1,"game":"minecraft","versionId":"1","name":"Test Pack","dependencies":{"minecraft":"1.20.1"},"files":[]}""")
+            packs.forEach { (name, text) -> entry("overrides/resourcepacks/$name", text) }
+            options?.let { entry("overrides/options.txt", it) }
+        }
+        return file
+    }
+
+    private val bothOn = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\",\"file/b.zip\"]\n"
+
+    /** Updates from a version that selects both to one with [options], over what the player selected, and gives what is there after. */
+    private suspend fun optionsAfter(options: String): String {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val packs = mapOf("a.zip" to "A", "b.zip" to "B")
+        val instance = installer.install(buildPackOfPacks(packs, bothOn))
+        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        Files.writeString(clientDir.resolve("options.txt"), "fov:0.5\nresourcePacks:[\"vanilla\"]\n")
+        // Twice, since the second goes by what the first one wrote down.
+        installer.update(instance, buildPackOfPacks(packs, bothOn))
+        installer.update(instance, buildPackOfPacks(packs, options))
+        return clientDir.resolve("options.txt").readText()
+    }
+
+    @Test
+    fun `a version that changes other options leaves the player's selection`() = runTest {
+        assertEquals("fov:1.0\nresourcePacks:[\"vanilla\"]\n", optionsAfter(bothOn.replace("fov:0.0", "fov:1.0")))
+    }
+
+    @Test
+    fun `a version that selects other packs has its own selection`() = runTest {
+        val onlyA = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\"]\n"
+        assertEquals(onlyA, optionsAfter(onlyA))
+    }
+
+    @Test
+    fun `an instance from before the selection was kept takes the options of the version that changes them`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val instance = installer.install(buildPackOfPacks(mapOf("a.zip" to "A"), "fov:0.0\n"))
+        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        Files.delete(clientDir.resolve(InstanceState.RESOURCE_PACKS))
+        Files.writeString(clientDir.resolve("options.txt"), "resourcePacks:[]\n")
+
+        installer.update(instance, buildPackOfPacks(mapOf("a.zip" to "A"), bothOn))
+
+        assertEquals(bothOn, clientDir.resolve("options.txt").readText())
     }
 
     /** An installer whose engine serves [archive] at [ARCHIVE_URL], beside the vanilla runtime. */

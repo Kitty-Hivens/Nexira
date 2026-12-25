@@ -6,6 +6,7 @@ import dev.hivens.pack.content.PendingVariants
 import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
@@ -73,6 +74,7 @@ class SmrtSyncService(
         // existence check and the move below. Reads are not gated -- they open
         // delete-shared and cannot corrupt a rename.
         DirectoryLock.withLock(clientDir) {
+            val _ = OffPacks.putBack(clientDir)
             val on = manifest.placing(switches)
             log.info(
                 "smrt sync: pack={}, pack_version={}, mods={}, assets={}",
@@ -110,9 +112,8 @@ class SmrtSyncService(
                 val enabled = on.getValue("$MODS_PREFIX${mod.filename}")
                 sink.accept("$MODS_PREFIX${mod.filename}", planMod(mod, clientDir, enabled, stuck))
             }
-            val assetStuck = mutableListOf<Path>()
             for (asset in manifest.assets) {
-                sink.accept(asset.dest, planAsset(asset, clientDir, on.getValue(asset.dest), assetStuck))
+                sink.accept(asset.dest, planAsset(asset, clientDir))
             }
             // An install that could not place everything still places the rest, which
             // is the older decision and the right one. What was missing was anyone
@@ -121,7 +122,6 @@ class SmrtSyncService(
             reportUnfetchable(manifest.packId, sink.unfetchable)
             transfers.fetchAll(sink.transfers) { p -> progress?.invoke(p.filesDone, p.filesTotal, p.current) }
             settleStuck(clientDir, manifest.packId, stuck, manifest.mods.map { it.filename })
-            settleStuckAssets(manifest.packId, assetStuck)
 
             // Drop manifest-removed mods and any other archive the manifest
             // does not name. Only top-level mods/{expected_filename} entries
@@ -172,6 +172,7 @@ class SmrtSyncService(
         progress: ((current: Int, total: Int, path: String) -> Unit)? = null,
     ): RepairReport = withContext(Dispatchers.IO) {
         DirectoryLock.withLock(clientDir) {
+            val _ = OffPacks.putBack(clientDir)
             val on = manifest.placing(switches)
             val total = manifest.mods.size + manifest.assets.size
             // Keyed the way the engine keys its own half of this report, by the name
@@ -185,9 +186,8 @@ class SmrtSyncService(
                 val name = if (enabled) mod.filename else OffName.of(mod.filename)
                 sink.accept(name, planMod(mod, clientDir, enabled, stuck))
             }
-            val assetStuck = mutableListOf<Path>()
             for (asset in manifest.assets) {
-                sink.accept(asset.dest.substringAfterLast('/'), planAsset(asset, clientDir, on.getValue(asset.dest), assetStuck))
+                sink.accept(asset.dest.substringAfterLast('/'), planAsset(asset, clientDir))
             }
             val suspect = sink.transfers
             log.info("repair: pack={}, {} of {} entries need a closer look", manifest.packId, suspect.size, total)
@@ -195,7 +195,6 @@ class SmrtSyncService(
                 progress?.invoke(p.filesDone, p.filesTotal, p.current)
             }
             settleStuck(clientDir, manifest.packId, stuck, manifest.mods.map { it.filename })
-            settleStuckAssets(manifest.packId, assetStuck)
             // A verify is a full comparison against the manifest, so it is exactly the
             // moment the instance can be vouched for -- write the roster here too.
             // Without this, "verify and repair" checked every file and still left the
@@ -246,10 +245,6 @@ class SmrtSyncService(
      *
      * sha1 is verified after every download (a mod mismatch throws and drops the bad
      * bytes), same as [sync].
-     *
-     * An asset the player may switch off is placed by them the same way, so
-     * a resource pack they turned off arrives turned off in its new build, and the
-     * `.disabled` copy of one the pack retired goes with it.
      */
     suspend fun applyUpdate(
         clientDir: Path,
@@ -260,8 +255,6 @@ class SmrtSyncService(
     ) = withContext(Dispatchers.IO) {
         val index = buildEntryIndex(manifest)
         val on = manifest.placing(switches)
-        val offNamed = manifest.assets.filter { it.hasOffName }.associateBy { it.dest }
-        val assetStuck = mutableListOf<Path>()
         val total = plan.toAdd.size + plan.toUpdate.size + plan.conflicts.size + plan.toDelete.size
         var current = 0
 
@@ -286,13 +279,6 @@ class SmrtSyncService(
                 runCatching { fileOpRetry("update drop stale $filename") { Files.deleteIfExists(stale) } }
                     .onFailure { stuck.add(stale) }
                 sink.accept(path, plan(dest, entry.sha1, entry.size, entry.source, "mod $filename"))
-            } else if (path in offNamed) {
-                val enabled = on.getValue(path)
-                val active = resolveSafe(clientDir, path, "asset $path")
-                val disabled = resolveSafe(clientDir, OffName.of(path), "asset $path")
-                runCatching { fileOpRetry("update drop stale $path") { Files.deleteIfExists(if (enabled) disabled else active) } }
-                    .onFailure { assetStuck.add(if (enabled) disabled else active) }
-                sink.accept(path, plan(if (enabled) active else disabled, entry.sha1, entry.size, entry.source, "asset $path"))
             } else {
                 val dest = resolveSafe(clientDir, path, "asset $path")
                 sink.accept(path, plan(dest, entry.sha1, entry.size, entry.source, "asset $path"))
@@ -325,13 +311,12 @@ class SmrtSyncService(
             progress?.invoke(current, total, path)
             val target = resolveSafe(clientDir, path, "prune $path")
             val _ = runCatching { fileOpRetry("update prune $path") { Files.deleteIfExists(target) } }
-            // A retired mod or switchable asset may be sitting under its off name.
+            // A retired mod may be sitting under its off name.
             if (OffName.appliesTo(path)) {
                 val disabled = resolveSafe(clientDir, OffName.of(path), "prune $path")
                 val _ = runCatching { fileOpRetry("update prune $path disabled") { Files.deleteIfExists(disabled) } }
             }
         }
-        settleStuckAssets(manifest.packId, assetStuck)
 
         // Place every mod at active / .disabled as chosen even when its bytes did
         // not change: an optional flipped to required (or back) has no toAdd/toUpdate entry
@@ -445,15 +430,6 @@ class SmrtSyncService(
     }
 
     /**
-     * [sweepStale] for the assets: the other name of a switchable asset that could
-     * not be dropped while the plan was built. Logged and left.
-     */
-    private fun settleStuckAssets(packId: String, stuck: List<Path>) {
-        val left = sweepStale(stuck)
-        if (left.isNotEmpty()) log.warn("smrt sync: pack={} could not drop {} stale asset variant(s): {}", packId, left.size, left)
-    }
-
-    /**
      * Says, once per pass, what the pack asked for and nobody could supply.
      *
      * The log line is for whoever reads a log. The action ring is the one a player
@@ -543,27 +519,9 @@ class SmrtSyncService(
     private suspend fun planAsset(
         asset: SmrtAssetEntry,
         clientDir: Path,
-        enabled: Boolean = true,
-        stuck: MutableList<Path> = mutableListOf(),
     ): Planned = withContext(Dispatchers.IO) {
         val active = resolveSafe(clientDir, asset.dest, "asset ${asset.dest}")
-        if (!asset.hasOffName) return@withContext plan(active, asset.sha1, asset.sizeBytes, asset.source, "asset ${asset.dest}")
-        // An asset that can sit under a `.disabled` name is placed the way [planMod]
-        // places a mod: under the name the choice gives it, the bytes moved across
-        // when they are already under the other name rather than fetched again, and
-        // that other name gone. A required one has no off, so it lands on, which is
-        // what moves one switched off before the curator made it required.
-        val disabled = resolveSafe(clientDir, OffName.of(asset.dest), "asset ${asset.dest}")
-        val dest = if (enabled || !asset.toggleable) active else disabled
-        val stale = if (dest == active) disabled else active
-        if (!isUpToDate(dest, asset.sha1, asset.sizeBytes) && isUpToDate(stale, asset.sha1, asset.sizeBytes)) {
-            Files.createDirectories(dest.parent)
-            fileOpRetry("smrt sync move ${asset.dest}") { Files.move(stale, dest, StandardCopyOption.REPLACE_EXISTING) }
-            return@withContext Planned.UpToDate
-        }
-        runCatching { fileOpRetry("smrt sync drop stale ${asset.dest}") { Files.deleteIfExists(stale) } }
-            .onFailure { stuck.add(stale) }
-        plan(dest, asset.sha1, asset.sizeBytes, asset.source, "asset ${asset.dest}")
+        plan(active, asset.sha1, asset.sizeBytes, asset.source, "asset ${asset.dest}")
     }
 
     /**

@@ -12,6 +12,7 @@ import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.content.OffPacks
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.page.packPageEngine
 import androidx.compose.runtime.Composable
@@ -405,6 +406,10 @@ internal class ContentTabState(
     suspend fun load() = coroutineScope {
         work = workOf(instance)
         launch { readContents() }
+        // Not under the game, which holds the packs it has selected and writes its options as it exits.
+        if (controller.runningPackInstanceId.value != instance.id) {
+            val _ = withContext(NonCancellable) { OffPacks.putBackLocked(instanceDir) }
+        }
         rescan()
     }
 
@@ -618,7 +623,7 @@ internal class ContentTabState(
      * captured state would keep only the last.
      */
     fun setEnabledForSelection(targets: List<InstalledContent>, enable: Boolean) {
-        val (optional, onDisk) = targets.partition { rulesFor(it).optional }
+        val (optional, onDisk) = targets.filter { rulesFor(it).showToggle }.partition { rulesFor(it).optional }
         if (optional.isNotEmpty()) choose(optional, enable)
         if (onDisk.isNotEmpty()) {
             writeScope.launch {
@@ -979,7 +984,8 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
  * mod it is the pack's optional-content state, which may differ from the raw
  * on-disk `.disabled` until the files are switched. [optional] says the toggle
  * routes through the pack rather than through a rename. A required pack mod gets
- * no toggle at all -- you cannot disable what the pack mandates. [problem] is what
+ * no toggle at all -- you cannot disable what the pack mandates -- and neither does a
+ * resource or shader pack, which is selected in the game. [problem] is what
  * is wrong with the mod as the pack is set, shown on the row and never acted on.
  */
 internal data class ContentRowRules(
@@ -999,10 +1005,8 @@ internal data class ContentRowRules(
  * and [problems] what the pack's rules say is wrong with it as things are set.
  *
  * A resource or shader pack the player put there is theirs even while the
- * instance is tracked. One the pack ships has an [entry], and it answers to the
- * pack the way a mod does: a required one stays on, an optional one is switched
- * through the pack ([optionalEnabled] is then the pack's state for it), and
- * neither is deleted from here, since the next sync would only put it back.
+ * instance is tracked. One the pack ships has an [entry] and is not deleted from
+ * here, since the next sync would only put it back.
  */
 internal fun contentRowRules(
     content: InstalledContent,
@@ -1012,8 +1016,8 @@ internal fun contentRowRules(
     problems: List<EntryProblem> = emptyList(),
     /**
      * The file is one the installed build names, known without its contents. What
-     * locks a pack's resource or shader pack while the contents that say which of
-     * them may be switched cannot be read: offline, or a build its source retired.
+     * locks a pack's resource or shader pack while those cannot be read: offline, or
+     * a build its source retired.
      */
     packFile: Boolean = false,
 ): ContentRowRules {
@@ -1025,7 +1029,7 @@ internal fun contentRowRules(
             entry != null -> true // required, always on
             else          -> content.enabled
         },
-        showToggle = freeEdit || optional,
+        showToggle = (freeEdit && content.kind == ContentKind.Mod) || optional,
         optional   = optional,
         canDelete  = freeEdit,
         problem    = problems.firstOrNull().takeIf { entry != null },
