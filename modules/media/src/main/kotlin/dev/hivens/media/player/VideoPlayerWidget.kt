@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaApi
+import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isPlayableVideoUrl
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -49,7 +50,7 @@ fun VideoPlayerWidget(instance: WidgetInstance) {
         when {
             !isPlayableVideoUrl(url) -> Unset()
             // A fetch that was stopped leads back to the sign it was started by.
-            started -> PagePlayer(Showing(url), Modifier.fillMaxSize(), onStopped = { started = false })
+            started -> PagePlayer(Showing(VideoShow(url)), Modifier.fillMaxSize(), onStopped = { started = false })
             else -> Glyph(NxIcon.PlayArrow, strings(MediaApi.ID).text("audioPlay"), 36.dp) { started = true }
         }
     }

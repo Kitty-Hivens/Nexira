@@ -2,7 +2,10 @@ package dev.hivens.media.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaApi
 import dev.hivens.playback.api.PlaybackPhase
@@ -34,20 +37,34 @@ internal typealias ChangeSound = ((Sound) -> Sound) -> Unit
 /** What a video is opened as, where nobody watches it yet. */
 internal data class Opening(val url: String, val file: Path, val sound: Boolean, val paused: Boolean, val loop: Boolean, val name: String)
 
+/** One file of a video, which has several where it comes in several qualities. [sound] is whether it is opened with its sound. */
+internal data class ViewedFile(val url: String, val sound: Boolean, val file: Path) {
+    fun sameVideo(other: ViewedFile) = url == other.url && sound == other.sound
+}
+
 /** A video somebody watches with controls. */
-internal class Viewing(val key: Any, val video: Video, val previews: Previews)
+internal class Viewing(val file: ViewedFile, val video: Video, val previews: Previews, looped: Boolean) {
+    /** Whether its end is its start again, as the person last said. */
+    var loop: Boolean by mutableStateOf(looped)
+        private set
+
+    fun repeat(on: Boolean) {
+        loop = on
+        video.playback.setLoop(on)
+    }
+}
 
 /**
  * The videos watched with controls, one for each address however many places show it: going from the page to the full
- * screen and back moves nothing, since it is the same one. It is closed when the last place lets go of it, and one opened
- * again goes on from where it was left.
+ * screen and back moves nothing, since it is the same one. It is closed when the last place lets go of it. One opened again
+ * goes on from where it was left, and another file of it from where the first one is.
  */
 internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, private val clock: () -> Long = System::nanoTime) {
     private class Held(val viewing: Viewing, var places: Int = 0)
-    private data class Left(val positionMs: Long, val paused: Boolean)
+    private data class Left(val positionMs: Long, val paused: Boolean, val loop: Boolean, val rate: Float)
 
-    private val held = HashMap<Any, Held>()
-    private val left = HashMap<Any, Left>()
+    private val held = HashMap<ViewedFile, Held>()
+    private val left = HashMap<Pair<String, Boolean>, Left>()
     private val level = MutableStateFlow(Sound())
     val sound: StateFlow<Sound> = level.asStateFlow()
 
@@ -55,21 +72,19 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
     @Synchronized
     fun take(opening: Opening): Viewing? {
         val engine = engine ?: return null
-        val key = opening.url to opening.sound
-        val place = held.getOrPut(key) { Held(open(engine, key, opening)) }
+        val file = ViewedFile(opening.url, opening.sound, opening.file)
+        val place = held.getOrPut(file) { Held(open(engine, file, opening)) }
         place.places++
         return place.viewing
     }
 
     @Synchronized
     fun release(viewing: Viewing) {
-        val place = held[viewing.key]?.takeIf { it.viewing === viewing } ?: return
+        val place = held[viewing.file]?.takeIf { it.viewing === viewing } ?: return
         if (--place.places > 0) return
-        held.remove(viewing.key)
-        val state = viewing.video.playback.state.value
-        if (state.phase != PlaybackPhase.Ended && state.phase != PlaybackPhase.Failed) {
-            left[viewing.key] = Left(state.playhead.at(clock()), paused = state.phase == PlaybackPhase.Paused)
-        }
+        held.remove(viewing.file)
+        // Where another file of it has taken over, that one is where the video is.
+        if (held.keys.none(viewing.file::sameVideo)) leftAt(viewing)?.let { left[viewing.file.url to viewing.file.sound] = it }
         viewing.previews.close()
         viewing.video.close()
     }
@@ -81,17 +96,25 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
         held.values.forEach { it.viewing.video.playback.setVolume(level.value.heard) }
     }
 
-    private fun open(engine: VideoEngine, key: Any, opening: Opening): Viewing {
-        val before = left.remove(key)
+    /** Nothing for one that is over: it begins anew. */
+    private fun leftAt(viewing: Viewing): Left? {
+        val state = viewing.video.playback.state.value
+        if (state.phase == PlaybackPhase.Ended || state.phase == PlaybackPhase.Failed) return null
+        return Left(state.playhead.at(clock()), paused = state.phase == PlaybackPhase.Paused, viewing.loop, state.playhead.rate)
+    }
+
+    private fun open(engine: VideoEngine, file: ViewedFile, opening: Opening): Viewing {
+        val before = left.remove(file.url to file.sound) ?: held.values.firstOrNull { file.sameVideo(it.viewing.file) }?.viewing?.let(::leftAt)
         val source = PlaybackSource.File(opening.file)
         val want = PlaybackWant(
             paused = before?.paused ?: opening.paused,
             volume = level.value.heard,
-            loop = opening.loop,
+            loop = before?.loop ?: opening.loop,
             name = opening.name,
             startMs = before?.positionMs ?: 0L,
+            rate = before?.rate ?: 1f,
         )
-        return Viewing(key, engine.open(source, want, opening.sound), Previews(engine.stills(source)))
+        return Viewing(file, engine.open(source, want, opening.sound), Previews(engine.stills(source)), want.loop)
     }
 }
 
@@ -110,11 +133,10 @@ private class Holding(private val viewings: Viewings, opening: Opening) : Rememb
     }
 }
 
-/** The viewing of [url], fetched into [file], and where its sound is set, or null in a build that shows no video. */
+/** The viewing of [url], fetched into [file], or null in a build that shows no video. */
 @Composable
-internal fun rememberViewing(url: String, file: Path, sound: Boolean, paused: Boolean, loop: Boolean): Pair<Viewing, Viewings>? {
+internal fun rememberViewing(url: String, file: Path, sound: Boolean, paused: Boolean, loop: Boolean): Viewing? {
     val viewings = rememberScopedSource(ViewingsKey).valueOrNull() ?: return null
     val name = strings(MediaApi.ID).text("videoStream")
-    val holding = remember(viewings, url, file, sound) { Holding(viewings, Opening(url, file, sound, paused, loop, name)) }
-    return holding.viewing?.let { it to viewings }
+    return remember(viewings, url, file, sound) { Holding(viewings, Opening(url, file, sound, paused, loop, name)) }.viewing
 }

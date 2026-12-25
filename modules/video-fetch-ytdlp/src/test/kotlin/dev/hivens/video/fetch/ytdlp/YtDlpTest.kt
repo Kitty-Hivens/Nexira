@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class YtDlpTest {
-    private val args = YtDlp.downloadArgs("yt-dlp", "/cache/ab.%(ext)s", "https://example.com/watch?v=1")
+    private val args = YtDlp.downloadArgs("yt-dlp", "/cache/ab.%(ext)s", "/cache/ab.info.json", listOf("399", "251"))
 
     @Test
     fun `an unfinished file never has the finished name`() {
@@ -20,7 +20,8 @@ class YtDlpTest {
     @Test
     fun `it is told where to write, what to fetch and to say each step on a line`() {
         assertEquals("/cache/ab.%(ext)s", args[args.indexOf("-o") + 1])
-        assertEquals("https://example.com/watch?v=1", args.last())
+        assertEquals("/cache/ab.info.json", args[args.indexOf("--load-info-json") + 1], "the page is not read again")
+        assertEquals("399+251", args[args.indexOf("-f") + 1])
         assertTrue("--newline" in args)
         assertTrue(YtDlp.PROGRESS in args[args.indexOf("--progress-template") + 1])
     }
@@ -30,6 +31,15 @@ class YtDlpTest {
         assertEquals(VideoFetch.Downloading(1_048_576, 4_194_304), YtDlp.progressIn("${YtDlp.PROGRESS} 1048576 4194304 4194304"))
         assertEquals(VideoFetch.Downloading(500_000, 2_000_000), YtDlp.progressIn("${YtDlp.PROGRESS} 500000 NA 2000000.5"))
         assertEquals(VideoFetch.Downloading(500_000, 0), YtDlp.progressIn("${YtDlp.PROGRESS} 500000 NA NA"))
+    }
+
+    @Test
+    fun `a picture and a sound on their way one after the other are one video`() {
+        val counted = YtDlp.Counted(total = 120)
+        val steps = listOf(10L to 100L, 100L to 100L, 5L to 20L, 20L to 20L).map { (done, total) -> counted.of(VideoFetch.Downloading(done, total)) }
+        assertEquals(listOf(10L, 100L, 105L, 120L), steps.map { it.doneBytes })
+        assertEquals(listOf(120L), steps.map { it.totalBytes }.distinct())
+        assertEquals(VideoFetch.Downloading(3, 9), YtDlp.Counted(total = 0).of(VideoFetch.Downloading(3, 9)), "a page may not tell the size")
     }
 
     @Test

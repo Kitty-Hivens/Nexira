@@ -34,6 +34,8 @@ data class PlaybackWant(
     val name: String? = null,
     /** Where it starts. Nothing before it is shown or heard. */
     val startMs: Long = 0L,
+    /** How fast it goes, as [Playback.setRate] says. */
+    val rate: Float = 1f,
 )
 
 /**
@@ -58,9 +60,17 @@ interface Playback : AutoCloseable {
     /** Whether the end is the start again. It applies from the next end. */
     fun setLoop(loop: Boolean)
 
+    /** How fast it goes, 1 for as it was made, with the pitch kept. Held to what is still understood, [RATES]. */
+    fun setRate(rate: Float)
+
     /**
      * Plays [source] in place of what plays now, as loud and with the same [setLoop], after a short gap. It is
      * paused if this was paused, and plays otherwise.
      */
     fun load(source: PlaybackSource)
+
+    companion object {
+        /** What [setRate] is held to. */
+        val RATES: ClosedFloatingPointRange<Float> = 0.5f..4f
+    }
 }

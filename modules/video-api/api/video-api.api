@@ -1,5 +1,6 @@
 public abstract interface class dev/hivens/video/api/Video : java/lang/AutoCloseable {
 	public abstract fun Picture (Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;I)V
+	public abstract fun getHardware ()Z
 	public abstract fun getPlayback ()Ldev/hivens/playback/api/Playback;
 	public abstract fun getSize ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun glance (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;

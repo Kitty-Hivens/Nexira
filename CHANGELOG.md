@@ -25,6 +25,21 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The video player says what it plays
+
+- Over the window the row at the foot has the video in its middle: its picture, its name and who made it. Whoever shows a video may say them (`VideoShow.title` and `by` of `media-api` 3.0), else its page does, else the tags in its file, else its address.
+- One of several leads to the others. A page tells its videos with `MediaKeys.SetPlaylist`, as the gallery of a pack does, and the player has the way back and on, by its signs, by P and N, and by the end of a video.
+- Behind three dots beside the name are the quality, the speed, repeat, the way to its page, its link, and what is shown of it: the size of the picture and the one it is drawn at, what decodes it, its file.
+- The row is there while a video is on its way, with how far it has come. A ring stands in the middle of the picture, where a line of words and a bar stood.
+- A video on a page has its signs at the top right, over a shade that hangs from there.
+- `Playback.setRate` of `playback-api` plays faster and slower with the pitch kept, and `Video.hardware` of `video-api` says what decodes a picture.
+
+### A video comes in its full resolution
+
+- `video-fetch-ytdlp` reads the page first and chooses the files itself: the best picture of the quality that is wanted and the best sound in two channels, joined by ffmpeg. It took one file with both in it, and the pages of YouTube have one such file, in 360p. Without ffmpeg on the machine that one is still all there is.
+- A page tells what it has: `VideoFetchKeys.About` answers with the name of the video, who it is by, its picture and its qualities. It is kept beside the files, so a video that is there is found without the page.
+- `VideoFetchKeys.SetQuality` asks for another one, and the video that is there stays until it has come. The ones after it come in that quality too, 1080 to begin with. A file is called by its quality, so the ones fetched in 360p are not taken for these.
+
 ### The launcher names none of its modules
 
 - A module compiled in names itself on the class path, in `META-INF/nexira/compiled-module`, and `CompiledModules` is whatever is found there. It was a list of objects in three files, which is what half of the launcher's compile dependencies were for. A build decides what an application is made of by `runtimeOnly` lines, and `legacy-app` compiles against 57 projects, where it compiled against 205. A test compares the names with the modules on the class path, so none is forgotten.
@@ -45,6 +60,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Fixed
 
+- The position of a wallpaper linked to the player goes at the speed the wallpaper does. It was worked out as if it played at its own.
 - The AppImage draws where there is no OpenGL. Its jars are put into one, which kept the first file of each name, so of the two that provide `DrawTargets` one was left and there was nothing to fall back to. `MergedJar` of `buildSrc` puts together what each of them declares.
 - The position of music and of a video does not run ahead of the sound. It was compared with the sound every ten seconds, and one that began late or stood for a moment on a busy machine was wrong until then. It is looked at a quarter of a second after a start, a seek or a slip, and ever less often while it holds.
 - A press on the boot screen stays there. The interface is under it before it is gone, and it took the press.

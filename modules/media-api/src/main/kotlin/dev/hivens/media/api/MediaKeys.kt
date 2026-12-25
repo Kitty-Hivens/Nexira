@@ -10,9 +10,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-/** A video to show over the window. [url] is a file or a video service page. [posterUrl] is shown while it loads. */
+/**
+ * A video to show over the window. [url] is a file or a video service page. [posterUrl] is its picture, shown while it loads
+ * and beside its name. [title] and [by] say what it is and who made it, where whoever shows it knows: without them the page,
+ * the tags in the file and the address are asked in turn.
+ */
 @Serializable
-data class VideoShow(val url: String, val posterUrl: String? = null)
+data class VideoShow(val url: String, val posterUrl: String? = null, val title: String? = null, val by: String? = null)
 
 /** Window-level keys of the video shown over the window, with sound and controls. One at a time. */
 object MediaKeys {
@@ -23,6 +27,12 @@ object MediaKeys {
     val Shown = SourceKey<VideoShow?>("media.video.shown", ScopeLevel.Window)
 
     val CloseVideo = CommandKey<Unit>("media.video.close", ScopeLevel.Window)
+
+    /**
+     * Tells the videos of the page the person is on, in their order. One of them shown over the window leads to the one
+     * before and after it, and is called what it is called here. An empty list takes them away, which the page does as it goes.
+     */
+    val SetPlaylist = CommandKey<List<VideoShow>>("media.video.playlist", ScopeLevel.Window)
 }
 
 /** Widget kinds of the media module, for placing by kind. */

@@ -36,7 +36,7 @@ internal class SkinemaPlayback(
     private val clock: () -> Long,
 ) : Playback {
 
-    private val published = MutableStateFlow(PlaybackState(source))
+    private val published = MutableStateFlow(PlaybackState(source, playhead = Playhead(rate = want.rate)))
     override val state: StateFlow<PlaybackState> = published.asStateFlow()
 
     /** Guards the fields below and every write of [published]. Nothing is waited for under it. */
@@ -114,13 +114,26 @@ internal class SkinemaPlayback(
         deck?.setLoop(loop) ?: Unit
     }
 
+    override fun setRate(rate: Float) = synchronized(lock) {
+        want = want.copy(rate = rate.coerceIn(Playback.RATES))
+        val now = clock()
+        val head = published.value.playhead
+        // Worked out at the speed it had until now.
+        published.value = published.value.copy(playhead = head.copy(positionMs = head.at(now), atNanos = now, rate = want.rate))
+        checkAfter = CHECK_SOON_NANOS
+        deck?.let {
+            it.setRate(want.rate)
+            follow(it)
+        } ?: Unit
+    }
+
     override fun load(source: PlaybackSource) = synchronized(lock) {
         if (closed) return@synchronized
         wanted = source
         target = null
         coverBytes = null
         val deck = deck
-        published.value = PlaybackState(source, playhead = Playhead(atNanos = clock(), jump = published.value.playhead.jump + 1))
+        published.value = PlaybackState(source, playhead = Playhead(atNanos = clock(), rate = want.rate, jump = published.value.playhead.jump + 1))
         when {
             deck == null || deck.state is VideoPlayer.State.Failed -> renew()
             deck.source == source -> restart(deck)
@@ -159,7 +172,7 @@ internal class SkinemaPlayback(
      */
     private fun restart(deck: Deck) {
         val now = published.value
-        published.value = now.copy(phase = PlaybackPhase.Opening, playhead = Playhead(atNanos = clock(), jump = now.playhead.jump + 1))
+        published.value = now.copy(phase = PlaybackPhase.Opening, playhead = Playhead(atNanos = clock(), rate = want.rate, jump = now.playhead.jump + 1))
         target = 0L
         restarting = true
         switched = true
@@ -174,7 +187,7 @@ internal class SkinemaPlayback(
         restarting = false
         switched = false
         deck = try {
-            decks.open(wanted, want)
+            decks.open(wanted, want).also { if (want.rate != 1f) it.setRate(want.rate) }
         } catch (e: Exception) {
             fail(e)
         } catch (e: LinkageError) {
@@ -269,7 +282,8 @@ internal class SkinemaPlayback(
             return if (head.running) head.copy(positionMs = target ?: head.at(now), atNanos = now, running = false) else head
         }
         val running = state == VideoPlayer.State.Playing
-        if (running == head.running && target == null && now - checked < checkAfter && !lapDue(before, now)) return head
+        val rate = deck.rate
+        if (running == head.running && rate == head.rate && target == null && now - checked < checkAfter && !lapDue(before, now)) return head
         checked = now
         val position = deck.positionNanos() / NANOS_PER_MS
         val asked = target != null
@@ -279,11 +293,11 @@ internal class SkinemaPlayback(
         target = null
         // The sound begins later than the player says, and stops for a moment on a busy machine, so what was worked out runs
         // ahead of it. Looked at soon after anything of the kind, and ever less often while it holds.
-        val holds = running == head.running && !asked && off < DRIFT_MS
+        val holds = running == head.running && rate == head.rate && !asked && off < DRIFT_MS
         checkAfter = if (holds) (checkAfter * 2).coerceAtMost(CHECK_NANOS) else CHECK_SOON_NANOS
-        if (running == head.running && off < DRIFT_MS) return head
+        if (running == head.running && rate == head.rate && off < DRIFT_MS) return head
         val jumped = !asked && off > JUMP_MS && state != VideoPlayer.State.Ended
-        return head.copy(positionMs = position, atNanos = now, running = running, jump = if (jumped) head.jump + 1 else head.jump)
+        return head.copy(positionMs = position, atNanos = now, running = running, rate = rate, jump = if (jumped) head.jump + 1 else head.jump)
     }
 
     private fun lapDue(state: PlaybackState, now: Long): Boolean =
@@ -294,7 +308,7 @@ internal class SkinemaPlayback(
         val now = published.value
         if (target != null) return SETTLE_STEP_NANOS
         if (!now.playhead.running) return IDLE_NANOS
-        val left = now.durationMs?.let { (it - now.playhead.at(clock())) * NANOS_PER_MS } ?: CHECK_NANOS
+        val left = now.durationMs?.let { ((it - now.playhead.at(clock())) * NANOS_PER_MS / now.playhead.rate.toDouble()).toLong() } ?: CHECK_NANOS
         return (left + LAP_MARGIN_NANOS).coerceAtMost(checked + checkAfter - clock()).coerceAtLeast(LAP_MARGIN_NANOS)
     }
 

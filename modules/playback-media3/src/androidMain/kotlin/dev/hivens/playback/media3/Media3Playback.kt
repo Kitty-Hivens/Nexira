@@ -49,6 +49,7 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
             player.repeatMode = repeatOf(want.loop)
             player.playWhenReady = !want.paused
             player.addListener(this)
+            player.setPlaybackSpeed(want.rate.coerceIn(Playback.RATES))
             if (want.startMs > 0L) player.seekTo(want.startMs)
             start(source)
         }
@@ -79,6 +80,8 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
     override fun setVolume(volume: Float) = on { it.volume = volume.coerceIn(0f, 1f) }
 
     override fun setLoop(loop: Boolean) = on { it.repeatMode = repeatOf(loop) }
+
+    override fun setRate(rate: Float) = on { it.setPlaybackSpeed(rate.coerceIn(Playback.RATES)) }
 
     override fun load(source: PlaybackSource) {
         published.value = PlaybackState(source, playhead = Playhead(jump = published.value.playhead.jump + 1))
@@ -149,8 +152,9 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
         val now = System.nanoTime()
         val running = player.isPlaying
         val position = player.currentPosition
-        if (!jumped && running == before.running && abs(before.at(now) - position) < DRIFT_MS) return before
-        return Playhead(position, now, running, jump = if (jumped) before.jump + 1 else before.jump)
+        val rate = player.playbackParameters.speed
+        if (!jumped && running == before.running && rate == before.rate && abs(before.at(now) - position) < DRIFT_MS) return before
+        return Playhead(position, now, running, rate, jump = if (jumped) before.jump + 1 else before.jump)
     }
 
     private fun tags(): Map<String, String> {

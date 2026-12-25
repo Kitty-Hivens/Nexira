@@ -17,13 +17,16 @@ when (state) {
 }
 ```
 
+`VideoFetchKeys.About` says what is at an address: its name, who it is by, its picture, and the qualities it can be had in, 1080 for 1080p. `VideoFetchKeys.SetQuality` asks for another of them.
+
 `videoAddress(url)` tells a video from anything else by the address alone.
 
-To fetch from a place nobody here knows, contribute a `VideoFetcher`. Write the video into the `VideoTarget` it is given, under its name and one extension, and report the steps.
+To fetch from a place nobody here knows, contribute a `VideoFetcher`. Its `about` says what is at an address, and `fetch` writes the video into the `VideoTarget` it is given, under its name and one extension. Both report their steps.
 
 ## Things to know
 
 - **An address is fetched once** however many ask, and goes on after whoever asked has left. `Stop` ends it for everybody.
 - **Asking is cheap.** One that is there answers at once, and one that stopped or failed starts again.
+- **Another quality takes the place of the one there** when it has come. Until then `Ready.next` says how far it is, and where it does not come the one there stays.
 - **A failure is a state**, `VideoFetch.Failed` with its cause.
 - **`Elsewhere` is no failure.** Nothing in this build fetches from there, a page of a video service on a phone for one.

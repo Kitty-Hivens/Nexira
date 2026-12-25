@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":artifacts:transfers"))
     implementation(project(":artifacts:machine"))
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.slf4j.api)
 
     testImplementation(kotlin("test"))

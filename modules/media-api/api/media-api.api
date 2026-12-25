@@ -7,6 +7,7 @@ public final class dev/hivens/media/api/MediaApi {
 public final class dev/hivens/media/api/MediaKeys {
 	public static final field INSTANCE Ldev/hivens/media/api/MediaKeys;
 	public final fun getCloseVideo ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetPlaylist ()Ldev/hivens/scope/CommandKey;
 	public final fun getShowVideo ()Ldev/hivens/scope/CommandKey;
 	public final fun getShown ()Ldev/hivens/scope/SourceKey;
 }
@@ -69,14 +70,18 @@ public final class dev/hivens/media/api/VideoEmbed$Companion {
 
 public final class dev/hivens/media/api/VideoShow {
 	public static final field Companion Ldev/hivens/media/api/VideoShow$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/media/api/VideoShow;
-	public static synthetic fun copy$default (Ldev/hivens/media/api/VideoShow;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/media/api/VideoShow;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/media/api/VideoShow;
+	public static synthetic fun copy$default (Ldev/hivens/media/api/VideoShow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/media/api/VideoShow;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Ljava/lang/String;
 	public final fun getPosterUrl ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

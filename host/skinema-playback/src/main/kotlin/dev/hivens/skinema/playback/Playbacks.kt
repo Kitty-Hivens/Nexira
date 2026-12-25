@@ -35,7 +35,7 @@ fun videoPlayback(source: PlaybackSource, want: PlaybackWant, open: (MediaInput,
  */
 fun VideoPlayer.asPlayback(file: Path): Playback = SkinemaPlayback(
     PlaybackSource.File(file),
-    PlaybackWant(loop = loop),
+    PlaybackWant(loop = loop, rate = rate),
     { _, _ -> PlayerDeck(this, revives = true, onClose = {}) },
     Dispatchers.IO,
     System::nanoTime,

@@ -12,5 +12,7 @@ It draws and nothing else: the file is `video-fetch-api`'s, the picture and the 
 | Left, Right       | ten seconds back and forward      |
 | Home              | to the start                      |
 | Up, Down, M       | louder, quieter, silent           |
+| P, N              | the video before and after        |
+| R                 | plays it over and over            |
 | F, a double click | the full screen and back          |
 | Escape            | leaves the full screen, or closes |

@@ -41,6 +41,7 @@ private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private v
     private val picture = MutableStateFlow<PlayerPicture?>(null)
     private val seen = MutableStateFlow<RasterSize?>(null)
     override val size: StateFlow<RasterSize?> = seen.asStateFlow()
+    override val hardware: Boolean get() = picture.value?.player?.hardwareActive == true
     override val playback: Playback = videoPlayback(source, want, ::openPlayer)
 
     private fun openPlayer(input: MediaInput, want: PlaybackWant): VideoPlayer {

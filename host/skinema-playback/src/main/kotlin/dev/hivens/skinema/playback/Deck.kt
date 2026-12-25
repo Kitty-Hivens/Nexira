@@ -16,6 +16,9 @@ internal interface Deck : AutoCloseable {
     val durationNanos: Long?
     val seekable: Boolean
 
+    /** How fast it goes, which whoever draws a player of its own may change past the playback. */
+    val rate: Float
+
     /** Whether no sound is being played: what is loaded has none that decodes, or there is no device. */
     val silent: Boolean
     val tags: Map<String, String>
@@ -27,6 +30,7 @@ internal interface Deck : AutoCloseable {
     fun seek(nanos: Long)
     fun setVolume(volume: Float)
     fun setLoop(loop: Boolean)
+    fun setRate(rate: Float)
     fun setSource(source: PlaybackSource)
 
     /**
@@ -58,6 +62,7 @@ internal class PlayerDeck(private val player: VideoPlayer, override val revives:
     override val sourceFailure get() = player.sourceFailure
     override val durationNanos get() = player.durationNanos
     override val seekable get() = player.seekable
+    override val rate get() = player.rate
     override val silent get() = player.activeAudioFormat == null
     override val tags get() = player.tags
     override val coverArt get() = player.coverArt
@@ -71,6 +76,7 @@ internal class PlayerDeck(private val player: VideoPlayer, override val revives:
         player.loop = loop
     }
 
+    override fun setRate(rate: Float) = player.setRate(rate)
     override fun setSource(source: PlaybackSource) = player.setSource(source.input())
     override suspend fun awaitChange(since: Long, timeoutNanos: Long) = runInterruptible {
         val _ = player.awaitChange(since, timeoutNanos)

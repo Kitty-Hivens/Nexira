@@ -211,9 +211,9 @@ Each part names only the one below it. A playback has a sound, and one of `video
 | `video-fetch-api` | which addresses are videos, and the file of one: on its way, there, not | a picture, a sound    |
 | `video-api`       | a playback with its picture                                             | an address            |
 
-`media` is the player: it asks `video-fetch-api` for the file, `video-api` for the video, and draws. A page that wants a video places `media.video` or fires `MediaKeys.ShowVideo`, and names neither of the other two.
+`media` is the player: it asks `video-fetch-api` for the file, `video-api` for the video, and draws. A page that wants a video places `media.video` or fires `MediaKeys.ShowVideo`, and names neither of the other two. One with several tells them with `MediaKeys.SetPlaylist`, and the player leads from each to the next.
 
-`video-fetch` keeps the files and fetches those that lie at their address. A module that can fetch from another place contributes a `VideoFetcher`, as `video-fetch-ytdlp` does for the pages of video services. It runs a program of its own, so it is the desktop's alone: on a phone such an address is `VideoFetch.Elsewhere` and is opened where it lives.
+`video-fetch` keeps the files and fetches those that lie at their address. A module that can fetch from another place contributes a `VideoFetcher`, as `video-fetch-ytdlp` does for the pages of video services. A page says more than where its file is, so `video-fetch-api` answers with the name, the author, the picture and the qualities as well. It runs a program of its own, so it is the desktop's alone: on a phone such an address is `VideoFetch.Elsewhere` and is opened where it lives.
 
 `video-skinema` answers `video-api` on both platforms. A video is one for each address however many places show it. The page and the full screen draw the same one in turn, so nothing is handed over between them. The full screen is asked of the window itself, through `HostSystemKeys.Window`. A video sounds on a stream of its own beside the player's channel and never takes it.
 

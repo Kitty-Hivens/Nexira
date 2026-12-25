@@ -7,8 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -32,12 +34,18 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaApi
+import dev.hivens.media.api.VideoShow
 import dev.hivens.playback.api.PlaybackPhase
+import dev.hivens.playback.api.PlaybackState
 import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.layers.layerTrigger
@@ -50,9 +58,10 @@ import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchKeys
+import dev.hivens.video.fetch.api.VideoQuality
 import kotlinx.coroutines.delay
 
-/** Where a player with controls stands, which is how large they are and how much of them there is. */
+/** Where a player with controls stands, which is what they are and where. */
 internal enum class Place { Page, Window }
 
 /** The full screen as a control offers it: whether the video is on it, and the way there or back. */
@@ -60,8 +69,7 @@ internal class FullControl(val on: Boolean, val turn: () -> Unit)
 
 /** How a video with controls is shown, apart from where it stands. */
 internal data class Showing(
-    val url: String,
-    val poster: String? = null,
+    val show: VideoShow,
     val sound: Boolean = true,
     val paused: Boolean = false,
     val loop: Boolean = false,
@@ -81,159 +89,191 @@ internal fun WatchedVideo(
     modifier: Modifier = Modifier,
     away: Boolean = false,
     full: FullControl? = null,
+    among: Among? = null,
     onStopped: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
 ) {
-    val fetch = rememberFetch(showing.url)
-    if (fetch is VideoFetch.Ready) {
-        val (viewing, viewings) = rememberViewing(showing.url, fetch.file, showing.sound, showing.paused, showing.loop)
-            ?: return Waiting(showing, modifier, onClose) { Unplayable(showing.url, retry = null) }
-        return Player(showing, viewing, viewings, place, modifier, away, full, onClose)
-    }
-    val s = strings(MediaApi.ID)
-    val again = rememberScopedCommand(VideoFetchKeys.Fetch)
+    val url = showing.show.url
+    val fetch = rememberFetch(url)
     val stop = rememberScopedCommand(VideoFetchKeys.Stop)
-    val retry = again?.let { { it(showing.url) } }
+    val again = rememberScopedCommand(VideoFetchKeys.Fetch)
     if (fetch == VideoFetch.Stopped && onStopped != null) LaunchedEffect(Unit) { onStopped() }
-    Waiting(showing, modifier, onClose) {
-        when (fetch) {
-            is VideoFetch.Running -> FetchStatus(fetch, onStop = stop?.let { { it(showing.url) } })
-            is VideoFetch.Failed -> Unplayable(showing.url, retry)
-            VideoFetch.Elsewhere -> Unplayable(showing.url, retry = null)
-            VideoFetch.Stopped -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                NxText(s.text("videoCancelled"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
-                if (retry != null) LinkText(s.text("videoRetry"), retry)
-            }
-            is VideoFetch.Ready -> Unit
-        }
-    }
-}
 
-/** A video that does not play here: the way to try again, and the one to its own page. */
-@Composable
-private fun Unplayable(url: String, retry: (() -> Unit)?) {
-    val s = strings(MediaApi.ID)
-    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        NxText(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
-        if (retry != null) LinkText(s.text("videoRetry"), retry)
-        if (browse != null) LinkText(s.text("videoOpenInBrowser")) { browse(url) }
-    }
-}
+    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused, showing.loop) else null
+    val viewings = rememberScopedSource(ViewingsKey).valueOrNull()
+    val video = viewing?.video
+    val state = video?.playback?.state?.collectAsState()?.value
+    val drive = remember(video) { video?.let { Drive(it.playback) } }
+    val sound = viewings?.sound?.collectAsState()?.value ?: Sound()
+    val changeSound: ChangeSound = { change -> viewings?.changeSound(change) }
 
-/** The still a video has before it plays, with [content] over it. */
-@Composable
-private fun Waiting(showing: Showing, modifier: Modifier, onClose: (() -> Unit)?, content: @Composable () -> Unit) {
-    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        if (showing.poster != null) {
-            AsyncImage(showing.poster, contentDescription = null, contentScale = if (showing.fill) ContentScale.Crop else ContentScale.Fit, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(NxMedia.scrim.copy(alpha = 0.55f)))
-        }
-        content()
-        if (onClose != null) CloseGlyph(onClose, Modifier.align(Alignment.TopEnd))
-    }
-}
-
-@Composable
-private fun Player(
-    showing: Showing,
-    viewing: Viewing,
-    viewings: Viewings,
-    place: Place,
-    modifier: Modifier,
-    away: Boolean,
-    full: FullControl?,
-    onClose: (() -> Unit)?,
-) {
-    val video = viewing.video
-    val state by video.playback.state.collectAsState()
-    val sound by viewings.sound.collectAsState()
-    val drive = remember(video) { Drive(video.playback) }
     val attention = remember { Attention() }
-    val stands = state.phase == PlaybackPhase.Paused || state.phase == PlaybackPhase.Ended
-    val controls = state.phase != PlaybackPhase.Failed && !away && (stands || attention.given)
-    val turnFull by rememberUpdatedState(full?.turn)
+    val stands = state?.phase == PlaybackPhase.Paused || state?.phase == PlaybackPhase.Ended
+    val broken = state?.phase == PlaybackPhase.Failed || fetch is VideoFetch.Ready && viewing == null
+    val way = among?.let { ways(it, drive, state) }
+    val about = rememberAbout(url)
+    val setQuality = rememberScopedCommand(VideoFetchKeys.SetQuality)
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
+    val copy = rememberScopedCommand(SystemKeys.CopyText)
+    var facts by remember { mutableStateOf(false) }
+    val settings = Settings(
+        qualities = about?.qualities.orEmpty(),
+        quality = (fetch as? VideoFetch.Ready)?.quality,
+        setQuality = setQuality?.let { set -> { set(VideoQuality(url, it)) } },
+        rate = state?.playhead?.rate ?: 1f,
+        setRate = video?.playback?.takeUnless { broken }?.let { it::setRate },
+        loop = viewing?.loop == true,
+        setLoop = viewing?.let { it::repeat },
+        browse = browse?.let { { it(url) } },
+        copyLink = copy?.let { { it(url) } },
+        facts = facts,
+        setFacts = { on: Boolean -> facts = on }.takeIf { place == Place.Window && state != null && !broken },
+    )
+    val controls = Controls(
+        toggle = drive?.takeUnless { broken }?.let { it::toggle },
+        stop = stop?.takeIf { fetch is VideoFetch.Running }?.let { { it(url) } },
+        seek = { drive?.seek(it) },
+        skip = { drive?.skip(it) },
+        among = way,
+        full = full,
+        settings = settings,
+    )
+    val keys by rememberUpdatedState(controls)
+    if (place == Place.Window) LaunchedEffect(state?.phase) { if (state?.phase == PlaybackPhase.Ended && !keys.settings.loop) keys.among?.next?.invoke() }
 
-    val focus = remember { FocusRequester() }
-    // A layer opens with nothing focused, and the keys of a player over the window work at once.
-    if (place == Place.Window) LaunchedEffect(focus) { focus.requestFocus() }
     LaunchedEffect(attention.moves, attention.held) {
         if (attention.held) return@LaunchedEffect
         delay(IDLE_MS)
         attention.given = false
     }
+    val focus = remember { FocusRequester() }
+    // A layer opens with nothing focused, and the keys of a player over the window work at once.
+    if (place == Place.Window) LaunchedEffect(focus) { focus.requestFocus() }
+    // Held while the pointer is elsewhere: over a menu of theirs, or beyond the edge in a drag.
+    val shown = !away && (stands || attention.given || attention.held)
+    var room by remember { mutableStateOf(IntSize.Zero) }
+
     Box(
         modifier
             .background(Color.Black)
+            .onSizeChanged { room = it }
             .onKeyDown { key ->
                 if (place != Place.Window) return@onKeyDown false
                 attention.stir()
-                pressed(key, drive, viewings::changeSound, turnFull)
+                pressed(key, keys, changeSound)
             }
-            .pointerInput(attention) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        attention.touch = event.changes.firstOrNull()?.type == PointerType.Touch
-                        when (event.type) {
-                            PointerEventType.Move, PointerEventType.Enter -> attention.stir()
-                            PointerEventType.Exit -> if (!attention.touch) attention.given = false
-                        }
-                    }
-                }
-            }
+            .watched(attention)
             .layerTrigger()
             .focusRequester(focus)
             // No indication: a ripple over a moving picture is noise. The controls take their own presses before this.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 when {
                     // A finger has no way to look without pressing, so its first press asks for the controls alone.
-                    attention.touch && !controls -> attention.stir()
+                    attention.touch && !shown -> attention.stir()
                     attention.touch -> attention.given = false
-                    attention.isSecondPress() && turnFull != null -> {
-                        drive.toggle()
-                        turnFull?.invoke()
+                    attention.isSecondPress() && keys.full != null -> {
+                        keys.toggle?.invoke()
+                        keys.full?.turn?.invoke()
                     }
-                    else -> drive.toggle()
+                    else -> keys.toggle?.invoke()
                 }
             },
     ) {
-        if (!away) {
+        if (video != null && !away) {
             val size by video.size.collectAsState()
-            if (!showing.fill) Ambient(video, size, running = state.playhead.running, Modifier.fillMaxSize())
+            if (!showing.fill) Ambient(video, size, running = state?.playhead?.running == true, Modifier.fillMaxSize())
             video.Picture(Modifier.fillMaxSize(), showing.fill)
+        } else if (video == null) {
+            Still(showing)
         }
-        when (state.phase) {
-            PlaybackPhase.Opening -> OpeningSpinner(Modifier.align(Alignment.Center))
-            PlaybackPhase.Failed -> Box(Modifier.align(Alignment.Center)) { Unplayable(showing.url, retry = null) }
-            else -> Unit
+        when {
+            broken || fetch is VideoFetch.Failed || fetch == VideoFetch.Elsewhere || fetch == VideoFetch.Stopped ->
+                Unplayable(url, stopped = fetch == VideoFetch.Stopped, retry = again?.takeIf { fetch is VideoFetch.Failed || fetch == VideoFetch.Stopped }?.let { { it(url) } }, Modifier.align(Alignment.Center))
+            fetch is VideoFetch.Running && place == Place.Page -> FetchStatus(fetch, Modifier.align(Alignment.Center), controls.stop)
+            fetch is VideoFetch.Running -> Ring(Modifier.align(Alignment.Center))
+            state?.phase == PlaybackPhase.Opening -> LateRing(Modifier.align(Alignment.Center))
         }
-        // Both fade: a bar that appears in one frame over a moving picture reads as a fault of the video.
-        AnimatedVisibility(controls, Modifier.align(Alignment.BottomCenter), enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) {
-            ControlBar(place, state, drive, video, viewing.previews, sound.takeIf { showing.sound }, viewings::changeSound, full, onHeld = { attention.held = it })
-        }
-        if (onClose != null) {
-            AnimatedVisibility(controls || state.phase == PlaybackPhase.Failed, Modifier.align(Alignment.TopEnd), enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) {
-                CloseGlyph(onClose)
+        when (place) {
+            Place.Page -> if (state != null && !broken) PageControls(shown, state, controls, sound.takeIf { showing.sound }, changeSound) { attention.held = it }
+            Place.Window -> {
+                val caption = remember(showing.show, about, state?.tags) { captionOf(showing.show, about, state?.tags.orEmpty()) }
+                // While it is on its way there is nothing under the bar to look at, so it stays.
+                Fading(shown || state == null || broken, Modifier.align(Alignment.BottomCenter)) {
+                    val running = fetch as? VideoFetch.Running
+                    val coming = running ?: (fetch as? VideoFetch.Ready)?.next
+                    WindowBar(
+                        caption, state?.takeUnless { broken }, loaded = if (running == null) 1f else running.fraction ?: 0f, status = coming?.let { stateOf(it) },
+                        video, viewing?.previews, controls, sound, changeSound,
+                    ) { attention.held = it }
+                }
+                // On the full screen the way out is the sign it came by.
+                if (onClose != null && full?.on != true) Fading(shown || state == null || broken, Modifier.align(Alignment.TopCenter)) { WayOut(onClose) }
+                if (facts && video != null && state != null && !broken) {
+                    val size by video.size.collectAsState()
+                    Facts(size, room, settings, state, sound, remember(video) { { video.hardware } }, Modifier.align(Alignment.TopStart).padding(16.dp))
+                }
             }
         }
     }
 }
 
-/** Only for an opening that takes long enough to wonder about. */
+/** Both ends fade: a bar that appears in one frame over a moving picture reads as a fault of the video. */
 @Composable
-private fun OpeningSpinner(modifier: Modifier) {
-    var late by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(SPINNER_AFTER_MS)
-        late = true
+private fun Fading(shown: Boolean, modifier: Modifier, content: @Composable () -> Unit) =
+    AnimatedVisibility(shown, modifier, enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) { content() }
+
+@Composable
+private fun WayOut(onClose: () -> Unit) = Box(Modifier.fillMaxWidth()) {
+    Shade(dark = 44.dp, fade = 40.dp, hanging = true)
+    Glyph(NxIcon.Close, strings(MediaApi.ID).text("videoClose"), 24.dp, Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp), room = 52.dp, onClick = onClose)
+}
+
+/** Going on from [among]: the video that is left stands, since its page may show it again, and back leads to the start first. */
+private fun ways(among: Among, drive: Drive?, state: PlaybackState?): Among {
+    fun leaving(go: () -> Unit): () -> Unit = {
+        drive?.pause()
+        go()
     }
-    if (late) NxSpinner(modifier.size(36.dp), color = NxMedia.ink)
+    val back = among.previous?.let(::leaving)
+    return Among(
+        previous = if (drive == null || state == null) back else ({ if (drive.position() > START_AGAIN_MS || back == null) drive.seek(0L) else back() }),
+        next = among.next?.let(::leaving),
+    )
+}
+
+/** What the video has before it plays. */
+@Composable
+private fun BoxScope.Still(showing: Showing) {
+    val poster = showing.show.posterUrl ?: return
+    AsyncImage(poster, contentDescription = null, contentScale = if (showing.fill) ContentScale.Crop else ContentScale.Fit, modifier = Modifier.matchParentSize())
+    Box(Modifier.matchParentSize().background(NxMedia.scrim.copy(alpha = 0.55f)))
+}
+
+/** A video that does not play here: the way to try again, and the one to its own page. */
+@Composable
+private fun Unplayable(url: String, stopped: Boolean, retry: (() -> Unit)?, modifier: Modifier) {
+    val s = strings(MediaApi.ID)
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        NxText(s.text(if (stopped) "videoCancelled" else "videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
+        if (retry != null) LinkText(s.text("videoRetry"), retry)
+        if (browse != null && !stopped) LinkText(s.text("videoOpenInBrowser")) { browse(url) }
+    }
 }
 
 @Composable
-private fun CloseGlyph(onClose: () -> Unit, modifier: Modifier = Modifier) =
-    Glyph(NxIcon.Close, strings(MediaApi.ID).text("videoClose"), 24.dp, modifier.padding(12.dp), shaded = true, onClick = onClose)
+private fun Ring(modifier: Modifier) = NxSpinner(modifier.size(64.dp), color = NxMedia.ink.copy(alpha = 0.87f), strokeWidth = 5.dp)
+
+/** Only for an opening that takes long enough to wonder about. */
+@Composable
+private fun LateRing(modifier: Modifier) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(RING_AFTER_MS)
+        late = true
+    }
+    if (late) Ring(modifier)
+}
 
 /** Whether somebody is at the player: a pointer that moved a moment ago, a key, or a hand on a control. */
 @Stable
@@ -260,17 +300,33 @@ private class Attention {
     }
 }
 
+private fun Modifier.watched(attention: Attention): Modifier = pointerInput(attention) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            attention.touch = event.changes.firstOrNull()?.type == PointerType.Touch
+            when (event.type) {
+                PointerEventType.Move, PointerEventType.Enter -> attention.stir()
+                PointerEventType.Exit -> if (!attention.touch) attention.given = false
+            }
+        }
+    }
+}
+
 /** What the keys of every player do. True for one that did something. */
-private fun pressed(key: Key, drive: Drive, changeSound: ChangeSound, full: (() -> Unit)?): Boolean {
+private fun pressed(key: Key, controls: Controls, changeSound: ChangeSound): Boolean {
     when (key) {
-        Key.Spacebar, Key.K, Key.MediaPlayPause -> drive.toggle()
-        Key.DirectionLeft -> drive.skip(-SKIP_MS)
-        Key.DirectionRight -> drive.skip(SKIP_MS)
-        Key.MoveHome -> drive.seek(0L)
+        Key.Spacebar, Key.K, Key.MediaPlayPause -> controls.toggle?.invoke()
+        Key.DirectionLeft -> controls.skip(-SKIP_MS)
+        Key.DirectionRight -> controls.skip(SKIP_MS)
+        Key.MoveHome -> controls.seek(0L)
         Key.DirectionUp -> changeSound { it.turned(VOLUME_STEP) }
         Key.DirectionDown -> changeSound { it.turned(-VOLUME_STEP) }
         Key.M -> changeSound(Sound::toggled)
-        Key.F -> if (full != null) full() else return false
+        Key.R -> controls.settings.setLoop?.invoke(!controls.settings.loop) ?: return false
+        Key.N, Key.MediaNext -> controls.among?.next?.invoke() ?: return false
+        Key.P, Key.MediaPrevious -> controls.among?.previous?.invoke() ?: return false
+        Key.F -> controls.full?.turn?.invoke() ?: return false
         else -> return false
     }
     return true
@@ -278,7 +334,10 @@ private fun pressed(key: Key, drive: Drive, changeSound: ChangeSound, full: (() 
 
 /** The time that is left until the controls go, once nobody moves. */
 private const val IDLE_MS = 2_500L
-private const val SPINNER_AFTER_MS = 300L
+private const val RING_AFTER_MS = 300L
 private const val SECOND_PRESS_NANOS = 300_000_000L
+
+/** Further in than this, back is the start of the same video. */
+private const val START_AGAIN_MS = 3_000L
 internal const val SKIP_MS = 10_000L
 internal const val VOLUME_STEP = 0.05f

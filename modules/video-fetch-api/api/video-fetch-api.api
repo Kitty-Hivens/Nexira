@@ -1,3 +1,22 @@
+public final class dev/hivens/video/fetch/api/VideoAbout {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/video/fetch/api/VideoAbout;
+	public static synthetic fun copy$default (Ldev/hivens/video/fetch/api/VideoAbout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/video/fetch/api/VideoAbout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Ljava/lang/String;
+	public final fun getPictureUrl ()Ljava/lang/String;
+	public final fun getQualities ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/video/fetch/api/VideoAddress : java/lang/Enum {
 	public static final field File Ldev/hivens/video/fetch/api/VideoAddress;
 	public static final field Page Ldev/hivens/video/fetch/api/VideoAddress;
@@ -70,12 +89,17 @@ public final class dev/hivens/video/fetch/api/VideoFetch$ReadingPage : dev/hiven
 }
 
 public final class dev/hivens/video/fetch/api/VideoFetch$Ready : dev/hivens/video/fetch/api/VideoFetch {
-	public fun <init> (Ljava/nio/file/Path;)V
+	public fun <init> (Ljava/nio/file/Path;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoFetch$Running;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoFetch$Running;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/nio/file/Path;
-	public final fun copy (Ljava/nio/file/Path;)Ldev/hivens/video/fetch/api/VideoFetch$Ready;
-	public static synthetic fun copy$default (Ldev/hivens/video/fetch/api/VideoFetch$Ready;Ljava/nio/file/Path;ILjava/lang/Object;)Ldev/hivens/video/fetch/api/VideoFetch$Ready;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ldev/hivens/video/fetch/api/VideoFetch$Running;
+	public final fun copy (Ljava/nio/file/Path;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoFetch$Running;)Ldev/hivens/video/fetch/api/VideoFetch$Ready;
+	public static synthetic fun copy$default (Ldev/hivens/video/fetch/api/VideoFetch$Ready;Ljava/nio/file/Path;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoFetch$Running;ILjava/lang/Object;)Ldev/hivens/video/fetch/api/VideoFetch$Ready;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getNext ()Ldev/hivens/video/fetch/api/VideoFetch$Running;
+	public final fun getQuality ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -111,18 +135,35 @@ public final class dev/hivens/video/fetch/api/VideoFetchApi {
 
 public final class dev/hivens/video/fetch/api/VideoFetchKeys {
 	public static final field INSTANCE Ldev/hivens/video/fetch/api/VideoFetchKeys;
+	public final fun getAbout ()Ldev/hivens/scope/SourceKey;
 	public final fun getFetch ()Ldev/hivens/scope/CommandKey;
 	public final fun getFetches ()Ldev/hivens/scope/SourceKey;
+	public final fun getSetQuality ()Ldev/hivens/scope/CommandKey;
 	public final fun getStop ()Ldev/hivens/scope/CommandKey;
 }
 
 public abstract interface class dev/hivens/video/fetch/api/VideoFetcher : dev/hivens/module/api/ModuleContribution {
-	public abstract fun fetch (Ljava/lang/String;Ldev/hivens/video/fetch/api/VideoTarget;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun about (Ljava/lang/String;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun fetch (Ljava/lang/String;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoTarget;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun takes (Ljava/lang/String;)Z
 }
 
 public final class dev/hivens/video/fetch/api/VideoFetcher$DefaultImpls {
+	public static fun about (Ldev/hivens/video/fetch/api/VideoFetcher;Ljava/lang/String;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun getSettings (Ldev/hivens/video/fetch/api/VideoFetcher;)Ljava/util/List;
+}
+
+public final class dev/hivens/video/fetch/api/VideoQuality {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/hivens/video/fetch/api/VideoQuality;
+	public static synthetic fun copy$default (Ldev/hivens/video/fetch/api/VideoQuality;Ljava/lang/String;IILjava/lang/Object;)Ldev/hivens/video/fetch/api/VideoQuality;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuality ()I
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/video/fetch/api/VideoTarget {

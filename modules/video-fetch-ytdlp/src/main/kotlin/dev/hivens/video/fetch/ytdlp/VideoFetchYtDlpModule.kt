@@ -10,6 +10,7 @@ import dev.hivens.scope.ModuleKeys
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoAddress
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchApi
@@ -45,8 +46,11 @@ internal object PageFetcher : VideoFetcher {
 
     override fun takes(url: String): Boolean = videoAddress(url) == VideoAddress.Page
 
-    override suspend fun fetch(url: String, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path =
-        programOf(services).fetch(url, target, report)
+    override suspend fun about(url: String, services: LevelServices, report: (VideoFetch.Running) -> Unit): VideoAbout =
+        programOf(services).about(url, report)
+
+    override suspend fun fetch(url: String, quality: Int?, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path =
+        programOf(services).fetch(url, quality, target, report)
 
     @Synchronized
     private fun programOf(services: LevelServices): YtDlp =

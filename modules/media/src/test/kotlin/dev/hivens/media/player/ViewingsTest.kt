@@ -1,10 +1,14 @@
 package dev.hivens.media.player
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import dev.hivens.media.api.VideoShow
 import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.playback.api.Playhead
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.RasterSize
 import dev.hivens.video.api.VideoStills
+import dev.hivens.video.fetch.api.VideoAbout
 import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +22,7 @@ class ViewingsTest {
     private val engine = PretendedEngine()
     private val viewings = Viewings(engine) { 0L }
 
-    private fun opening(url: String = Stand.URL, sound: Boolean = true) = Opening(url, Paths.get("a.mp4"), sound, paused = false, loop = false, name = "Video")
+    private fun opening(url: String = Stand.URL, sound: Boolean = true, file: String = "a.mp4") = Opening(url, Paths.get(file), sound, paused = false, loop = false, name = "Video")
 
     @Test
     fun `two places of one address watch one video, which goes with the last of them`() {
@@ -39,6 +43,23 @@ class ViewingsTest {
         assertNotSame(first, viewings.take(opening()))
         assertEquals(42_000L, engine.opened.last().playback.want.startMs)
         assertTrue(engine.opened.last().playback.want.paused)
+    }
+
+    @Test
+    fun `another file of it goes on from where the first one is, as fast and as it was left`() {
+        val first = assertNotNull(viewings.take(opening()))
+        engine.opened.last().playback.apply { pause(); seek(42_000); setRate(1.5f) }
+        first.repeat(true)
+        // The new one is there before the old one goes, as one place turns from one to the other.
+        val second = assertNotNull(viewings.take(opening(file = "a-2160.webm")))
+        assertNotSame(first, second)
+        val want = engine.opened.last().playback.want
+        assertEquals(listOf(42_000L, true, true, 1.5f), listOf(want.startMs, want.paused, want.loop, want.rate))
+        viewings.release(first)
+        engine.opened.last().playback.seek(50_000)
+        viewings.release(second)
+        val _ = viewings.take(opening())
+        assertEquals(50_000L, engine.opened.last().playback.want.startMs, "the last one says where the video is")
     }
 
     @Test
@@ -74,6 +95,34 @@ class ViewingsTest {
         assertEquals("0:00", timeOf(-5))
         assertEquals("4:07", timeOf(247_900))
         assertEquals("1:04:07", timeOf(3_847_000))
+    }
+
+    @Test
+    fun `a video is called as its page says, then as it says itself, then by its address`() {
+        val url = "https://www.example.com/clips/My_first%20clip.mp4?x=1"
+        assertEquals(Caption("My first clip", "example.com", null), captionOf(VideoShow(url), null, emptyMap()))
+        assertEquals(Caption("Tag", "Artist", null), captionOf(VideoShow(url), null, mapOf("TITLE" to "Tag", "artist" to "Artist")))
+        assertEquals(Caption("Page", "Channel", "p.jpg"), captionOf(VideoShow(url), VideoAbout("Page", "Channel", "p.jpg"), mapOf("title" to "Tag")))
+        assertEquals(Caption("Shot", "Channel", "still.png"), captionOf(VideoShow(url, "still.png", "Shot"), VideoAbout("Page", "Channel", "p.jpg"), emptyMap()))
+        assertEquals("youtube.com", captionOf(VideoShow("https://www.youtube.com/watch?v=1"), null, emptyMap()).title)
+    }
+
+    @Test
+    fun `a video among others knows its ends, and one alone knows none`() {
+        val videos = listOf("a", "b", "c").map { VideoShow("https://example.com/$it.mp4") }
+        val went = ArrayList<VideoShow>()
+        assertNull(amongOf(videos[0], videos.take(1), went::add))
+        assertNull(amongOf(VideoShow("https://example.com/z.mp4"), videos, went::add))
+        assertNull(amongOf(videos[0], videos) { }!!.previous)
+        assertNull(amongOf(videos[2], videos) { }!!.next)
+        amongOf(videos[1], videos) { went += it }!!.apply { previous!!(); next!!() }
+        assertEquals(listOf(videos[0], videos[2]), went)
+    }
+
+    @Test
+    fun `the look's colour is seen on a dark shade whatever it is`() {
+        for (lead in listOf(Color(0xFF10205A), Color.Black, Color(0xFFFF5C8A))) assertTrue(seen(lead, Color.White).luminance() >= 0.22f, "$lead")
+        assertEquals(Color(0xFFFF5C8A), seen(Color(0xFFFF5C8A), Color.White), "one that is seen already is left alone")
     }
 
     @Test

@@ -422,6 +422,8 @@ class MusicPlayerTest {
             level = volume
         }
 
+        override fun setRate(rate: Float) = Unit
+
         override fun setLoop(loop: Boolean) {
             looping = loop
         }

@@ -18,6 +18,8 @@ object MediaApi {
      * A minor step only adds, a major step removes or changes. Equal to the `nexira.mediaApi` Gradle property.
      *
      * 2.0: moved into the package `dev.hivens`.
+     *
+     * 3.0: a video says what it is called and who it is by ([VideoShow]), and a page tells its videos ([MediaKeys.SetPlaylist]).
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

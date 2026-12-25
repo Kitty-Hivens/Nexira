@@ -51,8 +51,10 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.video.api.Video
 import dev.hivens.video.api.VideoEngine
 import dev.hivens.video.api.VideoStills
+import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchKeys
+import dev.hivens.video.fetch.api.VideoQuality
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +76,7 @@ internal enum class Ground(val draw: DrawScope.() -> Unit) {
 /** A playback that does as it is told at once and writes down what it was told. */
 internal class ToldPlayback(source: PlaybackSource, val want: PlaybackWant, durationMs: Long) : Playback {
     override val state = MutableStateFlow(
-        PlaybackState(source, if (want.paused) PlaybackPhase.Paused else PlaybackPhase.Playing, Playhead(want.startMs), durationMs),
+        PlaybackState(source, if (want.paused) PlaybackPhase.Paused else PlaybackPhase.Playing, Playhead(want.startMs, rate = want.rate), durationMs),
     )
     val told = ArrayList<String>()
     var volume = want.volume
@@ -84,12 +86,17 @@ internal class ToldPlayback(source: PlaybackSource, val want: PlaybackWant, dura
     override fun pause() = tell("pause") { it.copy(phase = PlaybackPhase.Paused) }
     override fun seek(positionMs: Long) = tell("seek $positionMs") { it.copy(playhead = it.playhead.copy(positionMs = positionMs, jump = it.playhead.jump + 1)) }
     override fun setLoop(loop: Boolean) = tell("loop $loop") { it }
+    override fun setRate(rate: Float) = tell("rate $rate") { it.copy(playhead = it.playhead.copy(rate = rate)) }
     override fun load(source: PlaybackSource) = tell("load") { it.copy(source = source) }
     override fun setVolume(volume: Float) {
         this.volume = volume
     }
 
     override fun close() = tell("close") { it }
+
+    fun end() {
+        state.value = state.value.copy(phase = PlaybackPhase.Ended)
+    }
 
     private fun tell(what: String, change: (PlaybackState) -> PlaybackState) {
         told += what
@@ -101,6 +108,7 @@ internal class PretendedVideo(source: PlaybackSource, want: PlaybackWant, privat
     private val shape = seen.width.toFloat() / seen.height
     override val playback = ToldPlayback(source, want, durationMs)
     override val size = MutableStateFlow<RasterSize?>(seen)
+    override val hardware = true
 
     @Composable
     override fun Picture(modifier: Modifier, fill: Boolean) = Canvas(modifier) {
@@ -144,16 +152,20 @@ internal class ObedientWindow(override val state: MutableStateFlow<WindowState>,
 
 /** The module's widgets in a window of their own, with a video that is there already. */
 @OptIn(HostApi::class)
-internal class Stand(width: Int, height: Int, val engine: PretendedEngine = PretendedEngine(), fetch: VideoFetch = VideoFetch.Ready(Paths.get("a.mp4")), late: Int = 0, apart: Boolean = false, content: @Composable () -> Unit) : AutoCloseable {
+internal class Stand(width: Int, height: Int, val engine: PretendedEngine = PretendedEngine(), fetch: VideoFetch = VideoFetch.Ready(Paths.get("a.mp4")), private val abouts: Map<String, VideoAbout> = emptyMap(), late: Int = 0, apart: Boolean = false, content: @Composable () -> Unit) : AutoCloseable {
     val window = MutableStateFlow(WindowState(width, height))
     private val obedient = ObedientWindow(window, late)
     val shown = WindowVideo()
     val viewings = Viewings(engine)
     val fetches = MutableStateFlow(mapOf(URL to fetch))
     val opened = ArrayList<String>()
+    val chosen = ArrayList<VideoQuality>()
+    val copied = ArrayList<String>()
     private val sources = SourceRegistry().apply {
         register(ViewingsKey, flowSource(MutableStateFlow(viewings)))
         register(VideoFetchKeys.Fetches, flowSource(fetches))
+        register(VideoFetchKeys.About, flowSource(MutableStateFlow(abouts)))
+        registerFactory(Playlist) { flowSource(shown.playlist) }
         registerFactory(MediaKeys.Shown) { flowSource(shown.shown) }
         registerFactory(Expanded) { flowSource(shown.expanded) }
         registerFactory(HostSystemKeys.Window) { flowSource(MutableStateFlow<Window?>(obedient)) }
@@ -162,7 +174,11 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         register(VideoFetchKeys.Fetch, command<String> { })
         register(VideoFetchKeys.Stop, command<String> { fetches.value = mapOf(it to VideoFetch.Stopped) })
         register(SystemKeys.OpenUrl, command<String> { opened += it })
+        register(SystemKeys.CopyText, command<String> { copied += it })
+        register(VideoFetchKeys.SetQuality, command<VideoQuality> { chosen += it })
         registerFactory(MediaKeys.ShowVideo) { command<VideoShow>(shown::show) }
+        registerFactory(TurnTo) { command<VideoShow>(shown::turnTo) }
+        registerFactory(MediaKeys.SetPlaylist) { command<List<VideoShow>>(shown::setPlaylist) }
         registerFactory(ExpandVideo) { command<VideoShow>(shown::expand) }
         registerFactory(MediaKeys.CloseVideo) { command<Unit> { shown.close() } }
     }
@@ -206,6 +222,14 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     fun placeOf(name: String): Rect? = scene.semantics { owners ->
         owners.flatMap { it.rootSemanticsNode.all() }.lastOrNull { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }?.boundsInRoot
     }
+
+    /** Every text on screen. */
+    fun texts(): List<String> = scene.semantics { owners -> owners.flatMap { it.unmergedRootSemanticsNode.all() }.flatMap(::said) }
+
+    /** The middle of the words [text]. */
+    fun middleOfText(text: String): Offset = scene.semantics { owners -> owners.flatMap { it.unmergedRootSemanticsNode.all() }.lastOrNull { text in said(it) }?.boundsInRoot }?.center ?: error("no \"$text\" among ${texts()}")
+
+    private fun said(node: SemanticsNode): List<String> = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 
     private fun names() = scene.semantics { owners -> owners.flatMap { it.rootSemanticsNode.all() }.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() } }
 

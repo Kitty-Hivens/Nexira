@@ -60,7 +60,8 @@ class ShellLookTest {
                 }
             }
             try {
-                val end = System.currentTimeMillis() + 5000
+                // All the modules answer first, which takes a busy machine seconds.
+                val end = System.currentTimeMillis() + 30_000
                 do {
                     scene.settle(2, sleepMs = 10)
                 } while (!settled(ink, dark) && System.currentTimeMillis() < end)

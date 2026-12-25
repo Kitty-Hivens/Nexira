@@ -45,7 +45,7 @@ fun FullscreenVideoWidget() {
     val shown = rememberScopedSource(MediaKeys.Shown).valueOrNull() ?: return
     val expanded = rememberScopedSource(Expanded).valueOrNull() ?: false
     val close = rememberScopedAction(MediaKeys.CloseVideo) ?: return
-    key(shown) { OverWindow(shown, expanded, close) }
+    OverWindow(shown, expanded, close)
 }
 
 /**
@@ -66,16 +66,30 @@ private fun OverWindow(show: VideoShow, expanded: Boolean, close: () -> Unit) {
     }
     val full = rememberFullScreen(atOnce = expanded)
     val leave = { if (full != null && full.on && !expanded) full.leave() else close() }
+    val playlist = rememberScopedSource(Playlist).valueOrNull().orEmpty()
+    val turn = rememberScopedCommand(TurnTo)
     Layer(visible = true, modal = true, onDismissRequest = leave, dismissOnOutsidePress = false) {
-        WatchedVideo(
-            Showing(show.url, show.posterUrl),
-            Place.Window,
-            Modifier.fillMaxSize(),
-            full = full?.let { FullControl(it.on) { if (it.on) leave() else it.enter() } },
-            onStopped = close,
-            onClose = close,
-        )
+        // By the video, so another begins as another, while the full screen stays.
+        key(show.url) {
+            WatchedVideo(
+                Showing(show),
+                Place.Window,
+                Modifier.fillMaxSize(),
+                full = full?.let { FullControl(it.on) { if (it.on) leave() else it.enter() } },
+                among = turn?.let { amongOf(show, playlist, it) },
+                onStopped = close,
+                onClose = close,
+            )
+        }
     }
+}
+
+/** The way from [show] to the ones before and after it in [playlist], or null where it is not one of several there. */
+internal fun amongOf(show: VideoShow, playlist: List<VideoShow>, turn: (VideoShow) -> Unit): Among? {
+    val at = playlist.indexOfFirst { it.url == show.url }
+    if (at < 0 || playlist.size < 2) return null
+    fun to(index: Int): (() -> Unit)? = playlist.getOrNull(index)?.let { { turn(it) } }
+    return Among(to(at - 1), to(at + 1))
 }
 
 /**
@@ -89,17 +103,17 @@ fun VideoWidget(instance: WidgetInstance) {
     val url = embed.url.trim()
     if (!isPlayableVideoUrl(url)) return
     if (!embed.controls) return BareVideo(url, embed)
-    PagePlayer(Showing(url, embed.posterUrl, embed.sound, paused = !embed.autoPlay, embed.loop, embed.fill), Modifier.fillMaxSize())
+    PagePlayer(Showing(VideoShow(url, embed.posterUrl), embed.sound, paused = !embed.autoPlay, embed.loop, embed.fill), Modifier.fillMaxSize())
 }
 
 /** A player on a page, which steps back while the window shows its video and goes on where that left it. */
 @Composable
 internal fun PagePlayer(showing: Showing, modifier: Modifier, onStopped: (() -> Unit)? = null) {
-    val away = rememberScopedSource(MediaKeys.Shown).valueOrNull()?.url == showing.url
+    val away = rememberScopedSource(MediaKeys.Shown).valueOrNull()?.url == showing.show.url
     val expand = rememberScopedCommand(ExpandVideo)
     WatchedVideo(
         showing, Place.Page, modifier, away,
-        full = expand?.let { FullControl(on = false) { it(VideoShow(showing.url, showing.poster)) } },
+        full = expand?.let { FullControl(on = false) { it(showing.show) } },
         onStopped = onStopped,
     )
 }

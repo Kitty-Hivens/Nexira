@@ -19,7 +19,7 @@ internal object FileFetcher : VideoFetcher {
 
     override fun takes(url: String): Boolean = videoAddress(url) == VideoAddress.File
 
-    override suspend fun fetch(url: String, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path {
+    override suspend fun fetch(url: String, quality: Int?, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path {
         val file = target.file(url.substringBefore('?').substringBefore('#').substringAfterLast('.').lowercase())
         report(VideoFetch.Downloading(0L, 0L))
         services.get<TransferEngine>().fetch(Transfer(url = url, dest = file, skip = SkipIfPresent.Never)) { done, total ->

@@ -44,11 +44,18 @@ internal fun rememberFetch(url: String): VideoFetch {
     return fetches?.get(url)?.takeIf { asked } ?: VideoFetch.Waiting
 }
 
+/** The step of a wait in words, with how much has come where that is known. */
+@Composable
+internal fun stateOf(fetch: VideoFetch.Running): String {
+    val s = strings(MediaApi.ID)
+    return listOfNotNull(stepOf(fetch, s), amountOf(fetch, s)).joinToString(" \u2022 ")
+}
+
 /** What the wait is made of: the step in words, how far it is, how much has come, and the way to stop it. */
 @Composable
-internal fun FetchStatus(fetch: VideoFetch.Running, onStop: (() -> Unit)?) {
+internal fun FetchStatus(fetch: VideoFetch.Running, modifier: Modifier = Modifier, onStop: (() -> Unit)?) {
     val s = strings(MediaApi.ID)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxText(stepOf(fetch, s), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
         NxProgressBar(progress = fetch.fraction, modifier = Modifier.width(180.dp), trackColor = NxMedia.ink.copy(alpha = 0.25f))
         amountOf(fetch, s)?.let { NxText(it, color = NxMedia.ink.copy(alpha = 0.6f), style = NxType.labelSmall) }

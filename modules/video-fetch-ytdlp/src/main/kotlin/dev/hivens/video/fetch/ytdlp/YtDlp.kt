@@ -6,6 +6,7 @@ import dev.hivens.machine.Platform
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoTarget
 import kotlinx.coroutines.CancellationException
@@ -22,20 +23,58 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermission
 import java.util.concurrent.TimeUnit
 
-/** yt-dlp: the one on the PATH, or the build of its releases for this machine, fetched into [tools] once. */
+/**
+ * yt-dlp: the one on the PATH, or the build of its releases for this machine, fetched into [tools] once.
+ *
+ * A page is read once for both questions: what is on it, and which of its files to fetch.
+ */
 internal class YtDlp(private val tools: Path, private val transfers: TransferEngine) {
     private val installing = Mutex()
 
     @Volatile
     private var command: String? = null
 
-    suspend fun fetch(url: String, target: VideoTarget, report: (VideoFetch.Running) -> Unit): Path = withContext(Dispatchers.IO) {
-        val program = command ?: installing.withLock { command ?: found(report).also { command = it } }
-        report(VideoFetch.ReadingPage)
-        run(downloadArgs(program, target.folder.resolve("${target.name}.%(ext)s").toString(), url)) { line -> progressIn(line)?.let(report) }
+    private val pages = Pages()
+
+    /** Joining a picture and a sound takes ffmpeg, and without it there is what comes whole. */
+    private val joins: Boolean by lazy { answers("ffmpeg", "-version") }
+
+    suspend fun about(url: String, report: (VideoFetch.Running) -> Unit): VideoAbout = withContext(Dispatchers.IO) {
+        page(url, report).let { VideoAbout(it.title, it.by, it.pictureUrl, it.qualities(joins)) }
+    }
+
+    suspend fun fetch(url: String, quality: Int?, target: VideoTarget, report: (VideoFetch.Running) -> Unit): Path = withContext(Dispatchers.IO) {
+        val page = page(url, report)
+        val choice = page.choose(quality, joins)
+        val info = target.folder.resolve("${target.name}.info.json")
+        try {
+            Files.writeString(info, page.json)
+            val counted = Counted(choice.sumOf { it.bytes ?: 0L })
+            run(downloadArgs(program(report), target.folder.resolve("${target.name}.%(ext)s").toString(), info.toString(), choice.map { it.id })) { line ->
+                progressIn(line)?.let { report(counted.of(it)) }
+            }
+        } catch (e: IOException) {
+            // It may be what the page said that is no longer so.
+            pages.forget(url)
+            throw e
+        } finally {
+            Files.deleteIfExists(info)
+        }
         val names = Files.list(target.folder).use { files -> files.iterator().asSequence().map { it.fileName.toString() }.toList() }
         target.folder.resolve(target.finished(names) ?: throw IOException("yt-dlp left no video for $url"))
     }
+
+    private suspend fun page(url: String, report: (VideoFetch.Running) -> Unit): Page {
+        pages.of(url)?.let { return it }
+        val program = program(report)
+        report(VideoFetch.ReadingPage)
+        var json: String? = null
+        run(pageArgs(program, url)) { line -> if (line.startsWith("{")) json = line }
+        return Page.of(json ?: throw IOException("yt-dlp said nothing of $url")).also { pages.keep(url, it) }
+    }
+
+    private suspend fun program(report: (VideoFetch.Running) -> Unit): String =
+        command ?: installing.withLock { command ?: found(report).also { command = it } }
 
     private suspend fun found(report: (VideoFetch.Running) -> Unit): String {
         if (answers("yt-dlp")) return "yt-dlp"
@@ -64,8 +103,8 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
         }
     }
 
-    private fun answers(program: String): Boolean = runCatching {
-        val process = ProcessBuilder(program, "--version").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+    private fun answers(program: String, question: String = "--version"): Boolean = runCatching {
+        val process = ProcessBuilder(program, question).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         if (!process.waitFor(ANSWER_SECONDS, TimeUnit.SECONDS)) {
             process.destroyForcibly()
             return false
@@ -83,7 +122,7 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
                 process.inputStream.bufferedReader().forEachLine {
                     line(it)
                     synchronized(said) {
-                        said += it
+                        said += it.take(LINE_KEPT)
                         if (said.size > LINES_KEPT) said.removeFirst()
                     }
                 }
@@ -118,32 +157,46 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
         val _ = runCatching { process.waitFor(ANSWER_SECONDS, TimeUnit.SECONDS) }
     }
 
+    /** Several files on their way one after another as one of [total] bytes: yt-dlp counts each from nothing. */
+    internal class Counted(private val total: Long) {
+        private var before = 0L
+        private var last = 0L
+
+        fun of(step: VideoFetch.Downloading): VideoFetch.Downloading {
+            if (step.doneBytes < last) before += last
+            last = step.doneBytes
+            return VideoFetch.Downloading(before + last, maxOf(total, before + step.totalBytes))
+        }
+    }
+
     internal companion object {
         private val log = LoggerFactory.getLogger(YtDlp::class.java)
         private const val RELEASES = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
 
-        /** Picture and sound in one file, since joining two takes ffmpeg. No taller than 720, as the whole file is fetched. */
-        private const val FORMAT = "best[height<=720][vcodec!=none][acodec!=none]/best[vcodec!=none][acodec!=none]"
-        private const val DOWNLOAD_SECONDS = 600L
+        /** For a page that names no file apart: picture and sound in one, whichever it is. */
+        private const val WHOLE = "best[vcodec!=none][acodec!=none]"
+        private const val DOWNLOAD_SECONDS = 1_800L
         private const val ANSWER_SECONDS = 5L
         private const val WAIT_MILLIS = 200L
         private const val READER_MILLIS = 2_000L
         private const val LINES_KEPT = 20
+        private const val LINE_KEPT = 300
         internal const val PROGRESS = "nx-progress"
 
+        internal fun pageArgs(program: String, url: String): List<String> = listOf(program, "--dump-single-json", "--no-playlist", url)
+
         /**
-         * Never with `--no-part`: it writes under the finished name, and a fetch that was stopped would leave a cut video
-         * there for good.
+         * Fetches the files [ids] of the page kept in [info], and joins them where there are two. Never with `--no-part`: it
+         * writes under the finished name, and a fetch that was stopped would leave a cut video there for good.
          */
-        internal fun downloadArgs(program: String, output: String, url: String): List<String> = listOf(
+        internal fun downloadArgs(program: String, output: String, info: String, ids: List<String>): List<String> = listOf(
             program,
-            "-f", FORMAT,
-            "--no-playlist",
+            "--load-info-json", info,
+            "-f", if (ids.isEmpty()) WHOLE else ids.joinToString("+"),
             // A line for each step. By default it writes one line over itself.
             "--newline",
             "--progress-template", "download:$PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s",
             "-o", output,
-            url,
         )
 
         /** The step a line of its progress tells, or null for any other. It prints `NA` for what it does not know, and an estimate with a fraction. */

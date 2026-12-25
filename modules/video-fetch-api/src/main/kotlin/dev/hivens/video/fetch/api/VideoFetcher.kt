@@ -13,11 +13,17 @@ interface VideoFetcher : ModuleContribution {
     fun takes(url: String): Boolean
 
     /**
-     * Fetches the video at [url] into [target] and returns the file, or throws. [report] is told each step, and [services]
+     * What is at [url], asked before it is fetched. One that has only the file to give knows nothing of it. [report] and
+     * [services] as in [fetch].
+     */
+    suspend fun about(url: String, services: LevelServices, report: (VideoFetch.Running) -> Unit): VideoAbout = VideoAbout()
+
+    /**
+     * Fetches the video at [url] in [quality], one of those [about] told or null where it told none, into [target] and returns the file, or throws. [report] is told each step, and [services]
      * are its own module's. Cancelled, it stops what it started, and may leave a file [VideoTarget.isLeftover] knows for
      * the next time to go on from.
      */
-    suspend fun fetch(url: String, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path
+    suspend fun fetch(url: String, quality: Int?, target: VideoTarget, services: LevelServices, report: (VideoFetch.Running) -> Unit): Path
 }
 
 /** Where a fetched video goes: into [folder], as [name] and an extension. */

@@ -37,6 +37,9 @@ interface Video : AutoCloseable {
     /** The picture's size as it is seen, or null until there is one. */
     val size: StateFlow<RasterSize?>
 
+    /** Whether the picture is decoded by the machine's own decoder, as of now: one that gives up leaves it to the processor. */
+    val hardware: Boolean
+
     /**
      * The picture in the middle of its bounds, whole, or covering them with [fill] and cut at the edges. It draws nothing
      * until there is a picture and where it fails, so what lies under it shows. While nobody draws it a video that can be

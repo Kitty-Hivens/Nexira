@@ -17,10 +17,14 @@ internal class Drive(private val playback: Playback, private val clock: () -> Lo
         PlaybackPhase.Paused, PlaybackPhase.Ended, PlaybackPhase.Failed -> playback.play()
     }
 
+    fun pause() = playback.pause()
+
     fun seek(positionMs: Long) = playback.seek(positionMs)
 
+    fun position(): Long = positionOf(playback.state.value, clock())
+
     /** From where it is going, so presses in a row add up. */
-    fun skip(byMs: Long) = playback.seek(positionOf(playback.state.value, clock()) + byMs)
+    fun skip(byMs: Long) = playback.seek(position() + byMs)
 }
 
 /** Where [state] is at [now], within its length. */

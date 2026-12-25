@@ -9,8 +9,14 @@ object VideoFetchKeys {
     /** Every address asked for since the start, by address. */
     val Fetches: SourceKey<Map<String, VideoFetch>> = SourceKey("video.fetches", ScopeLevel.App)
 
+    /** What is known of the addresses asked for, as soon as it is, and kept with their files. */
+    val About: SourceKey<Map<String, VideoAbout>> = SourceKey("video.about", ScopeLevel.App)
+
     /** Asks for an address: [Fetches] answers at once for one that is there, and one that stopped or failed starts again. */
     val Fetch: CommandKey<String> = CommandKey("video.fetch", ScopeLevel.App)
+
+    /** Asks for an address in another quality, which the ones after it come in as well where they have it. */
+    val SetQuality: CommandKey<VideoQuality> = CommandKey("video.fetch.quality", ScopeLevel.App)
 
     /** Stops fetching an address, whoever asked for it. */
     val Stop: CommandKey<String> = CommandKey("video.fetch.stop", ScopeLevel.App)

@@ -2,4 +2,4 @@
 
 Fetches a video from the page of a video service with yt-dlp, as a `VideoFetcher` of `video-fetch-api`. It takes the yt-dlp on the PATH, or fetches the release build for this machine once into `tools` under the data directory. For a desktop only, since an app on a phone may not run a program it downloaded.
 
-The file is one with picture and sound together, up to 720 lines tall: joining the two needs ffmpeg, and the whole file is fetched before it plays.
+It reads the page once and takes two files from it, the picture in the quality it is asked for and the sound in two channels. Joining them needs ffmpeg on the PATH. Without it only the files that hold both are offered, and on YouTube that is one, in 360p. The whole video is fetched before it plays.

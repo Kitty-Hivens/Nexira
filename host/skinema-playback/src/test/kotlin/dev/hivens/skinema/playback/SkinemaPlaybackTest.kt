@@ -104,6 +104,48 @@ class SkinemaPlaybackTest {
     }
 
     @Test
+    fun `at another speed the position goes as fast, to the end and into the next source`() {
+        val p = playing()
+        time.advanceTimeBy(10_000)
+        p.setRate(1.5f)
+        assertEquals(10_000, p.position)
+        time.advanceTimeBy(10_000)
+        assertEquals(25_000, p.position)
+        assertEquals(0, p.state.value.playhead.jump, "it is no jump")
+        p.pause()
+        time.advanceTimeBy(5_000)
+        p.play()
+        time.advanceTimeBy(2_000)
+        assertEquals(28_000, p.position)
+        time.advanceTimeBy(21_500)
+        assertEquals(PlaybackPhase.Ended, p.state.value.phase, "32 seconds take a third less")
+        p.load(next)
+        deck.switched(durationMs = 60_000)
+        time.advanceTimeBy(2_000)
+        assertEquals(3_000, p.position)
+        p.setRate(9f)
+        assertEquals(4f, p.state.value.playhead.rate, "no faster than can be understood")
+    }
+
+    @Test
+    fun `a speed changed past the playback is taken up, as a wallpaper changes it`() {
+        val p = playing()
+        time.advanceTimeBy(2_000)
+        deck.setRate(2f)
+        time.advanceTimeBy(5_000)
+        assertEquals(2f, p.state.value.playhead.rate)
+        assertEquals(12_000, p.position)
+    }
+
+    @Test
+    fun `a new player is as fast as the one before it`() {
+        val p = open(PlaybackWant(rate = 2f))
+        deck.opened(durationMs = 60_000)
+        time.advanceTimeBy(3_000)
+        assertEquals(6_000, p.position)
+    }
+
+    @Test
     fun `a seek shows at once, is one jump, and is confirmed where the player lands`() {
         val p = playing()
         deck.landing = 300
@@ -366,6 +408,8 @@ class SkinemaPlaybackTest {
         private var since = 0L
         private var loop = want.loop
         private var paused = want.paused
+        override var rate = 1f
+            private set
         private var switching: PlaybackSource? = null
         private var landsAt: Long? = null
         private var raw: VideoPlayer.State = VideoPlayer.State.Opening
@@ -418,7 +462,7 @@ class SkinemaPlaybackTest {
             changes.value++
         }
 
-        private fun played() = if (raw == VideoPlayer.State.Playing) at + now - since else at
+        private fun played() = if (raw == VideoPlayer.State.Playing) at + ((now - since) * rate.toDouble()).toLong() else at
 
         /** What time alone does to a player: a seek lands, a lap turns, the end comes. */
         private fun settle() {
@@ -474,6 +518,12 @@ class SkinemaPlaybackTest {
         }
 
         override fun setVolume(volume: Float) = Unit
+        override fun setRate(rate: Float) {
+            at = played()
+            since = now
+            this.rate = rate
+        }
+
         override fun setLoop(loop: Boolean) {
             this.loop = loop
         }

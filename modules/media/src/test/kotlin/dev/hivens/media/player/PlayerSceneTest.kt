@@ -9,11 +9,14 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import dev.hivens.media.api.VideoShow
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.raster.api.RasterSize
+import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
+import dev.hivens.video.fetch.api.VideoQuality
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.jupiter.api.Tag
 import java.io.File
+import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,7 +36,7 @@ class PlayerSceneTest {
     private fun Bitmap.brightness(x: Int, y: Int): Int = getColor(x, y).let { maxOf(it shr 16 and 0xFF, it shr 8 and 0xFF, it and 0xFF) }
 
     @Composable
-    private fun OnPage() = PagePlayer(Showing(Stand.URL), Modifier.fillMaxSize())
+    private fun OnPage() = PagePlayer(Showing(VideoShow(Stand.URL)), Modifier.fillMaxSize())
 
     private fun overWindow(ground: Ground = Ground.Black, width: Int = 1280, height: Int = 720, shape: RasterSize = RasterSize(1920, 1080), expanded: Boolean = false, test: Stand.() -> Unit) =
         Stand(width, height, PretendedEngine(ground, shape)) { }.use {
@@ -185,6 +188,140 @@ class PlayerSceneTest {
             stand.settle()
             assertEquals(WindowVisibility.Fullscreen, stand.window.value.visibility)
             assertNotNull(stand.placeOf("Exit fullscreen"), "the window got there after $frames frames")
+        }
+    }
+
+    /**
+     * The row as it stands in the shot it was drawn after, 2558 by 1438: the middle of each sign from its own edge and from
+     * the foot. At the right there are three of them, spaced as the five there. The pause stands on the line with the rest, which it does not there.
+     */
+    @Test
+    fun `the row stands where its model's does`() {
+        val engine = PretendedEngine(durationMs = 250_000)
+        Stand(2558, 1438, engine) { }.use { stand ->
+            stand.shown.setPlaylist(listOf("a", "b", "c").map { VideoShow("https://example.com/$it.mp4", title = "Foreground Eclipse - You May Not Want To Hear This But", by = "Anime Token Music") }.let { listOf(it[1], it[0].copy(url = Stand.URL), it[2]) })
+            stand.window.value = stand.window.value.copy(visibility = WindowVisibility.Fullscreen)
+            stand.shown.show(VideoShow(Stand.URL))
+            stand.settle()
+            stand.playback.pause()
+            stand.playback.seek(11_000)
+            stand.settle()
+            stand.save("player-window-model")
+            for ((name, x) in mapOf("Previous video" to 34.5f, "Play" to 108.5f, "Next video" to 170.5f, "Mute" to 2374.5f, "Repeat" to 2442.5f, "Exit fullscreen" to 2510.5f)) {
+                val at = stand.middleOf(name)
+                assertEquals(x, at.x, 3f, "$name stands at $at")
+                assertEquals(1438 - 43f, at.y, 2f, "$name stands at $at")
+            }
+            assertEquals(1438 - 85f, stand.middleOf("Timeline").y, 2f)
+        }
+    }
+
+    @Test
+    fun `it says what it is while it is still on its way`(): Unit = Stand(1280, 720, fetch = VideoFetch.Downloading(12, 48), abouts = mapOf(Stand.URL to VideoAbout("Me at the zoo", "jawed"))) { }.use { stand ->
+        stand.shown.show(VideoShow(Stand.URL))
+        stand.settle()
+        stand.save("player-window-coming")
+        assertTrue("Me at the zoo" in stand.texts(), "${stand.texts()}")
+        assertNotNull(stand.placeOf("Stop the download"))
+    }
+
+    @Test
+    fun `one of several leads on, stays on the full screen, and its end leads on too`() = Stand(1280, 720) { }.use { stand ->
+        val b = "https://example.com/b.mp4"
+        stand.fetches.value += (b to VideoFetch.Ready(Paths.get("b.mp4")))
+        stand.shown.setPlaylist(listOf(VideoShow(Stand.URL, title = "First"), VideoShow(b, title = "Second")))
+        stand.shown.expand(VideoShow(Stand.URL))
+        stand.settle()
+        stand.scene.press(Key.N)
+        stand.settle()
+        assertEquals("Second", stand.shown.shown.value?.title)
+        assertEquals(WindowVisibility.Fullscreen, stand.window.value.visibility)
+        assertEquals(listOf("pause", "close"), stand.engine.opened.first().playback.told, "the one that was left stands and goes")
+        stand.scene.press(Key.P)
+        stand.settle()
+        assertEquals("First", stand.shown.shown.value?.title)
+        stand.playback.end()
+        stand.settle()
+        assertEquals("Second", stand.shown.shown.value?.title)
+    }
+
+    @Test
+    fun `back leads to the start of a video that has gone on for a while`() = overWindow {
+        shown.setPlaylist(listOf(VideoShow("https://example.com/b.mp4"), VideoShow(Stand.URL)))
+        settle()
+        playback.seek(30_000)
+        scene.press(Key.P)
+        assertEquals("seek 0", playback.told.last())
+        assertEquals(Stand.URL, shown.shown.value?.url)
+    }
+
+    @Test
+    fun `repeat is the video's own, and its end leads nowhere then`() = overWindow {
+        shown.setPlaylist(listOf(VideoShow(Stand.URL), VideoShow("https://example.com/b.mp4")))
+        scene.press(Key.R)
+        assertEquals("loop true", playback.told.last())
+        playback.end()
+        settle()
+        assertEquals(Stand.URL, shown.shown.value?.url)
+    }
+
+    private fun Stand.pick(row: String) {
+        scene.click(middleOfText(row))
+        settle()
+    }
+
+    private fun Stand.more() {
+        scene.click(middleOf("More"))
+        settle()
+    }
+
+    @Test
+    fun `behind the dots are its quality, its speed and what else can be done with it`() {
+        val about = VideoAbout("Me at the zoo", "jawed", qualities = listOf(2160, 1080, 360))
+        Stand(1280, 720, fetch = VideoFetch.Ready(Paths.get("a.mp4"), quality = 1080), abouts = mapOf(Stand.URL to about)) { }.use { stand ->
+            stand.shown.show(VideoShow(Stand.URL))
+            stand.settle()
+            stand.scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
+            stand.settle()
+            stand.more()
+            stand.save("player-window-more")
+            for (word in listOf("Quality", "1080p", "Speed", "Normal", "Repeat", "Open in browser", "Copy link", "Stats for nerds")) assertTrue(word in stand.texts(), "no $word among ${stand.texts()}")
+            stand.pick("Quality")
+            stand.save("player-window-quality")
+            stand.pick("2160p")
+            assertEquals(listOf(VideoQuality(Stand.URL, 2160)), stand.chosen)
+            stand.more()
+            stand.pick("Speed")
+            stand.pick("1.5×")
+            assertEquals("rate 1.5", stand.playback.told.last())
+            stand.more()
+            assertTrue("1.5×" in stand.texts())
+            stand.pick("Copy link")
+            assertEquals(listOf(Stand.URL), stand.copied)
+            stand.more()
+            stand.pick("Stats for nerds")
+            stand.save("player-window-facts")
+            assertTrue(listOf("1920×1080", "1280×720", "1080p / 2160p", "Hardware").all { it in stand.texts() }, "${stand.texts()}")
+            assertEquals(listOf("rate 1.5"), stand.playback.told, "none of it is a press on the picture")
+        }
+    }
+
+    @Test
+    fun `another quality takes over from where the video is, and says how far it has come`() {
+        val first = VideoFetch.Ready(Paths.get("a.mp4"), quality = 1080)
+        Stand(1280, 720, fetch = first) { }.use { stand ->
+            stand.shown.show(VideoShow(Stand.URL))
+            stand.settle()
+            stand.playback.seek(42_000)
+            stand.fetches.value = mapOf(Stand.URL to first.copy(next = VideoFetch.Downloading(1 shl 20, 4 shl 20)))
+            stand.scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
+            stand.settle()
+            assertTrue(stand.texts().any { "1.0 MB / 4.0 MB" in it }, "${stand.texts()}")
+            assertEquals(1, stand.engine.opened.size, "until then it goes on")
+            stand.fetches.value = mapOf(Stand.URL to VideoFetch.Ready(Paths.get("b.webm"), quality = 2160))
+            stand.settle()
+            assertEquals(42_000L, stand.playback.want.startMs)
+            assertEquals("close", stand.engine.opened.first().playback.told.last())
         }
     }
 

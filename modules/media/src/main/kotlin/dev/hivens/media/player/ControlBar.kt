@@ -1,10 +1,6 @@
 package dev.hivens.media.player
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,189 +16,186 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaApi
 import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.playback.api.PlaybackState
-import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxMenuAlign
 import dev.hivens.ui.nx.NxText
-import dev.hivens.ui.press.clickable
-import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
 import dev.hivens.video.api.Video
 
-/** The sizes of the bar in each place. */
-private class Measures(val dark: Dp, val fade: Dp, val side: Dp, val glyph: Dp, val play: Dp, val row: Dp, val foot: Dp)
+/** What a video over the window can be told, each null where it cannot be told now. */
+internal class Controls(
+    val toggle: (() -> Unit)?,
+    /** Puts an end to the fetch, in the place of [toggle] while there is nothing to play. */
+    val stop: (() -> Unit)?,
+    val seek: (Long) -> Unit,
+    val skip: (Long) -> Unit,
+    /** The video before this one and after it, where it stands among others. Null for one that stands alone. */
+    val among: Among?,
+    val full: FullControl?,
+    val settings: Settings,
+)
 
-private fun measuresOf(place: Place): Measures = when (place) {
-    Place.Page -> Measures(dark = 60.dp, fade = 52.dp, side = 10.dp, glyph = 18.dp, play = 22.dp, row = 34.dp, foot = 4.dp)
-    Place.Window -> Measures(dark = 110.dp, fade = 130.dp, side = 19.dp, glyph = 22.dp, play = 30.dp, row = 48.dp, foot = 19.dp)
-}
+/** The way through the videos of a page, each end null where there is none further. */
+internal class Among(val previous: (() -> Unit)?, val next: (() -> Unit)?)
+
+/** The middles of the signs from their edge, the row from the foot, and the rest, as the bar is drawn. */
+private val ROW = 85.dp
+private val SIDE = 19.dp
+private val SMALL = 34.dp
+private val LARGE = 52.dp
+private val THIN = 26.dp
 
 /**
- * The foot of a player: a shade of its own under it, since the picture may be white there, the timeline over the whole
- * width, and one row of plain signs. Without [sound] the video has none to set. [onHeld] is told while a hand is on it.
+ * The foot of a video over the window: the timeline from edge to edge, and one row under it on one line. At the left the way
+ * through the video, in the middle what it is, at the right how it sounds and stands. It is there while the video is still on
+ * its way, with [state] null, [loaded] as far as it has come and [status] in place of who made it.
+ *
+ * It lies on a shade of its own, since the picture may be white there. [onHeld] is told while a hand is on it.
  */
 @Composable
-internal fun ControlBar(
-    place: Place,
-    state: PlaybackState,
-    drive: Drive,
-    video: Video,
-    previews: Previews,
-    sound: Sound?,
+internal fun WindowBar(
+    caption: Caption,
+    state: PlaybackState?,
+    loaded: Float,
+    status: String?,
+    video: Video?,
+    previews: Previews?,
+    controls: Controls,
+    sound: Sound,
     changeSound: ChangeSound,
-    full: FullControl?,
     onHeld: (Boolean) -> Unit,
 ) {
-    val s = strings(MediaApi.ID)
-    val m = measuresOf(place)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     var dragged by remember { mutableStateOf(false) }
+    var asked by remember { mutableStateOf(false) }
     val tell by rememberUpdatedState(onHeld)
-    LaunchedEffect(hovered, dragged) { tell(hovered || dragged) }
+    // A menu takes the pointer from the bar it hangs over.
+    LaunchedEffect(hovered, dragged, asked) { tell(hovered || dragged || asked) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-        // A low picture is not covered by it to the half.
-        Shade(m.dark, minOf(m.fade, maxHeight * 0.2f))
-        Column(Modifier.fillMaxWidth().hoverable(hover).padding(start = m.side, end = m.side, bottom = m.foot)) {
-            Timeline(place, state, video, previews, onSeek = drive::seek, onDragged = { dragged = it })
-            Row(Modifier.fillMaxWidth().height(m.row), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (place == Place.Window) 4.dp else 0.dp)) {
-                val playing = state.phase == PlaybackPhase.Playing || state.phase == PlaybackPhase.Opening
-                Glyph(
-                    if (playing) NxIcon.Pause else NxIcon.PlayArrow,
-                    s.text(if (playing) "audioPause" else if (state.phase == PlaybackPhase.Ended) "videoReplay" else "audioPlay"),
-                    m.play, onClick = drive::toggle,
-                )
-                if (place == Place.Window) {
-                    Glyph(NxIcon.Replay10, s.text("videoSkipBack"), m.glyph) { drive.skip(-SKIP_MS) }
-                    Glyph(NxIcon.Forward10, s.text("videoSkipForward"), m.glyph) { drive.skip(SKIP_MS) }
-                }
-                Time(state, Modifier.padding(start = 6.dp))
-                Spacer(Modifier.weight(1f))
-                if (sound != null) Volume(sound, changeSound, m.glyph, onDragged = { dragged = it })
-                if (full != null) {
-                    Glyph(
-                        if (full.on) NxIcon.CloseFullscreen else NxIcon.OpenInFull,
-                        s.text(if (full.on) "videoExitFullscreen" else "videoFullscreen"),
-                        m.glyph, onClick = full.turn,
-                    )
-                }
+        Shade(dark = 104.dp, fade = minOf(130.dp, maxHeight * 0.2f))
+        val wide = maxWidth
+        Box(Modifier.fillMaxWidth().height(ROW + 12.dp).hoverable(hover)) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(ROW)) {
+                Leading(state, controls, compact = wide < 520.dp, Modifier.align(Alignment.CenterStart))
+                // Between the two groups, which it never pushes: it gives up its picture, and then all of itself.
+                val room = wide - SIDES * 2
+                val told = room >= 200.dp
+                val more: @Composable () -> Unit = { More(controls.settings, THIN, room = 52.dp, align = if (told) NxMenuAlign.Start else NxMenuAlign.End) { asked = it } }
+                if (told) About(caption, status, previews, state?.durationMs, pictured = room >= 340.dp, more, Modifier.align(Alignment.Center).widthIn(max = room))
+                Trailing(controls, sound, changeSound, compact = wide < 640.dp, onDragged = { dragged = it }, more = more.takeUnless { told }, Modifier.align(Alignment.CenterEnd))
             }
+            Timeline(state, loaded, video, previews, thumbAtRest = true, onSeek = controls.seek, onDragged = { dragged = it }, Modifier.align(Alignment.TopCenter).padding(horizontal = SIDE))
         }
     }
 }
 
-/**
- * Dark enough for white signs on a white picture over the [dark] foot, where they stand, and gone over the [fade] above it,
- * slower towards its top, so there is no line where it begins.
- */
+/** How much of the width each group keeps to itself beside the middle. */
+private val SIDES = 292.dp
+
 @Composable
-private fun Shade(dark: Dp, fade: Dp) {
-    val scrim = NxMedia.scrim
-    val whole = dark + fade
-    val stops = remember(scrim, dark, fade) {
-        Array(FADE_STOPS + 2) { i ->
-            val part = i / FADE_STOPS.toFloat()
-            if (i <= FADE_STOPS) fade / whole * part to scrim.copy(alpha = SHADE_AT_EDGE * part * part * (3 - 2 * part)) else 1f to scrim.copy(alpha = SHADE_AT_FOOT)
+private fun Leading(state: PlaybackState?, controls: Controls, compact: Boolean, modifier: Modifier) {
+    val s = strings(MediaApi.ID)
+    val playing = state == null || state.phase == PlaybackPhase.Playing || state.phase == PlaybackPhase.Opening
+    Row(modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val among = controls.among
+        if (among != null) Glyph(NxIcon.SkipPrevious, s.text("videoPrevious"), SMALL, onClick = among.previous)
+        else Glyph(NxIcon.Replay10, s.text("videoSkipBack"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(-SKIP_MS) } })
+        Spacer(Modifier.width(if (compact) 0.dp else 10.dp))
+        when {
+            controls.toggle != null -> Glyph(
+                if (playing) NxIcon.Pause else NxIcon.PlayArrow,
+                s.text(if (playing) "audioPause" else if (state.phase == PlaybackPhase.Ended) "videoReplay" else "audioPlay"),
+                LARGE, room = 74.dp, onClick = controls.toggle,
+            )
+            else -> Glyph(NxIcon.Stop, s.text("videoCancelDownload"), LARGE, room = 74.dp, onClick = controls.stop)
         }
+        if (among != null) Glyph(NxIcon.SkipNext, s.text("videoNext"), SMALL, onClick = among.next)
+        else Glyph(NxIcon.Forward10, s.text("videoSkipForward"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(SKIP_MS) } })
+        if (state != null) Time(state, Modifier.padding(start = 14.dp))
     }
-    Box(Modifier.fillMaxWidth().height(whole).background(Brush.verticalGradient(*stops)))
 }
 
-private const val FADE_STOPS = 8
-private const val SHADE_AT_EDGE = 0.5f
-private const val SHADE_AT_FOOT = 0.78f
+/** The picture of the video, its name, who it is by or how far it has come, and [more] of it. */
+@Composable
+private fun About(caption: Caption, status: String?, previews: Previews?, durationMs: Long?, pictured: Boolean, more: @Composable () -> Unit, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (pictured) Cover(caption.picture, previews, durationMs)
+        Column(Modifier.weight(1f, fill = false)) {
+            NxText(caption.title, color = NxMedia.ink, style = NxType.titleMedium.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val second = status ?: caption.by
+            if (second != null) NxText(second, color = NxMedia.ink.copy(alpha = 0.67f), style = NxType.bodyLarge.copy(fontSize = 16.sp, lineHeight = 19.sp, fontFeatureSettings = "tnum"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        more()
+    }
+}
+
+/** The picture it came with, and a frame of the video where it came with none. */
+@Composable
+private fun Cover(address: String?, previews: Previews?, durationMs: Long?) {
+    val place = Modifier.size(100.dp, 56.dp).clip(RoundedCornerShape(2.dp)).background(NxMedia.ink.copy(alpha = 0.1f))
+    if (address != null) return AsyncImage(address, contentDescription = null, contentScale = ContentScale.Crop, modifier = place)
+    val frame by produceState<ImageBitmap?>(null, previews, durationMs) {
+        // A little way in: a video often begins on black.
+        if (previews != null && durationMs != null) value = previews.at(previews.stepOf(durationMs / 5, durationMs))
+    }
+    val shown = frame
+    if (shown == null) Box(place) else Image(shown, contentDescription = null, contentScale = ContentScale.Crop, modifier = place)
+}
 
 @Composable
-private fun Time(state: PlaybackState, modifier: Modifier) {
+private fun Trailing(controls: Controls, sound: Sound, changeSound: ChangeSound, compact: Boolean, onDragged: (Boolean) -> Unit, more: (@Composable () -> Unit)?, modifier: Modifier) {
+    val s = strings(MediaApi.ID)
+    val settings = controls.settings
+    Row(modifier.padding(end = 21.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 16.dp)) {
+        Volume(sound, changeSound, onDragged)
+        if (settings.setLoop != null && !compact) {
+            Glyph(NxIcon.Repeat, s.text("videoRepeat"), THIN, room = 52.dp, strength = if (settings.loop) 1f else QUIET, line = true) { settings.setLoop(!settings.loop) }
+        }
+        more?.invoke()
+        controls.full?.let { FullGlyph(it, THIN, room = 52.dp) }
+    }
+}
+
+@Composable
+internal fun Time(state: PlaybackState, modifier: Modifier = Modifier, strength: Float = QUIET) {
     val position by rememberPosition(state)
     val length = state.durationMs
     NxText(
         if (length == null) timeOf(position) else "${timeOf(position)} / ${timeOf(length)}",
         modifier = modifier,
-        color = NxMedia.ink.copy(alpha = 0.8f),
+        color = NxMedia.ink.copy(alpha = strength),
         // Digits of one width, or the text shivers as it counts.
-        style = NxType.labelMedium.copy(fontFeatureSettings = "tnum"),
+        style = NxType.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
         maxLines = 1,
     )
 }
 
-/** The sign of the volume, and to its left the measure of it while the pointer is there. The wheel turns it as well. */
-@Composable
-private fun Volume(sound: Sound, change: ChangeSound, glyph: Dp, onDragged: (Boolean) -> Unit) {
-    val s = strings(MediaApi.ID)
-    val hover = remember { MutableInteractionSource() }
-    val hovered by hover.collectIsHoveredAsState()
-    var dragged by remember { mutableStateOf(false) }
-    val now by rememberUpdatedState(sound)
-    Row(
-        Modifier.hoverable(hover).pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.type != PointerEventType.Scroll) continue
-                    val turn = event.changes.first()
-                    turn.consume()
-                    change { it.turned(-turn.scrollDelta.y * VOLUME_STEP) }
-                }
-            }
-        },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AnimatedVisibility(
-            hovered || dragged,
-            enter = fadeIn(Motion.fade) + expandHorizontally(Motion.fade.of(), expandFrom = Alignment.End),
-            exit = fadeOut(Motion.fade) + shrinkHorizontally(Motion.fade.of(), shrinkTowards = Alignment.End),
-        ) {
-            Track(
-                fraction = { now.heard },
-                name = s.text("videoVolume"),
-                modifier = Modifier.padding(horizontal = 8.dp).width(80.dp),
-                onMove = { level -> change { Sound(level) } },
-                onDragged = {
-                    dragged = it
-                    onDragged(it)
-                },
-            )
-        }
-        Glyph(volumeSign(sound), s.text(if (sound.heard == 0f) "videoUnmute" else "videoMute"), glyph) { change(Sound::toggled) }
-    }
-}
-
-private fun volumeSign(sound: Sound): IconKey = when {
-    sound.heard <= 0f -> NxIcon.VolumeOff
-    sound.heard < 0.34f -> NxIcon.VolumeMute
-    sound.heard < 0.67f -> NxIcon.VolumeDown
-    else -> NxIcon.VolumeUp
-}
-
-/** A sign over a picture, [size] tall in a larger place to press. [shaded] where there is no shade under it. */
-@Composable
-internal fun Glyph(icon: IconKey, name: String, size: Dp, modifier: Modifier = Modifier, shaded: Boolean = false, onClick: () -> Unit) {
-    Box(
-        modifier.size(size + 16.dp).clip(CircleShape)
-            .then(if (shaded) Modifier.background(NxMedia.scrim.copy(alpha = 0.4f)) else Modifier)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Symbol(icon, contentDescription = name, tint = NxMedia.ink, fill = 1f, size = size) }
-}
+/** What stands back beside the signs that are on. */
+internal const val QUIET = 0.55f

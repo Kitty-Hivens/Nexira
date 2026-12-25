@@ -112,6 +112,7 @@ class WallpaperPlayerTest {
         override fun seek(positionMs: Long) { calls += "seek $positionMs" }
         override fun setVolume(volume: Float) = Unit
         override fun setLoop(loop: Boolean) = Unit
+        override fun setRate(rate: Float) = Unit
         override fun load(source: PlaybackSource) = error("a wallpaper is not switched")
         override fun close() { closed = true }
     }

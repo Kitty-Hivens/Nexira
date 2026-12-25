@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,26 +57,40 @@ import dev.hivens.video.api.Video
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Where the video is and the way to anywhere in it: a press goes there, a drag takes the picture along. Under the pointer stands the picture of that place. */
+/**
+ * Where the video is and the way to anywhere in it: a press goes there, a drag takes the picture along, and over the pointer
+ * stands the picture of that place, or its time alone without [previews]. The line is lighter as far as the video has
+ * [loaded]. With no [state] there is nothing to go through yet.
+ */
 @Composable
-internal fun Timeline(place: Place, state: PlaybackState, video: Video, previews: Previews, onSeek: (Long) -> Unit, onDragged: (Boolean) -> Unit) {
-    val length = state.durationMs?.takeIf { it > 0L && !state.live }
-    val position by rememberPosition(state)
+internal fun Timeline(
+    state: PlaybackState?,
+    loaded: Float,
+    video: Video?,
+    previews: Previews?,
+    thumbAtRest: Boolean,
+    onSeek: (Long) -> Unit,
+    onDragged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val length = state?.durationMs?.takeIf { it > 0L && !state.live }
+    val position = if (state == null) 0L else rememberPosition(state).value
     var pointed by remember { mutableStateOf<Float?>(null) }
-    Box(Modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth()) {
         Track(
             fraction = { if (length == null) 0f else (position.toFloat() / length).coerceIn(0f, 1f) },
             name = strings(MediaApi.ID).text("videoTimeline"),
             enabled = length != null,
-            thumbAtRest = place == Place.Window,
+            thumbAtRest = thumbAtRest,
+            loaded = loaded,
             onMove = { if (length != null) onSeek((it * length).toLong()) },
             onDragged = onDragged,
             onPointed = { pointed = it },
         )
         val at = pointed
         if (at != null && length != null) {
-            val size by video.size.collectAsState()
-            Preview((at * length).toLong(), length, previews.takeIf { place == Place.Window }, size, Modifier.align(Alignment.TopStart).above(at))
+            val size = video?.size?.collectAsState()?.value
+            Preview((at * length).toLong(), length, previews, size, Modifier.align(Alignment.TopStart).above(at))
         }
     }
 }
@@ -128,6 +143,7 @@ internal fun Track(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     thumbAtRest: Boolean = true,
+    loaded: Float = 0f,
     onMove: (Float) -> Unit,
     onDragged: (Boolean) -> Unit = {},
     onPointed: (Float?) -> Unit = {},
@@ -140,8 +156,7 @@ internal fun Track(
     var pointer by remember { mutableStateOf<Float?>(null) }
     var held by remember { mutableStateOf(false) }
     val ink = NxMedia.ink
-    // The look's own colour, far enough towards the ink to be seen on the shade under every look.
-    val played = lerp(ink, NxColor.lead(), 0.35f)
+    val played = seen(NxColor.lead(), ink)
     val active = enabled && (held || pointer != null)
     Box(
         modifier
@@ -192,13 +207,22 @@ internal fun Track(
                     colour, Offset(0f, center.y - line / 2), Size(to, line), CornerRadius(line / 2),
                 )
                 line(size.width, ink.copy(alpha = 0.3f))
+                if (loaded > 0f) line(loaded.coerceAtMost(1f) * size.width, ink.copy(alpha = 0.12f))
                 if (active) line((pointer ?: 0f) * size.width, ink.copy(alpha = 0.3f))
                 line(at, played)
-                if (active || thumbAtRest && enabled) drawCircle(played, (if (held) 7.dp else 6.dp).toPx(), Offset(at, center.y))
+                if (active || thumbAtRest) drawCircle(played, (if (held) 7.dp else 6.dp).toPx(), Offset(at, center.y))
             },
     )
 }
 
+/** The look's own [colour], and as much nearer the [ink] as it takes to be seen on a dark shade. */
+internal fun seen(colour: Color, ink: Color): Color {
+    var part = 0f
+    while (part < 1f && lerp(colour, ink, part).luminance() < SEEN) part += 0.1f
+    return lerp(colour, ink, part)
+}
+
+private const val SEEN = 0.22f
 private const val WIDEST = 176f
 private const val TALLEST = 132f
 private const val ASKED_AFTER_MS = 40L
