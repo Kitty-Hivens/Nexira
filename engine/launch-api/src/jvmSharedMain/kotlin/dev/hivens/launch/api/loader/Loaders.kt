@@ -41,6 +41,9 @@ interface LoaderContribution : ModuleContribution {
      */
     val needsVersion: Boolean get() = false
 
+    /** Where it stands among the loaders a person is offered, the lowest first. One that says nothing stands after those that do. */
+    val rank: Int get() = Int.MAX_VALUE
+
     /**
      * What answers for the loader, made once for the app. [services] are the app level's services as the module
      * that brings the loader sees them: what that module declared it depends on and its own settings domains, so

@@ -16,6 +16,9 @@ import kotlin.time.Duration.Companion.minutes
 interface NewsSource : ModuleContribution {
     val order: NewsOrder get() = NewsOrder.Newest
 
+    /** Where the channel stands among the others, the lowest first. One that says nothing stands after those that do. */
+    val rank: Int get() = Int.MAX_VALUE
+
     /** How long what is loaded counts as recent, see [NewsRequest.Open]. */
     val recentFor: Duration get() = 10.minutes
 

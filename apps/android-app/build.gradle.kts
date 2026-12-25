@@ -108,6 +108,8 @@ android {
     packaging {
         resources {
             excludes += "META-INF/nexira-module.properties"
+            // Every module compiled in names itself in a file of this name, and the APK has one for all of them.
+            merges += "META-INF/nexira/compiled-module"
         }
     }
 

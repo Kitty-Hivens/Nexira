@@ -39,6 +39,7 @@ class SmartyCraftNews internal constructor(private val bridge: BridgeClient) : N
 internal object SmartyCraftNewsSource : NewsSource {
     override val id: String = "smartycraft"
     override val label: String = "smartycraft.news"
+    override val rank: Int = 10
 
     override fun open(services: LevelServices): NewsFeed = services.get<SmartyCraftNews>()
 }

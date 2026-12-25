@@ -11,9 +11,8 @@ import kotlin.test.assertTrue
  * The host joins the themes module, the language module and the look manager through their keys and
  * their APIs, and names nothing of how any is made: no class of theirs, no file in their packages, and
  * no engine of the launcher's own words of its own. Of the look it names the manager's API and nothing
- * else, no axis and no provider, which are the manager's business. The one place each module is named,
- * the look's axes and packs among them, is where the build lists the modules compiled into it, by its
- * CompiledModule, the way every compiled module is listed there. The launcher's own words are made into an engine
+ * else, no axis and no provider, which are the manager's business. No module is named as one of the build's either:
+ * each names itself on the class path. The launcher's own words are made into an engine
  * only on the floors below, the surfaces that have to speak when no module answers. No window is drawn with the themes module's keys: what of them the host
  * still names is listed file by file, with what takes it out.
  *
@@ -24,43 +23,6 @@ import kotlin.test.assertTrue
 class HostBoundaryTest {
 
     private val roots = listOf("commonMain", "jvmSharedMain", "desktopMain", "androidMain").map { File("src/$it/kotlin") }
-
-    /** Where the build lists the modules compiled into it. */
-    private val listing = "dev/hivens/ui/widgets/modules/CompiledModules.kt"
-
-    /** What the listing may name of these modules: each one's CompiledModule, and nothing else of any. */
-    private val registrations = setOf(
-        "import dev.hivens.themes.ThemesModule",
-        "import dev.hivens.i18n.I18nModule",
-        "import dev.hivens.look.manager.LookManagerModule",
-        "import dev.hivens.look.colour.ColourModule",
-        "import dev.hivens.look.packs.LookPacksModule",
-        "import dev.hivens.look.colour.nx.controls.ColourNxControls",
-        "import dev.hivens.look.motion.MotionModule",
-        "import dev.hivens.look.motion.nx.MotionNxModule",
-        "import dev.hivens.look.motion.nx.controls.MotionNxControls",
-        "import dev.hivens.look.shape.ShapeModule",
-        "import dev.hivens.look.shape.nx.ShapeNxModule",
-        "import dev.hivens.look.shape.rounded.ShapeRoundedModule",
-        "import dev.hivens.look.stroke.StrokeModule",
-        "import dev.hivens.look.stroke.nx.StrokeNxModule",
-        "import dev.hivens.look.surface.SurfaceModule",
-        "import dev.hivens.look.surface.nx.SurfaceNxModule",
-        "import dev.hivens.look.timing.TimingModule",
-        "import dev.hivens.look.timing.nx.TimingNxModule",
-        "import dev.hivens.look.feedback.FeedbackModule",
-        "import dev.hivens.look.feedback.nx.FeedbackNxModule",
-        "import dev.hivens.look.type.TypeModule",
-        "import dev.hivens.look.type.nx.TypeNxModule",
-        "import dev.hivens.look.icon.IconModule",
-        "import dev.hivens.look.icon.google.rounded.IconGoogleRoundedModule",
-        "import dev.hivens.look.cursor.CursorModule",
-        "import dev.hivens.look.cursor.system.CursorSystemModule",
-        "import dev.hivens.look.cursor.nx.CursorNxModule",
-        "import dev.hivens.look.sound.SoundModule as SoundAxisModule",
-        "import dev.hivens.look.sound.nx.SoundNxModule",
-        "import dev.hivens.look.sound.pixel.SoundPixelModule",
-    )
 
     /**
      * The surfaces that may make an engine of the launcher's own words themselves, each with the one expression
@@ -98,8 +60,7 @@ class HostBoundaryTest {
         val line = joined(raw)
         val why = when {
             PACKAGE.containsMatchIn(line) -> "a file in a module's own package"
-            (IMPLEMENTATION.containsMatchIn(line) || LOOK.containsMatchIn(line)) && !(path == listing && line.trim() in registrations) ->
-                "a name of a module that is not in its API"
+            IMPLEMENTATION.containsMatchIn(line) || LOOK.containsMatchIn(line) -> "a name of a module that is not in its API"
             OWN_ENGINE.containsMatchIn(line) && floors[path]?.let { it in line } != true -> "an engine of the launcher's own words"
             OWN_WORDS_SCOPE.containsMatchIn(line) -> "the launcher's own words as a scope, where an engine is made unseen"
             (themesNames(line) - themesAllowances[path].orEmpty()).isNotEmpty() -> "a key or an input of the themes module, which the host does not draw with"
@@ -120,7 +81,7 @@ class HostBoundaryTest {
 
     @Test
     fun `the host's sources are where this test reads them`() {
-        assertTrue(File("src/jvmSharedMain/kotlin", listing).isFile, "expected the shared sources under ${File("src").absolutePath}: this test reads them as text")
+        assertTrue(File("src/jvmSharedMain/kotlin/dev/hivens/ui/UiModule.kt").isFile, "expected the shared sources under ${File("src").absolutePath}: this test reads them as text")
     }
 
     @Test
@@ -130,10 +91,8 @@ class HostBoundaryTest {
     }
 
     @Test
-    fun `the build lists the modules where it lists every compiled module, and the floors keep theirs`() {
+    fun `the floors keep the engines they make`() {
         val all = sources().toMap()
-        val listed = all.getValue(listing).lines().map { it.trim() }.toSet()
-        assertEquals(registrations, registrations.filter { it in listed }.toSet(), "the exception above names registrations that are gone")
         floors.forEach { (path, engine) ->
             val text = assertNotNull(all[path], "the floors name $path, which is gone")
             assertTrue(engine in text, "the floor for $path names an expression that is gone")
@@ -197,6 +156,8 @@ class HostBoundaryTest {
             "a look name put together for reflection" to """Class.forName("dev.hivens.look." + "manager.LookManager")""",
             "a file in the look manager's API package" to "package dev.hivens.look.manager.api",
             "a class of the colour provider's controls" to "import dev.hivens.look.colour.nx.controls.DayNightWidgetKt",
+            "a module listed by the host" to "import dev.hivens.themes.ThemesModule",
+            "an axis listed by the host" to "import dev.hivens.look.colour.ColourModule",
             "a widget of the controls called by name" to "dev.hivens.look.colour.nx.controls.ThemePickerGridWidget()",
         )
         holes.forEach { (what, line) ->
@@ -213,14 +174,6 @@ class HostBoundaryTest {
             "val p = dev.hivens.look.manager.api.LookProvision.NONE",
         )
         allowed.forEach { line -> assertEquals(emptyList(), findings("dev/hivens/ui/Somewhere.kt", line), "$line is the API, and not refused") }
-        assertEquals(emptyList(), findings(listing, "import dev.hivens.themes.ThemesModule"))
-        assertEquals(1, findings(listing, "import dev.hivens.themes.ThemeManager").size, "the listing names the CompiledModule only")
-        assertEquals(emptyList(), findings(listing, "import dev.hivens.look.manager.LookManagerModule"))
-        assertEquals(1, findings(listing, "import dev.hivens.look.manager.LookManager").size, "the listing names the manager's CompiledModule only")
-        assertEquals(emptyList(), findings(listing, "import dev.hivens.look.colour.ColourModule"))
-        assertEquals(1, findings(listing, "import dev.hivens.look.colour.api.Colour").size, "the listing names the colour axis's CompiledModule only, not the axis")
-        assertEquals(emptyList(), findings(listing, "import dev.hivens.look.colour.nx.controls.ColourNxControls"))
-        assertEquals(1, findings(listing, "import dev.hivens.look.colour.nx.controls.ThemePickerGridWidget").size, "the listing names the controls' CompiledModule only")
         floors.forEach { (path, engine) -> assertEquals(emptyList(), findings(path, "    boot[I18nKeys.Words] ?: $engine")) }
         assertEquals(
             1, findings("dev/hivens/ui/ShellHost.kt", floors.getValue("dev/hivens/ui/RecoveryScreen.kt")).size,

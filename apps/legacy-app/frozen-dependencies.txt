@@ -59,33 +59,25 @@
 :engine:client-core-testing
 :engine:client-i18n
 :engine:client-launcher
-:engine:client-render3d
 :engine:client-tray
 :host:client-window
 :host:clipboard-api
 :host:clipboard-sdl
 :host:clipboard-android
-:artifacts:clock
 # The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
 # repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
 :host:app-windows
 :artifacts:files
-:host:platform-api
 :host:platform-sdl
-:host:window-api
 :host:window-sdl
 :host:draw-target-api
 :host:draw-target-gl
 :host:draw-target-software
-:host:toolkit-api
 :host:toolkit-compose
-:host:text-input-api
 :host:text-input-sdl
 :host:input-api
 :host:input-sdl
-:host:file-dialog-api
 :host:file-dialog-sdl
-:host:cursor-api
 :host:cursor-sdl
 :host:opener-api
 :host:opener-sdl
@@ -108,7 +100,6 @@
 :modules:title-bar
 :pages:trail
 :engine:launch
-:engine:launch-api
 :modules:layout-containers
 :pages:library-page
 :look:colour
@@ -156,6 +147,7 @@
 :look:type-nx
 :artifacts:machine
 :modules:media
+:modules:media-api
 :modules:news
 :modules:news-curated
 :modules:news-minecraft
@@ -201,9 +193,7 @@
 :pages:project-page
 :pages:project-page-api
 :artifacts:read-only-stores
-:artifacts:redaction
 :artifacts:settings-files
-:ui:markup-compose
 :modules:recovery
 :modules:recovery-api
 :modules:sessions
@@ -229,7 +219,6 @@
 :modules:update
 :modules:update-api
 :modules:update-sets
-:modules:village
 :modules:wardrobe
 :modules:wardrobe-api
 :modules:worlds

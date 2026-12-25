@@ -100,7 +100,8 @@ class NewsBoard(
         broken.retainAll { kept -> now.values.any { it.item === kept } }
         held.forEach { (id, kept) -> if (now[id]?.item !== kept.source) kept.leave() }
         val next = LinkedHashMap<String, Held>()
-        now.forEach { (id, each) ->
+        val ranked = now.entries.sortedBy { (_, each) -> guarded("read the rank of the news channel of '${each.moduleId}'") { each.item.rank } ?: Int.MAX_VALUE }
+        ranked.forEach { (id, each) ->
             val kept = held[id]?.takeIf { it.source === each.item } ?: open(id, each)
             if (kept != null) next[id] = kept
         }

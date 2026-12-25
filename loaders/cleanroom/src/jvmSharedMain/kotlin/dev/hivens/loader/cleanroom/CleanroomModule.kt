@@ -31,6 +31,7 @@ internal object CleanroomLoader : LoaderContribution {
     override val id: String = "cleanroom"
     override val label: String = "Cleanroom"
     override val loader: String = "cleanroom"
+    override val rank: Int = 60
 
     /** Its builds are on its release page, which a launch does not read, so a pack names the one it wants. */
     override val needsVersion: Boolean = true

@@ -35,6 +35,7 @@ internal abstract class FabricLike(
     override val id: String,
     override val label: String,
     private val metaBaseUrl: String,
+    override val rank: Int,
 ) : LoaderContribution {
     override val loader: String get() = id
 
@@ -42,8 +43,8 @@ internal abstract class FabricLike(
         FabricLikeResolver(setup, loaderId = loader, metaBaseUrl = metaBaseUrl)
 }
 
-internal object FabricLoader : FabricLike("fabric", "Fabric", FabricLikeResolver.FABRIC_META)
+internal object FabricLoader : FabricLike("fabric", "Fabric", FabricLikeResolver.FABRIC_META, rank = 30)
 
-internal object QuiltLoader : FabricLike("quilt", "Quilt", FabricLikeResolver.QUILT_META)
+internal object QuiltLoader : FabricLike("quilt", "Quilt", FabricLikeResolver.QUILT_META, rank = 40)
 
-internal object LegacyFabricLoader : FabricLike("legacy-fabric", "Legacy Fabric", FabricLikeResolver.LEGACY_FABRIC_META)
+internal object LegacyFabricLoader : FabricLike("legacy-fabric", "Legacy Fabric", FabricLikeResolver.LEGACY_FABRIC_META, rank = 50)

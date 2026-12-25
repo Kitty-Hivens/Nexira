@@ -41,6 +41,7 @@ internal object ForgeLegacyLoader : LoaderContribution {
     override val id: String = "forge-legacy"
     override val label: String = "Forge"
     override val loader: String = "forge"
+    override val rank: Int = 10
 
     override fun serves(mcVersion: String): Boolean = launchwrapperEra(mcVersion)
 
@@ -52,6 +53,7 @@ internal object ForgeModernLoader : LoaderContribution {
     override val id: String = "forge"
     override val label: String = "Forge"
     override val loader: String = "forge"
+    override val rank: Int = 10
 
     override fun serves(mcVersion: String): Boolean = !launchwrapperEra(mcVersion)
 
@@ -63,6 +65,7 @@ internal object NeoForgeLoader : LoaderContribution {
     override val id: String = "neoforge"
     override val label: String = "NeoForge"
     override val loader: String = "neoforge"
+    override val rank: Int = 20
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = ModernInstallerResolver.neoforge(setup)
 }

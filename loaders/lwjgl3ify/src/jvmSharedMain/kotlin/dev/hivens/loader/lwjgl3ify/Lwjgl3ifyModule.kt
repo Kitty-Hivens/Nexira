@@ -31,6 +31,7 @@ internal object Lwjgl3ifyLoader : LoaderContribution {
     override val id: String = "lwjgl3ify"
     override val label: String = "lwjgl3ify"
     override val loader: String = "lwjgl3ify"
+    override val rank: Int = 70
 
     /** As with Cleanroom: no index to ask for a latest, so a pack names the build it wants. */
     override val needsVersion: Boolean = true

@@ -40,6 +40,8 @@ layout only and carries no meaning in the build.
 
 Two ways of declaring exist today, and both count. The host layer writes a manifest into its artifact (`META-INF/nexira-module.properties`, written by the `nexira.module` build plugin, read by `module-loader`), which is what lets it be loaded as a jar. Everything else declares a `CompiledModule` in code with its `requires` and `uses`, and is compiled in. A test holds each compiled module's declaration against the API packages its classes actually name, so a declaration cannot drift from the code.
 
+A module that is compiled in names itself on the class path, by the full name of its object in `src/main/resources/META-INF/nexira/compiled-module` (`src/jvmSharedMain/resources` where it is built for both platforms apart). The launcher takes every module it finds there and lists none, so what an application is made of is what its build puts on the class path: a `runtimeOnly` line brings a module and its absence leaves it out. Where the jars are put into one, for the AppImage and for the APK, these files are put together as well. They come by their ids, since a class path promises no order. Where the order is seen, the contribution says its place: `LoaderContribution.rank`, `NewsSource.rank`.
+
 ### What modules are for
 
 So that an assembly can leave a part out, replace it with another implementation, or reuse it from a different interface without inheriting the first interface's presentation. Compiling a module into the application exists so that nobody is handed a bare launcher. It is not a way to make a part compulsory.

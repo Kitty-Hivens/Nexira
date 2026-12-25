@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The launcher names none of its modules
+
+- A module compiled in names itself on the class path, in `META-INF/nexira/compiled-module`, and `CompiledModules` is whatever is found there. It was a list of objects in three files, which is what half of the launcher's compile dependencies were for. A build decides what an application is made of by `runtimeOnly` lines, and `legacy-app` compiles against 57 projects, where it compiled against 205. A test compares the names with the modules on the class path, so none is forgotten.
+- The modules come by their ids. Where their order was seen it was the order of that list, and the contribution says it now: `LoaderContribution.rank` of `launch-api` 1.5 for the loaders a person is offered, `NewsSource.rank` of `news-api` 4.0 for the channels.
+
 ### The video player is drawn anew, over parts of its own
 
 - `media` draws the player and nothing else. It opened skinema, waited for its seeks, fetched files and ran yt-dlp. Now it asks `video-fetch-api` for the file of an address and `video-api` for a playback with a picture, so it names no decoder and is a plain jar for both platforms. `engine/client-media` is gone.

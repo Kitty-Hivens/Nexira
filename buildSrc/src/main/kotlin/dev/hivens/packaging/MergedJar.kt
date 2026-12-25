@@ -58,5 +58,6 @@ object MergedJar {
         return lines.mapValues { (_, all) -> all.joinToString("\n", postfix = "\n").toByteArray() }
     }
 
-    private fun isDeclaration(name: String): Boolean = name.startsWith("META-INF/services/")
+    /** What provides a service, and the modules compiled in, each of which names itself. */
+    private fun isDeclaration(name: String): Boolean = name.startsWith("META-INF/services/") || name == "META-INF/nexira/compiled-module"
 }

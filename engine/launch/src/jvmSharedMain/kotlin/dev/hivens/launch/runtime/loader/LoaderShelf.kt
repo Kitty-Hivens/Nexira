@@ -86,7 +86,7 @@ class LoaderShelf(
     }
 
     /**
-     * The loaders a person can pick for [mcVersion], in the order the modules brought them, each named by the
+     * The loaders a person can pick for [mcVersion], by [LoaderContribution.rank], each named by the
      * module that brought it so whoever shows one looks its label up in that module's words. Nothing is opened
      * to answer this: a declaration is read, and a loader whose declaration cannot be read is left out.
      */
@@ -94,7 +94,8 @@ class LoaderShelf(
         val all = taken.value
         letGo(all)
         val seen = HashSet<String>()
-        return all.ofKind<LoaderContribution>().mapNotNull { each ->
+        val ranked = all.ofKind<LoaderContribution>().sortedBy { each -> guarded("read the rank of the loader of '${each.moduleId}'") { each.item.rank } ?: Int.MAX_VALUE }
+        return ranked.mapNotNull { each ->
             guarded("read the loader of '${each.moduleId}'") {
                 val name = each.item.loader.trim().lowercase()
                 if (!each.item.serves(mcVersion)) return@guarded null

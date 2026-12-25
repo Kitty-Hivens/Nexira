@@ -1,151 +1,35 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.window.input.api.WindowInputApi
 import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
-import dev.hivens.accounts.AccountsModule
-import dev.hivens.app.information.AppInformationModule
-import dev.hivens.app.notices.AppNoticesModule
-import dev.hivens.catalogue.CatalogueModule
-import dev.hivens.editor.EditorModule
-import dev.hivens.history.HistoryModule
-import dev.hivens.i18n.I18nModule
-import dev.hivens.look.colour.ColourModule
-import dev.hivens.look.colour.nx.controls.ColourNxControls
-import dev.hivens.look.cursor.CursorModule
-import dev.hivens.look.cursor.nx.CursorNxModule
-import dev.hivens.look.cursor.system.CursorSystemModule
-import dev.hivens.look.sound.SoundModule as SoundAxisModule
-import dev.hivens.look.sound.nx.SoundNxModule
-import dev.hivens.look.sound.pixel.SoundPixelModule
-import dev.hivens.look.icon.IconModule
-import dev.hivens.look.icon.google.rounded.IconGoogleRoundedModule
-import dev.hivens.look.manager.LookManagerModule
-import dev.hivens.look.motion.MotionModule
-import dev.hivens.look.motion.nx.MotionNxModule
-import dev.hivens.look.motion.nx.controls.MotionNxControls
-import dev.hivens.look.packs.LookPacksModule
-import dev.hivens.look.shape.ShapeModule
-import dev.hivens.look.shape.nx.ShapeNxModule
-import dev.hivens.look.shape.rounded.ShapeRoundedModule
-import dev.hivens.look.stroke.StrokeModule
-import dev.hivens.look.stroke.nx.StrokeNxModule
-import dev.hivens.look.surface.SurfaceModule
-import dev.hivens.look.surface.nx.SurfaceNxModule
-import dev.hivens.look.timing.TimingModule
-import dev.hivens.look.timing.nx.TimingNxModule
-import dev.hivens.look.feedback.FeedbackModule
-import dev.hivens.look.feedback.nx.FeedbackNxModule
-import dev.hivens.look.type.TypeModule
-import dev.hivens.look.type.nx.TypeNxModule
-import dev.hivens.launch.LaunchModule
-import dev.hivens.loader.cleanroom.CleanroomModule
-import dev.hivens.loader.fabric.FabricModule
-import dev.hivens.loader.forge.ForgeModule
-import dev.hivens.loader.liteloader.LiteLoaderModule
-import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
-import dev.hivens.packs.PacksModule
-import dev.hivens.source.mirror.MirrorSourceModule
-import dev.hivens.source.modrinth.ModrinthSourceModule
-import dev.hivens.themes.ThemesModule
+import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleList
+import dev.hivens.system.api.SystemApi
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.KernelContributions
-import dev.hivens.module.api.ModuleList
-import dev.hivens.module.api.ModuleContribution
-import dev.hivens.module.ApiVersion
-import dev.hivens.pages.PagesModule
-import dev.hivens.update.module.UpdateModule
-import dev.hivens.boot.screen.BootScreenModule
-import dev.hivens.recovery.RecoveryModule
-import dev.hivens.system.api.SystemApi
-import dev.hivens.system.info.SystemInfoModule
-import dev.hivens.console.ConsoleModule
-import dev.hivens.diagnostics.DiagnosticsModule
-import dev.hivens.console.page.ConsolePageModule
-import dev.hivens.notices.nx.NoticesNxModule
-import dev.hivens.music.MusicModule
-import dev.hivens.player.PlayerModule
-import dev.hivens.players.PlayersModule
-import dev.hivens.news.feed.NewsFeedModule
-import dev.hivens.layout.containers.LayoutContainersModule
-import dev.hivens.decor.DecorModule
-import dev.hivens.input.bindings.InputBindingsModule
-import dev.hivens.sessions.strip.SessionsStripModule
-import dev.hivens.rails.RailsModule
-import dev.hivens.title.bar.TitleBarModule
-import dev.hivens.trail.TrailModule
-import dev.hivens.theme.picker.page.ThemePickerPageModule
-import dev.hivens.about.page.AboutPageModule
-import dev.hivens.settings.page.SettingsPageModule
-import dev.hivens.profile.page.ProfilePageModule
-import dev.hivens.auth.smartycraft.SmartyCraftModule
-import dev.hivens.wardrobe.WardrobeModule
-import dev.hivens.wardrobe.page.WardrobePageModule
-import dev.hivens.background.page.BackgroundPageModule
-import dev.hivens.pack.ui.kit.PackUiKitModule
-import dev.hivens.library.page.LibraryPageModule
-import dev.hivens.home.page.HomePageModule
-import dev.hivens.pack.versions.page.PackVersionsPageModule
-import dev.hivens.pack.page.PackPageModule
-import dev.hivens.pack.page.card.PackPageCardModule
-import dev.hivens.content.kit.ContentKitModule
-import dev.hivens.backgrounds.BackgroundsModule
-import dev.hivens.places.PlacesModule
-import dev.hivens.media.player.MediaModule
-import dev.hivens.video.fetch.VideoFetchModule
-import dev.hivens.sky.SkyModule
-import dev.hivens.packs.place.PacksPlaceModule
-import dev.hivens.sound.SoundModule
-import dev.hivens.ui.layers.UiLayersModule
-import dev.hivens.ui.nx.NxUiModule
-import dev.hivens.news.NewsModule
-import dev.hivens.worlds.WorldsModule
-import dev.hivens.worlds.nx.WorldsNxModule
-import dev.hivens.news.curated.CuratedModule
-import dev.hivens.news.minecraft.MinecraftNewsModule
-import dev.hivens.news.packs.PacksNewsModule
-import dev.hivens.news.syndication.SyndicationModule
-import dev.hivens.notices.NoticesModule
-import dev.hivens.activity.ActivityModule
-import dev.hivens.activity.nx.ActivityNxModule
-import dev.hivens.accounts.nx.AccountsNxModule
-import dev.hivens.sessions.SessionsModule
-import dev.hivens.catalogue.kit.CatalogueKitModule
-import dev.hivens.browse.page.BrowsePageModule
-import dev.hivens.catalogue.pack.page.CataloguePackPageModule
-import dev.hivens.project.page.ProjectPageModule
-import dev.hivens.projectbuild.page.ProjectBuildPageModule
+import dev.hivens.window.input.api.WindowInputApi
 
 /**
- * The modules this build is made of, and the one list that says so: all of them run. An application that wants another
- * set is another build. A document arranges what their widgets draw and names no module.
+ * The modules this build is made of, which is whatever the build put on the class path: each names itself in [DECLARED], and
+ * all of them run. An application that wants another set is another build. A document arranges what their widgets draw and
+ * names no module.
+ *
+ * By their ids, since a class path promises no order. A contribution whose place among others is seen says the place itself.
  */
-val CompiledModules: List<CompiledModule> =
-    listOf(
-        AppInformationModule, AppNoticesModule, I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
-        MotionModule, MotionNxModule, MotionNxControls,
-        ShapeModule, ShapeNxModule, ShapeRoundedModule,
-        StrokeModule, StrokeNxModule,
-        SurfaceModule, SurfaceNxModule,
-        TimingModule, TimingNxModule,
-        FeedbackModule, FeedbackNxModule,
-        TypeModule, TypeNxModule,
-        IconModule, IconGoogleRoundedModule,
-        CursorModule, CursorSystemModule, CursorNxModule,
-        LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, RailsModule, TitleBarModule, TrailModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayerModule, MusicModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, VideoFetchModule, BackgroundsModule,
-        SoundModule, SoundAxisModule, SoundNxModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
-        UiLayersModule,
-        NxUiModule,
-    ) + PlatformModules
+val CompiledModules: List<CompiledModule> by lazy { modulesDeclaredTo(checkNotNull(CompiledModule::class.java.classLoader)) }
 
-/**
- * The modules this build carries on one platform and not the other: a provider over a system library that exists on
- * one, say. Apart from the list above because that list is compiled for every platform, and a module that is not
- * there cannot be named there.
- */
-internal expect val PlatformModules: List<CompiledModule>
+/** The file a module compiled in names its [CompiledModule] object in, one to a line. Not a service of a `ServiceLoader`, which makes no object. */
+internal const val DECLARED: String = "META-INF/nexira/compiled-module"
+
+/** Every module [loader] sees the declaration of. One that is declared and cannot be made stops the start by its name. */
+internal fun modulesDeclaredTo(loader: ClassLoader): List<CompiledModule> =
+    loader.getResources(DECLARED).asSequence()
+        .flatMap { file -> file.openStream().bufferedReader().use { it.readLines() } }
+        .map(String::trim).filter(String::isNotEmpty).distinct()
+        .map { name -> Class.forName(name, true, loader).getField("INSTANCE").get(null) as CompiledModule }
+        .sortedBy { it.id }
+        .toList()
 
 /**
  * The kinds of contribution read out of every jar: the ones the widget kernel declares and

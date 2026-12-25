@@ -174,12 +174,14 @@ public final class dev/hivens/launch/api/loader/LoaderChoice {
 public abstract interface class dev/hivens/launch/api/loader/LoaderContribution : dev/hivens/module/api/ModuleContribution {
 	public abstract fun getLoader ()Ljava/lang/String;
 	public fun getNeedsVersion ()Z
+	public fun getRank ()I
 	public abstract fun open (Ldev/hivens/services/LevelServices;Ldev/hivens/launch/api/loader/LoaderSetup;)Ldev/hivens/launch/api/loader/LoaderResolver;
 	public fun serves (Ljava/lang/String;)Z
 }
 
 public final class dev/hivens/launch/api/loader/LoaderContribution$DefaultImpls {
 	public static fun getNeedsVersion (Ldev/hivens/launch/api/loader/LoaderContribution;)Z
+	public static fun getRank (Ldev/hivens/launch/api/loader/LoaderContribution;)I
 	public static fun getSettings (Ldev/hivens/launch/api/loader/LoaderContribution;)Ljava/util/List;
 	public static fun serves (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Z
 }

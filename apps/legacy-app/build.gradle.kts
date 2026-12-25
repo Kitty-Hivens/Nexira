@@ -104,260 +104,151 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // The clipboard is a contract a provider answers, so the shared code names the contract and never SDL.
+                // What the host calls itself: contracts it reads or answers, libraries, and what is still to be taken out of it.
+                implementation(project(":kernel:widget-api"))
                 api(project(":host:clipboard-api"))
-                // Who this application is: the contract every part reads it through, and the module that
-                // answers it, which this assembly brings and lists among the modules it is made of.
-                implementation(project(":modules:app-information-api"))
-                implementation(project(":modules:app-information"))
-                // The records of installed packs, kept in a Xodus database and found by the packs API on the class path.
-                runtimeOnly(project(":modules:pack-store-xodus"))
-                implementation(project(":artifacts:transfers"))
+                implementation(project(":artifacts:action-ring"))
+                implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:pictures"))
-                implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:read-only-stores"))
                 implementation(project(":artifacts:settings-files"))
-                implementation(project(":artifacts:clock"))
-                implementation(project(":artifacts:redaction"))
-                implementation(project(":engine:launch"))
-                implementation(project(":artifacts:machine"))
-                implementation(project(":modules:player-api"))
-                implementation(project(":modules:player"))
-                implementation(project(":modules:music"))
-                implementation(project(":engine:client-core"))
+                implementation(project(":artifacts:transfers"))
                 implementation(project(":engine:client-auth"))
-                implementation(project(":engine:client-launcher"))
-                implementation(project(":kernel:widget-api"))
-                implementation(project(":pages:pages-api"))
-                implementation(project(":pages:history-api"))
-                // The history module, compiled in.
-                implementation(project(":pages:history"))
-                // The pages module, the same way: the pages host and the screens it shows.
-                implementation(project(":pages:pages"))
-                // The editor module, the same way: the resident that arranges a composition.
-                implementation(project(":modules:editor"))
-                // The launcher's own update, the same way: its API for the widgets that draw it.
-                implementation(project(":modules:update-api"))
-                implementation(project(":modules:update"))
-                implementation(project(":modules:update-sets"))
-                // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
-                implementation(project(":modules:boot-api"))
-                implementation(project(":modules:boot-screen"))
-                // Recovery, the same way: the API the launcher reads the surface through, and its own surface.
-                implementation(project(":modules:recovery-api"))
-                implementation(project(":modules:recovery"))
-                // The system's API, which the host answers in part, and the machine's facts as a module.
-                implementation(project(":modules:system-api"))
-                implementation(project(":modules:window-input-api"))
-                implementation(project(":modules:system-info"))
-                // The console's API, which the host answers, and the running games as a module over the packs.
-                implementation(project(":modules:console-api"))
-                implementation(project(":modules:console"))
-                implementation(project(":modules:sessions-api"))
-                // The console view, its window's widget and what a pack's page shows its game's output in.
-                implementation(project(":pages:console-page"))
-                // The notices drawn with the kit: the stack over the window and the history.
-                implementation(project(":modules:notices-nx"))
-                // What was posted and what still stands.
-                implementation(project(":modules:notices"))
-                implementation(project(":modules:activity"))
-                implementation(project(":modules:activity-nx"))
-                implementation(project(":modules:accounts-nx"))
-                // The music players and the small control, over the player the host answers.
-                implementation(project(":modules:players"))
-                // The news feed for a rail, over the news the host answers.
-                implementation(project(":modules:news-feed"))
-                // The media module, which plays a video in place and over the window.
-                implementation(project(":modules:media"))
-                implementation(project(":modules:video-api"))
-                implementation(project(":modules:video-fetch-api"))
-                implementation(project(":modules:video-fetch"))
-                // The screens' page APIs, which the launcher's screens module answers while the pages live here.
-                implementation(project(":pages:home-page-api"))
-                implementation(project(":pages:browse-page-api"))
-                implementation(project(":pages:profile-page-api"))
-                // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.
-                implementation(project(":pages:profile-page"))
                 implementation(project(":engine:client-auth-smartycraft"))
-                implementation(project(":modules:smartycraft-api"))
-                implementation(project(":modules:wardrobe-api"))
-                implementation(project(":modules:wardrobe"))
-                implementation(project(":pages:wardrobe-page-api"))
-                // The wardrobe of skins with the skins themselves, which answers its page API and shows the profile the player's skin.
-                implementation(project(":pages:wardrobe-page"))
-                implementation(project(":pages:settings-page-api"))
-                // The launcher's settings with their sections, which answers its page API.
-                implementation(project(":pages:settings-page"))
-                implementation(project(":pages:theme-picker-page-api"))
-                // The theme picker's page, the frame its screen is drawn in, which answers its page API.
-                implementation(project(":pages:theme-picker-page"))
-                // The parts the pages of packs share, which the home widgets and the catalogue draw with too.
-                implementation(project(":pages:pack-ui-kit"))
-                // The home page with the widgets it is made of, which answers its page API.
-                implementation(project(":pages:home-page"))
-                // The library of the player's packs, which answers its page API.
-                implementation(project(":pages:library-page"))
-                // The builds of a pack, which answer their page API.
-                implementation(project(":pages:pack-versions-page"))
-                // A pack's page, which answers its page API. The launcher draws it in its screen, with the window's video and selection.
-                implementation(project(":pages:pack-page"))
-                implementation(project(":pages:pack-page-card"))
-                // The rich text a description is written in, which the catalogue draws its pages' bodies with.
-                implementation(project(":ui:markup-compose"))
-                // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
-                implementation(project(":pages:content-kit"))
-                // The parts the catalogue's pages share, and the blocks the right rail describes a project with.
-                implementation(project(":pages:catalogue-kit"))
-                // The catalogue's browse, which answers its page API.
-                implementation(project(":pages:browse-page"))
-                // A catalogue pack's page, which answers its page API. The launcher draws it in its screen, with the window's video.
-                implementation(project(":pages:catalogue-pack-page"))
-                // A project's page, which answers its page API.
-                implementation(project(":pages:project-page"))
-                // One build of a project as a page, which answers its page API.
-                implementation(project(":pages:project-build-page"))
-                implementation(project(":pages:about-page-api"))
-                // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
-                implementation(project(":pages:about-page"))
-                // What the launcher ships from others and the licenses' texts, which the about page shows.
-                implementation(project(":modules:app-notices"))
-                implementation(project(":pages:background-page-api"))
-                // The appearance page, its islands and the wallpaper's controls, which answers its page API.
-                implementation(project(":pages:background-page"))
-                implementation(project(":pages:pack-page-api"))
-                implementation(project(":pages:pack-versions-page-api"))
-                implementation(project(":pages:catalogue-pack-page-api"))
-                implementation(project(":pages:project-page-api"))
-                implementation(project(":pages:project-build-page-api"))
-                implementation(project(":modules:sessions"))
-                // The containers a document lays its widgets out with.
-                implementation(project(":modules:layout-containers"))
-                // The rails with their entries, the title bar and the trail of pages in it.
-                implementation(project(":modules:rails"))
-                implementation(project(":modules:title-bar"))
-                implementation(project(":pages:trail"))
-                // The report of a crash, which the launcher asks for before it has a service, and the bundle sent with one.
-                implementation(project(":modules:diagnostics"))
-                // The last things that happened, for both.
-                implementation(project(":artifacts:action-ring"))
-                // The decor a person places, the particle field.
-                implementation(project(":modules:decor"))
-                // What the document binds the person's keys, buttons and the system's back to.
-                implementation(project(":modules:input-bindings"))
-                // The running games' strip a title bar carries.
-                implementation(project(":modules:sessions-strip"))
-                // The news: what keeps the channels, and the two that are of no service.
-                implementation(project(":modules:news"))
-                implementation(project(":modules:news-curated"))
-                implementation(project(":modules:news-minecraft"))
-                implementation(project(":modules:news-packs"))
-                implementation(project(":modules:news-syndication"))
-                // The wallpaper's API, which the host answers.
+                implementation(project(":engine:client-core"))
+                implementation(project(":engine:client-i18n"))
+                implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:launch"))
+                implementation(project(":ui:nx-ui"))
+                implementation(project(":ui:ui-layers"))
+                implementation(project(":look:manager-api"))
+                implementation(project(":modules:accounts"))
+                implementation(project(":modules:accounts-api"))
+                implementation(project(":modules:accounts-nx"))
+                implementation(project(":modules:activity-api"))
+                implementation(project(":modules:app-information-api"))
                 implementation(project(":modules:background-api"))
+                implementation(project(":modules:catalogue-api"))
+                implementation(project(":modules:console-api"))
+                implementation(project(":modules:editor"))
+                implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:notices-api"))
+                implementation(project(":modules:packs-api"))
+                implementation(project(":modules:rails"))
+                implementation(project(":modules:recovery-api"))
+                implementation(project(":modules:system-api"))
+                implementation(project(":modules:update-api"))
+                implementation(project(":modules:wardrobe"))
+                implementation(project(":modules:window-input-api"))
+                implementation(project(":pages:about-page"))
+                implementation(project(":pages:catalogue-kit"))
+                implementation(project(":pages:pack-ui-kit"))
+                implementation(project(":pages:pages-api"))
+
+                // The modules this build is made of, on every platform. The host names none of them: each names itself on the class
+                // path, see CompiledModules, and what it needs of others comes with it.
+                runtimeOnly(project(":look:colour"))
+                runtimeOnly(project(":look:colour-nx"))
+                runtimeOnly(project(":look:colour-nx-controls"))
+                runtimeOnly(project(":look:cursor"))
+                runtimeOnly(project(":look:cursor-nx"))
+                runtimeOnly(project(":look:cursor-system"))
+                runtimeOnly(project(":look:feedback"))
+                runtimeOnly(project(":look:feedback-nx"))
+                runtimeOnly(project(":look:icon"))
+                runtimeOnly(project(":look:icon-google-rounded"))
+                runtimeOnly(project(":look:manager"))
+                runtimeOnly(project(":look:motion"))
+                runtimeOnly(project(":look:motion-nx"))
+                runtimeOnly(project(":look:motion-nx-controls"))
+                runtimeOnly(project(":look:packs"))
+                runtimeOnly(project(":look:shape"))
+                runtimeOnly(project(":look:shape-nx"))
+                runtimeOnly(project(":look:shape-rounded"))
+                runtimeOnly(project(":look:sound"))
+                runtimeOnly(project(":look:sound-nx"))
+                runtimeOnly(project(":look:sound-pixel"))
+                runtimeOnly(project(":look:stroke"))
+                runtimeOnly(project(":look:stroke-nx"))
+                runtimeOnly(project(":look:surface"))
+                runtimeOnly(project(":look:surface-nx"))
+                runtimeOnly(project(":look:timing"))
+                runtimeOnly(project(":look:timing-nx"))
+                runtimeOnly(project(":look:type"))
+                runtimeOnly(project(":look:type-nx"))
+                runtimeOnly(project(":loaders:cleanroom"))
+                runtimeOnly(project(":loaders:fabric"))
+                runtimeOnly(project(":loaders:forge"))
+                runtimeOnly(project(":loaders:liteloader"))
+                runtimeOnly(project(":loaders:lwjgl3ify"))
+                runtimeOnly(project(":modules:activity"))
+                runtimeOnly(project(":modules:activity-nx"))
+                runtimeOnly(project(":modules:app-information"))
+                runtimeOnly(project(":modules:app-notices"))
+                runtimeOnly(project(":modules:backgrounds"))
+                runtimeOnly(project(":modules:boot-screen"))
+                runtimeOnly(project(":modules:catalogue"))
+                runtimeOnly(project(":modules:console"))
+                runtimeOnly(project(":modules:decor"))
+                runtimeOnly(project(":modules:diagnostics"))
+                runtimeOnly(project(":modules:i18n"))
+                runtimeOnly(project(":modules:input-bindings"))
+                runtimeOnly(project(":modules:layout-containers"))
+                runtimeOnly(project(":modules:media"))
+                runtimeOnly(project(":modules:music"))
+                runtimeOnly(project(":modules:news"))
+                runtimeOnly(project(":modules:news-curated"))
+                runtimeOnly(project(":modules:news-feed"))
+                runtimeOnly(project(":modules:news-minecraft"))
+                runtimeOnly(project(":modules:news-packs"))
+                runtimeOnly(project(":modules:news-syndication"))
+                runtimeOnly(project(":modules:notices"))
+                runtimeOnly(project(":modules:notices-nx"))
+                runtimeOnly(project(":modules:pack-store-xodus"))
+                runtimeOnly(project(":modules:packs"))
+                runtimeOnly(project(":modules:packs-place"))
+                runtimeOnly(project(":modules:places"))
+                runtimeOnly(project(":modules:player"))
+                runtimeOnly(project(":modules:players"))
+                runtimeOnly(project(":modules:recovery"))
+                runtimeOnly(project(":modules:sessions"))
+                runtimeOnly(project(":modules:sessions-strip"))
+                runtimeOnly(project(":modules:sky"))
+                runtimeOnly(project(":modules:sound"))
+                runtimeOnly(project(":modules:source-mirror"))
+                runtimeOnly(project(":modules:source-modrinth"))
+                runtimeOnly(project(":modules:system-info"))
+                runtimeOnly(project(":modules:title-bar"))
+                runtimeOnly(project(":modules:update"))
+                runtimeOnly(project(":modules:video-fetch"))
+                runtimeOnly(project(":modules:worlds"))
+                runtimeOnly(project(":modules:worlds-nx"))
+                runtimeOnly(project(":pages:background-page"))
+                runtimeOnly(project(":pages:browse-page"))
+                runtimeOnly(project(":pages:catalogue-pack-page"))
+                runtimeOnly(project(":pages:console-page"))
+                runtimeOnly(project(":pages:content-kit"))
+                runtimeOnly(project(":pages:history"))
+                runtimeOnly(project(":pages:home-page"))
+                runtimeOnly(project(":pages:library-page"))
+                runtimeOnly(project(":pages:pack-page"))
+                runtimeOnly(project(":pages:pack-page-card"))
+                runtimeOnly(project(":pages:pack-versions-page"))
+                runtimeOnly(project(":pages:pages"))
+                runtimeOnly(project(":pages:profile-page"))
+                runtimeOnly(project(":pages:project-build-page"))
+                runtimeOnly(project(":pages:project-page"))
+                runtimeOnly(project(":pages:settings-page"))
+                runtimeOnly(project(":pages:theme-picker-page"))
+                runtimeOnly(project(":pages:trail"))
+                runtimeOnly(project(":pages:wardrobe-page"))
+
                 // Reached by reflection, never named in code, and on the class path only when the build asks for
                 // it: kotlinx-coroutines-debug instruments every coroutine in the process. See StallProbe.
                 if (providers.gradleProperty("coroutineProbe").isPresent) {
                     implementation(libs.kotlinx.coroutines.debug)
                 }
-                // The backgrounds that take the modules' background sources.
-                implementation(project(":modules:backgrounds"))
-                // The new interface: the places a navigation leads to and the sky that leads to them.
-                implementation(project(":modules:places"))
-                implementation(project(":modules:sky"))
-                implementation(project(":modules:packs-place"))
-                // The notices' and the activity's APIs, which the host posts and reads through.
-                implementation(project(":modules:notices-api"))
-                implementation(project(":modules:activity-api"))
-                // The packs module: its API is what the built-in widgets read, and the
-                // module itself is compiled in and handed to the host as a CompiledModule.
-                implementation(project(":modules:packs-api"))
-                implementation(project(":modules:packs"))
-                // The worlds and the servers of a pack, and how they are drawn.
-                implementation(project(":modules:worlds"))
-                implementation(project(":modules:worlds-nx"))
-                // The accounts module, the same way: its API for the built-in widgets, the
-                // module compiled in.
-                implementation(project(":modules:accounts-api"))
-                implementation(project(":modules:accounts"))
-                // The catalogue module, the same way.
-                implementation(project(":modules:catalogue-api"))
-                implementation(project(":modules:catalogue"))
-                // The catalogue's two sources, compiled in. Nothing compiles against them:
-                // the catalogue takes their contributions.
-                implementation(project(":modules:source-mirror"))
-                implementation(project(":modules:source-modrinth"))
-                // The mod loaders, compiled in the same way: the launch takes their contributions.
-                implementation(project(":loaders:forge"))
-                implementation(project(":loaders:fabric"))
-                implementation(project(":loaders:cleanroom"))
-                implementation(project(":loaders:lwjgl3ify"))
-                implementation(project(":loaders:liteloader"))
-                // The language module and the themes module, the same way: their APIs for the
-                // shell and the built-in widgets, the modules compiled in. The window the
-                // launcher boots in asks them for its words and its theme before the host is up,
-                // through what every module compiled in may answer then, and the host names
-                // nothing of either but their CompiledModule.
-                implementation(project(":modules:i18n-api"))
-                implementation(project(":modules:i18n"))
-                implementation(project(":look:colour-nx-api"))
-                implementation(project(":look:colour-nx"))
-                // The look manager, the same way: its API for the one key the shell reads the
-                // look through, the module compiled in.
-                implementation(project(":look:manager-api"))
-                implementation(project(":look:manager"))
-                // The axes of the look and the packs that ship, compiled in for the manager to
-                // take. The shell compiles against none of
-                // them beyond listing their CompiledModule.
-                implementation(project(":look:colour-api"))
-                implementation(project(":look:colour"))
-                implementation(project(":look:motion-api"))
-                implementation(project(":look:motion"))
-                implementation(project(":look:shape-api"))
-                implementation(project(":look:shape"))
-                implementation(project(":look:stroke-api"))
-                implementation(project(":look:stroke"))
-                implementation(project(":look:surface-api"))
-                implementation(project(":look:surface"))
-                implementation(project(":look:timing-api"))
-                implementation(project(":look:timing"))
-                implementation(project(":look:feedback-api"))
-                implementation(project(":look:feedback"))
-                implementation(project(":look:type-api"))
-                implementation(project(":look:type"))
-                implementation(project(":look:icon-api"))
-                implementation(project(":look:icon"))
-                implementation(project(":look:cursor-api"))
-                implementation(project(":look:cursor"))
-                implementation(project(":look:packs"))
-                // The nx motion, shape, stroke, surface, timing, feedback and type providers, compiled in like the
-                // colour one.
-                implementation(project(":look:motion-nx"))
-                implementation(project(":look:shape-nx"))
-                implementation(project(":look:shape-rounded"))
-                implementation(project(":look:stroke-nx"))
-                implementation(project(":look:surface-nx"))
-                implementation(project(":look:timing-nx"))
-                implementation(project(":look:feedback-nx"))
-                implementation(project(":look:type-nx"))
-                // The Google icon provider, compiled in the same way.
-                implementation(project(":look:icon-google-rounded"))
-                implementation(project(":look:cursor-system"))
-                implementation(project(":look:cursor-nx"))
-                // The sound axis, and its pixel provider for a look that names it. The default pack names none.
-                implementation(project(":look:sound-api"))
-                implementation(project(":look:sound"))
-                implementation(project(":look:sound-pixel"))
-                implementation(project(":look:sound-nx"))
-                implementation(project(":modules:sound"))
-                // The nx providers' controls, compiled in like the providers: the shell names
-                // nothing of them beyond their CompiledModule, and draws their widgets by kind.
-                implementation(project(":look:colour-nx-controls"))
-                implementation(project(":look:motion-nx-controls"))
-                implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-layers"))
-                implementation(project(":engine:client-i18n"))
-                implementation(project(":engine:client-render3d"))
 
                 implementation(libs.ktor.client.core)
                 // Material You colour science -- wallpaper-seeded palette engine.
@@ -368,17 +259,17 @@ kotlin {
         getByName("androidMain") {
             dependencies {
                 implementation(libs.androidx.activity.compose)
-                implementation(project(":modules:backgrounds-skinema"))
-                implementation(project(":modules:video-skinema"))
-                implementation(project(":modules:backgrounds-tilt"))
+                runtimeOnly(project(":modules:backgrounds-skinema"))
+                runtimeOnly(project(":modules:video-skinema"))
+                runtimeOnly(project(":modules:backgrounds-tilt"))
                 // The raster codec on a phone, found by the raster contract on the class path.
-                implementation(project(":modules:playback-media3"))
+                runtimeOnly(project(":modules:playback-media3"))
                 runtimeOnly(project(":modules:raster-android"))
                 // What opens an address and what holds the clipboard on a phone, found by their contracts.
                 runtimeOnly(project(":host:opener-android"))
                 runtimeOnly(project(":host:clipboard-android"))
                 // The phone's own picker of files.
-                implementation(project(":modules:file-picker-android"))
+                runtimeOnly(project(":modules:file-picker-android"))
             }
             // A SmartyCraft-bound pack joins through the authlib-redirect agent on a phone too, see the agent block below
             resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
@@ -391,28 +282,32 @@ kotlin {
                 implementation(project(":engine:client-tray"))
                 implementation(project(":modules:app-instance"))
                 implementation(project(":host:client-window"))
+                implementation(project(":artifacts:machine"))
+                implementation(project(":modules:update-sets"))
+                implementation(project(":modules:boot-api"))
+                implementation(project(":modules:diagnostics"))
 
                 // The host, named the way an assembly names it: every provider this launcher wants, and nothing
                 // naming it back. The launcher draws through its own window on every desktop now, so the toolkit's
                 // windows, its event thread and the XWayland path under them are gone.
                 implementation(project(":host:app-windows"))
-                implementation(project(":host:platform-sdl"))
-                implementation(project(":host:window-sdl"))
+                runtimeOnly(project(":host:platform-sdl"))
+                runtimeOnly(project(":host:window-sdl"))
                 implementation(project(":host:draw-target-api"))
                 runtimeOnly(project(":host:draw-target-gl"))
                 runtimeOnly(project(":host:draw-target-software"))
                 implementation(project(":host:toolkit-compose"))
-                implementation(project(":host:text-input-sdl"))
+                runtimeOnly(project(":host:text-input-sdl"))
                 // What is held down as the launcher starts, for the gesture that boots into recovery.
                 implementation(project(":host:input-api"))
-                implementation(project(":host:input-sdl"))
+                runtimeOnly(project(":host:input-sdl"))
                 // Where a person picks files, over whatever draws the dialogs.
-                implementation(project(":modules:file-picker"))
+                runtimeOnly(project(":modules:file-picker"))
                 runtimeOnly(project(":host:file-dialog-sdl"))
-                implementation(project(":host:cursor-sdl"))
-                implementation(project(":host:clipboard-sdl"))
+                runtimeOnly(project(":host:cursor-sdl"))
+                runtimeOnly(project(":host:clipboard-sdl"))
                 implementation(project(":host:opener-api"))
-                implementation(project(":host:opener-sdl"))
+                runtimeOnly(project(":host:opener-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges. The contract and the
                 // renderer that answers it: the launcher names neither a renderer nor a drawing library here,
@@ -437,21 +332,20 @@ kotlin {
                 // libnotify (SystemNotifier) is consumed directly here.
                 implementation(libs.libnotify)
                 // What plays, on the desktop: the engine, a video wallpaper as a player, and the desktop's media controls.
-                implementation(project(":modules:playback-skinema"))
-                implementation(project(":modules:video-fetch-ytdlp"))
-                implementation(project(":modules:backgrounds-skinema"))
-                implementation(project(":modules:video-skinema"))
-                implementation(project(":modules:media-session"))
+                runtimeOnly(project(":modules:playback-skinema"))
+                runtimeOnly(project(":modules:video-fetch-ytdlp"))
+                runtimeOnly(project(":modules:backgrounds-skinema"))
+                runtimeOnly(project(":modules:video-skinema"))
+                runtimeOnly(project(":modules:media-session"))
                 // Where decoded sound leaves, as a contract the host reads like any
                 // other module's and a provider the assembly names. The host owns
                 // neither: it used to declare both, which is why a module could not
                 // reach the output and video fell back to a JavaSound line.
-                implementation(project(":host:audio-api"))
-                implementation(project(":host:audio-libsound"))
+                runtimeOnly(project(":host:audio-libsound"))
                 implementation(project(":host:audio-skinema"))
                 // Where the files are, and the desktop's answer to it.
                 implementation(project(":modules:app-files-api"))
-                implementation(project(":modules:app-files"))
+                runtimeOnly(project(":modules:app-files"))
                 // What only a desktop's JVM says of the memory it takes.
                 runtimeOnly(project(":artifacts:process-memory-hotspot"))
                 // What skinema decodes with, for every module that plays through it: FFmpeg via
@@ -487,6 +381,115 @@ kotlin {
         // in fakes from sibling modules.
         getByName("desktopTest") {
             dependencies {
+                // The tests stand for the whole assembly, so they name the parts it is made of.
+                implementation(project(":host:audio-api"))
+                implementation(project(":host:clipboard-sdl"))
+                implementation(project(":host:cursor-sdl"))
+                implementation(project(":host:file-dialog-sdl"))
+                implementation(project(":host:platform-sdl"))
+                implementation(project(":host:text-input-sdl"))
+                implementation(project(":host:window-sdl"))
+                implementation(project(":look:colour"))
+                implementation(project(":look:colour-api"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":look:colour-nx-api"))
+                implementation(project(":look:colour-nx-controls"))
+                implementation(project(":look:cursor"))
+                implementation(project(":look:cursor-api"))
+                implementation(project(":look:cursor-nx"))
+                implementation(project(":look:cursor-system"))
+                implementation(project(":look:feedback"))
+                implementation(project(":look:feedback-api"))
+                implementation(project(":look:feedback-nx"))
+                implementation(project(":look:icon"))
+                implementation(project(":look:icon-api"))
+                implementation(project(":look:icon-google-rounded"))
+                implementation(project(":look:manager"))
+                implementation(project(":look:motion"))
+                implementation(project(":look:motion-api"))
+                implementation(project(":look:motion-nx"))
+                implementation(project(":look:motion-nx-controls"))
+                implementation(project(":look:packs"))
+                implementation(project(":look:shape"))
+                implementation(project(":look:shape-api"))
+                implementation(project(":look:shape-nx"))
+                implementation(project(":look:shape-rounded"))
+                implementation(project(":look:sound"))
+                implementation(project(":look:sound-api"))
+                implementation(project(":look:sound-nx"))
+                implementation(project(":look:sound-pixel"))
+                implementation(project(":look:stroke"))
+                implementation(project(":look:stroke-api"))
+                implementation(project(":look:stroke-nx"))
+                implementation(project(":look:surface"))
+                implementation(project(":look:surface-api"))
+                implementation(project(":look:surface-nx"))
+                implementation(project(":look:timing"))
+                implementation(project(":look:timing-api"))
+                implementation(project(":look:timing-nx"))
+                implementation(project(":look:type"))
+                implementation(project(":look:type-api"))
+                implementation(project(":look:type-nx"))
+                implementation(project(":modules:media-api"))
+                implementation(project(":modules:app-notices"))
+                implementation(project(":modules:backgrounds"))
+                implementation(project(":modules:boot-screen"))
+                implementation(project(":modules:catalogue"))
+                implementation(project(":modules:console"))
+                implementation(project(":modules:decor"))
+                implementation(project(":modules:file-picker"))
+                implementation(project(":modules:i18n"))
+                implementation(project(":modules:media-session"))
+                implementation(project(":modules:news"))
+                implementation(project(":modules:news-curated"))
+                implementation(project(":modules:notices"))
+                implementation(project(":modules:notices-nx"))
+                implementation(project(":modules:packs"))
+                implementation(project(":modules:places"))
+                implementation(project(":modules:player-api"))
+                implementation(project(":modules:recovery"))
+                implementation(project(":modules:sessions-api"))
+                implementation(project(":modules:smartycraft-api"))
+                implementation(project(":modules:sound"))
+                implementation(project(":modules:source-mirror"))
+                implementation(project(":modules:source-modrinth"))
+                implementation(project(":modules:video-api"))
+                implementation(project(":modules:video-fetch"))
+                implementation(project(":modules:video-fetch-api"))
+                implementation(project(":modules:video-fetch-ytdlp"))
+                implementation(project(":modules:wardrobe-api"))
+                implementation(project(":modules:worlds"))
+                implementation(project(":pages:about-page-api"))
+                implementation(project(":pages:background-page"))
+                implementation(project(":pages:background-page-api"))
+                implementation(project(":pages:browse-page"))
+                implementation(project(":pages:browse-page-api"))
+                implementation(project(":pages:catalogue-pack-page"))
+                implementation(project(":pages:catalogue-pack-page-api"))
+                implementation(project(":pages:console-page"))
+                implementation(project(":pages:content-kit"))
+                implementation(project(":pages:history-api"))
+                implementation(project(":pages:home-page"))
+                implementation(project(":pages:home-page-api"))
+                implementation(project(":pages:library-page"))
+                implementation(project(":pages:pack-page"))
+                implementation(project(":pages:pack-page-api"))
+                implementation(project(":pages:pack-versions-page"))
+                implementation(project(":pages:pack-versions-page-api"))
+                implementation(project(":pages:pages"))
+                implementation(project(":pages:profile-page"))
+                implementation(project(":pages:profile-page-api"))
+                implementation(project(":pages:project-build-page"))
+                implementation(project(":pages:project-build-page-api"))
+                implementation(project(":pages:project-page"))
+                implementation(project(":pages:project-page-api"))
+                implementation(project(":pages:settings-page"))
+                implementation(project(":pages:settings-page-api"))
+                implementation(project(":pages:theme-picker-page"))
+                implementation(project(":pages:theme-picker-page-api"))
+                implementation(project(":pages:wardrobe-page"))
+                implementation(project(":pages:wardrobe-page-api"))
+
                 // What the tests draw with where no look is around.
                 implementation(project(":ui:nx-ui-testing"))
                 // The store the graph test puts in a temporary folder in place of the one the assembly finds.

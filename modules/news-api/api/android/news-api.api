@@ -157,12 +157,14 @@ public final class dev/hivens/news/api/NewsRequest$SetAddress : dev/hivens/news/
 
 public abstract interface class dev/hivens/news/api/NewsSource : dev/hivens/module/api/ModuleContribution {
 	public fun getOrder ()Ldev/hivens/news/api/NewsOrder;
+	public fun getRank ()I
 	public fun getRecentFor-UwyO8pc ()J
 	public abstract fun open (Ldev/hivens/services/LevelServices;)Ldev/hivens/news/api/NewsFeed;
 }
 
 public final class dev/hivens/news/api/NewsSource$DefaultImpls {
 	public static fun getOrder (Ldev/hivens/news/api/NewsSource;)Ldev/hivens/news/api/NewsOrder;
+	public static fun getRank (Ldev/hivens/news/api/NewsSource;)I
 	public static fun getRecentFor-UwyO8pc (Ldev/hivens/news/api/NewsSource;)J
 	public static fun getSettings (Ldev/hivens/news/api/NewsSource;)Ljava/util/List;
 }

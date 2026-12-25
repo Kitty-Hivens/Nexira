@@ -37,6 +37,7 @@ internal object LiteLoaderLoader : LoaderContribution {
     override val id: String = "liteloader"
     override val label: String = "LiteLoader"
     override val loader: String = "liteloader"
+    override val rank: Int = 80
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = LiteLoaderResolver(setup)
 }
