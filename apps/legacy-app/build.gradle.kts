@@ -5,11 +5,6 @@ import dev.hivens.packaging.PackagingExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-import java.io.File
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -957,62 +952,6 @@ tasks.withType<Jar>().configureEach {
     isReproducibleFileOrder = true
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-// Post-process the release uber jar (fed to the Linux AppImage). Two passes in one
-// rewrite:
-//
-//   1. Drop stale JAR signatures. bcprov-jdk18on (transitive via dev.hivens:libvault)
-//      ships signed by BouncyCastle. Merged into the uber jar under a different
-//      manifest, its META-INF/*.SF/*.RSA no longer verify and the JVM aborts at load
-//      with "Invalid signature file digest", before main. (Windows / macOS ship the
-//      distribution's separate jars, where bcprov stays its own valid signed jar, so
-//      only the merged uber jar needs this.) The `tasks.withType<Jar>` exclude above
-//      does not reach the Compose uber-jar task's own output.
-//
-//   2. Store every entry uncompressed. A DEFLATE'd jar is opaque to the outer AppImage
-//      squashfs pass -- it cannot re-compress already-compressed bytes -- so the ~100 MB
-//      of class data rides at DEFLATE ratio. Stored, the single squashfs-zstd pass
-//      compresses the classes and dedups thousands of near-identical Compose classes:
-//      ~22 MB off the AppImage, measured. Same reasoning as the jlink `compress unset`
-//      note above, applied to the app jar.
-//
-// We ship unsigned; jpackage / Inno Setup own the outer envelope.
-tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach {
-    // Resolve to a plain File at config time so the doLast captures only Files (locals),
-    // not the Project or the build script object -- either breaks configuration-cache
-    // serialization.
-    val jarsDir = layout.buildDirectory.dir("compose/jars").get().asFile
-    doLast {
-        if (!jarsDir.isDirectory) return@doLast
-        val sig = Regex("META-INF/[^/]+\\.(SF|RSA|DSA|EC)", RegexOption.IGNORE_CASE)
-        jarsDir.listFiles { f -> f.extension == "jar" }?.forEach { jar ->
-            val tmp = File(jar.parentFile, "${jar.name}.stored")
-            ZipFile(jar).use { z ->
-                ZipOutputStream(tmp.outputStream().buffered()).use { out ->
-                    out.setMethod(ZipOutputStream.STORED)
-                    val en = z.entries()
-                    while (en.hasMoreElements()) {
-                        val e = en.nextElement()
-                        if (sig.matches(e.name)) continue
-                        val data = if (e.isDirectory) ByteArray(0) else z.getInputStream(e).use { it.readBytes() }
-                        val checksum = CRC32().apply { update(data) }.value
-                        out.putNextEntry(ZipEntry(e.name).apply {
-                            method = ZipEntry.STORED
-                            size = data.size.toLong()
-                            compressedSize = data.size.toLong()
-                            crc = checksum
-                        })
-                        out.write(data)
-                        out.closeEntry()
-                    }
-                }
-            }
-            jar.delete()
-            tmp.renameTo(jar)
-            println("uber-jar post-process: stored + unsigned ${jar.name}")
-        }
-    }
 }
 
 // ========================================================================

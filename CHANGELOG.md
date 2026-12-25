@@ -40,6 +40,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Fixed
 
+- The AppImage draws where there is no OpenGL. Its jars are put into one, which kept the first file of each name, so of the two that provide `DrawTargets` one was left and there was nothing to fall back to. `MergedJar` of `buildSrc` puts together what each of them declares.
+- The position of music and of a video does not run ahead of the sound. It was compared with the sound every ten seconds, and one that began late or stood for a moment on a busy machine was wrong until then. It is looked at a quarter of a second after a start, a seek or a slip, and ever less often while it holds.
 - A press on the boot screen stays there. The interface is under it before it is gone, and it took the press.
 - A pack's page names the Java the launch will take. It read the version of Minecraft alone, so a local Cleanroom pack was said to run on Java 8 and its JVM arguments were composed for 8, while the launch took the loader's 25. `RuntimeChoices.javaMajor` answers for the launch, and `LoaderResolver.knownJava` for a loader made for a Java of its own.
 - The Java a loader is made for is read out of its own `version.json`. It was a number in the code, 21 for every lwjgl3ify, whose releases since the middle of 3.0 name 25 and up to 2.1 named 17. Cleanroom keeps 25 for the builds before 0.6, which name none.

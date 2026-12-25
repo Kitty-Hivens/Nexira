@@ -63,10 +63,30 @@ class SkinemaPlaybackTest {
         time.advanceTimeBy(8_000)
         assertEquals(8_000, p.position)
         assertSame(shown, p.state.value)
-        assertEquals(asked, deck.asked, "a position is worked out, not asked for")
         time.advanceTimeBy(42_000)
         assertEquals(50_000, p.position)
-        assertTrue(deck.asked - asked <= 6, "asked ${deck.asked - asked} times in fifty seconds")
+        assertTrue(deck.asked - asked <= 14, "asked ${deck.asked - asked} times in fifty seconds")
+        val settled = deck.asked
+        time.advanceTimeBy(9_000)
+        assertTrue(deck.asked - settled <= 2, "a position is worked out, not asked for")
+    }
+
+    @Test
+    fun `a sound that begins late is not run ahead of`() {
+        val p = playing()
+        deck.stall(400)
+        time.advanceTimeBy(1_000)
+        assertEquals(600, p.position)
+        assertEquals(0, p.state.value.playhead.jump, "it is no jump")
+    }
+
+    @Test
+    fun `a stall later on is found within a few seconds`() {
+        val p = playing()
+        time.advanceTimeBy(25_000)
+        deck.stall(300)
+        time.advanceTimeBy(5_500)
+        assertEquals(30_200, p.position)
     }
 
     @Test
@@ -380,6 +400,11 @@ class SkinemaPlaybackTest {
             this.at = at * 1_000_000
             since = now
             set(if (paused) VideoPlayer.State.Paused else VideoPlayer.State.Playing)
+        }
+
+        /** The sound stands for [ms] and says nothing of it. */
+        fun stall(ms: Long) {
+            since += ms * 1_000_000
         }
 
         fun switched(durationMs: Long) {

@@ -3,6 +3,7 @@ package dev.hivens.packaging
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.tasks.ClasspathNormalizer
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.jvm.tasks.Jar
 import org.gradle.kotlin.dsl.named
@@ -177,6 +178,14 @@ class PackagingPlugin : Plugin<Project> {
             val composeReleaseUberJar = project.tasks.named<Jar>("packageReleaseUberJarForCurrentOS")
             customJpackageImage.configure {
                 mainJar.convention(composeReleaseUberJar.flatMap { it.archiveFile })
+            }
+
+            // The parts are inputs of their own: the jar Compose makes does not change with a declaration it dropped.
+            val parts = project.files(project.tasks.named<Jar>(DESKTOP_JAR), project.configurations.named(DESKTOP_RUNTIME_CLASSPATH))
+            composeReleaseUberJar.configure {
+                inputs.files(parts).withPropertyName("parts").withNormalizer(ClasspathNormalizer::class.java)
+                val merged = archiveFile
+                doLast { MergedJar.finish(merged.get().asFile, parts) }
             }
 
             // The jars the merged one is made of: the desktop target's own jar and

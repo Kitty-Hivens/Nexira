@@ -60,6 +60,9 @@ internal class SkinemaPlayback(
     /** Whether a switch is under way or has just landed, and what it landed on is not looked at yet. */
     private var switched = false
     private var checked = 0L
+
+    /** How long after [checked] the position is asked for again. */
+    private var checkAfter = CHECK_SOON_NANOS
     private var coverBytes: ByteArray? = null
     private var closed = false
 
@@ -266,7 +269,7 @@ internal class SkinemaPlayback(
             return if (head.running) head.copy(positionMs = target ?: head.at(now), atNanos = now, running = false) else head
         }
         val running = state == VideoPlayer.State.Playing
-        if (running == head.running && target == null && now - checked < CHECK_NANOS && !lapDue(before, now)) return head
+        if (running == head.running && target == null && now - checked < checkAfter && !lapDue(before, now)) return head
         checked = now
         val position = deck.positionNanos() / NANOS_PER_MS
         val asked = target != null
@@ -274,6 +277,10 @@ internal class SkinemaPlayback(
         // A player told to move can still read as it was before it has begun to. An end is an end wherever it was going.
         if (asked && off > JUMP_MS && state != VideoPlayer.State.Ended && now - head.atNanos < SETTLE_NANOS) return head
         target = null
+        // The sound begins later than the player says, and stops for a moment on a busy machine, so what was worked out runs
+        // ahead of it. Looked at soon after anything of the kind, and ever less often while it holds.
+        val holds = running == head.running && !asked && off < DRIFT_MS
+        checkAfter = if (holds) (checkAfter * 2).coerceAtMost(CHECK_NANOS) else CHECK_SOON_NANOS
         if (running == head.running && off < DRIFT_MS) return head
         val jumped = !asked && off > JUMP_MS && state != VideoPlayer.State.Ended
         return head.copy(positionMs = position, atNanos = now, running = running, jump = if (jumped) head.jump + 1 else head.jump)
@@ -288,15 +295,16 @@ internal class SkinemaPlayback(
         if (target != null) return SETTLE_STEP_NANOS
         if (!now.playhead.running) return IDLE_NANOS
         val left = now.durationMs?.let { (it - now.playhead.at(clock())) * NANOS_PER_MS } ?: CHECK_NANOS
-        return (left + LAP_MARGIN_NANOS).coerceIn(LAP_MARGIN_NANOS, CHECK_NANOS)
+        return (left + LAP_MARGIN_NANOS).coerceAtMost(checked + checkAfter - clock()).coerceAtLeast(LAP_MARGIN_NANOS)
     }
 
     private companion object {
         val log = LoggerFactory.getLogger(SkinemaPlayback::class.java)
         const val NANOS_PER_MS = 1_000_000L
 
-        /** The sound card's clock and the machine's part by parts in a million, so this is seldom enough. */
-        const val CHECK_NANOS = 10_000L * NANOS_PER_MS
+        /** The two clocks part by parts in a million, and what this is for is a sound that stood for a moment. */
+        const val CHECK_NANOS = 5_000L * NANOS_PER_MS
+        const val CHECK_SOON_NANOS = 250L * NANOS_PER_MS
         const val IDLE_NANOS = 60_000L * NANOS_PER_MS
         const val LAP_MARGIN_NANOS = 50L * NANOS_PER_MS
         const val SETTLE_NANOS = 2_000L * NANOS_PER_MS
