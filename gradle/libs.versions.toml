@@ -324,3 +324,4 @@ versions                        = { id = "io.github.ben-manes.versions",        
 ksp                             = { id = "com.google.devtools.ksp",                   version.ref = "ksp" }
 android-kmp-library             = { id = "com.android.kotlin.multiplatform.library" }
 android-application             = { id = "com.android.application" }
+android-library                 = { id = "com.android.library" }

@@ -237,8 +237,10 @@ def carried(root: Path) -> set[Path]:
 def classes_of(module: Path) -> dict[str, Path]:
     """The newest class file of each name the module's JVM and Android compilations left."""
     newest: dict[str, Path] = {}
-    for target in ("android/main", "jvm/main", "desktop/main", "main"):
-        base = module / "build/classes/kotlin" / target
+    # A library for the phone alone is compiled by the Android plugin, which keeps its classes among its own files.
+    bases = [module / "build/classes/kotlin" / target for target in ("android/main", "jvm/main", "desktop/main", "main")]
+    bases += sorted((module / "build/intermediates/built_in_kotlinc").glob("*/compile*Kotlin/classes"))
+    for base in bases:
         for path in base.rglob("*.class") if base.is_dir() else ():
             rel = path.relative_to(base).as_posix()
             if rel not in newest or path.stat().st_mtime > newest[rel].stat().st_mtime:

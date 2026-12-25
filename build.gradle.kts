@@ -1,6 +1,9 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.dsl.Lint
+import dev.hivens.android.launcherApi
 import dev.hivens.android.launcherLint
+import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import java.time.Duration
 
@@ -13,6 +16,7 @@ plugins {
     alias(libs.plugins.buildconfig) apply false
     alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.versions)
 }
 
@@ -99,6 +103,19 @@ subprojects {
                 lint { launcherLint(rootDir) }
             }
         }
+    }
+    // A module that runs on a phone alone. All of them are compiled the same way, so each says its name and what it needs.
+    pluginManager.withPlugin("com.android.library") {
+        extensions.configure<LibraryExtension> {
+            compileSdk { launcherApi(providers) }
+            defaultConfig { minSdk = 31 }
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_25
+                targetCompatibility = JavaVersion.VERSION_25
+            }
+            lint { launcherLint(rootDir) }
+        }
+        extensions.configure<KotlinBaseExtension> { jvmToolchain(25) }
     }
     pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
         pluginManager.apply("com.android.lint")
@@ -378,6 +395,9 @@ gradle.projectsEvaluated {
 // the Android job, which has one. A multiplatform module with an Android target is NOT an application and stays here,
 // reached through its `desktopTest`.
 //
+// A library for a phone alone is left out for the same reason. None has tests, and no job would run them: the first
+// one written needs its `testDebugUnitTest` named in the Android job.
+//
 // buildSrc is not here and cannot be: it is a build of its own and the root build cannot name its tasks.
 val moduleTests = tasks.register("moduleTests") {
     group = "verification"
@@ -391,7 +411,7 @@ val moduleTestClasses = tasks.register("moduleTestClasses") {
 }
 gradle.projectsEvaluated {
     val suites = rootProject.subprojects
-        .filterNot { it.plugins.hasPlugin("com.android.application") }
+        .filterNot { it.plugins.hasPlugin("com.android.application") || it.plugins.hasPlugin("com.android.library") }
         .mapNotNull { project -> project.tasks.findByName("desktopTest") ?: project.tasks.findByName("test") }
     moduleTests.configure { dependsOn(suites) }
     // In a multiplatform module the suite is a lifecycle task over the ones that run.

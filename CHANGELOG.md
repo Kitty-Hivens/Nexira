@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Modules for a phone alone are plain Android libraries
+
+- `android-context`, `clipboard-android`, `opener-android`, `backgrounds-tilt`, `file-picker-android`, `playback-media3` and `raster-android` were multiplatform projects with one target and no tests, and every build warned of their unused source sets. They apply `com.android.library` now, their sources lie in `src/main`, and what they share is set once in the root build file. The application carries the same 111 modules and the same services as before.
+- `check-android-api.py` reads the classes where that plugin leaves them.
+
 ### A screen over the page leaves the page where it is
 
 - `PagesKeys.Standing` is the page a composition stands on: the one shown, or the one under a screen shown over it. `ProvideWhere` reads it, so the right rail, hidden on the home and on a pack, stays hidden as the settings or the builds of a pack open over them. It took the screen on top for the place, and the whole page moved over for the rail. `PagesHostWidget` draws the same page under, which it kept on its own.
