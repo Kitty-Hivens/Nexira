@@ -20,6 +20,15 @@ fun soundPlayback(source: PlaybackSource, want: PlaybackWant, open: (MediaInput,
     System::nanoTime,
 )
 
+/** A [Playback] of a picture and its sound over the players [open] makes, which are closed with it. */
+fun videoPlayback(source: PlaybackSource, want: PlaybackWant, open: (MediaInput, PlaybackWant) -> VideoPlayer): Playback = SkinemaPlayback(
+    source,
+    want,
+    { next, wanted -> open(next.input(), wanted).let { PlayerDeck(it, revives = true, onClose = it::closeAsync) } },
+    Dispatchers.IO,
+    System::nanoTime,
+)
+
 /**
  * A [Playback] of a player another part opened on [file] and draws, a wallpaper's. It moves and pauses that player, and
  * closing it leaves the player as it is. Not for a player with sound alone, and never [Playback.load] it.

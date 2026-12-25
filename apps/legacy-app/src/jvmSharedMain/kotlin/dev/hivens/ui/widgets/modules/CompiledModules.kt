@@ -92,6 +92,7 @@ import dev.hivens.content.kit.ContentKitModule
 import dev.hivens.backgrounds.BackgroundsModule
 import dev.hivens.places.PlacesModule
 import dev.hivens.media.player.MediaModule
+import dev.hivens.video.fetch.VideoFetchModule
 import dev.hivens.sky.SkyModule
 import dev.hivens.packs.place.PacksPlaceModule
 import dev.hivens.sound.SoundModule
@@ -133,7 +134,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, SmartyCraftModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, PackPageCardModule, LayoutContainersModule, RailsModule, TitleBarModule, TrailModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayerModule, MusicModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, DiagnosticsModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesModule, NoticesNxModule, ActivityModule, AccountsNxModule, ActivityNxModule, WorldsModule, WorldsNxModule, PlayerModule, MusicModule, PlayersModule, NewsModule, CuratedModule, MinecraftNewsModule, PacksNewsModule, SyndicationModule, NewsFeedModule, MediaModule, VideoFetchModule, BackgroundsModule,
         SoundModule, SoundAxisModule, SoundNxModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,

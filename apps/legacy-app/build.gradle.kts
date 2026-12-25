@@ -175,6 +175,9 @@ kotlin {
                 implementation(project(":modules:news-feed"))
                 // The media module, which plays a video in place and over the window.
                 implementation(project(":modules:media"))
+                implementation(project(":modules:video-api"))
+                implementation(project(":modules:video-fetch-api"))
+                implementation(project(":modules:video-fetch"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":pages:home-page-api"))
                 implementation(project(":pages:browse-page-api"))
@@ -371,6 +374,7 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.activity.compose)
                 implementation(project(":modules:backgrounds-skinema"))
+                implementation(project(":modules:video-skinema"))
                 implementation(project(":modules:backgrounds-tilt"))
                 // The raster codec on a phone, found by the raster contract on the class path.
                 implementation(project(":modules:playback-media3"))
@@ -439,7 +443,9 @@ kotlin {
                 implementation(libs.libnotify)
                 // What plays, on the desktop: the engine, a video wallpaper as a player, and the desktop's media controls.
                 implementation(project(":modules:playback-skinema"))
+                implementation(project(":modules:video-fetch-ytdlp"))
                 implementation(project(":modules:backgrounds-skinema"))
+                implementation(project(":modules:video-skinema"))
                 implementation(project(":modules:media-session"))
                 // Where decoded sound leaves, as a contract the host reads like any
                 // other module's and a provider the assembly names. The host owns

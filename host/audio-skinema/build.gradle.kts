@@ -9,6 +9,7 @@ kotlin {
 }
 
 dependencies {
+    api(project(":host:audio-api"))
     api(libs.libsound.core)
     api(libs.skinema.core)
 

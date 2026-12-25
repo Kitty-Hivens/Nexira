@@ -49,6 +49,7 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
             player.repeatMode = repeatOf(want.loop)
             player.playWhenReady = !want.paused
             player.addListener(this)
+            if (want.startMs > 0L) player.seekTo(want.startMs)
             start(source)
         }
     }

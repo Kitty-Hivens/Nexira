@@ -46,8 +46,9 @@ kotlin {
                 api(project(":kernel:scope"))
                 // The catalogue's shots, which the gallery is built from.
                 implementation(project(":modules:catalogue-api"))
-                // What counts as a video, and the window's video a shot that is one opens in.
+                // What counts as a video, and the player a shot that is one plays in, drawn by its kind.
                 implementation(project(":modules:media-api"))
+                implementation(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))

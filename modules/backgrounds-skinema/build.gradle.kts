@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":host:audio-api"))
     implementation(project(":host:audio-skinema"))
     implementation(project(":host:skinema-playback"))
+    implementation(project(":host:skinema-picture"))
     implementation(project(":modules:i18n-api"))
     implementation(project(":ui:nx-ui"))
     implementation(libs.compose.foundation)

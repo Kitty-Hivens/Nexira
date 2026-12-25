@@ -33,6 +33,13 @@
 :modules:backgrounds-skinema
 :modules:backgrounds-tilt
 :modules:media-session
+# A video: the picture's contract with skinema's answer to it, and what fetches one. They take the place of the engine's
+# media library, which the player reached through.
+:modules:video-api
+:modules:video-skinema
+:modules:video-fetch-api
+:modules:video-fetch
+:modules:video-fetch-ytdlp
 :apps:authlib-agent
 :modules:background-api
 :pages:background-page

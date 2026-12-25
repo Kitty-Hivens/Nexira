@@ -42,6 +42,7 @@ object NxUi {
      * 2.1: [NxField] takes the room inside it.
      *
      * 2.2: [NxRailItem] and [NxRailGlyph], an item of a rail, and [rememberWindowEdges], what the system keeps of the window.
+     * `onKeyDown` reads a key for a jar of both platforms.
      */
     val VERSION: ApiVersion = ApiVersion(2, 2)
 }

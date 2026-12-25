@@ -1,11 +1,11 @@
 # audio-skinema
 
-Поток `audio-api` в виде приёмника, который берёт плеер skinema:
+Плеер skinema, который слышно через поток `audio-api`:
 
 ```kotlin
-VideoPlayer(input = input, audio = true, sink = AudioOutput.found.open(stream)?.forSkinema())
+val player = openSkinema(MediaInput.File(path), AudioStream(AudioRole.Video, name = "Video"))
 ```
 
-Плеер сам закрывает переданный приёмник. Если плеер не создался, закройте приёмник сами.
+Бросает исключение, если skinema не загрузилась (это `LinkageError`) или её отключили в режиме восстановления (`SkinemaGate`). Файл, который она не читает, это плеер в состоянии ошибки.
 
-`SkinemaGate.enabled` равен false, если skinema отключили в режиме восстановления. Проверяйте его, прежде чем открывать плеер.
+`AudioSink.forSkinema()` это один только поток в виде приёмника для такого плеера, который его и закроет.

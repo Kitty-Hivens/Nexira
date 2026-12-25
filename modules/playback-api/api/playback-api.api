@@ -86,18 +86,20 @@ public final class dev/hivens/playback/api/PlaybackState {
 
 public final class dev/hivens/playback/api/PlaybackWant {
 	public fun <init> ()V
-	public fun <init> (ZFZLjava/lang/String;)V
-	public synthetic fun <init> (ZFZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZFZLjava/lang/String;J)V
+	public synthetic fun <init> (ZFZLjava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()F
 	public final fun component3 ()Z
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (ZFZLjava/lang/String;)Ldev/hivens/playback/api/PlaybackWant;
-	public static synthetic fun copy$default (Ldev/hivens/playback/api/PlaybackWant;ZFZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/playback/api/PlaybackWant;
+	public final fun component5 ()J
+	public final fun copy (ZFZLjava/lang/String;J)Ldev/hivens/playback/api/PlaybackWant;
+	public static synthetic fun copy$default (Ldev/hivens/playback/api/PlaybackWant;ZFZLjava/lang/String;JILjava/lang/Object;)Ldev/hivens/playback/api/PlaybackWant;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLoop ()Z
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPaused ()Z
+	public final fun getStartMs ()J
 	public final fun getVolume ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

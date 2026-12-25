@@ -1,11 +1,11 @@
 # audio-skinema
 
-A stream of `audio-api` as the sink a skinema player takes:
+A skinema player heard on a stream of `audio-api`:
 
 ```kotlin
-VideoPlayer(input = input, audio = true, sink = AudioOutput.found.open(stream)?.forSkinema())
+val player = openSkinema(MediaInput.File(path), AudioStream(AudioRole.Video, name = "Video"))
 ```
 
-The player closes the sink it was given. If the player fails to construct, close it yourself.
+It throws where skinema does not load, a `LinkageError`, and where the person turned it off in recovery (`SkinemaGate`). A file it cannot read is a player that fails.
 
-`SkinemaGate.enabled` is false where the person turned skinema off in recovery. Ask it before you open a player.
+`AudioSink.forSkinema()` is the stream alone as the sink such a player takes, which closes it.

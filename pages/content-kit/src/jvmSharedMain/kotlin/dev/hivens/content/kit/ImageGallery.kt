@@ -1,9 +1,9 @@
 package dev.hivens.content.kit
 
-import dev.hivens.media.api.MediaKeys
-import dev.hivens.media.api.VideoShow
+import dev.hivens.media.api.MediaWidgets
+import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.isVideoUrl
-import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.media.api.videoWidget
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -79,6 +79,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
+import dev.hivens.widget.api.LocalWidgetRegistry
 
 /**
  * One gallery item: a still [Image] or a [Video]. The strip shows the light
@@ -166,8 +167,9 @@ private val CELL_GAP = 12.dp
  * Tapping a shot opens [GalleryLightbox] over the whole window; arrows /
  * arrow-keys page, the scrim / Esc / close button dismiss.
  *
- * A video opens over the window through [MediaKeys.ShowVideo], where a media module
- * plays one. Without one a video cell opens nothing.
+ * A video plays in its own cell, by the media module's widget, which has the way to
+ * the full screen. One at a time: starting another puts the first back to its still.
+ * Without a media module a video cell opens nothing.
  */
 @Composable
 fun ImageGallery(
@@ -185,7 +187,7 @@ fun ImageGallery(
         media.map { if (it is GalleryMedia.Image) seen++ else -1 }
     }
     var lightbox by remember(media) { mutableStateOf<Int?>(null) }
-    val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
+    var playing by remember(media) { mutableStateOf<Int?>(null) }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // How many cells of at least MIN_CELL fit, counting the gaps between
@@ -207,11 +209,12 @@ fun ImageGallery(
                     row.forEach { (index, item) ->
                         GalleryCell(
                             item     = item,
+                            playing  = playing == index,
                             modifier = Modifier.weight(1f),
                             onClick  = {
                                 when (item) {
                                     is GalleryMedia.Image -> lightbox = imageIndices[index]
-                                    is GalleryMedia.Video -> showOverWindow?.invoke(VideoShow(item.url, item.thumb))
+                                    is GalleryMedia.Video -> playing = index
                                 }
                             },
                         )
@@ -244,7 +247,8 @@ fun ImageGallery(
  * every shot.
  */
 @Composable
-private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> Unit) {
+private fun GalleryCell(item: GalleryMedia, playing: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val player = if (playing && item is GalleryMedia.Video) LocalWidgetRegistry.current[MediaWidgets.Video] else null
     val shape = NxShapes.card
     // The surface draws the hover state itself, inside its own clip. Left to the
     // clickable it was painted on the node above, which is not clipped to the
@@ -258,7 +262,8 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
             .fillMaxHeight()
             .clip(shape)
             .layerTrigger()
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            // The player takes its own presses, and a press beside it starts nothing again.
+            .clickable(interactionSource = interaction, indication = null, enabled = player == null, onClick = onClick),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().aspectRatio(CELL_ASPECT)) {
@@ -269,7 +274,9 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
                         contentScale       = ContentScale.Crop,
                         modifier           = Modifier.fillMaxSize(),
                     )
-                    is GalleryMedia.Video -> {
+                    is GalleryMedia.Video -> if (player != null) {
+                        player.Render(remember(item) { videoWidget("content.gallery.video", VideoEmbed(url = item.url, posterUrl = item.thumb)) })
+                    } else {
                         if (item.thumb != null) {
                             AsyncImage(
                                 model              = item.thumb,

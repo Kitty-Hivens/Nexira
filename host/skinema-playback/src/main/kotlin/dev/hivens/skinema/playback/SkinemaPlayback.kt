@@ -66,7 +66,11 @@ internal class SkinemaPlayback(
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     init {
-        synchronized(lock) { renew() }
+        synchronized(lock) {
+            renew()
+            // Asked of a player still opening, which gets there with its first picture and its first sound.
+            deck?.takeIf { want.startMs > 0L }?.let { move(it, want.startMs) }
+        }
     }
 
     override fun play() = withDeck { deck ->

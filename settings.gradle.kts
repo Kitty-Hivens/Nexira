@@ -156,9 +156,6 @@ val androidSdkKnown = System.getenv("ANDROID_HOME") != null ||
 // end of file and took the test leg of a release run with it.
 val androidAppWanted = providers.gradleProperty("nexira.androidApp").orNull != "off"
 if (androidSdkKnown && androidAppWanted) include(":apps:android-app")
-// Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
-// Its own seam: consumed by the UI only, unknown to the launch engine.
-include(":engine:client-media")
 // Tray seam carved out of app: :client-tray holds the TrayController SPI
 // and its libtray-backed impl. It depends only on libtray -- the launch engine
 // and auth are off-limits by construction, so a tray action can never block on
@@ -346,13 +343,21 @@ include(":host:audio-api")
 include(":host:audio-libsound")
 // A stream of it as the sink a skinema player takes.
 include(":host:audio-skinema")
-// A skinema player as a playback, for the engine and for a wallpaper a player drives.
+// A skinema player as a playback, for the engines and for a wallpaper a player drives, and its picture as something to draw.
 include(":host:skinema-playback")
+include(":host:skinema-picture")
 include(":modules:sound")
 // Playing one file, and the answers to it: skinema on a desktop, Media3 on a phone. Above the sound and below the player.
 include(":modules:playback-api")
 include(":modules:playback-skinema")
 include(":modules:playback-media3")
+// A playback with a picture, and skinema's answer to it.
+include(":modules:video-api")
+include(":modules:video-skinema")
+// The address of a video as a file: who keeps the files, and what fetches from a page of a video service.
+include(":modules:video-fetch-api")
+include(":modules:video-fetch")
+include(":modules:video-fetch-ytdlp")
 // The player: the channel, what holds it, and the commands that drive it.
 include(":modules:player-api")
 include(":modules:player")

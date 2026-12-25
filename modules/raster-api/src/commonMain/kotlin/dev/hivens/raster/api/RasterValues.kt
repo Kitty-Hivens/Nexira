@@ -53,6 +53,23 @@ fun Raster.toArgb(): IntArray = IntArray(width * height) { i ->
     (a shl 24) or (r shl 16) or (g shl 8) or b
 }
 
+/** Turned clockwise by [degrees], a multiple of 90. */
+fun Raster.turned(degrees: Int): Raster {
+    val turn = ((degrees % 360) + 360) % 360
+    if (turn == 0) return this
+    val sideways = turn % 180 != 0
+    val turnedWidth = if (sideways) height else width
+    val out = ByteArray(pixels.size)
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val toX = when (turn) { 90 -> height - 1 - y; 180 -> width - 1 - x; else -> y }
+            val toY = when (turn) { 90 -> x; 180 -> height - 1 - y; else -> width - 1 - x }
+            pixels.copyInto(out, (toY * turnedWidth + toX) * 4, (y * width + x) * 4, (y * width + x) * 4 + 4)
+        }
+    }
+    return Raster(turnedWidth, if (sideways) width else height, out)
+}
+
 /** The alpha at [x], [y], 0 to 255. */
 fun Raster.alphaAt(x: Int, y: Int): Int = pixels[(y * width + x) * 4 + 3].toInt() and 0xFF
 

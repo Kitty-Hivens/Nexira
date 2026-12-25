@@ -29,8 +29,8 @@ object ContentKitModule : CompiledModule {
     // Offered by its id, so a page that draws with it requires it and brings it in.
     override val version: ApiVersion = ApiVersion(1, 0)
 
-    // Each read where it is brought in: the catalogue's shots the gallery is built from, the window's video a shot that
-    // is a video opens in, the words by the language module and the look the kit draws in.
+    // Each read where it is brought in: the catalogue's shots the gallery is built from, the player a shot that is a
+    // video plays in, the words by the language module and the look the kit draws in.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,

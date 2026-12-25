@@ -32,6 +32,8 @@ data class PlaybackWant(
     val loop: Boolean = false,
     /** What its stream is called in the desktop's volume mixer, for as long as it is open. Pass it translated. */
     val name: String? = null,
+    /** Where it starts. Nothing before it is shown or heard. */
+    val startMs: Long = 0L,
 )
 
 /**

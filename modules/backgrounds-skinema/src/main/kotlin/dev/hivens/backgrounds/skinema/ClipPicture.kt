@@ -4,6 +4,7 @@ import dev.hivens.playback.api.Picture
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.Rasters
 import dev.hivens.raster.api.fitInto
+import dev.hivens.raster.api.turned
 
 /** A card's cover and the desktop's own are no larger. */
 private const val EDGE = 512
@@ -35,24 +36,4 @@ private fun Raster.isFlat(): Boolean {
         }
     }
     return (0..2).all { high[it] - low[it] < FLAT }
-}
-
-/** Clockwise by quarter turns. */
-private fun Raster.turned(degrees: Int): Raster {
-    val turn = ((degrees % 360) + 360) % 360
-    if (turn == 0) return this
-    val sideways = turn % 180 != 0
-    val turnedWidth = if (sideways) height else width
-    val out = ByteArray(pixels.size)
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val (toX, toY) = when (turn) {
-                90 -> height - 1 - y to x
-                180 -> width - 1 - x to height - 1 - y
-                else -> y to width - 1 - x
-            }
-            pixels.copyInto(out, (toY * turnedWidth + toX) * 4, (y * width + x) * 4, (y * width + x) * 4 + 4)
-        }
-    }
-    return Raster(turnedWidth, if (sideways) width else height, out)
 }

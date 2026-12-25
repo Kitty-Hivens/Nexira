@@ -1,0 +1,33 @@
+public abstract interface class dev/hivens/video/api/Video : java/lang/AutoCloseable {
+	public abstract fun Picture (Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;I)V
+	public abstract fun getPlayback ()Ldev/hivens/playback/api/Playback;
+	public abstract fun getSize ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun glance (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/video/api/VideoApi {
+	public static final field $stable I
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/video/api/VideoApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/video/api/VideoEngine {
+	public static final field Companion Ldev/hivens/video/api/VideoEngine$Companion;
+	public abstract fun open (Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;Z)Ldev/hivens/video/api/Video;
+	public static synthetic fun open$default (Ldev/hivens/video/api/VideoEngine;Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;ZILjava/lang/Object;)Ldev/hivens/video/api/Video;
+	public abstract fun stills (Ldev/hivens/playback/api/PlaybackSource;)Ldev/hivens/video/api/VideoStills;
+}
+
+public final class dev/hivens/video/api/VideoEngine$Companion {
+	public final fun getFound ()Ldev/hivens/video/api/VideoEngine;
+}
+
+public final class dev/hivens/video/api/VideoEngine$DefaultImpls {
+	public static synthetic fun open$default (Ldev/hivens/video/api/VideoEngine;Ldev/hivens/playback/api/PlaybackSource;Ldev/hivens/playback/api/PlaybackWant;ZILjava/lang/Object;)Ldev/hivens/video/api/Video;
+}
+
+public abstract interface class dev/hivens/video/api/VideoStills : java/lang/AutoCloseable {
+	public abstract fun at (JILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

@@ -25,6 +25,19 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The video player is drawn anew, over parts of its own
+
+- `media` draws the player and nothing else. It opened skinema, waited for its seeks, fetched files and ran yt-dlp. Now it asks `video-fetch-api` for the file of an address and `video-api` for a playback with a picture, so it names no decoder and is a plain jar for both platforms. `engine/client-media` is gone.
+- `video-fetch-api` 1.0, answered by `video-fetch`, which keeps the files in `video-cache` and fetches the plain ones. A module that fetches from elsewhere contributes a `VideoFetcher`, and `video-fetch-ytdlp` does for the pages of video services. A fetch is a state in `VideoFetchKeys.Fetches`, asked for and stopped by commands.
+- `video-api` 1.0, answered by `video-skinema` on a desktop and on a phone: a `Video` is a `Playback` with a picture, its size, a small copy of the frame for its colours, and `VideoStills` for a picture at any place. `PlaybackWant.startMs` of `playback-api` says where a playback starts.
+- One video for each address, whoever shows it. The page and the full screen ran two players and handed the position, the volume and the pause from one to the other. `VideoHandoff`, the poll of the position five times a second and the wait for a seek to land are gone. One level of sound is for every video, and the wheel over its sign turns it.
+- The full screen is the window's, and the window is given back the way it was. It was a layer over the window (#455).
+- The controls stand at the foot of the picture on a shade of their own, so they are read on a white frame: a thin timeline over the whole width and one row of plain signs. A press on the timeline goes there, a drag takes the picture along, and over the pointer stands the frame of that place. The keys and the double click of every player work.
+- Where the picture leaves its bounds bare they are lit by its colours: 32 pixels of the frame a few times a second, softened and drawn over the whole (#457).
+- A video of a pack's gallery plays in its own cell. It opened over the whole window.
+- A video with no controls shows its poster or what lies under it until it plays, where it laid a dark plate over it.
+- Opening a skinema player is written once, `openSkinema` of `audio-skinema`, and taking its frames once, `PlayerPicture` of `skinema-picture`, which the wallpaper draws through as well.
+
 ### Fixed
 
 - A press on the boot screen stays there. The interface is under it before it is gone, and it took the press.
@@ -54,7 +67,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An entry of the rail is active by the way the person went: the last page of the history an entry opens. A project opened from the catalogue marks the catalogue, where it always marked home, and the browse opened from a pack marks home, where it marked nothing. `rails-api` 1.0 lets a widget of another module be such an entry, and the account button is one, marked in the style the rail is set to.
 - The caption buttons and the lane the window is dragged by go through `WindowKeys`, which the window answered already. `DesktopWindowFrame`, `WindowFrame` and the locals that handed the window down (`LocalWindow`, `LocalFrameRegions`, `LocalChromeClose`, `LocalWindowHide`, `LocalWindowClass`, `LocalRightRailSheet`) are gone.
 - An entry whose screen no module brings is not drawn. `nav.screen` is on Android too.
-- `nx-ui` 2.2: `NxRailItem`, `NxRailGlyph` and `rememberWindowEdges`.
+- `nx-ui` 2.2: `NxRailItem`, `NxRailGlyph`, `rememberWindowEdges`, and `onKeyDown`, which reads a key for a jar of both platforms.
 
 ### A page says what it is called
 
