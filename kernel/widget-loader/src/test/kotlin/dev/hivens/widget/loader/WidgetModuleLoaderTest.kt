@@ -604,6 +604,7 @@ class WidgetModuleLoaderTest {
         assertEquals(setOf("stranger", "base", "user", "newer"), loaded.keys)
         assertSame(loaded.getValue("base").loader.loadClass(API), loaded.getValue("user").loader.loadClass(API))
         listOf("stranger", "newer").forEach { id -> assertFailsWith<ClassNotFoundException>(id) { loaded.getValue(id).loader.loadClass(API) } }
+        assertEquals(mapOf("stranger" to emptySet(), "base" to emptySet(), "user" to setOf("wobble"), "newer" to emptySet()), loaded.mapValues { it.value.sees })
     }
 
     @Test

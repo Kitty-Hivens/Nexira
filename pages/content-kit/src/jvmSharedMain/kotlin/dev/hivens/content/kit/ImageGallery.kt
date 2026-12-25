@@ -6,7 +6,7 @@ import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isVideoUrl
 import dev.hivens.media.api.videoWidget
-import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.PublishSource
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -194,11 +193,7 @@ fun ImageGallery(
     var playing by remember(media) { mutableStateOf<Int?>(null) }
     // One of them on the full screen leads to the others, by the names they have here.
     val videos = remember(media) { media.filterIsInstance<GalleryMedia.Video>().map { VideoShow(it.url, it.thumb, it.title) } }
-    val tell = rememberScopedCommand(MediaKeys.SetPlaylist)
-    DisposableEffect(videos, tell) {
-        if (videos.isNotEmpty()) tell?.invoke(videos)
-        onDispose { if (videos.isNotEmpty()) tell?.invoke(emptyList()) }
-    }
+    if (videos.isNotEmpty()) PublishSource(MediaKeys.Playlist, videos)
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // How many cells of at least MIN_CELL fit, counting the gaps between

@@ -147,12 +147,13 @@ class PropRowsRenderProbe {
                     ) {
                         for (i in 0 until descriptor.elementsCount) {
                             val name = descriptor.getElementName(i)
+                            val value = rowValue(descriptor.getElementDescriptor(i), values.getValue(name)) ?: continue
                             PropFieldRow(
                                 label       = descriptor.getElementAnnotations(i)
                                     .filterIsInstance<PropLabel>().firstOrNull()?.value ?: name,
                                 element     = descriptor.getElementDescriptor(i),
                                 annotations = descriptor.getElementAnnotations(i),
-                                current     = values.getValue(name),
+                                current     = value,
                                 onChange    = {},
                             )
                         }

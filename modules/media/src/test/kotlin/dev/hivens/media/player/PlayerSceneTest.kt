@@ -199,7 +199,7 @@ class PlayerSceneTest {
     fun `the row stands where its model's does`() {
         val engine = PretendedEngine(durationMs = 250_000)
         Stand(2558, 1438, engine) { }.use { stand ->
-            stand.shown.setPlaylist(listOf("a", "b", "c").map { VideoShow("https://example.com/$it.mp4", title = "Foreground Eclipse - You May Not Want To Hear This But", by = "Anime Token Music") }.let { listOf(it[1], it[0].copy(url = Stand.URL), it[2]) })
+            stand.playlist.value = listOf("a", "b", "c").map { VideoShow("https://example.com/$it.mp4", title = "Foreground Eclipse - You May Not Want To Hear This But", by = "Anime Token Music") }.let { listOf(it[1], it[0].copy(url = Stand.URL), it[2]) }
             stand.window.value = stand.window.value.copy(visibility = WindowVisibility.Fullscreen)
             stand.shown.show(VideoShow(Stand.URL))
             stand.settle()
@@ -229,7 +229,7 @@ class PlayerSceneTest {
     fun `one of several leads on, stays on the full screen, and its end leads on too`() = Stand(1280, 720) { }.use { stand ->
         val b = "https://example.com/b.mp4"
         stand.fetches.value += (b to VideoFetch.Ready(Paths.get("b.mp4")))
-        stand.shown.setPlaylist(listOf(VideoShow(Stand.URL, title = "First"), VideoShow(b, title = "Second")))
+        stand.playlist.value = listOf(VideoShow(Stand.URL, title = "First"), VideoShow(b, title = "Second"))
         stand.shown.expand(VideoShow(Stand.URL))
         stand.settle()
         stand.scene.press(Key.N)
@@ -247,7 +247,7 @@ class PlayerSceneTest {
 
     @Test
     fun `back leads to the start of a video that has gone on for a while`() = overWindow {
-        shown.setPlaylist(listOf(VideoShow("https://example.com/b.mp4"), VideoShow(Stand.URL)))
+        playlist.value = listOf(VideoShow("https://example.com/b.mp4"), VideoShow(Stand.URL))
         settle()
         playback.seek(30_000)
         scene.press(Key.P)
@@ -257,7 +257,7 @@ class PlayerSceneTest {
 
     @Test
     fun `repeat is the video's own, and its end leads nowhere then`() = overWindow {
-        shown.setPlaylist(listOf(VideoShow(Stand.URL), VideoShow("https://example.com/b.mp4")))
+        playlist.value = listOf(VideoShow(Stand.URL), VideoShow("https://example.com/b.mp4"))
         scene.press(Key.R)
         assertEquals("loop true", playback.told.last())
         playback.end()

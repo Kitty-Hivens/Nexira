@@ -127,11 +127,13 @@ fun CataloguePackDetailScreen(
     )
     val page = rememberScopedSource(CatalogueKeys.PackPage).valueOrNull()?.takeIf { it.visit == visit }
     val status = page?.status ?: PackPageStatus.Loading
+    val loaded = (status as? PackPageStatus.Loaded)?.details
 
     // The install is the packs module's and runs on past this screen. Matched on the
-    // pack, so a return here finds an install started before the reader left.
+    // pack, so a return here finds an install started before the reader left, and by the id the
+    // source answers with, since a link opens the page under the pack's short name.
     val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
-    val active = installs.values.firstOrNull { it.origin == origin && it.packId == packId }
+    val active = installs.values.firstOrNull { it.origin == origin && it.packId == (loaded?.id ?: packId) }
     val installingVersion = (active?.status as? InstallStatus.Running)?.let { active.versionId }
     val installError = (active?.status as? InstallStatus.Failed)?.let { installFailureText(it.refusedLoader) }
 
@@ -154,7 +156,6 @@ fun CataloguePackDetailScreen(
         mutableStateOf(PackTab.Description)
     }
     var tab by tabState
-    val loaded = (status as? PackPageStatus.Loaded)?.details
     // Until the page is read, what it was called on a visit before, and the id where there was none.
     val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
     val setName = rememberScopedCommand(PageKeys.SetName)

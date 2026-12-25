@@ -49,6 +49,8 @@ data class LoadedWidgetModule(
     val requires: Map<String, ApiVersion> = emptyMap(),
     /** The packages of each API it publishes, by API id. */
     val published: Map<String, Set<String>> = emptyMap(),
+    /** The names whose code it sees: what it requires, and what it uses where that is there in a version that serves. */
+    val sees: Set<String> = emptySet(),
 ) : WidgetModuleResult
 
 /**
@@ -453,7 +455,7 @@ class WidgetModuleLoader(
                         loader.release()
                         return RejectedWidgetModule(jar, fault)
                     }
-                    LoadedWidgetModule(id, candidate.name, jar, registry, loader, contributions, readStrings(opened, id), candidate.requires, candidate.apiPackages)
+                    LoadedWidgetModule(id, candidate.name, jar, registry, loader, contributions, readStrings(opened, id), candidate.requires, candidate.apiPackages, shown)
                 }
             }
         }

@@ -233,8 +233,10 @@ class ProjectPageModel(
         if (failed && v.installed == null) open.publish(v.id, null) else publish(v)
     }
 
-    private suspend fun loadCatalogue(v: Visit, projectId: String) {
-        val found = withContext(Dispatchers.IO) { modrinth.resolveProject(projectId) }
+    private suspend fun loadCatalogue(v: Visit, idOrName: String) {
+        val found = withContext(Dispatchers.IO) { modrinth.resolveProject(idOrName) }
+        // A link opens the page under the project's short name, and what a pack holds is listed by id.
+        val projectId = found.id
         v.project = found
         edit(v) { it.copy(project = found.toDetails()) }
         // The rail fills with the header rather than seconds after it.

@@ -183,6 +183,18 @@ class SettingsDomainFilesTest {
     }
 
     @Test
+    fun `a lost former file is given back what was written there, and costs the domain nothing`() {
+        SettingsDomainFiles(dir, legacy).of(MovedDomain).update { it.copy(volume = 2, name = "mine") }
+        for (left in listOf(null, "{\"other\": 1}")) {
+            if (left == null) Files.delete(legacy) else legacy.writeText(left)
+            assertEquals(Prefs(2, "mine"), SettingsDomainFiles(dir, legacy).of(MovedDomain).value.value)
+            val back = Json.parseToJsonElement(legacy.readText()).jsonObject
+            assertEquals(2, back.getValue("volume").jsonPrimitive.int)
+            if (left != null) assertEquals(1, back.getValue("other").jsonPrimitive.int)
+        }
+    }
+
+    @Test
     fun `a module loaded again with an older schema over a newer build's file writes nothing`() {
         val newer = object : SettingsDomain<Prefs>("test.prefs", Prefs.serializer()) {
             override fun defaults() = Prefs()

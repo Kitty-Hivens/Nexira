@@ -12,14 +12,10 @@ val player = LocalWidgetRegistry.current[MediaWidgets.Video]
 player?.Render(videoWidget("my.video", VideoEmbed(url)))  // in place, as large as its box
 ```
 
-A page with several videos tells them, and the player leads from one to the next. Take them away as the page goes:
+A page with several videos publishes them, and the player leads from one to the next for as long as the page is there:
 
 ```kotlin
-val tell = rememberScopedCommand(MediaKeys.SetPlaylist)
-DisposableEffect(videos) {
-    tell?.invoke(videos.map { VideoShow(it.url, it.still, title = it.title) })
-    onDispose { tell?.invoke(emptyList()) }
-}
+PublishSource(MediaKeys.Playlist, videos.map { VideoShow(it.url, it.still, title = it.title) })
 ```
 
 `isPlayableVideoUrl(url)` tells whether an address is a video at all.

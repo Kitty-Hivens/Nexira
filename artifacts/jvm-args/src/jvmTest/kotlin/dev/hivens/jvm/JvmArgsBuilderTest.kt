@@ -83,11 +83,11 @@ class JvmArgsBuilderTest {
     }
 
     @Test
-    fun `ZGenerational is not emitted for a runtime that removed it`() {
-        // JDK 24 dropped the flag: generational became the only ZGC mode and the
-        // option is rejected outright ("Unrecognized VM option"), so a pack on 24+
-        // would not start at all.
-        for (major in listOf(ZgcTuning.ZGENERATIONAL_REMOVED_IN, 25, 26)) {
+    fun `ZGenerational is not emitted for a runtime that does not know it`() {
+        // The flag came with the generations in JDK 21 and went in 24, where they
+        // are the only mode. It is rejected outright ("Unrecognized VM option") on
+        // either side of that, so a pack on 17 or on 24 would not start at all.
+        for (major in listOf(17, 20, 24, 25, 26)) {
             val args = ZgcTuning.Defaults.toArgs(javaMajor = major)
             assertFalse("-XX:+ZGenerational" in args, "emitted for Java $major: $args")
             assertTrue("-XX:+UnlockExperimentalVMOptions" in args, "the unlock still belongs")

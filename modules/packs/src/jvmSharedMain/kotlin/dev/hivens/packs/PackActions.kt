@@ -4,6 +4,7 @@ import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
+import dev.hivens.packs.instance.GameRunningException
 import dev.hivens.packs.instance.InstanceBusyException
 import dev.hivens.packs.sources.SourceCannotException
 import dev.hivens.packs.sources.SourceMissingException
@@ -286,6 +287,8 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
             OperationStatus.Done(back.installedVersion ?: confirmed.build)
         } catch (_: ReattachPreviewStaleException) {
             OperationStatus.PreviewStale
+        } catch (_: GameRunningException) {
+            OperationStatus.GameRunning
         }
     }
 
@@ -295,7 +298,7 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
  * accounts module is brought in, nobody is ever signed in. The
  * offline name is read at the press rather than taken from whatever was drawn, since
  * what the game runs as cannot lag behind the settings. With no identity at all
- * nothing starts, which the control offering Play already says. A pack that is not
+ * nothing starts, and a notice leads to the sign-in. A pack that is not
  * installed fails the way any launch does: logged and told to the person.
  *
  * Pressed while the startup sign-in is still finding out who the launcher is, the
@@ -330,7 +333,10 @@ internal fun launchPack(
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
         LaunchIdentity.Nobody -> scope.launch {
             val name = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
-            if (name.isNullOrBlank() || byName == null) return@launch
+            if (name.isNullOrBlank() || byName == null) {
+                notices.nobody(pack)
+                return@launch
+            }
             if (actions.launch(byName.named(name), pack)) notices.found(packId)
         }
     }

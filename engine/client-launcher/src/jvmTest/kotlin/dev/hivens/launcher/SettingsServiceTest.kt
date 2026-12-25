@@ -51,6 +51,32 @@ class SettingsServiceTest {
     }
 
     @Test
+    fun `a file that cannot be read is kept, and only what is chosen since is written`() {
+        val file = workDir / "settings.json"
+        val broken = "{\"audioVolume\": 0.3,, }"
+        Files.writeString(file, broken)
+        val svc = SettingsService(json, file)
+        assertEquals(SettingsData(), svc.getSettings())
+        svc.updateSettings { it.copy(audioQueueIndex = 3) }
+
+        val kept = Files.list(workDir).use { all -> all.filter { "unreadable" in it.fileName.toString() }.toList() }
+        assertEquals(broken, Files.readString(kept.single()))
+        assertEquals("{\"audioQueueIndex\":3}", Files.readString(file), "a default here would read as a choice")
+        assertEquals(3, SettingsService(json, file).getSettings().audioQueueIndex)
+    }
+
+    @Test
+    fun `an edit by hand that cannot be read costs a running launcher nothing`() {
+        val file = workDir / "settings.json"
+        val svc = SettingsService(json, file)
+        svc.updateSettings { it.copy(audioQueueIndex = 3) }
+        Files.writeString(file, "{")
+        svc.updateSettings { it.copy(audioVolume = 0.5f) }
+        val onDisk = json.decodeFromString<SettingsData>(Files.readString(file))
+        assertEquals(3 to 0.5f, onDisk.audioQueueIndex to onDisk.audioVolume)
+    }
+
+    @Test
     fun `getSettings returns defaults on a clean install`() {
         val svc = SettingsService(json, workDir / "settings.json")
         assertEquals(SettingsData(), svc.getSettings())

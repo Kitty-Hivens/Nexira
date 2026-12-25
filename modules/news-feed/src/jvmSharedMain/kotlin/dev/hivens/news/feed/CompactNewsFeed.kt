@@ -50,6 +50,9 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
 import dev.hivens.system.api.SystemKeys
+import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.Show
 import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -140,6 +143,7 @@ private fun NewsChannel.name(): String = strings(module).text(label)
 private fun ColumnScope.Entries(channel: NewsChannel, ask: (NewsRequest) -> Unit, maxItems: Int, imageSource: NewsImageSource) {
     val s       = strings(NewsFeedModule.ID)
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    val show    = rememberScopedCommand(PagesKeys.Show)
     val news    = channel.items
 
     var query   by remember { mutableStateOf("") }
@@ -240,7 +244,7 @@ private fun ColumnScope.Entries(channel: NewsChannel, ask: (NewsRequest) -> Unit
                     ) {
                         // Under a prefix, so no entry's id can be the tail's key.
                         items(shown, key = { "entry/${it.id}" }, contentType = { "news" }) { item ->
-                            CompactNewsItem(item = item, imageSource = imageSource, dateFormat = dateFormat, openUrl = openUrl)
+                            CompactNewsItem(item = item, imageSource = imageSource, dateFormat = dateFormat, open = item.opener(openUrl, show))
                             NxDivider(
                                 color    = NxInk.line,
                                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -466,12 +470,23 @@ private fun SkeletonNewsItem(brush: Brush) {
 
 // ─── News item ────────────────────────────────────────────────────────────────
 
+/** What a press on the entry does: the page of the pack it is about, or its address, or null where it opens nowhere here. */
+internal fun NewsItem.opener(openUrl: ((String) -> Unit)?, show: ((Show) -> Unit)?): (() -> Unit)? {
+    val pack = packId
+    val address = url
+    return when {
+        pack != null && show != null -> { { show(PackPage.show(pack)) } }
+        address != null && openUrl != null -> { { openUrl(address) } }
+        else -> null
+    }
+}
+
 @Composable
 private fun CompactNewsItem(
     item: NewsItem,
     imageSource: NewsImageSource,
     dateFormat: DateTimeFormatter,
-    openUrl: ((String) -> Unit)?,
+    open: (() -> Unit)?,
 ) {
     val date = remember(item.dateEpochSeconds, dateFormat) {
         if (item.dateEpochSeconds <= 0L) null
@@ -488,15 +503,13 @@ private fun CompactNewsItem(
         NewsImageSource.Thumbnail -> item.imageUrl
         NewsImageSource.Full      -> item.thumbnailUrl
     }?.takeIf { it != wanted }
-    val url = item.url?.takeIf { openUrl != null }
 
     Row(
-        // Not clickable where the entry opens nowhere, or the host cannot open a
-        // link: the row is text then, and the arrow below is withheld with it
+        // Not clickable where the entry opens nowhere: the row is text then, and the arrow below is withheld with it
         // rather than pointing at something that does nothing.
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (url != null && openUrl != null) Modifier.clickable { openUrl(url) } else Modifier)
+            .then(if (open != null) Modifier.clickable(onClick = open) else Modifier)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment     = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -555,7 +568,7 @@ private fun CompactNewsItem(
         }
 
         // Subtle arrow hint that item is clickable
-        if (url != null) {
+        if (open != null) {
             NxText(
                 text  = "›",
                 style = NxType.bodyMedium,

@@ -226,10 +226,10 @@ private fun PropPanelBody(
                     val anns = sd.getElementAnnotations(i)
                     if (anns.any { it is PropHidden }) continue
                     val name = sd.getElementName(i)
-                    val cur = effective[name] ?: continue
                     val labelKey = anns.filterIsInstance<PropLabel>().firstOrNull()?.value ?: name
                     val label = widgetLabel(descriptor.kind, labelKey)
                     val element = sd.getElementDescriptor(i)
+                    val cur = rowValue(element, effective[name] ?: continue) ?: continue
                     if (name in instance.props && name !in readable) {
                         NxText(
                             text  = s.text("editorPropUnreadable"),

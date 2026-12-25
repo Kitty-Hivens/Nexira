@@ -10,8 +10,8 @@ import kotlinx.serialization.Serializable
  * Minimal models of Mojang's official launcher-meta wire formats -- only
  * the fields the runtime provisioner consumes. The shared [kotlinx.serialization.json.Json]
  * is configured with `ignoreUnknownKeys = true`, so the dozens of fields
- * we omit (compliance level, logging config, java version, native
- * classifiers, ...) parse and are discarded.
+ * we omit (compliance level, native classifiers, ...) parse and are discarded.
+ * The logging config is one of them, and [dev.hivens.launch.GameLogConfig] stands in its place.
  *
  * What a loader reads of the same format is in the launch API, since a loader's overlay is written in it too:
  * a library and the files behind it, the rules that pick one, and the modern argument block.

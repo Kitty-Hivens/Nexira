@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The news feed drawn with the kit: the rows of a news channel for a rail, over the news API only.
+// The news feed drawn with the kit: the rows of a news channel for a rail, over the news API and the page of a pack an entry is about.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -45,6 +45,8 @@ kotlin {
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":modules:system-api"))
+                implementation(project(":pages:pages-api"))
+                implementation(project(":pages:pack-page-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)

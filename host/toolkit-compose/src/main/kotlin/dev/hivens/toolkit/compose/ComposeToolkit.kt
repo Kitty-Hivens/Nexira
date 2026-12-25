@@ -17,6 +17,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
@@ -382,6 +383,11 @@ internal class ComposeRoot(
             block.run()
         }
         return Runnable { waiting.cancel() }
+    }
+
+    /** A finger on the scene, which no event of the platform tells of. For a test of what a phone does. */
+    fun touch(type: PointerEventType, at: Offset) {
+        scene.sendPointerEvent(type, at, type = PointerType.Touch)
     }
 
     private fun pointer(type: PointerEventType, scrollDelta: Offset = Offset.Zero, button: ComposeButton? = null) {

@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -102,6 +103,17 @@ class SignInsTest {
         accounts.provider.logins += steve
         accounts.password("Steve", "secret", remember = false)
         await(accounts.session.state, "the sign-in") { it.name() == "Steve" }
+        assertNull(accounts.store.accountFor("smartycraft"), "not kept")
+    }
+
+    @Test
+    fun `a sign-in not kept is who the launcher is signed in as, whatever accounts are stored`() {
+        val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
+        accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
+        accounts.provider.logins += steve
+        accounts.password("Steve", "secret", remember = false)
+        await(accounts.session.state, "the sign-in") { it is SessionState.SignedIn }
+        assertEquals("Steve", accounts.session.state.value.name())
         assertNull(accounts.store.accountFor("smartycraft"), "not kept")
     }
 
@@ -227,6 +239,29 @@ class SignInsTest {
         assertEquals("Steve", accounts.session.state.value.name())
         assertNull(accounts.settings.current.preferredFaceProvider, "the face choice went with the account it named")
         await(accounts.directory.list, "the list read again") { it?.map { a -> a.providerKey } == listOf("smartycraft") }
+    }
+
+    @Test
+    fun `a read of the accounts that began before a choice does not take it back`() {
+        val accounts = Accounts()
+        accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
+        await(accounts.directory.list, "the first read") { it != null }
+        val read = CountDownLatch(1)
+        val chosen = CountDownLatch(1)
+        accounts.settings.onRead = {
+            accounts.settings.onRead = {}
+            read.countDown()
+            chosen.await(5, TimeUnit.SECONDS)
+        }
+        accounts.directory.refresh()
+        assertTrue(read.await(5, TimeUnit.SECONDS), "the read has the settings of before")
+        accounts.directory.setFace(FaceChoice("microsoft"), accounts.session)
+        accounts.directory.setRemember(false)
+        await(accounts.session.state, "the choice made") { it.name() == "Alex" }
+        chosen.countDown()
+        runBlocking { delay(300) }
+        assertEquals(FaceChoice("microsoft"), accounts.directory.face.value)
+        assertEquals(false, accounts.directory.remember.value)
     }
 
     @Test

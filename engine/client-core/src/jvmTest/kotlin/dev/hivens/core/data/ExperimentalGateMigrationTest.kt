@@ -45,17 +45,4 @@ class ExperimentalGateMigrationTest {
         val reEnabled = folded.copy(adaptiveMemoryEnabled = true)
         assertTrue(foldLegacyExperimentalGate(reEnabled).adaptiveMemoryEnabled)
     }
-
-    @Test
-    fun knobs_the_master_only_greyed_out_are_left_alone() {
-        // The gate greyed this row out but never reached its reader: the JVM-args
-        // builder reads jvmBuilderEnabled directly, so it was live with the master
-        // off and switching it off expressed no intent here.
-        val legacy = SettingsData(
-            experimentalFeaturesEnabled = false,
-            jvmBuilderEnabled           = true,
-        )
-
-        assertTrue(foldLegacyExperimentalGate(legacy).jvmBuilderEnabled)
-    }
 }

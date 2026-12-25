@@ -10,6 +10,8 @@ import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.news.api.NewsApi
+import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pages.api.PagesApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
@@ -34,9 +36,12 @@ object NewsFeedModule : CompiledModule {
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 
-    // The words by the language module and the look the kit reads, each read where it is brought in.
+    // The words by the language module, the pages an entry about a pack leads to and the look the kit reads, each read
+    // where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
         SystemApi.ID to SystemApi.VERSION,
+        PagesApi.ID to PagesApi.VERSION,
+        PackPageApi.ID to PackPageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

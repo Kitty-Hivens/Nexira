@@ -1,5 +1,6 @@
 package dev.hivens.packs.launches
 
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launch.AuthRefreshFailure
@@ -68,6 +69,15 @@ internal class LaunchNotices(
             }
             else -> Unit
         }
+    }
+
+    /** [pack] was asked for with nobody signed in and no name to play under. */
+    fun nobody(pack: PackInstance) {
+        val s = strings()
+        pack.say(
+            launchOf(pack), Severity.Warn, Kind.Sticky, s.text("notifPackFailed", pack.displayName), s.text("notifReasonNobody"),
+            listOf(NotifAction(s.text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID))),
+        )
     }
 
     /** The pack [packId] was asked for and is not installed. Said at each press, since the last may be put away by then. */

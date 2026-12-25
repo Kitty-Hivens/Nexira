@@ -55,7 +55,10 @@ internal class MemoryAccounts : AccountStore {
 
 internal class MemorySettings(initial: SettingsData = SettingsData()) : ISettingsService {
     @Volatile var current: SettingsData = initial
-    override fun getSettings(): SettingsData = current
+
+    /** Called with every read once it is taken and before the caller gets it. */
+    @Volatile var onRead: () -> Unit = {}
+    override fun getSettings(): SettingsData = current.also { onRead() }
     override fun saveSettings(settings: SettingsData) {
         current = settings
     }

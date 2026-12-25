@@ -19,7 +19,7 @@ object MediaApi {
      *
      * 2.0: moved into the package `dev.hivens`.
      *
-     * 3.0: a video says what it is called and who it is by ([VideoShow]), and a page tells its videos ([MediaKeys.SetPlaylist]).
+     * 3.0: a video says what it is called and who it is by ([VideoShow]), and a page publishes its videos ([MediaKeys.Playlist]).
      */
     val VERSION: ApiVersion = ApiVersion(3, 0)
 }

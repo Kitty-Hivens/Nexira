@@ -156,6 +156,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     val window = MutableStateFlow(WindowState(width, height))
     private val obedient = ObedientWindow(window, late)
     val shown = WindowVideo()
+    val playlist = MutableStateFlow(emptyList<VideoShow>())
     val viewings = Viewings(engine)
     val fetches = MutableStateFlow(mapOf(URL to fetch))
     val opened = ArrayList<String>()
@@ -165,7 +166,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         register(ViewingsKey, flowSource(MutableStateFlow(viewings)))
         register(VideoFetchKeys.Fetches, flowSource(fetches))
         register(VideoFetchKeys.About, flowSource(MutableStateFlow(abouts)))
-        registerFactory(Playlist) { flowSource(shown.playlist) }
+        registerFactory(MediaKeys.Playlist) { flowSource(playlist) }
         registerFactory(MediaKeys.Shown) { flowSource(shown.shown) }
         registerFactory(Expanded) { flowSource(shown.expanded) }
         registerFactory(HostSystemKeys.Window) { flowSource(MutableStateFlow<Window?>(obedient)) }
@@ -178,7 +179,6 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         register(VideoFetchKeys.SetQuality, command<VideoQuality> { chosen += it })
         registerFactory(MediaKeys.ShowVideo) { command<VideoShow>(shown::show) }
         registerFactory(TurnTo) { command<VideoShow>(shown::turnTo) }
-        registerFactory(MediaKeys.SetPlaylist) { command<List<VideoShow>>(shown::setPlaylist) }
         registerFactory(ExpandVideo) { command<VideoShow>(shown::expand) }
         registerFactory(MediaKeys.CloseVideo) { command<Unit> { shown.close() } }
     }

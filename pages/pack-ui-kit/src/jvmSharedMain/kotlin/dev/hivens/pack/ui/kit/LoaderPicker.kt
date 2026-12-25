@@ -38,8 +38,15 @@ private val log = LoggerFactory.getLogger("dev.hivens.pack.ui.kit.LoaderPicker")
  */
 @Composable
 fun rememberLoaderChoices(mcVersion: String): List<LoaderChoice> {
+    val loaders = rememberLoadersOf()
+    return remember(mcVersion, loaders) { loaders(mcVersion) }
+}
+
+/** What [rememberLoaderChoices] answers, for a caller with more than one Minecraft version to ask about. */
+@Composable
+fun rememberLoadersOf(): (mcVersion: String) -> List<LoaderChoice> {
     val runtimes = packKit().runtimes
-    return remember(mcVersion, runtimes) { runtimes?.loaders(mcVersion).orEmpty() }
+    return remember(runtimes) { { mcVersion -> runtimes?.loaders(mcVersion).orEmpty() } }
 }
 
 /** Every version of Minecraft a pack can be made with, newest first, snapshots among them. Empty until they are read. */

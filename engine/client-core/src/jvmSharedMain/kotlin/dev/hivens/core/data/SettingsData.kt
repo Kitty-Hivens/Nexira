@@ -107,18 +107,6 @@ data class SettingsData(
     val amberUpdatePolicy: String = "Ask",
 
     /**
-     * Reveals the visual JVM-args builder in a pack's settings.
-     * [InstanceRuntime.jvmArgs] is free-text, which requires knowing
-     * what `-XX:+UseG1GC -XX:MaxGCPauseMillis=200` means;
-     * `JvmArgsBuilderDialog` presents a curated preset picker + GC tabs +
-     * per-knob explanations, output still writes back to
-     * [InstanceRuntime.jvmArgs] unchanged. Off by default -- power-user
-     * surface; the free-text field is enough for users who know what
-     * they want.
-     */
-    val jvmBuilderEnabled: Boolean = false,
-
-    /**
      * Adaptive memory: let the profiler agent size each instance's heap from its
      * observed live-set + peak instead of the static per-instance heap. On by
      * default, and the switch that governs EVERY instance -- this is the normal

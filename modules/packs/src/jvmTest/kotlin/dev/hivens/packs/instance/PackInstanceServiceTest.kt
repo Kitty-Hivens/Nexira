@@ -272,7 +272,7 @@ class PackInstanceServiceTest {
         val detached = service.detachToLocal(pack)
         runningId.value = "1"
 
-        assertFailsWith<IllegalStateException> { service.reattach(detached, ReattachConfirmation("v9", "any")) }
+        assertFailsWith<GameRunningException> { service.reattach(detached, ReattachConfirmation("v9", "any")) }
         assertTrue(source.asked.isEmpty())
         assertEquals(PackOrigin.Local, repo.get("1")?.packRef?.origin)
     }

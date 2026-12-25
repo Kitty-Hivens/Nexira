@@ -40,7 +40,8 @@ import java.util.concurrent.ConcurrentHashMap
  * signs in for that provider's own default server.
  *
  * A sign-in that works is kept as an account when it asks to be, and then the launcher
- * signs in as the face the stored accounts give, the person's own choice among them.
+ * signs in as the face the stored accounts give, the person's own choice among them. One
+ * that is not kept is signed in as it is.
  * The password stays in here and is never handed out: a flow says where it stands and
  * why it failed, and nothing more. It is let go of as soon as the sign-in ends, done
  * or failed, and kept past that only while the provider waits for a second factor,
@@ -111,7 +112,7 @@ class SignIns(
                         .also { if (request.remember) accounts.saveAccount(it, providerKey) }
                 }
                 ActionRing.record("Login OK")
-                finish(providerKey, signed)
+                finish(providerKey, signed, kept = request.remember)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TwoFactorRequiredException) {
@@ -154,7 +155,7 @@ class SignIns(
                 }
                 ActionRing.record("Login OK after 2FA")
                 pending.remove(providerKey)
-                finish(providerKey, signed)
+                finish(providerKey, signed, kept = waiting.remember)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AuthException) {
@@ -237,7 +238,7 @@ class SignIns(
                 // as its prompt stays up.
                 if (request.remember) withContext(Dispatchers.IO) { accounts.saveAccount(signed, providerKey) }
                 ActionRing.record("Device-code sign-in OK")
-                finish(providerKey, signed)
+                finish(providerKey, signed, kept = request.remember)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -263,11 +264,12 @@ class SignIns(
 
     /**
      * Signs the launcher in after a sign-in worked: as the face the stored accounts
-     * give, which is the person's own choice among them, or as [signed] where none
-     * is stored, a sign-in that was not kept.
+     * give, which is the person's own choice among them, where this one is [kept] as
+     * one of them. One that is not kept is in no store, so it is who the launcher is
+     * signed in as, until it closes.
      */
-    private suspend fun finish(provider: String, signed: SessionData) {
-        val face = withContext(Dispatchers.IO) { directory.faceSession()?.let { it to session.providerOf(it) } }
+    private suspend fun finish(provider: String, signed: SessionData, kept: Boolean) {
+        val face = if (kept) withContext(Dispatchers.IO) { directory.faceSession()?.let { it to session.providerOf(it) } } else null
         if (face != null) session.signIn(face.first, face.second) else session.signIn(signed, provider)
         put(provider, null)
         directory.refresh()

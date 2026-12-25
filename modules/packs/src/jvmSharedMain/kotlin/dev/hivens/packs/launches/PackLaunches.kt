@@ -61,19 +61,24 @@ internal class PackLaunches(
     private suspend fun watch(pack: PackInstance) {
         // What the launch warns of comes beside its state, and that flow never ends by itself.
         val warnings = scope.launch { events.collect { notices.warned(pack, it) } }
+        var ran = false
         try {
             states
                 .transformWhile { state ->
                     emit(state)
                     state !is LaunchState.Idle && state !is LaunchState.Error
                 }
-                .collect { state -> reached(pack, state) }
+                .collect { state ->
+                    if (state is LaunchState.GameRunning) ran = true
+                    reached(pack, state, ran)
+                }
         } finally {
             warnings.cancel()
         }
     }
 
-    private fun reached(pack: PackInstance, state: LaunchState) {
+    /** [ran] is whether the game has come up. A launch cancelled before that ended no session. */
+    private fun reached(pack: PackInstance, state: LaunchState, ran: Boolean) {
         when (state) {
             is LaunchState.Prepare -> set(pack.id, PackLaunch.Preparing)
             is LaunchState.Downloading -> set(pack.id, PackLaunch.Downloading(state.fraction()))
@@ -85,7 +90,7 @@ internal class PackLaunches(
             is LaunchState.Error -> failed(pack, state.reason)
             LaunchState.Idle -> {
                 set(pack.id, null)
-                notices.ended(pack)
+                if (ran) notices.ended(pack)
             }
         }
     }

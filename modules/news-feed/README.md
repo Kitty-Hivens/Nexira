@@ -16,5 +16,5 @@ Add `nexira.news.feed` to the build and place the widget. It needs `nexira.news`
 ## What to know
 
 - **A person picks the channel on the widget itself**, under its title, and the choice is kept with that widget.
-- **An entry with an address opens it, and one without is text.**
+- **An entry about an installed pack opens the pack's page**, any other its address, and one with neither is text.
 - **`CompactNewsFeed` is the same rail without the document**, handed a channel and what to do with a request.

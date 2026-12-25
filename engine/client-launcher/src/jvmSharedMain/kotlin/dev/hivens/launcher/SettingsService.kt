@@ -31,12 +31,19 @@ class SettingsService(
 ) : ISettingsService {
 
     private val log = LoggerFactory.getLogger(SettingsService::class.java)
+    private val chosenOnly = Json(json) { encodeDefaults = false }
     private val lock = Any()
     @Volatile
     private var cachedSettings: SettingsData? = null
 
     /** The file's text when this object last read or wrote it, null when it was absent. */
     private var lastSeenText: String? = null
+
+    /**
+     * Whether this start began on a file nobody could read. What it held is unknown then, so only what is chosen since is
+     * written: a default written for a field that a module keeps now reads there as the choice of an older build.
+     */
+    private var lost = false
 
     init {
         synchronized(lock) { reload() }
@@ -51,10 +58,8 @@ class SettingsService(
         synchronized(lock) {
             cachedSettings = settings
             try {
-                // Atomic: a torn write here is not a corrupt setting, it is every
-                // setting. `reload` cannot tell truncated JSON from absent JSON, so
-                // it falls back to defaults and the loss never reaches the UI.
-                val text = json.encodeToString(settings)
+                // Atomic: a torn write here is not a corrupt setting, it is every setting.
+                val text = (if (lost) chosenOnly else json).encodeToString(settings)
                 AtomicFiles.writeString(settingsFile, text)
                 lastSeenText = text
             } catch (e: IOException) {
@@ -94,9 +99,23 @@ class SettingsService(
             // flag, and the next save persists that.
             cachedSettings = foldLegacyExperimentalGate(json.decodeFromString<SettingsData>(text))
         } catch (e: Exception) {
-            log.error("Failed to load settings, using defaults", e)
-            cachedSettings = SettingsData()
+            // What this process holds already is the last that could be read.
+            lost = cachedSettings == null
+            cachedSettings = cachedSettings ?: SettingsData()
+            setAside(e)
         }
+    }
+
+    /**
+     * Caller must hold [lock]. Keeps a file that could not be read under a name of its own, since the next save writes over
+     * it: one comma too many in an edit by hand cost everything the file held.
+     */
+    private fun setAside(cause: Exception) {
+        val kept = settingsFile.resolveSibling("${settingsFile.fileName}.unreadable-${System.currentTimeMillis()}")
+        lastSeenText = null
+        runCatching { Files.move(settingsFile, kept) }
+            .onSuccess { log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, if (lost) "the defaults" else "what was read before", cause) }
+            .onFailure { log.error("{} could not be read, nor set aside: {}", settingsFile, it.toString(), cause) }
     }
 
     companion object {

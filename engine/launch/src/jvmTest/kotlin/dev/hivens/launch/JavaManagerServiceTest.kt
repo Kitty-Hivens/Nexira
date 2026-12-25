@@ -135,6 +135,12 @@ class JavaManagerServiceTest {
     }
 
     @Test
+    fun `what Mojang names Java 16 for runs on 17, and every other major on its own`() {
+        assertEquals(17, IJavaManager.runsOn(16))
+        for (major in listOf(8, 17, 21, 25)) assertEquals(major, IJavaManager.runsOn(major))
+    }
+
+    @Test
     fun `detectJavaVersion maps 1_17 to Java 17`() {
         assertEquals(17, svc.detectJavaVersion("1.17.1"))
     }

@@ -65,5 +65,11 @@ interface IJavaManager {
 
         /** The runtime for a release numbered past the 1.x line. */
         const val NEWEST_JAVA = 25
+
+        /**
+         * The major a game that names [javaMajor] runs on. Mojang names 16 for Minecraft 1.17 and 1.17.1 alone, it
+         * went out of support half a year after it came, and what runs on it runs on 17.
+         */
+        fun runsOn(javaMajor: Int): Int = if (javaMajor == 16) 17 else javaMajor
     }
 }

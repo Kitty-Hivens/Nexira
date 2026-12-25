@@ -202,6 +202,9 @@ private class ServiceLaunchHandle(
     private val exit = CompletableDeferred<Int>()
     private var service: Messenger? = null
 
+    /** Whether the game was asked to end before its process was there to be told. */
+    @Volatile private var ended = false
+
     // Not the main thread: a message carrying a line is handed to a stream a reader
     // drains at its own pace, and a full buffer must not stop the application.
     private val thread = HandlerThread("game-client").also { it.start() }
@@ -223,6 +226,10 @@ private class ServiceLaunchHandle(
             val start = Message.obtain(null, GameIpc.MSG_START).apply {
                 replyTo = client
                 data = Bundle().apply { putString(GameIpc.KEY_SPEC, specFile.absolutePath) }
+            }
+            if (ended) {
+                val _ = runCatching { messenger.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
+                return finish(STOPPED)
             }
             messenger.send(start)
             GameSession.connected(messenger)
@@ -265,6 +272,7 @@ private class ServiceLaunchHandle(
     }
 
     override fun terminate() {
+        ended = true
         val _ = runCatching { service?.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
     }
 
@@ -276,6 +284,7 @@ private class ServiceLaunchHandle(
     private companion object {
         const val TAG = "NexiraHost"
         const val LOST = -1
+        const val STOPPED = 0
     }
 }
 

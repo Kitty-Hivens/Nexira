@@ -193,6 +193,8 @@ class GameCommandBuilder(
         // What EarlyLoadingScreen.enforced answered: false emits the property,
         // true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
+        // What GameLogConfig answered for this runtime.
+        logArgs: List<String> = emptyList(),
     ): GameLaunch {
         val args = ArrayList<String>()
 
@@ -246,6 +248,8 @@ class GameCommandBuilder(
         } else {
             args.addAll(runtime.jvmArgs)
         }
+        // Last, since the last one of a property is the one that holds. A configuration somebody typed for a pack of their own stays.
+        if (restrictJvmArgs || userArgs.none { it.startsWith("-D${GameLogConfig.PROPERTY}=") }) args.addAll(logArgs)
         // A heap typed into the arguments is the one the game gets. See JvmHeapArgs.
         if (JvmHeapArgs.maxIn(userArgs).isEmpty()) {
             val typedMin = JvmHeapArgs.minIn(userArgs).isNotEmpty()
@@ -302,6 +306,8 @@ class GameCommandBuilder(
         // What EarlyLoadingScreen.enforced answered: false emits the property,
         // true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
+        // What GameLogConfig answered for this runtime.
+        logArgs: List<String> = emptyList(),
     ): List<String> = buildPackLaunch(
         memoryMB = memoryMB,
         gameDir = gameDir,
@@ -322,6 +328,7 @@ class GameCommandBuilder(
         windowHeight = windowHeight,
         fullScreen = fullScreen,
         earlyLoadingScreen = earlyLoadingScreen,
+        logArgs = logArgs,
     ).commandLine(javaExec)
 
     /**

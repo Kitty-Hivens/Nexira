@@ -111,11 +111,11 @@ class PackOperationsTest {
 
     private val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkRegistry())
 
-    private fun instances(reattacher: PackReattacher, loaded: Boolean = true) = PackInstanceService(
+    private fun instances(reattacher: PackReattacher, loaded: Boolean = true, playing: String? = null) = PackInstanceService(
         repository = Packs(listOf(detached)),
         dataDir = dir,
         running = object : RunningPackSource {
-            override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
+            override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(playing)
         },
         work = InstanceWorkRegistry(),
         snapshots = PackSnapshotService(dir, Json),
@@ -132,6 +132,12 @@ class PackOperationsTest {
     fun `a reattach whose preview no longer holds ends as stale, not as a failure`() {
         assertEquals(true, operations.startReattach(detached, instances(Source(stale = true)), confirmed, mockk(relaxed = true)))
         assertEquals(PackOperationView(PackOperationKind.Reattach, OperationStatus.PreviewStale), ended(detached.id))
+    }
+
+    @Test
+    fun `a reattach asked for while the game runs ends as that, not as a failure`() {
+        assertEquals(true, operations.startReattach(detached, instances(Source(stale = false), playing = detached.id), confirmed, mockk(relaxed = true)))
+        assertEquals(OperationStatus.GameRunning, ended(detached.id).status)
     }
 
     @Test

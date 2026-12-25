@@ -17,6 +17,7 @@ import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -48,13 +49,14 @@ object CatalogueKitModule : CompiledModule {
         ContentKitModule.ID to ContentKitModule.version,
     )
 
-    // Each read where it is brought in: the catalogue it describes and installs from, the packs it installs into, the
-    // pages a link, a tag and an install open, the sign-ins a pack asks for, the words by the language module and the
-    // look the kit reads.
+    // Each read where it is brought in: the catalogue it describes and installs from, the packs it installs into and the
+    // loaders one can be made with, the pages a link, a tag and an install open, the sign-ins a pack asks for, the words
+    // by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,

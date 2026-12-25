@@ -136,6 +136,7 @@ class LauncherServiceLaunchTest {
             runtimeProvisioner = provisioner,
             profilerStore = mockk<ProfilerProfileStore>(relaxed = true),
             agentExtractor = agents,
+            gameLogs = GameLogConfig(root),
             sharedAssetsDir = root.resolve("assets"),
             sharedLibrariesDir = root.resolve("libraries"),
         )

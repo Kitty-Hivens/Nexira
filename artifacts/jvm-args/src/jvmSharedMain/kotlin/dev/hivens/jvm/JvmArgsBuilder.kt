@@ -325,15 +325,14 @@ data class ZgcTuning(
 ) {
     /**
      * [javaMajor] is the runtime these args are composed for. `-XX:+ZGenerational`
-     * was REMOVED in JDK 24 -- generational is the only ZGC mode from there on, and
-     * the flag is not ignored but rejected: `Unrecognized VM option 'ZGenerational'`,
-     * then `Could not create the Java Virtual Machine`. A null major means the target
-     * is unknown, where omitting costs a throughput mode on 21-23 and emitting costs
-     * the launch outright, so it is omitted.
+     * is known to JDK 21 to 23 alone: before them ZGC has no generations, and after
+     * them it has no other mode. Anywhere else the flag is not ignored but rejected,
+     * `Unrecognized VM option 'ZGenerational'`, and the game does not start. A null
+     * major is a target nobody knows, so the flag is left out there as well.
      */
     fun toArgs(javaMajor: Int? = null): List<String> = buildList {
         if (unlockExperimentalVMOptions) add("-XX:+UnlockExperimentalVMOptions")
-        if (generational && javaMajor != null && javaMajor < ZGENERATIONAL_REMOVED_IN) {
+        if (generational && javaMajor in ZGENERATIONAL_KNOWN_TO) {
             add("-XX:+ZGenerational")
         }
     }
@@ -341,8 +340,8 @@ data class ZgcTuning(
     companion object {
         val Defaults = ZgcTuning()
 
-        /** First JDK that no longer recognises `-XX:+ZGenerational`. */
-        const val ZGENERATIONAL_REMOVED_IN = 24
+        /** The JDKs that recognise `-XX:+ZGenerational`. */
+        val ZGENERATIONAL_KNOWN_TO = 21..23
     }
 }
 

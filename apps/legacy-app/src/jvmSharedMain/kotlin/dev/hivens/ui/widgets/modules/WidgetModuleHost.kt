@@ -25,8 +25,8 @@ interface LoadedModule : AutoCloseable {
     /** The words it brought for what it declares for a person to read. */
     val strings: ModuleStrings get() = ModuleStrings.EMPTY
 
-    /** What it does not run without, by the names it asks for it by. */
-    val requires: Set<String> get() = emptySet()
+    /** What of other modules and of the host it sees, by the names it asks for it by: what it requires and what it uses where that is there. */
+    val dependsOn: Set<String> get() = emptySet()
 
     /** The names of the files this module's code is read from, so copies nothing reads any more can be swept. */
     val filesInUse: Set<String>

@@ -81,7 +81,7 @@ object CrashNotice {
             Notifier.create(
                 NotifierConfig(
                     appName = AppInformation.found.name,
-                    appId = AppInformation.found.desktopEntry.removeSuffix(".desktop"),
+                    appId = AppInformation.found.id,
                 ),
             )
         }.onFailure { log.info("The desktop could not be told the launcher crashed: {}", it.toString()) }.getOrNull()

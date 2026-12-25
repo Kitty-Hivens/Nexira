@@ -102,13 +102,6 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-// Windows Application User Model ID for toast routing (libnotify / SystemNotifier).
-// Matches the macOS bundleID for a single cross-platform identity; ignored on
-// Linux. Windows shows a toast only for an AUMID an installed shortcut carries:
-// the installer's shortcuts carry this one (setup.iss), and the portable build,
-// which has no shortcut, gets no toasts while Windows still reports them shown.
-private const val NEXIRA_APP_ID = "dev.hivens.nexira"
-
 // ─── App Shell ───────────────────────────────────────────────────────────────
 
 /**
@@ -512,7 +505,9 @@ private fun ShellContent(
                 },
                 bringUpNotifier = { icon ->
                     withContext(Dispatchers.IO) {
-                        SystemNotifier.init(appName = AppInformation.found.name, appId = NEXIRA_APP_ID, iconBytes = icon)
+                        // Windows shows a notice only for an id that an installed shortcut carries, which is the
+                        // installer's (setup.iss). The portable build has no shortcut and gets none.
+                        SystemNotifier.init(appName = AppInformation.found.name, appId = AppInformation.found.id, iconBytes = icon)
                     }
                 },
                 // Off the composition dispatcher: Res.readBytes is suspend but never

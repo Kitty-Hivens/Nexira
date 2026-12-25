@@ -60,7 +60,7 @@ private class JarModule(private val module: LoadedWidgetModule) : LoadedModule {
     override val registry: WidgetRegistry get() = module.registry
     override val contributions: List<ModuleContribution> get() = module.contributions
     override val strings: ModuleStrings get() = module.strings
-    override val requires: Set<String> get() = module.requires.keys
+    override val dependsOn: Set<String> get() = module.sees
 
     override val filesInUse: Set<String>
         get() = module.loader.urLs.map { Path.of(it.toURI()).fileName.toString() }.toSet()

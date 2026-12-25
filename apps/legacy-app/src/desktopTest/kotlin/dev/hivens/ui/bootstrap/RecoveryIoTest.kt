@@ -23,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import dev.hivens.launcher.SettingsService
 import dev.hivens.ui.layout.DocumentStore
+import dev.hivens.ui.widgets.modules.CompiledModules
 
 class RecoveryIoTest {
 
@@ -134,7 +135,6 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + ThemesSettingsDomain.id + ".json", RecoveryIo.THEME_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${ThemesSettingsDomain.id}.json"))
         assertTrue(Files.exists(domains / "i18n.json"), "the language is no appearance file")
         val back = bootValues(dataDir)
@@ -153,9 +153,23 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + LookSettingsDomain.id + ".json", RecoveryIo.LOOK_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${LookSettingsDomain.id}.json"))
         assertEquals(LookSettingsDomain.defaults(), SettingsDomainFiles(domains, settings()).peek(LookSettingsDomain))
+    }
+
+    @Test
+    fun `resetCustomization takes the settings of motion and of the effects, each named as its module names it`() {
+        val declared = CompiledModules.flatMap { module -> Owned.of(module.contributions).declared.map { it.id } }
+        assertEquals(emptyList(), RecoveryIo.CUSTOMIZATION_DOMAINS - declared.toSet(), "a name no module declares resets nothing")
+
+        val domains = dataDir / SettingsDomainFiles.DIRECTORY
+        Files.createDirectories(domains)
+        val files = listOf("motion.nx", "decor").map { domains / "$it.json" }
+        files.forEach { Files.writeString(it, "{}") }
+
+        RecoveryIo.resetCustomization(dataDir)
+
+        files.forEach { assertFalse(Files.exists(it), "an effect that takes the interface down survives its own reset: $it") }
     }
 
     @Test

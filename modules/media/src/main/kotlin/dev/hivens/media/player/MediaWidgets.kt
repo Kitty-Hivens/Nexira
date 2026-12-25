@@ -45,15 +45,17 @@ fun FullscreenVideoWidget() {
     val shown = rememberScopedSource(MediaKeys.Shown).valueOrNull() ?: return
     val expanded = rememberScopedSource(Expanded).valueOrNull() ?: false
     val close = rememberScopedAction(MediaKeys.CloseVideo) ?: return
-    OverWindow(shown, expanded, close)
+    val playlist = rememberScopedSource(MediaKeys.Playlist).valueOrNull().orEmpty()
+    // The page knows its videos by name, and one is asked for by its address.
+    OverWindow(playlist.firstOrNull { it.url == shown.url } ?: shown, playlist, expanded, close)
 }
 
 /**
- * [show] over the whole window. One that is [expanded] came from the page by its full screen control, so leaving the full
+ * [show] over the whole window, one of [playlist] or a video of its own. One that is [expanded] came from the page by its full screen control, so leaving the full
  * screen leads back there. Any other stays over the window until it is closed.
  */
 @Composable
-private fun OverWindow(show: VideoShow, expanded: Boolean, close: () -> Unit) {
+private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boolean, close: () -> Unit) {
     // A video no module here fetches is watched where it lives.
     val elsewhere = rememberFetch(show.url) == VideoFetch.Elsewhere
     val browse = rememberScopedCommand(SystemKeys.OpenUrl)
@@ -66,7 +68,6 @@ private fun OverWindow(show: VideoShow, expanded: Boolean, close: () -> Unit) {
     }
     val full = rememberFullScreen(atOnce = expanded)
     val leave = { if (full != null && full.on && !expanded) full.leave() else close() }
-    val playlist = rememberScopedSource(Playlist).valueOrNull().orEmpty()
     val turn = rememberScopedCommand(TurnTo)
     Layer(visible = true, modal = true, onDismissRequest = leave, dismissOnOutsidePress = false) {
         // By the video, so another begins as another, while the full screen stays.

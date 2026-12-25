@@ -13,6 +13,12 @@ import dev.hivens.packs.api.PackReference
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.modrinth.ModrinthClient
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,6 +125,37 @@ class ProjectPageModelTest {
         } catch (e: Exception) {
             throw AssertionError("$what never came: last was ${view.value}", e)
         }
+    }
+
+    /** A link names a project by its short name, and what a pack holds is listed by id. */
+    @Test
+    fun `a page opened by a short name knows what the pack already has`() {
+        val http = HttpClientProvider {
+            HttpClient(MockEngine { request ->
+                if (request.url.encodedPath.endsWith("/project/${project.slug}")) {
+                    respond(resource("sodium.project.json"), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                } else {
+                    respond("", HttpStatusCode.NotFound)
+                }
+            })
+        }
+        val holding = object : PageInstall {
+            override suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String) = error("not asked")
+            override suspend fun presentProjects(dir: Path): Set<String> = setOf(project.id)
+        }
+        val page = ProjectPageModel(
+            modrinth = ModrinthClient(http, TransferEngine(http)),
+            packOf = { id -> pack.takeIf { it.id == id } },
+            instancesDir = Path.of("/tmp/nexira-page-state/instances"),
+            scanner = null,
+            open = OpenProjects(),
+            versionTags = GameVersionList { emptyList() },
+            scope = work,
+            work = work,
+            pageInstall = holding,
+        )
+        page.show(ProjectTarget.Catalogue(checkNotNull(project.slug), intoInstanceId = "inst"), "visit")
+        assertEquals(InstallOffer.Present("Industrial"), page.await("the page read") { !it.loading && it.install != InstallOffer.None }.install)
     }
 
     /**

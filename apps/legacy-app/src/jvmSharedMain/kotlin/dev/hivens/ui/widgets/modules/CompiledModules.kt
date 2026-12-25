@@ -69,7 +69,7 @@ internal fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
 
 /**
  * What the module [moduleId] declared it depends on, by the names it asks for it by: a module of [compiled] by its
- * requirements and what it uses, a jar of [jars] by what its manifest requires. Nothing for an id that is neither.
+ * requirements and what it uses, a jar of [jars] the same way, by its manifest. Nothing for an id that is neither.
  */
 internal fun dependsOn(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, moduleId: String): Set<String> =
     compiled.firstOrNull { it.id == moduleId }?.let { it.requires.keys + it.uses.keys }

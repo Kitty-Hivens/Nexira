@@ -7,7 +7,7 @@ public final class dev/hivens/media/api/MediaApi {
 public final class dev/hivens/media/api/MediaKeys {
 	public static final field INSTANCE Ldev/hivens/media/api/MediaKeys;
 	public final fun getCloseVideo ()Ldev/hivens/scope/CommandKey;
-	public final fun getSetPlaylist ()Ldev/hivens/scope/CommandKey;
+	public final fun getPlaylist ()Ldev/hivens/scope/SourceKey;
 	public final fun getShowVideo ()Ldev/hivens/scope/CommandKey;
 	public final fun getShown ()Ldev/hivens/scope/SourceKey;
 }

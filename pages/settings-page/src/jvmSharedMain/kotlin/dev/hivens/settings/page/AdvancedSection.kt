@@ -173,10 +173,6 @@ internal fun AdvancedSection(
             form.adaptiveMemoryEnabled = it; save()
         }
 
-        NxToggle(s.text("settingsJvmBuilder"), form.jvmBuilderEnabled, description = s.text("settingsJvmBuilderDesc"), icon = NxIcon.Tune) {
-            form.jvmBuilderEnabled = it; save()
-        }
-
     }
 
     Spacer(Modifier.height(16.dp))

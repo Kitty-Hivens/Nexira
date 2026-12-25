@@ -135,6 +135,8 @@ class AccountDirectory(
                 faceSession()?.let { it to session.providerOf(it) }
             }
             face?.let { (signed, provider) -> session.signIn(signed, provider) }
+            // A read that began before the choice was written has shown the one before it by now.
+            refresh()
         }
     }
 
@@ -165,7 +167,11 @@ class AccountDirectory(
         _remember.value = value
         // The choice outlives the form, so it is saved on the flip rather than at a
         // sign-in: a person who unticks and leaves without signing in has made it.
-        host.persist("remember me") { settings.updateSettings { it.copy(saveCredentials = value) } }
+        host.persist("remember me") {
+            settings.updateSettings { it.copy(saveCredentials = value) }
+            // As with the face: a read already under way shows the choice before this one.
+            refresh()
+        }
     }
 
     /**

@@ -258,7 +258,7 @@ class WidgetModules(
             contributions = contributions,
             widgetModules = widgetModules,
             words         = scan.loaded.associate { it.id to it.strings },
-            dependsOn     = scan.loaded.associate { it.id to it.requires.toSet() },
+            dependsOn     = scan.loaded.associate { it.id to it.dependsOn },
             graph         = scan.graph,
         )
     }
@@ -271,6 +271,10 @@ class WidgetModules(
                     maker.id to made.widgetsOf(module.id, module.contributions)
                 } catch (e: Exception) {
                     log.warn("The module '{}' could not make widgets of what '{}' brings", maker.id, module.id, e)
+                    null
+                } catch (e: LinkageError) {
+                    // A jar built against another version of an API it brings a part for. It costs that part and not the start.
+                    log.warn("What '{}' brings does not fit the module '{}'", module.id, maker.id, e)
                     null
                 }
             }

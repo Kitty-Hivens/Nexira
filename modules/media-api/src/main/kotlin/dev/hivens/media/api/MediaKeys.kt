@@ -29,10 +29,10 @@ object MediaKeys {
     val CloseVideo = CommandKey<Unit>("media.video.close", ScopeLevel.Window)
 
     /**
-     * Tells the videos of the page the person is on, in their order. One of them shown over the window leads to the one
-     * before and after it, and is called what it is called here. An empty list takes them away, which the page does as it goes.
+     * The videos of the page the person is on, in their order, which the page publishes for as long as it is there. One of
+     * them shown over the window leads to the one before and after it, and is called what it is called here.
      */
-    val SetPlaylist = CommandKey<List<VideoShow>>("media.video.playlist", ScopeLevel.Window)
+    val Playlist = SourceKey<List<VideoShow>>("media.video.playlist", ScopeLevel.Window)
 }
 
 /** Widget kinds of the media module, for placing by kind. */

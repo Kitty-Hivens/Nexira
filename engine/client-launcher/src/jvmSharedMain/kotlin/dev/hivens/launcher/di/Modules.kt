@@ -47,6 +47,7 @@ import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.AgentExtractor
+import dev.hivens.launch.GameLogConfig
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -445,6 +446,7 @@ fun Declarations.runtime() {
     // the per-instance derived-heap profile; extracts the agent jar to the data dir.
     single { ProfilerProfileStore(get()) }
     single { AgentExtractor(get<Path>()) }
+    single { GameLogConfig(get<Path>()) }
 }
 
 /**
@@ -499,6 +501,7 @@ fun Declarations.launchPipeline() {
             runtimeProvisioner = get(),
             profilerStore      = get(),
             agentExtractor     = get(),
+            gameLogs           = get(),
             // Whoever reads the mods writes the line about what they are missing. The launch does not.
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,

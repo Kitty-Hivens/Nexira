@@ -47,7 +47,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
 // Renders one editor control for a single prop field, dispatching on the
@@ -61,7 +60,7 @@ internal fun PropFieldRow(
     label: String,
     element: SerialDescriptor,
     annotations: List<Annotation>,
-    current: JsonElement,
+    current: JsonPrimitive,
     onChange: (JsonElement) -> Unit,
     /** The words for each option of a choice, by its value. An option with none shows as itself. */
     optionLabels: Map<String, String> = emptyMap(),
@@ -69,22 +68,21 @@ internal fun PropFieldRow(
     val isColor = annotations.any { it is PropColor }
     val choice  = annotations.filterIsInstance<PropChoice>().firstOrNull()
     val range   = annotations.filterIsInstance<PropRange>().firstOrNull()
-    val cur     = current.jsonPrimitive
 
     when {
         element.kind == SerialKind.ENUM -> {
-            ChoiceRow(label, choicesOf(element, annotations), cur.content, optionLabels) { onChange(JsonPrimitive(it)) }
+            ChoiceRow(label, choicesOf(element, annotations), current.content, optionLabels) { onChange(JsonPrimitive(it)) }
         }
         choice != null ->
-            ChoiceRow(label, choicesOf(element, annotations), cur.content, optionLabels) { onChange(JsonPrimitive(it)) }
+            ChoiceRow(label, choicesOf(element, annotations), current.content, optionLabels) { onChange(JsonPrimitive(it)) }
         isColor ->
-            ColorRow(label, cur.content) { onChange(JsonPrimitive(it)) }
+            ColorRow(label, current.content) { onChange(JsonPrimitive(it)) }
         element.kind == PrimitiveKind.BOOLEAN ->
-            BoolRow(label, cur.booleanOrNull ?: false) { onChange(JsonPrimitive(it)) }
+            BoolRow(label, current.booleanOrNull ?: false) { onChange(JsonPrimitive(it)) }
         element.kind.isWhole() && range != null ->
             LabeledSlider(
                 label         = label,
-                value         = (cur.intOrNull ?: range.min.toInt()).toFloat(),
+                value         = (current.intOrNull ?: range.min.toInt()).toFloat(),
                 range         = range.min.toFloat()..range.max.toFloat(),
                 format        = "%.0f",
                 keyStep       = 1f,
@@ -93,7 +91,7 @@ internal fun PropFieldRow(
         (element.kind == PrimitiveKind.FLOAT || element.kind == PrimitiveKind.DOUBLE) && range != null ->
             LabeledSlider(
                 label         = label,
-                value         = cur.floatOrNull ?: range.min.toFloat(),
+                value         = current.floatOrNull ?: range.min.toFloat(),
                 range         = range.min.toFloat()..range.max.toFloat(),
                 format        = "%.2f",
                 onValueChange = { onChange(JsonPrimitive(it)) },
@@ -103,24 +101,31 @@ internal fun PropFieldRow(
         // word went into an integer field, the props then failed to decode, and
         // the widget came back at its defaults with nothing saying why.
         element.kind.isWhole() ->
-            NumberRow(label, cur.content, decimals = false) { onChange(JsonPrimitive(it.toLong())) }
+            NumberRow(label, current.content, decimals = false) { onChange(JsonPrimitive(it.toLong())) }
         element.kind == PrimitiveKind.FLOAT || element.kind == PrimitiveKind.DOUBLE ->
-            NumberRow(label, cur.content, decimals = true) { onChange(JsonPrimitive(it)) }
+            NumberRow(label, current.content, decimals = true) { onChange(JsonPrimitive(it)) }
         else ->
-            StringRow(label, cur.content) { onChange(JsonPrimitive(it)) }
+            StringRow(label, current.content) { onChange(JsonPrimitive(it)) }
     }
 }
 
 /**
- * A whole-number field of any width. A Long, Short or Byte prop went past the Int
- * check to the free-text row, and the string it wrote back failed the decode.
+ * What [value] of a field of [element] shows in a row, or null where a row has nothing to show it with: a list or an
+ * object, written in the document and not here.
  */
+internal fun rowValue(element: SerialDescriptor, value: JsonElement): JsonPrimitive? =
+    (value as? JsonPrimitive)?.takeIf { element.isInline || element.kind is PrimitiveKind || element.kind == SerialKind.ENUM }
+
 /** The values a choice of [element] offers: an enum's constants, or what its [PropChoice] lists, and none for any other field. */
 internal fun choicesOf(element: SerialDescriptor, annotations: List<Annotation>): List<String> = when {
     element.kind == SerialKind.ENUM -> (0 until element.elementsCount).map { element.getElementName(it) }
     else -> annotations.filterIsInstance<PropChoice>().firstOrNull()?.options?.toList().orEmpty()
 }
 
+/**
+ * A whole-number field of any width. A Long, Short or Byte prop went past the Int
+ * check to the free-text row, and the string it wrote back failed the decode.
+ */
 private fun SerialKind.isWhole(): Boolean =
     this == PrimitiveKind.INT || this == PrimitiveKind.LONG || this == PrimitiveKind.SHORT || this == PrimitiveKind.BYTE
 

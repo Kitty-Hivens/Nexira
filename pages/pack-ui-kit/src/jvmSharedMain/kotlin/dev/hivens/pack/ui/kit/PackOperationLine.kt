@@ -68,7 +68,7 @@ fun PackOperationView.text(s: Strings): String? = when (val at = status) {
         }
     is OperationStatus.Failed -> s.text("packOperationFailed", at.message)
     is OperationStatus.Refused -> s.text("packOperationRefused", at.by.label(s))
-    OperationStatus.GameRunning -> s.text("packDeleteBlockedRunning")
+    OperationStatus.GameRunning -> s.text(if (kind == PackOperationKind.Delete) "packDeleteBlockedRunning" else "packOperationBlockedRunning")
     OperationStatus.PreviewStale -> s.text("packOperationReattachStale")
     OperationStatus.Incomplete -> s.text("packOperationDeleteIncomplete")
     OperationStatus.Cancelled -> null

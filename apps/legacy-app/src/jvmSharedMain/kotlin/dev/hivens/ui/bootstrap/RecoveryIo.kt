@@ -33,17 +33,10 @@ object RecoveryIo {
     private val CUSTOMIZATION_FILES =
         listOf("themes.json", "background.json", "console.json", "customization.json")
 
-    // The theme a person chose is kept apart from the theme file now, as the themes
-    // module's settings, so a reset of the look takes that file too. Without it the
-    // reset kept the choice of a theme it had just removed. The dark flag and the
-    // mode come back from what the old settings file holds of them, as they stayed
-    // before the choice moved.
-    internal val THEME_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/themes.json"
-
-    // The look manager's choice of pack and of a provider per axis, the look's own
-    // settings, for the same reason: a reset of the appearance that kept it would open
-    // on the look it was meant to undo.
-    internal val LOOK_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/look.json"
+    // The modules' settings that are appearance: the theme chosen, the look's pack and providers, how much moves, and what
+    // is set for each effect. A reset that left one would open on what it was meant to undo. The dark flag and the mode
+    // come back from what the old settings file holds of them.
+    internal val CUSTOMIZATION_DOMAINS = listOf("themes", "look", "motion.nx", "decor")
 
     // Not one of the above, and not a reset the appearance button is allowed to
     // make: this file is what the user typed into their widgets, and nothing else
@@ -96,12 +89,11 @@ object RecoveryIo {
         deleteQuietly(dataDir.resolve(DocumentStore.FILE))
     }
 
-    /** Delete theme / background / console / the look's choice so each re-seeds its default. */
+    /** Delete the theme, the background, the console's look, the look's choice, motion and effects, so each re-seeds its default. */
     fun resetCustomization(dataDir: Path) {
         stateWasReset = true
         CUSTOMIZATION_FILES.forEach { deleteQuietly(dataDir.resolve(it)) }
-        deleteQuietly(dataDir.resolve(THEME_CHOICE_FILE))
-        deleteQuietly(dataDir.resolve(LOOK_CHOICE_FILE))
+        CUSTOMIZATION_DOMAINS.forEach { deleteQuietly(dataDir.resolve(SettingsDomainFiles.DIRECTORY).resolve("$it.json")) }
     }
 
     /**

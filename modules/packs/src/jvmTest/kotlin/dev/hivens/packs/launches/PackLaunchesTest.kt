@@ -2,9 +2,11 @@ package dev.hivens.packs.launches
 
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.TwoFactorLaunchGate
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.auth.SessionData
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
@@ -24,16 +26,21 @@ import dev.hivens.packs.notices.PostedNotices
 import dev.hivens.packs.notices.packStrings
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /** Where the launch of a pack stands and what is said of it, over the states a launch reports. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,6 +81,27 @@ class PackLaunchesTest {
 
         states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
         assertEquals(emptyMap(), launches.all.value, "the next launch is nobody's until it is followed")
+    }
+
+    @Test
+    fun `a launch cancelled before the game came up says nothing of a session`() = test {
+        val launches = launches()
+        states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
+        launches.follow(pack("a"))
+        states.value = LaunchState.Idle
+        assertEquals(emptyMap(), launches.all.value)
+        assertEquals(emptyList(), board.posted.map { it.title })
+    }
+
+    @Test
+    fun `Play with nobody signed in and no name leads to the sign-in`() = test {
+        val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack("a"))) }
+        val actions = mockk<PackActions>()
+        val settings = mockk<ISettingsService>().also { every { it.getSettings() } returns SettingsData() }
+        launchPack("a", LaunchIdentity.Nobody, packs, actions, settings, null, notices, this)
+        withContext(Dispatchers.IO) { withTimeout(5.seconds) { while (board.posted.isEmpty()) delay(10) } }
+        assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID)), board.posted.single().actions.map { it.call })
+        assertEquals(s.text("notifReasonNobody"), board.posted.single().body)
     }
 
     @Test

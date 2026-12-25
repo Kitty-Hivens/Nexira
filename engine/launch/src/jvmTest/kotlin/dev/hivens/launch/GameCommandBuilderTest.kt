@@ -366,7 +366,7 @@ class GameCommandBuilderTest {
 
     // --- what a bound launch is allowed to carry -------------------------------
 
-    private fun packCmd(jvmArgs: String?, bound: Boolean) = builder.buildPackCommand(
+    private fun packCmd(jvmArgs: String?, bound: Boolean, logArgs: List<String> = emptyList()) = builder.buildPackCommand(
         javaExec = "/usr/bin/java",
         memoryMB = 4096,
         gameDir = Path.of("/tmp/instances/NeoPack"),
@@ -379,7 +379,18 @@ class GameCommandBuilderTest {
         session = session(),
         jvmArgsOverride = jvmArgs,
         restrictJvmArgs = bound,
+        logArgs = logArgs,
     )
+
+    @Test
+    fun `the log configuration stands after a typed one on a bound launch, and gives way to it on a pack of one's own`() {
+        val ours = "-Dlog4j.configurationFile=/data/runtime/game-log.xml"
+        val typed = "-Dlog4j.configurationFile=/home/me/mine.xml"
+        assertEquals(listOf(typed, ours), packCmd(typed, bound = true, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertEquals(listOf(typed), packCmd(typed, bound = false, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertEquals(listOf(ours), packCmd(null, bound = false, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertTrue(packCmd(null, bound = false, listOf(ours)).let { it.indexOf(ours) < it.indexOf("-cp") }, "the game never reads what stands after its main class")
+    }
 
     @Test
     fun `a typed heap replaces the builder's, minimum included`() {

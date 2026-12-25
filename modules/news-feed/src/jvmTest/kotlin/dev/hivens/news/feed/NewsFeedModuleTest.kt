@@ -5,6 +5,9 @@ import dev.hivens.ui.nx.NxUi
 import dev.hivens.widget.api.widgets
 import dev.hivens.news.api.NewsApi
 import dev.hivens.news.api.NewsChannel
+import dev.hivens.news.api.NewsItem
+import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pages.api.Show
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +26,20 @@ class NewsFeedModuleTest {
         val widget = assertNotNull(NewsFeedModule.widgets[feed])
         assertEquals(listOf("news.channels", "news.ask"), widget.needs)
         assertEquals(setOf(NewsApi.ID, NxUi.ID, UiLayersApi.ID), NewsFeedModule.requires.keys)
+    }
+
+    @Test
+    fun `an entry about a pack opens its page, another its address, and one with neither nothing`() {
+        val opened = ArrayList<Any>()
+        val url = { address: String -> val _ = opened.add(address) }
+        val show = { page: Show -> val _ = opened.add(page) }
+        val both = NewsItem("1", "a build came", url = "https://example.invalid", packId = "p")
+        both.opener(url, show)?.invoke()
+        both.opener(url, show = null)?.invoke()
+        NewsItem("2", "an article", url = "https://example.invalid").opener(url, show)?.invoke()
+        assertEquals(listOf<Any>(PackPage.show("p"), "https://example.invalid", "https://example.invalid"), opened)
+        assertNull(NewsItem("3", "a line").opener(url, show))
+        assertNull(NewsItem("4", "a build came", packId = "p").opener(url, show = null))
     }
 
     @Test

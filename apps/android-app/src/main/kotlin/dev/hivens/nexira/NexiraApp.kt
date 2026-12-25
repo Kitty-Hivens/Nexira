@@ -5,7 +5,9 @@ import dev.hivens.nexira.host.PhoneFiles
 import dev.hivens.nexira.host.androidHost
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.di.launcherGraph
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.ui.androidUi
+import dev.hivens.ui.bootstrap.FirstRunDefaults
 import dev.hivens.ui.prepareLook
 import kotlin.concurrent.thread
 
@@ -25,6 +27,7 @@ class NexiraApp : Application() {
         // Every process of the application starts this class, and the game's has no use
         // for the launcher's graph: it would only pay for the databases it opens.
         if (Application.getProcessName() == packageName) {
+            FirstRunDefaults.seed(AppFiles.found.folder)
             graph = launcherGraph { launcher ->
                 androidHost(this@NexiraApp)
                 androidUi(launcher)

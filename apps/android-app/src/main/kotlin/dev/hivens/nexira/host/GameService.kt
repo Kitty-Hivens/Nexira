@@ -165,7 +165,8 @@ class GameService : Service() {
         }
 
     private fun terminate() {
-        if (!started) return
+        // Told to end before it was told what to run, so there is nothing to wait for.
+        if (!started) return stopSelf()
         JvmHost.requestExit()
         handler.postDelayed({
             Log.w(TAG, "the game did not exit after the request, ending the process")

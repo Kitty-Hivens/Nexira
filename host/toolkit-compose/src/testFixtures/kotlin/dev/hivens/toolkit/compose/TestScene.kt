@@ -136,6 +136,9 @@ class TestScene(
         }
     }
 
+    /** A finger that lands, moves or lifts at [position]. */
+    fun touch(eventType: PointerEventType, position: Offset) = loop.run { (root as ComposeRoot).touch(eventType, position) }
+
     /** A press and a release at [position], with a move there first. */
     fun click(position: Offset, button: ComposeButton? = null) {
         sendPointerEvent(PointerEventType.Move, position)

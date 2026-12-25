@@ -233,7 +233,7 @@ class PackInstanceService(
         val (source, reattacher) = requireReattacher(instance)
         // The files are rewritten under the game otherwise. The surfaces that offer
         // this ask first, and a command arriving from elsewhere is refused here.
-        check(running.runningPackInstanceId.value != instance.id) { "the game of pack ${instance.id} is running" }
+        if (running.runningPackInstanceId.value == instance.id) throw GameRunningException(instance.id)
         return reattacher.reattach(instance, source, confirmed, progress)
     }
 
@@ -289,6 +289,9 @@ class PackInstanceService(
         return ok
     }
 }
+
+/** The game of the instance [instanceId] is running, so nothing was done to its files. */
+class GameRunningException(instanceId: String) : IllegalStateException("the game of pack $instanceId is running")
 
 /** Other work holds the instance [instanceId], so nothing was done to it. */
 class InstanceBusyException(instanceId: String, val work: InstanceWork) :

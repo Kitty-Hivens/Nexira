@@ -28,7 +28,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### The video player says what it plays
 
 - Over the window the row at the foot has the video in its middle: its picture, its name and who made it. Whoever shows a video may say them (`VideoShow.title` and `by` of `media-api` 3.0), else its page does, else the tags in its file, else its address.
-- One of several leads to the others. A page tells its videos with `MediaKeys.SetPlaylist`, as the gallery of a pack does, and the player has the way back and on, by its signs, by P and N, and by the end of a video.
+- One of several leads to the others. A page publishes its videos as `MediaKeys.Playlist`, as the gallery of a pack does, and the player has the way back and on, by its signs, by P and N, and by the end of a video.
 - Behind three dots beside the name are the quality, the speed, repeat, the way to its page, its link, and what is shown of it: the size of the picture and the one it is drawn at, what decodes it, its file.
 - The row is there while a video is on its way, with how far it has come. A ring stands in the middle of the picture, where a line of words and a bar stood.
 - A video on a page has its signs at the top right, over a shade that hangs from there.
@@ -60,6 +60,28 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Fixed
 
+- On a phone, Stop pressed before the game's process answered stops the game. It was lost, and the game came up under a launcher that said it was ending.
+- The first start on a phone is in the phone's language and in the dark theme, as it is on a desktop. It opened in English.
+- A module from a jar has what it names under `Nexira-Module-Uses`: the services of another module and what the launcher offers. It had them for what it requires alone, so its author was handed nothing and no word of why.
+- A jar with an effect built for another version of the effects' API costs that effect and not the start of the launcher.
+- Windows shows the notice of a crash. It went out under a name no shortcut of ours carries.
+- The links of the about page lead to the repository the build says it comes from, so a fork's lead to the fork.
+- A project or a pack opened by a link knows what is installed. The page went on under the short name of the link, where installs and the contents of a pack are listed by id: a mod already in the pack was offered again, and the page of a pack said nothing of its own install and did not lead to the pack.
+- Play with nobody signed in and no name to play under says so and leads to the sign-in. Out of the village nothing happened at all.
+- A launch cancelled before the game came up is not told as a session that ended.
+- Putting a pack back on its source while its game runs asks to close the game first. It failed with a line of the program's own in English.
+- An entry of the news that says a build of an installed pack came opens the page of that pack. It opened nothing, since the rail read an entry's address alone.
+- A pack made for a project out of the catalogue may have any loader the modules bring, each with the versions it is there for. The dialog had a list of four of its own, so a mod for Legacy Fabric could not have a pack made for it, and one for a loader this build does not carry was offered a pack that could not start.
+- Minecraft 1.17 and 1.17.1 start. Mojang names Java 16 for them, which no list of ours has a build of, and what runs on 16 runs on 17.
+- The account chosen to be shown stays the one marked. A read of the accounts that began before the choice put the mark back on the one before it, and nothing read them again.
+- A sign-in that is not kept is the one the launcher is signed in as. With another account stored the form closed and that one stayed.
+- The properties of a widget with a list among them open in the editor. The panel asked every field for one value, and a list took the interface down.
+- The reset of the appearance in recovery resets the motion and the effects too, so an effect that takes the interface down does not come back with it.
+- The settings have no switch for the builder of JVM arguments any more. Nothing read it: the builder is in the settings of every pack.
+- A `settings.json` that cannot be read is kept as `settings.json.unreadable-<time>`. The next change wrote the defaults over it, and the start after that took those for the choices of an older build and reset the language, the theme, the music and whatever else a module keeps by itself now.
+- Minecraft 1.7 to 1.18.1 is started with its log4j held to a configuration in which nothing said in a message is looked up (CVE-2021-44228). Mojang's own launcher starts these versions that way, by the `logging` block of a version, and that block was read past. The configuration is `GameLogConfig`'s, with the plain lines the console reads where Mojang's writes XML. A loader that brings a log4j without the fault keeps its own, and one whose configuration this takes the place of keeps a `logs/debug.log`.
+- A pack on Java 17 starts with ZGC picked for it. `-XX:+ZGenerational` was given to every Java before 24, and only 21 to 23 know it.
+- The layout is arranged from a phone. A finger held on empty space is the right click a phone does not have, and it opens the menu that leads to the editor. Nothing led there but Ctrl+E and the mouse.
 - The position of a wallpaper linked to the player goes at the speed the wallpaper does. It was worked out as if it played at its own.
 - The AppImage draws where there is no OpenGL. Its jars are put into one, which kept the first file of each name, so of the two that provide `DrawTargets` one was left and there was nothing to fall back to. `MergedJar` of `buildSrc` puts together what each of them declares.
 - The position of music and of a video does not run ahead of the sound. It was compared with the sound every ten seconds, and one that began late or stood for a moment on a busy machine was wrong until then. It is looked at a quarter of a second after a start, a seek or a slip, and ever less often while it holds.

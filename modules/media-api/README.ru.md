@@ -12,14 +12,10 @@ val player = LocalWidgetRegistry.current[MediaWidgets.Video]
 player?.Render(videoWidget("my.video", VideoEmbed(url)))  // на месте, во всю свою рамку
 ```
 
-Если видео на странице несколько, перечислите их, и плеер сможет переходить от одного к другому. Когда страница уходит, уберите их:
+Если видео на странице несколько, опубликуйте их, и плеер сможет переходить от одного к другому, пока страница на экране:
 
 ```kotlin
-val tell = rememberScopedCommand(MediaKeys.SetPlaylist)
-DisposableEffect(videos) {
-    tell?.invoke(videos.map { VideoShow(it.url, it.still, title = it.title) })
-    onDispose { tell?.invoke(emptyList()) }
-}
+PublishSource(MediaKeys.Playlist, videos.map { VideoShow(it.url, it.still, title = it.title) })
 ```
 
 `isPlayableVideoUrl(url)` говорит, видео ли вообще по этому адресу.

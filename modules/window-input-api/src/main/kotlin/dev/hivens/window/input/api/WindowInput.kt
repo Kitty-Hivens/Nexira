@@ -30,7 +30,8 @@ sealed interface InputEvent {
 
     /**
      * A pointer button pressed, by its [name]: `back` and `forward`, the thumb buttons, wherever the pointer is, and
-     * `primary`, `secondary` and `middle`, a finger as `primary`, where nothing drawn under the pointer took the press.
+     * `primary`, `secondary` and `middle` where nothing drawn under the pointer took the press. A finger is `primary` as it
+     * lands, and `secondary` once it has been held there and nobody took the first.
      * [at] is where the pointer was, in dp from the window's top left, null where the host does not know.
      */
     data class Button(val name: String, override val modal: Boolean = false, val at: Offset? = null) : InputEvent

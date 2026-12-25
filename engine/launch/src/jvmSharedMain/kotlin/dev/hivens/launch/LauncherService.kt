@@ -45,6 +45,7 @@ class LauncherService(
     private val runtimeProvisioner: RuntimeProvisioner,
     private val profilerStore: ProfilerProfileStore,
     private val agentExtractor: AgentExtractor,
+    private val gameLogs: GameLogConfig,
     private val sharedAssetsDir: Path,
     private val sharedLibrariesDir: Path,
     /** What the mods of an instance are missing, said before a spawn. */
@@ -122,7 +123,7 @@ class LauncherService(
         // carries besides is an old reading of the version, for when Mojang names none.
         // Which Java that major means, and whether one has to be fetched, is the host's
         // to answer.
-        val javaMajor = resolved.loaderJavaMajor ?: manifest.declaredJava ?: resolved.javaMajor ?: manifest.javaMajor
+        val javaMajor = IJavaManager.runsOn(resolved.loaderJavaMajor ?: manifest.declaredJava ?: resolved.javaMajor ?: manifest.javaMajor)
         // Before a Java is fetched for a game that cannot start on it.
         if (!resolved.hasLwjglNatives) {
             log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })
@@ -204,6 +205,7 @@ class LauncherService(
             windowHeight = runtime.windowHeight.takeIf { runtime.windowSizeOverride },
             fullScreen = runtime.fullScreen,
             earlyLoadingScreen = earlyScreen,
+            logArgs = gameLogs.argsFor(resolved.libraries),
         ) } catch (e: Throwable) {
             restoreScreen()
             throw e
