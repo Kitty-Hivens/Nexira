@@ -153,8 +153,8 @@ class RuntimeProvisioner(
      * The Java a launch of [mcVersion] with [loaderName] takes, as far as it is known without the network: the loader's
      * own, then the one [declared] by the author of the pack, then Mojang's for a version that was read before.
      */
-    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, declared: Int? = null): Int? = withContext(Dispatchers.IO) {
-        loaderRegistry.resolverFor(loaderName, mcVersion)?.javaMajor ?: declared ?: keptVersion(mcVersion)?.javaVersion?.majorVersion
+    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, loaderVersion: String, declared: Int? = null): Int? = withContext(Dispatchers.IO) {
+        loaderRegistry.resolverFor(loaderName, mcVersion)?.knownJava(mcVersion, loaderVersion) ?: declared ?: keptVersion(mcVersion)?.javaVersion?.majorVersion
     }
 
     /**

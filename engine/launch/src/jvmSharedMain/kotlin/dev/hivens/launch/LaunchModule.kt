@@ -115,8 +115,8 @@ private class ProvisionedChoices(private val provisioner: RuntimeProvisioner, pr
 
     override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
 
-    override suspend fun javaMajor(gameVersion: String, loader: String?, declared: Int?): Int =
-        provisioner.knownJavaMajor(gameVersion, loader, declared) ?: java.detectJavaVersion(gameVersion)
+    override suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String, declared: Int?): Int =
+        provisioner.knownJavaMajor(gameVersion, loader, loaderVersion, declared) ?: java.detectJavaVersion(gameVersion)
 
     override suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption> =
         withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loader, gameVersion) }

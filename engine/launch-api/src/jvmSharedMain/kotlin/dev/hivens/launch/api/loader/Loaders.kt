@@ -60,10 +60,11 @@ interface LoaderContribution : ModuleContribution {
  */
 interface LoaderResolver {
     /**
-     * The Java the loader needs whatever its build, for whoever has to know before a profile is resolved. Null where
-     * it takes the one its Minecraft version runs on.
+     * The Java [loaderVersion] is made for, for whoever has to know before a profile is resolved. Asks nothing over the
+     * network: it is read out of what was kept, or is the loader's best word where nothing was. Null where the loader takes
+     * the one its Minecraft version runs on.
      */
-    val javaMajor: Int? get() = null
+    fun knownJava(mcVersion: String, loaderVersion: String): Int? = null
 
     /** The overlay for [mcVersion] and [loaderVersion], the latter blank for "whatever the loader calls latest". */
     suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile

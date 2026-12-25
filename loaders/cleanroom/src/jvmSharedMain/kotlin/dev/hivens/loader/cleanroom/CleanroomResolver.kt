@@ -46,10 +46,8 @@ import java.util.zip.ZipFile
  *    declared; the provisioner keeps this host's), so the extracted binaries
  *    match the LWJGL3 classes instead of vanilla's LWJGL2 `.so`/`.dll`.
  *
- * Java 25 is a fixed override: no Cleanroom artifact states the required Java
- * major machine-readably -- the installer json, `install_profile.json`, and the
- * MMC `compatibleJavaMajors` field are all silent, only the upstream docs say
- * "Java 25+". Revisit when Cleanroom bumps its baseline.
+ * The Java is the one its `version.json` names, which it does since 0.6. The builds
+ * before that name none, and take [CLEANROOM_JAVA_MAJOR].
  */
 class CleanroomResolver(
     private val setup: LoaderSetup,
@@ -62,8 +60,6 @@ class CleanroomResolver(
 
     private val log = LoggerFactory.getLogger(CleanroomResolver::class.java)
     private val json get() = setup.json
-
-    override val javaMajor: Int = CLEANROOM_JAVA_MAJOR
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -93,19 +89,27 @@ class CleanroomResolver(
             }
         }
 
+    override fun knownJava(mcVersion: String, loaderVersion: String): Int {
+        val kept = setup.keep.fileFor(loaderVersion, "installer.jar")?.takeIf { Files.isRegularFile(it) }
+        val version = kept?.let { runCatching { ZipFile(it.toFile()).use { zip -> versionIn(zip, loaderVersion) } }.getOrNull() }
+        return javaOf(version)
+    }
+
+    private fun javaOf(version: LoaderVersionJson?): Int = version?.javaVersion?.majorVersion ?: CLEANROOM_JAVA_MAJOR
+
+    private fun versionIn(installer: ZipFile, loaderVersion: String): LoaderVersionJson {
+        val entry = installer.getEntry("version.json") ?: throw IOException("cleanroom installer $loaderVersion has no version.json")
+        return json.decodeFromString(LoaderVersionJson.serializer(), installer.getInputStream(entry).readBytes().decodeToString())
+    }
+
     private fun profileFrom(installer: Path, loaderVersion: String): LoaderProfile =
         ZipFile(installer.toFile()).use { zip ->
-            val versionEntry = zip.getEntry("version.json")
-                ?: throw IOException("cleanroom installer $loaderVersion has no version.json")
-            val version = json.decodeFromString(
-                LoaderVersionJson.serializer(),
-                zip.getInputStream(versionEntry).readBytes().decodeToString(),
-            )
+            val version = versionIn(zip, loaderVersion)
             buildProfile(
                 version.mainClass,
                 version.minecraftArguments,
                 hostLibraries(version.libraries).flatMap { toSpecs(it, zip) },
-            ).copy(version = loaderVersion)
+            ).copy(version = loaderVersion, javaMajor = javaOf(version))
         }
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
@@ -140,7 +144,7 @@ class CleanroomResolver(
             // Display.create hit NoSuchMethodError getGraphicsCards().
             replacesVanillaLibraries = true,
             nativesOverride = natives,
-            javaMajor = javaMajor,
+            javaMajor = CLEANROOM_JAVA_MAJOR,
         )
     }
 
@@ -197,7 +201,7 @@ class CleanroomResolver(
         const val CLEANROOM_RELEASES_API = "https://api.github.com/repos/CleanroomMC/Cleanroom/releases?per_page=50"
         /** The one Minecraft version Cleanroom builds on. */
         const val CLEANROOM_MINECRAFT = "1.12.2"
-        /** Required Java major, from upstream docs (not declared in any artifact). */
+        /** What upstream's documentation asks for, for a build whose installer names none. */
         const val CLEANROOM_JAVA_MAJOR = 25
     }
 }

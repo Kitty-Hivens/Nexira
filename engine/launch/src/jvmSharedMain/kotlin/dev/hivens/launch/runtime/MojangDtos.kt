@@ -1,5 +1,6 @@
 package dev.hivens.launch.runtime
 
+import dev.hivens.launch.api.loader.MojangJavaVersion
 import dev.hivens.launch.api.loader.MojangArguments
 import dev.hivens.launch.api.loader.MojangArtifact
 import dev.hivens.launch.api.loader.MojangLibrary
@@ -49,11 +50,6 @@ data class MojangVersion(
      * Authoritative when present -- we should not guess what Mojang already states.
      */
     val javaVersion: MojangJavaVersion? = null,
-)
-
-@Serializable
-data class MojangJavaVersion(
-    val majorVersion: Int,
 )
 
 @Serializable

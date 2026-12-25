@@ -117,8 +117,8 @@ class LauncherService(
             onLog(it, LauncherLogType.WARN)
         }
 
-        // 3. Java. The loader's own first, since it runs on no other, then what the
-        // author of the pack named, then Mojang's for the version. What the record
+        // 3. Java. The one the loader's build is made for first, then what the author of
+        // the pack named, then Mojang's for the version. What the record
         // carries besides is an old reading of the version, for when Mojang names none.
         // Which Java that major means, and whether one has to be fetched, is the host's
         // to answer.

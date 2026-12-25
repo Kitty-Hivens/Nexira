@@ -27,7 +27,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Fixed
 
-- A pack's page names the Java the launch will take. It read the version of Minecraft alone, so a local Cleanroom pack was said to run on Java 8 and its JVM arguments were composed for 8, while the launch took the loader's 25. `RuntimeChoices.javaMajor` answers for the launch, and `LoaderResolver.javaMajor` for a loader that needs a Java of its own.
+- A press on the boot screen stays there. The interface is under it before it is gone, and it took the press.
+- A pack's page names the Java the launch will take. It read the version of Minecraft alone, so a local Cleanroom pack was said to run on Java 8 and its JVM arguments were composed for 8, while the launch took the loader's 25. `RuntimeChoices.javaMajor` answers for the launch, and `LoaderResolver.knownJava` for a loader made for a Java of its own.
+- The Java a loader is made for is read out of its own `version.json`. It was a number in the code, 21 for every lwjgl3ify, whose releases since the middle of 3.0 name 25 and up to 2.1 named 17. Cleanroom keeps 25 for the builds before 0.6, which name none.
 - The Java the author of a mirror pack names goes before Mojang's for the version, and after a loader's own. It was read only where Mojang named none, which is nowhere. `CachedManifestSnapshot.javaDeclared` tells it from the reading of the version that packs of other sources carry in the same field.
 - The news on the home have their text on a phone held sideways. A widget on a page that scrolls is held to one screen of it unless it names a ceiling, and a news card is taller than such a screen, so its plate was squeezed to nothing. The bands and the stage of the home, the filters of the catalogue and the blocks of a project's rail name one now.
 - The home fits a low and a narrow window: the stage is laid out small under 480 dp of height, so its launch is seen at once, and no card is wider than the page.

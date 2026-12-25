@@ -52,7 +52,7 @@ data class ResolvedRuntime(
      * legacy and vanilla, which already carry the full client on `-cp`.
      */
     val clientResourcesJar: Path? = null,
-    /** The loader's own Java alone, which is what a pack's author cannot name another over. Null where the loader names none. */
+    /** The Java the loader's build names, alone. It goes before the one a pack's author names. Null where the loader names none. */
     val loaderJavaMajor: Int? = null,
     /** The loader version resolved for this runtime, or null for vanilla. */
     val loaderVersion: String? = null,

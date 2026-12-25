@@ -36,7 +36,7 @@ val runtimes = services.find<RuntimeChoices>()   // null, если докуме�
 runtimes?.gameVersions()                         // все версии Minecraft, новые первыми
 runtimes?.loaders("1.20.1")                      // загрузчики, которые для неё принесли модули
 runtimes?.loaderVersions("forge", "1.20.1")      // версии, которые публикует один из них
-runtimes?.javaMajor("1.12.2", "cleanroom")       // Java, на которой она запустится, здесь 25
+runtimes?.javaMajor("1.12.2", "cleanroom", "0.7.21-alpha")  // Java, на которой она запустится, здесь 25
 ```
 
 `gameVersions` и `loaderVersions` спрашивают сеть и бросают ошибку, если она не ответила.

@@ -84,7 +84,7 @@ class RuntimeProvisionerTest {
     fun `the Java is the loader's before it is the game's, and neither is asked of the network`() = runTest {
         val offline = HttpClient(MockEngine { error("the Java of a pack was asked of the network: ${it.url}") })
         val modern = object : LoaderResolver {
-            override val javaMajor: Int = 25
+            override fun knownJava(mcVersion: String, loaderVersion: String): Int = 25
             override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile = error("a profile is not needed to know the Java")
         }
         val kept = librariesDir.resolve(provisioner(offline).versionJsonRelPath("1.12.2"))
@@ -94,11 +94,11 @@ class RuntimeProvisionerTest {
             """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"libraries":[],"javaVersion":{"component":"jre-legacy","majorVersion":8}}""",
         )
 
-        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom"))
-        assertEquals(8, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", null))
-        assertEquals(17, provisioner(offline).knownJavaMajor("1.12.2", null, declared = 17), "the author of the pack knows better than Mojang")
-        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", declared = 17), "a loader runs on no other")
-        assertEquals(null, provisioner(offline).knownJavaMajor("1.7.10", null), "a version never read is not known")
+        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1"))
+        assertEquals(8, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", null, ""))
+        assertEquals(17, provisioner(offline).knownJavaMajor("1.12.2", null, "", declared = 17), "the author of the pack knows better than Mojang")
+        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1", declared = 17), "and the loader better than the author")
+        assertEquals(null, provisioner(offline).knownJavaMajor("1.7.10", null, ""), "a version never read is not known")
     }
 
     // -- pure logic -----------------------------------------------------------

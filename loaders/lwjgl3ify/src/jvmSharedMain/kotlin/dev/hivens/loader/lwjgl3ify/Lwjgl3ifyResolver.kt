@@ -48,8 +48,8 @@ import java.io.IOException
  * carry no download source here because they come from the vanilla 1.7.10 base,
  * which the provisioner already resolves and merges under the overlay.
  *
- * Java 21 is a fixed override -- practically the highest the RFB stack targets;
- * the profile itself declares no Java major.
+ * The Java is the one the release's `version.json` names, and it moves with the releases: 17
+ * up to 2.1, 21 in the first of 3.0, 25 since.
  */
 class Lwjgl3ifyResolver(
     private val setup: LoaderSetup,
@@ -62,7 +62,12 @@ class Lwjgl3ifyResolver(
     private val mojangOs: String = Platform.classify(osName).mojang
     private val json get() = setup.json
 
-    override val javaMajor: Int = LWJGL3IFY_JAVA_MAJOR
+    override fun knownJava(mcVersion: String, loaderVersion: String): Int = kept(loaderVersion)?.javaVersion?.majorVersion ?: LWJGL3IFY_JAVA_MAJOR
+
+    /** The release's own json where it was fetched before and still reads. */
+    private fun kept(loaderVersion: String): LoaderVersionJson? =
+        setup.keep.readText(setup.keep.fileFor(loaderVersion, "version.json"))
+            ?.let { runCatching { json.decodeFromString(LoaderVersionJson.serializer(), it) }.getOrNull() }
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -70,16 +75,13 @@ class Lwjgl3ifyResolver(
             if (loaderVersion.isBlank()) throw IOException("lwjgl3ify needs a version to install, and none was given")
             // As with Cleanroom: one Minecraft version, and nothing else to layer onto.
             if (mcVersion != LWJGL3IFY_MINECRAFT) throw IOException("lwjgl3ify runs on Minecraft $LWJGL3IFY_MINECRAFT, not $mcVersion")
-            val kept = setup.keep.fileFor(loaderVersion, "version.json")
-            val parsed = setup.keep.readText(kept)
-                ?.let { runCatching { json.decodeFromString(LoaderVersionJson.serializer(), it) }.getOrNull() }
-                ?: run {
-                    val url = "${releaseBase.trimEnd('/')}/$loaderVersion/version.json"
-                    log.info("lwjgl3ify: fetching profile {}", url)
-                    val text = setup.fetch.textOrNull(url)
-                        ?: throw IOException("lwjgl3ify $loaderVersion: nothing is published at $url")
-                    json.decodeFromString(LoaderVersionJson.serializer(), text).also { setup.keep.writeText(kept, text) }
-                }
+            val parsed = kept(loaderVersion) ?: run {
+                val url = "${releaseBase.trimEnd('/')}/$loaderVersion/version.json"
+                log.info("lwjgl3ify: fetching profile {}", url)
+                val text = setup.fetch.textOrNull(url)
+                    ?: throw IOException("lwjgl3ify $loaderVersion: nothing is published at $url")
+                json.decodeFromString(LoaderVersionJson.serializer(), text).also { setup.keep.writeText(setup.keep.fileFor(loaderVersion, "version.json"), text) }
+            }
             buildProfile(parsed).copy(version = loaderVersion)
         }
 
@@ -106,7 +108,7 @@ class Lwjgl3ifyResolver(
             gameArgs = extractTweakClassArgs(flattenArguments(args?.game.orEmpty(), mojangOs)),
             removeFromBase = { it.group == LWJGL2_GROUP || it.groupArtifact in SUPERSEDED_BY_FORGEPATCHES },
             nativesOverride = natives,
-            javaMajor = javaMajor,
+            javaMajor = version.javaVersion?.majorVersion ?: LWJGL3IFY_JAVA_MAJOR,
         )
     }
 
@@ -167,7 +169,7 @@ class Lwjgl3ifyResolver(
         )
         /** The one Minecraft version lwjgl3ify builds on. */
         const val LWJGL3IFY_MINECRAFT = "1.7.10"
-        /** Target Java major. The profile declares none, and upstream targets 17 to 21. */
-        const val LWJGL3IFY_JAVA_MAJOR = 21
+        /** What its releases have been made for since the middle of 3.0, for one whose json is not here yet. */
+        const val LWJGL3IFY_JAVA_MAJOR = 25
     }
 }

@@ -91,6 +91,14 @@ data class LoaderVersionJson(
     val minecraftArguments: String? = null,
     val inheritsFrom: String? = null,
     val arguments: MojangArguments? = null,
+    /** The Java the build is made for. Null for a loader that leaves it to the Minecraft version. */
+    val javaVersion: MojangJavaVersion? = null,
+)
+
+/** The Java a version json names. */
+@Serializable
+data class MojangJavaVersion(
+    val majorVersion: Int,
 )
 
 /**

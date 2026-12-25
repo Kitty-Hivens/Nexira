@@ -109,7 +109,7 @@ internal fun PackRuntimeSection(
     // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.
     val manifest = pack.cachedManifest
     val major by produceState<Int?>(null, runtimes, manifest) {
-        value = manifest?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.declaredJava) }
+        value = manifest?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.loaderVersion, it.declaredJava) }
     }
 
     var showJvmBuilder by remember(pack.id) { mutableStateOf(false) }

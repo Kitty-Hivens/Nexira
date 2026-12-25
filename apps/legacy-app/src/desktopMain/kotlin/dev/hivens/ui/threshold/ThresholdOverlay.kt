@@ -31,6 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import java.nio.file.Files
 import dev.hivens.i18n.api.Strings
@@ -154,7 +155,8 @@ fun ThresholdOverlay(
     val contentAlpha = entry.value * exitFade.value
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(NxColor.page.copy(alpha = veil.value)),
+        // Takes the pointer while it lies there: the interface is under it already, and a press nobody could aim went to it.
+        modifier = Modifier.fillMaxSize().background(NxColor.page.copy(alpha = veil.value)).pointerInput(Unit) {},
         contentAlignment = Alignment.TopCenter,
     ) {
         if (failed == null && screen != null) {

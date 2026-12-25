@@ -17,10 +17,11 @@ interface RuntimeChoices {
     fun loaders(gameVersion: String): List<LoaderChoice>
 
     /**
-     * The Java a launch of [gameVersion] with [loader] takes, null for no loader: the loader's own where it needs one,
-     * then the one [declared] by the author of the pack, then the game version's. Asks nothing over the network.
+     * The Java a launch of [gameVersion] with [loader] in [loaderVersion] takes, null for no loader: the one the loader is
+     * made for where it names one, then the one [declared] by the author of the pack, then the game version's. Asks nothing
+     * over the network, so before a loader was fetched for the first time it is the loader's best word.
      */
-    suspend fun javaMajor(gameVersion: String, loader: String?, declared: Int? = null): Int
+    suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String = "", declared: Int? = null): Int
 
     /** The builds [loader] publishes for [gameVersion], newest first. Empty for a loader that has no listing. */
     suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption>

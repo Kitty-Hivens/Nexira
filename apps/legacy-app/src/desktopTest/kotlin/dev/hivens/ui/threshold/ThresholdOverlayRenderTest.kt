@@ -1,11 +1,13 @@
 package dev.hivens.ui.threshold
 
 import androidx.compose.foundation.background
+import dev.hivens.ui.press.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
@@ -128,6 +130,25 @@ class ThresholdOverlayRenderTest {
         assertTrue(close(entry.image.colorAt(10, 10), entry.page), "the screen is the page of the look the boot opens in")
         assertTrue(entry.paintedIn(0 until height) > 0, "the screen shows the mark and the line from the first frames")
         assertEquals(0, end.paintedIn(0 until height, backdrop), "nothing of the screen is left once it is done")
+    }
+
+    @Test
+    fun `a press on the boot screen does not reach the interface under it`() {
+        val tmp = Files.createTempDirectory("threshold-press")
+        for (covered in listOf(false, true)) {
+            var pressed = 0
+            TestScene(width, height, density = Density(1f)) {
+                NxThemed(Themes.default, dark = true) {
+                    Box(Modifier.fillMaxSize().clickable { pressed++ }) {}
+                    if (covered) ThresholdOverlay(MutableStateFlow(BootStage.Modules), outcome = null, NexiraStrings.shipped("en"), tmp, tmp, onQuit = {}, onDone = {}, screen = LauncherBootScreen)
+                }
+            }.use { scene ->
+                repeat(4) { scene.render(it * 16_000_000L).close() }
+                scene.click(Offset(200f, 600f))
+                assertEquals(if (covered) 0 else 1, pressed)
+            }
+        }
+        tmp.toFile().deleteRecursively()
     }
 
     @Test

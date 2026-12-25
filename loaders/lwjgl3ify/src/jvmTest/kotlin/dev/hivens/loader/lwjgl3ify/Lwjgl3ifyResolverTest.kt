@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -42,7 +43,7 @@ class Lwjgl3ifyResolverTest {
         val p = realProfile()
         assertEquals("com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread", p.mainClass)
         assertEquals(listOf("--tweakClass", "cpw.mods.fml.common.launcher.FMLTweaker"), p.gameArgs)
-        assertEquals(21, p.javaMajor)
+        assertEquals(25, p.javaMajor, "the Java the release names")
     }
 
     @Test
@@ -123,5 +124,17 @@ class Lwjgl3ifyResolverTest {
         val msg = ex.message ?: ""
         assertTrue(msg.contains("lwjgl3ify"), "names the loader: $msg")
         assertTrue(msg.contains("9.9.9"), "names the version: $msg")
+    }
+
+    @Test
+    fun `the Java follows the release, and is known from what was kept of it`() {
+        fun release(java: String) = """{"mainClass":"m"$java}"""
+        assertEquals(17, resolver.buildProfile(json.decodeFromString(LoaderVersionJson.serializer(), release(""","javaVersion":{"component":"x","majorVersion":17}"""))).javaMajor)
+        assertEquals(25, resolver.knownJava("1.7.10", "3.1.3"), "nothing is kept of it yet")
+
+        val root = Files.createTempDirectory("lwjgl3ify-kept")
+        val setup = testSetup(MockEngine { error("the Java was asked of the network") }, json, root)
+        setup.keep.writeText(setup.keep.fileFor("3.0.8", "version.json"), release(""","javaVersion":{"component":"x","majorVersion":21}"""))
+        assertEquals(21, Lwjgl3ifyResolver(setup, osName = "Linux").knownJava("1.7.10", "3.0.8"))
     }
 }
