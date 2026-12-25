@@ -473,9 +473,9 @@ The catalogue refuses a source, and says why in the log, when its id is one the 
 
 A source whose own code throws, an exception or a class its jar cannot link, is left out and named in the log, and every other source goes on working.
 
-A source that searches projects by the catalogue's project types, filters and sorts implements `ProjectSearchContribution`: `types` names the project types it searches (`mod`, `resourcepack`, `shader`, `modpack`), and its searcher answers a search and the lists the filters are built from. A pack source whose packs that search lists names the type in `packType`, the way Modrinth's modpacks are searched.
+A source of projects implements `ProjectSourceContribution`: `types` names the project types it knows (`mod`, `resourcepack`, `shader`, `modpack`), and what it opens, a `ProjectListing`, answers a search by the catalogue's filters and sorts, the lists the filters are built from and a project's page. A source that only describes what it is asked about sets `searches` to false. A pack source whose packs that search lists names the type in `packType`, the way Modrinth's modpacks are searched.
 
-A project of a third project source is listed and searched, but the launcher installs projects from Modrinth alone, so its install dialog says it cannot install from that source and nothing else is asked.
+Its projects are installed and updated where the listing gives `builds`, a `ProjectBuilds`. A build is taken only where its file has both an address and a sha1, and `content` says what it is in a pack. Without `builds` the project is listed and shown, and its install dialog says it cannot be installed from that source. Browse searches a type in the first source brought in that searches it.
 
 `open` is called once for the app with the services as your own module sees them: the app's services and your module's own settings stores, never another module's. Browse, a pack's page and every install read the one listing it returns. A module loaded again brings a new instance of the source, which is opened again, and what read the old one reads the new one. A source that needs more than the services declares a service of its own through its `KeyContribution` and reads it there.
 

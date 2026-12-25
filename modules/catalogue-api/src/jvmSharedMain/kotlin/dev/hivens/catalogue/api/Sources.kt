@@ -45,7 +45,7 @@ interface PackSourceContribution : ModuleContribution {
 
     /**
      * The catalogue project type the source's packs are searched as ([ProjectTypes]),
-     * where a project search lists them ([ProjectSearchContribution]) and its filters,
+     * where a project search lists them ([ProjectSourceContribution]) and its filters,
      * sorts and tags apply. Null lists them through [PackListing.search].
      */
     val packType: String? get() = null
@@ -100,29 +100,102 @@ interface PackListing {
 
 /**
  * A source of projects: mods, resource packs, shaders and whatever else it files by a
- * catalogue project type, searched with the catalogue's filters ([SearchFilter]) and
- * sorts ([BrowseSort]), and the lists those filters are built from ([CatalogueTags]).
- * Browse searches a type of project, packs of a [PackSourceContribution.packType]
- * among them, in the first project source brought in that searches that type.
+ * catalogue project type. Browse searches a type of project, packs of a
+ * [PackSourceContribution.packType] among them, in the first source brought in that
+ * searches that type, and a project's page, its builds and its install are asked of the
+ * source that found it.
  *
- * Carried like [PackSourceContribution], under this interface's name.
+ * Carried like [PackSourceContribution], under this interface's name. Where a module brings
+ * packs and projects of one place, both go by one id.
  */
-interface ProjectSearchContribution : ModuleContribution {
-    /** The catalogue project types it searches ([ProjectTypes]). */
+interface ProjectSourceContribution : ModuleContribution {
+    /** The catalogue project types it knows ([ProjectTypes]). */
     val types: Set<String>
 
+    /**
+     * Whether it can be searched. False for a source that only describes what it is asked
+     * about, a registry of files say. Those are asked last whose a file is.
+     */
+    val searches: Boolean get() = true
+
     /** What answers for the source, made once for the app, see [PackSourceContribution.open]. */
-    fun open(services: LevelServices): ProjectSearcher
+    fun open(services: LevelServices): ProjectListing
 }
 
-/** What a [ProjectSearchContribution] answers. */
-interface ProjectSearcher {
-    /** One page of projects of [type] for [query], narrowed by [filters], from [offset] in [sort]'s order. */
-    suspend fun search(type: String, query: String, filters: Set<SearchFilter>, offset: Int, limit: Int, sort: BrowseSort): List<ProjectHit>
+/**
+ * What a [ProjectSourceContribution] answers. Every answer is in the catalogue's plain
+ * values. A question that could not be asked throws: "it has none" and "it did not answer"
+ * are different answers to the person reading them.
+ */
+interface ProjectListing {
+    /**
+     * One page of projects of [type] for [query], narrowed by [filters] ([SearchFilter]), from
+     * [offset] in [sort]'s order ([BrowseSort]). The default finds nothing, for a source that
+     * is not searched ([ProjectSourceContribution.searches]).
+     */
+    suspend fun search(type: String, query: String, filters: Set<SearchFilter>, offset: Int, limit: Int, sort: BrowseSort): List<ProjectHit> = emptyList()
 
     /** The game versions, categories and loaders the filters are built from. */
-    suspend fun tags(): CatalogueTags
+    suspend fun tags(): CatalogueTags = CatalogueTags()
 
     /** The game versions alone, newest first, for folding a version list. The default reads every list. */
     suspend fun gameVersions(): List<GameVersionTag> = tags().gameVersions
+
+    /**
+     * The project [id], which may be its id or the name it goes by in an address. The answer
+     * carries the id, and is what a name, an icon or a link needs: what the source keeps apart,
+     * the people and what the author declares, may be missing from it.
+     */
+    suspend fun project(id: String): ProjectDetails
+
+    /**
+     * The project [id] whole, for its page: [project]'s answer first and what the source keeps
+     * apart behind it. The default is the single answer.
+     */
+    fun projectStream(id: String): Flow<ProjectDetails> = flow { emit(project(id)) }
+
+    /** The builds of its projects, or null for a source that has none to give. What is installed is installed from these. */
+    val builds: ProjectBuilds? get() = null
+}
+
+/** The builds of a source's projects, as a [ProjectListing] answers for them. */
+interface ProjectBuilds {
+    /** Every build of the project [projectId]. No order is promised. */
+    suspend fun of(projectId: String): List<ProjectBuild>
+
+    /** One build of it. The default finds it among all of them. */
+    suspend fun build(projectId: String, buildId: String): ProjectBuild =
+        of(projectId).firstOrNull { it.id == buildId } ?: throw NoSuchElementException("the project $projectId has no build $buildId")
+
+    /** Which builds the files with these digests are, by the digest. A file the source does not know is absent. */
+    suspend fun identify(sha1s: Collection<String>): Map<String, ProjectBuild>
+
+    /**
+     * For each file, the newest builds of its project that run on [runtime] in one of
+     * [channels], by the digest. The file's own build may be among them, and a file the source
+     * does not know is absent. The default offers nothing newer.
+     */
+    suspend fun newer(sha1s: Collection<String>, runtime: BuildRuntime, channels: Set<VersionChannel>): Map<String, List<ProjectBuild>> = emptyMap()
+}
+
+/** What a build of [kind] has to run on: the game's version and, for a mod, the loaders whose mods are loaded there. */
+data class BuildRuntime(val kind: ProjectKind, val mcVersion: String, val modLoaders: List<String>)
+
+/** A project source brought in: what answers for it, and whether it is searched ([ProjectSourceContribution.searches]). */
+class ProjectSourceEntry(val id: String, val searches: Boolean, val listing: ProjectListing)
+
+/**
+ * The project sources brought in, for a module that reads projects without going through a
+ * page, each opened once, the one the catalogue reads. A service of the catalogue module's,
+ * like [PackSources].
+ */
+interface ProjectSources {
+    /** What answers for the project source with [id], or null where none is brought in. */
+    fun projects(id: String): ProjectListing?
+
+    /** Every source that knows projects of [type], those that are searched first. */
+    fun knowing(type: String): List<ProjectSourceEntry>
+
+    /** The source Browse searches [type] in, or null where none is brought in. */
+    fun searching(type: String): ProjectSourceEntry? = knowing(type).firstOrNull { it.searches }
 }

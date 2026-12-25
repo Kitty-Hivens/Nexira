@@ -25,6 +25,22 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A project belongs to its source
+
+- `ProjectRef(source, id)` names a project wherever one is named: `ProjectTarget.Catalogue`, `InstallSubject`, `WarmProject`, `VersionDependency`. An id alone was looked up at Modrinth, whichever source had listed it.
+- `ProjectSearchContribution` is `ProjectSourceContribution` and `ProjectSearcher` is `ProjectListing`. It answers a search, a project's page (`projectStream`, the facts first and the people and declarations behind them) and its builds, `ProjectBuilds`: the list, one build, whose a file is by its sha1 and what is newer.
+- `ProjectBuild` carries its project, what it is in a pack (`BuildContent`) and its dependencies, `BuildFile` its address and sha1. `ContentInstaller`, `InstallTargets`, `InstalledIndex`, `InstanceContentUpdater` and `ModInstaller` work on that and are handed the source with each call, so a project of any source with builds is installed and updated. The loader tables that tell a resource pack from a mod are Modrinth's and moved to `source-modrinth`.
+- `ProjectDetails` holds the whole of a page, its address, licence, dates, links and people among it. `MirrorProject`, `ProjectSource` and `ProjectPageView.mirror` are gone: the mirror's registry of mods is a project source that is not searched (`MirrorProjectSource`), and its releases open on a page of their own like any other build.
+- A file is shown by a source that knows it even while another one is not answering. The page used to fail as soon as Modrinth did.
+- A project source is refused by the rules a pack source is: an id the launcher keeps, one a module compiled in declares, or one another module brought first.
+- A dependency on a build's page opens its project directly. It went through a Modrinth address made for the purpose.
+- `ModrinthClient.searchProjects` and `newestMatchingVersion` are gone, called by nobody and replaced by `chooseBuild`.
+
+### The mirror counts downloads of its builds
+
+- An install and an update of a mirror pack read the build's manifest with `smrt-download-reason: install` or `update` on the request (`SmrtPackClient.manifestToDownload`), by which the mirror counts how often a build is taken. It is the read they made anyway, once for each, with nothing on it of the launcher or the person. Every other read, a preview, a repair, a reattach and a look inside a build among them, goes without it.
+- That one read passes by the manifest cache and falls back on it where the mirror does not answer. An update to the latest build takes the one the check before it read (`latestToDownload`): what the check graded is that build, and one published since is another. Where the latest had to be asked for anew the update is not counted.
+
 ### A press beside the right panel
 
 - Where the right panel lies over the content, a press beside it closes it and goes no further. It opened what was under the finger and left the panel standing over the page. A press on an empty place of the panel itself no longer reaches the content behind it either.

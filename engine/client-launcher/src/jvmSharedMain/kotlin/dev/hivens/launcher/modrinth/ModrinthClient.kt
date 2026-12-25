@@ -1,6 +1,5 @@
 package dev.hivens.launcher.modrinth
 
-import dev.hivens.pack.content.ContentKind
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
@@ -144,36 +143,6 @@ class ModrinthClient(
         getJson("$API_BASE/v2/tag/loader")
 
     /**
-     * Search the catalogue for projects of one [kind], narrowed to what runs on a
-     * pack when one is named, and by [filters] on top.
-     *
-     * A blank [mcVersion] drops the game-version narrowing. For mods, [loader]
-     * narrows to every loader whose builds the pack runs, see [acceptedLoaders], so a
-     * Quilt pack is shown Fabric mods as well, and a blank one drops it. Resource
-     * packs and shaders are published for the game rather than for a mod loader, so
-     * the loader never narrows them.
-     */
-    suspend fun searchProjects(
-        kind: ContentKind,
-        query: String,
-        mcVersion: String = "",
-        loader: String = "",
-        offset: Int = 0,
-        limit: Int = 40,
-        /** The catalogue's order: `relevance`, `downloads`, `follows`, `newest` or `updated`. */
-        index: String = "relevance",
-        filters: Collection<SearchFilter> = emptyList(),
-    ): ModrinthSearchResponse {
-        val pack = buildList {
-            if (mcVersion.isNotBlank()) add(SearchFilter(FilterField.GameVersion, mcVersion))
-            if (kind == ContentKind.Mod && loader.isNotBlank()) {
-                acceptedLoaders(loader, mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
-            }
-        }
-        return search(projectTypeOf(kind), query, pack + filters, offset, limit, index)
-    }
-
-    /**
      * Search the catalogue for [projectType] narrowed by [filters], see
      * [searchExpression] for how they combine. Cached briefly by its URL, see
      * [ModrinthCaches.search]: a page asked again within minutes, which is every
@@ -258,20 +227,6 @@ class ModrinthClient(
     }
 
     /**
-     * The build of [projectId] this pack should take, or null when none runs on it.
-     * The rule is [chooseBuild].
-     *
-     * Null MEANS there is none. It used to fall back on the newest build overall,
-     * which every caller then read as "here is the one for you" and installed: a
-     * jar for another loader, or another game version, put into the folder without
-     * a word. All three callers already treat null as "this project does not
-     * support this pack", so the fallback was contradicting the only readings of
-     * its own result.
-     */
-    suspend fun newestMatchingVersion(projectId: String, mcVersion: String, loader: String): ModrinthVersion? =
-        chooseBuild(listVersions(projectId), mcVersion, loader)
-
-    /**
      * Fetch a file to [target]; a file already there is left alone.
      *
      * Held to [sha1], which every caller has from the version metadata it took the
@@ -345,13 +300,6 @@ class ModrinthClient(
     }
 
     companion object {
-        /** The catalogue's project type for what lands in a [kind] folder. */
-        fun projectTypeOf(kind: ContentKind): String = when (kind) {
-            ContentKind.Mod -> "mod"
-            ContentKind.ResourcePack -> "resourcepack"
-            ContentKind.ShaderPack -> "shader"
-        }
-
         const val API_BASE = "https://api.modrinth.com"
         private const val USER_AGENT = "Nexira-modrinth-client"
 

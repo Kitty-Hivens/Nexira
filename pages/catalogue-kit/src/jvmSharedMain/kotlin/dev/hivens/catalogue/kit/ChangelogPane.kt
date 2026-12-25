@@ -100,14 +100,7 @@ fun ChangelogPane(
         NxStandIn(GhostShape.Note, modifier.fillMaxSize())
         return
     }
-    // The mirror keeps releases and no notes for them: a log with nothing in it,
-    // said as such, rather than "the catalogue has no entry" over a file that has
-    // a page.
-    if (!state.knownToCatalogue && state.mirror != null) {
-        ChangelogList(emptyList(), modifier)
-        return
-    }
-    if (!state.knownToCatalogue) {
+    if (state.project == null) {
         NxStandIn(GhostShape.Note, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
         return
     }

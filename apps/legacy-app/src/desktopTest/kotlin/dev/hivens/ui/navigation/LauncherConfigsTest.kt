@@ -4,6 +4,7 @@ import dev.hivens.about.page.api.AboutPage
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.ProjectKind
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.history.api.History
@@ -104,8 +105,8 @@ class LauncherConfigsTest {
         assertEquals("a", PackPage.Pack.read(PackVersionsPage.show("a").values))
         assertEquals(CataloguePackRef("modrinth", "p"), CataloguePackPage.Pack.read(CataloguePackPage.show("modrinth", "p").values))
         val targets = listOf(
-            ProjectTarget.Catalogue("sodium"),
-            ProjectTarget.Catalogue("sodium", intoInstanceId = "a"),
+            ProjectTarget.Catalogue(ProjectRef("Listed", "sodium")),
+            ProjectTarget.Catalogue(ProjectRef("Listed", "sodium"), intoInstanceId = "a"),
             ProjectTarget.Installed("a", ProjectKind.Mod, "sodium.jar"),
         )
         targets.forEach { target ->

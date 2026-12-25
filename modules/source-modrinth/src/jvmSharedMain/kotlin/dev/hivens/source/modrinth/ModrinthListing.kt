@@ -6,11 +6,6 @@ import dev.hivens.catalogue.api.GalleryItem
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.catalogue.api.ProjectCreator
-import dev.hivens.catalogue.api.ProjectLink
-import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthTeamMember
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.CancellationException
@@ -84,7 +79,7 @@ class ModrinthListing(private val client: ModrinthClient) : PackListing {
             versions = versions,
             tags = p.categories + p.additionalCategories,
             slug = p.slug,
-            pageUrl = "https://modrinth.com/${p.projectType}/${p.slug}",
+            pageUrl = p.pageUrl,
             projectType = p.projectType,
             downloads = p.downloads,
             followers = p.followers,
@@ -106,53 +101,23 @@ class ModrinthListing(private val client: ModrinthClient) : PackListing {
 
     override suspend fun versions(packId: String): List<ProjectBuild> =
         client.listVersions(packId).map { v ->
-            // A modpack version's primary file is its .mrpack.
+            // A modpack version's primary file is its .mrpack, and it is the one download. The files, what
+            // the build is and its size are left out: the archive is an index of downloads, a few hundred
+            // kilobytes, and its size read as the size of the pack.
             val archive = v.files.firstOrNull { it.primary } ?: v.files.firstOrNull()
-            ProjectBuild(
-                id = v.id,
-                name = v.name,
-                versionNumber = v.versionNumber,
+            v.toBuild().copy(
                 versionType = VersionChannel.of(v.versionType, v.versionNumber).wire,
-                gameVersions = v.gameVersions,
-                loaders = v.loaders,
-                datePublished = v.datePublished,
-                download = archive?.let { BuildDownload(url = it.url, sha1 = it.hashes.sha1, size = it.size) },
                 changelog = v.changelog?.takeIf { it.isNotBlank() },
-                downloads = v.downloads,
-                // Left out: the archive is an index of downloads, a few hundred
-                // kilobytes, and its size read as the size of the pack.
-                sizeBytes = null,
+                files = emptyList(),
+                download = archive?.let { BuildDownload(url = it.url, sha1 = it.hashes.sha1, size = it.size) },
+                projectId = "",
+                content = emptySet(),
+                dependencies = emptyList(),
             )
         }
 
-    private fun linksOf(p: ModrinthProject): List<ProjectLink> = buildList {
-        p.issuesUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Issues, it)) }
-        p.sourceUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Source, it)) }
-        p.wikiUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Wiki, it)) }
-        p.discordUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Discord, it)) }
-        p.donationUrls.forEach { d ->
-            d.url.takeIf { it.isNotBlank() }?.let {
-                add(ProjectLink(ProjectLinkKind.Donate, it, label = d.platform.takeIf { n -> n.isNotBlank() }))
-            }
-        }
-    }
-
-    /** Owner first, then by role and name, and an invitation nobody accepted is not a credit. */
-    private fun creatorsOf(members: List<ModrinthTeamMember>): List<ProjectCreator> =
-        members.filter { it.accepted }
-            .map {
-                ProjectCreator(
-                    name = it.user.name?.takeIf { n -> n.isNotBlank() } ?: it.user.username,
-                    role = it.role,
-                    avatarUrl = it.user.avatarUrl,
-                    owner = it.role.equals(OWNER_ROLE, ignoreCase = true),
-                )
-            }
-            .sortedWith(compareByDescending<ProjectCreator> { it.owner }.thenBy { it.role }.thenBy { it.name })
-
     private companion object {
         const val PAGE_SIZE = 40
-        const val OWNER_ROLE = "Owner"
         val log: Logger = LoggerFactory.getLogger(ModrinthListing::class.java)
     }
 }

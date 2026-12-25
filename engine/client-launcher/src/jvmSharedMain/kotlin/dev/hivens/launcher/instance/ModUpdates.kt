@@ -2,10 +2,10 @@ package dev.hivens.launcher.instance
 
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
-import dev.hivens.core.api.dto.modrinth.ModrinthDependency
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.BuildDependency
+import dev.hivens.catalogue.api.DependencyKind
+import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.launcher.content.ModUpdateChannel
-import dev.hivens.launcher.modrinth.acceptedLoaders
 
 /** An available newer file for something already installed. */
 data class ModUpdate(
@@ -43,25 +43,25 @@ data class ModUpdate(
  *    machine running a beta and the honest answer is a release from a year ago:
  *    a different hash, and older. Without [installedPublishedAt] that rollback
  *    is offered as an upgrade, once per check, for every mod on a prerelease
- *    build. Null means the file is unknown to Modrinth and there is no date to
+ *    build. Null means the file is unknown to the source and there is no date to
  *    compare against, so the hash alone decides.
  *
- * A version with no files at all is skipped rather than crashing the check: one
+ * A build with no file to fetch is skipped rather than crashing the check: one
  * malformed project must not cost the other ninety-nine their answer.
  */
 fun updateFrom(
     ref: ContentRef,
     installedSha1: String,
     installedVersion: String?,
-    candidates: List<ModrinthVersion>,
+    candidates: List<ProjectBuild>,
     installedPublishedAt: String? = null,
 ): ModUpdate? {
     val newest = candidates
-        .filter { it.files.isNotEmpty() }
+        .filter { it.installable != null }
         .maxByOrNull { it.datePublished }
         ?: return null
-    val file = newest.primaryFile()
-    if (file.hashes.sha1.equals(installedSha1, ignoreCase = true)) return null
+    val file = newest.installable ?: return null
+    if (file.sha1.equals(installedSha1, ignoreCase = true)) return null
     // ISO-8601 in UTC, so lexicographic order is chronological order.
     if (installedPublishedAt != null && newest.datePublished <= installedPublishedAt) return null
     return ModUpdate(
@@ -73,7 +73,7 @@ fun updateFrom(
         versionType      = newest.versionType,
         fileName         = file.filename,
         url              = file.url,
-        sha1             = file.hashes.sha1,
+        sha1             = file.sha1,
         sizeBytes        = file.size,
         datePublished    = newest.datePublished,
     )
@@ -105,9 +105,8 @@ fun effectiveChannel(preferred: ModUpdateChannel, installedType: String?): ModUp
  * a second install path with its own idea of what a successful swap looks like.
  * Older, newer and the same number all work: the picker offers rollbacks too.
  */
-fun ModrinthVersion.swapFor(ref: ContentRef, installedVersion: String?): ModUpdate? {
-    if (files.isEmpty()) return null
-    val file = primaryFile()
+fun ProjectBuild.swapFor(ref: ContentRef, installedVersion: String?): ModUpdate? {
+    val file = installable ?: return null
     return ModUpdate(
         ref              = ref,
         installedVersion = installedVersion,
@@ -117,7 +116,7 @@ fun ModrinthVersion.swapFor(ref: ContentRef, installedVersion: String?): ModUpda
         versionType      = versionType,
         fileName         = file.filename,
         url              = file.url,
-        sha1             = file.hashes.sha1,
+        sha1             = file.sha1,
         sizeBytes        = file.size,
         datePublished    = datePublished,
     )
@@ -126,9 +125,9 @@ fun ModrinthVersion.swapFor(ref: ContentRef, installedVersion: String?): ModUpda
 /**
  * The dependencies of [version] that actually have to be fetched.
  *
- * Required only: `optional` is the author suggesting a companion mod, and
+ * Required only: an optional one is the author suggesting a companion mod, and
  * acting on a suggestion grows somebody's folder with things they did not pick.
- * `embedded` is already inside the jar, and `incompatible` is the opposite of a
+ * An embedded one is already inside the jar, and an incompatible one is the opposite of a
  * thing to install.
  *
  * [present] is the set of project ids the instance already carries. A
@@ -138,23 +137,23 @@ fun ModrinthVersion.swapFor(ref: ContentRef, installedVersion: String?): ModUpda
  * different case, and [pinnedRequirements] with [isBehind] is how it is caught.
  */
 fun requiredDependencies(
-    version: ModrinthVersion,
+    version: ProjectBuild,
     present: Set<String>,
-): List<ModrinthDependency> = version.dependencies.filter { dep ->
-    dep.dependencyType == "required" &&
-        (dep.projectId != null || dep.versionId != null) &&
+): List<BuildDependency> = version.dependencies.filter { dep ->
+    dep.kind == DependencyKind.Required &&
+        (dep.projectId != null || dep.buildId != null) &&
         dep.projectId !in present
 }
 
 /**
  * The required dependencies that name an exact build.
  *
- * Modrinth has no version ranges. A pin is the only way an author says which
+ * The sources have no version ranges. A pin is the only way an author says which
  * build of a dependency theirs was made against, so it is the only thing a
  * dependency already installed can be held to.
  */
-fun pinnedRequirements(dependencies: List<ModrinthDependency>): List<ModrinthDependency> =
-    dependencies.filter { it.dependencyType == "required" && it.projectId != null && it.versionId != null }
+fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependency> =
+    dependencies.filter { it.kind == DependencyKind.Required && it.projectId != null && it.buildId != null }
 
 /**
  * Whether [installed] is an older build than [pinned], the one a dependent was
@@ -162,21 +161,5 @@ fun pinnedRequirements(dependencies: List<ModrinthDependency>): List<ModrinthDep
  * stepping a dependency backwards would break whatever else needed the newer one.
  * ISO-8601 in UTC, so lexicographic order is chronological order.
  */
-fun isBehind(installed: ModrinthVersion, pinned: ModrinthVersion): Boolean =
+fun isBehind(installed: ProjectBuild, pinned: ProjectBuild): Boolean =
     installed.id != pinned.id && installed.datePublished < pinned.datePublished
-
-/**
- * Which loader ids to ask about for a folder.
- *
- * A mod is published for a loader the instance runs, see [acceptedLoaders]. A
- * resource pack is published for `minecraft`, or for `canvas` or `vanilla` when it
- * is a shader the game reads out of a resource pack, and a shader pack for `iris`
- * or `optifine`. Ask for a resource pack under `neoforge` and Modrinth correctly
- * answers that there is nothing, which reads on screen as "no updates" for a
- * folder that has them.
- */
-fun loadersFor(kind: ContentKind, loader: String, mcVersion: String = ""): List<String> = when (kind) {
-    ContentKind.Mod          -> acceptedLoaders(loader, mcVersion)
-    ContentKind.ResourcePack -> listOf("minecraft", "canvas", "vanilla")
-    ContentKind.ShaderPack   -> listOf("iris", "optifine")
-}

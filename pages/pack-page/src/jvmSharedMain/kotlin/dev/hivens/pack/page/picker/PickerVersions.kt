@@ -1,27 +1,18 @@
 package dev.hivens.pack.page.picker
 
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.ui.kit.humanSize
 
 /**
- * The catalogue's builds as the picker reads them.
- *
- * One mapping, because there are now two places that show a mod's versions -- the
- * modal an installed row opens and the project page's own tab -- and they have to
- * agree about what "latest" means, which builds are marked incompatible, and how a
- * runtime line is written. Two copies of this drifted the moment one of them
- * gained a rule.
- *
- * [mcVersion] and [loaders] describe where the builds would run. Blank and empty
- * mean "nowhere in particular", which is the catalogue browsing case: nothing is
- * incompatible because nothing has been asked of it yet.
+ * A project's builds as the picker reads them. [mcVersion] and [modLoaders] say where
+ * they would run, see [ProjectBuild.runsOn].
  */
 fun pickerVersionsOf(
-    versions: List<ModrinthVersion>,
+    versions: List<ProjectBuild>,
     mcVersion: String,
-    loaders: List<String>,
+    modLoaders: List<String>?,
     installedId: String?,
     s: Strings,
 ): List<PickerVersion> {
@@ -29,14 +20,10 @@ fun pickerVersionsOf(
     // of a release nobody can install.
     val shown = versions.filter { it.files.isNotEmpty() }.sortedByDescending { it.datePublished }
 
-    fun fits(v: ModrinthVersion): Boolean =
-        (mcVersion.isBlank() || v.gameVersions.contains(mcVersion)) &&
-            (loaders.isEmpty() || loaders.any { it in v.loaders })
-
     // The newest build that RUNS here, not the newest overall: the newest may be
     // for another loader entirely, and badging that one "latest" points a reader
     // at a dead end.
-    val newestId = shown.firstOrNull { fits(it) }?.id
+    val newestId = shown.firstOrNull { it.runsOn(mcVersion, modLoaders) }?.id
 
     return shown.map { v ->
         PickerVersion(
@@ -49,11 +36,10 @@ fun pickerVersionsOf(
                 .filter { it.isNotBlank() }
                 .joinToString("  |  ")
                 .takeIf { it.isNotBlank() },
-            sizeLabel = v.files.firstOrNull { f -> f.primary }?.size?.let { humanSize(it, s) }
-                ?: v.files.firstOrNull()?.size?.let { humanSize(it, s) },
+            sizeLabel = v.file?.size?.let { humanSize(it, s) },
             installed = v.id == installedId,
             latest = v.id == newestId,
-            compatible = fits(v),
+            compatible = v.runsOn(mcVersion, modLoaders),
         )
     }
 }
@@ -68,7 +54,7 @@ fun pickerVersionsOf(
  */
 fun pickerIntentFor(
     target: PickerVersion,
-    versions: List<ModrinthVersion>,
+    versions: List<ProjectBuild>,
     installedAt: String?,
 ): PickerIntent {
     if (target.installed) return PickerIntent.Switch

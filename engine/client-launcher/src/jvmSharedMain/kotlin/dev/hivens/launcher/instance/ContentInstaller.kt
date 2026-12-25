@@ -8,19 +8,17 @@ import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.content.relativePath
 import dev.hivens.pack.content.PackFileRecord
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.DependencyKind
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.modrinth.Placement
-import dev.hivens.launcher.modrinth.PlacementRefusal
-import dev.hivens.launcher.modrinth.chooseBuild
-import dev.hivens.launcher.modrinth.placementIn
 import dev.hivens.launcher.sources.EngineSources
+import dev.hivens.transfer.TransferEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -68,7 +66,9 @@ sealed interface ContentDestination {
 }
 
 /**
- * Puts a catalogue build into a pack, together with what it cannot run without.
+ * Puts a build of a project into a pack, together with what it cannot run without.
+ * The build and everything behind it come from one source, the one that found the
+ * project, which each call is handed.
  *
  * An install is planned in full before a byte is written and then applied as one
  * piece of work on the instance. The plan says what goes where and names every
@@ -78,8 +78,8 @@ sealed interface ContentDestination {
  * game is running only resource and shader packs go in: the game reads those folders
  * when its own list of them is opened, and `mods/` once, as it starts.
  *
- * Each file is downloaded beside its folder and checked against the hash the
- * catalogue published before it is put in place. Another build of a project the
+ * Each file is downloaded beside its folder and checked against the hash its
+ * source published before it is put in place. Another build of a project the
  * pack already has replaces it rather than landing beside it, and keeps it on or
  * off as it was. A file with the very bytes the build publishes is already
  * installed, whatever it is called.
@@ -91,7 +91,7 @@ sealed interface ContentDestination {
  * since an update retires what the record names and nothing else.
  */
 class ContentInstaller(
-    private val modrinth: ModrinthClient,
+    private val transfers: TransferEngine,
     private val index: InstalledIndex,
     private val manager: InstanceContentManager,
     private val work: InstanceWorkRegistry,
@@ -107,13 +107,15 @@ class ContentInstaller(
 
     /** A file to fetch and where it goes. [replaces] is the file of the same project it takes the place of. */
     data class Step(
-        val version: ModrinthVersion,
+        val version: ProjectBuild,
+        /** The file of it that is fetched. */
+        val file: InstallableFile,
         val kind: ContentKind,
         val replaces: InstalledIndex.Entry?,
         /** The build that was asked for, rather than one pulled in behind it. */
         val head: Boolean,
     ) {
-        val fileName: String get() = version.primaryFile().filename
+        val fileName: String get() = file.filename
         val projectId: String get() = version.projectId
     }
 
@@ -130,7 +132,7 @@ class ContentInstaller(
         /** A required dependency with no build that runs on this pack. */
         data class NoBuild(override val projectId: String?) : Skip
 
-        /** A dependency the catalogue could not be asked about. */
+        /** A dependency the source could not be asked about. */
         data class LookupFailed(override val projectId: String?) : Skip
 
         /** A build that has no place in a pack, see [PlacementRefusal]. */
@@ -212,16 +214,16 @@ class ContentInstaller(
     }
 
     /**
-     * Install [head] into [destination] with its required dependencies, walked
-     * [depth] levels down.
+     * Install [head], a build of [source], into [destination] with its required
+     * dependencies, walked [depth] levels down.
      *
      * Refused while other work rewrites the pack, and while its game runs where the
      * install touches a mod, one pulled in as a dependency included. Another install
      * is not a reason: it is waited for. The running game is asked about once this
      * install is marked, which closes the window in which a launch could be accepted
-     * between the two, and before anything is asked of the catalogue for a mod.
+     * between the two, and before anything is asked of the source for a mod.
      */
-    suspend fun install(destination: ContentDestination.Pack, head: ModrinthVersion, depth: Int = MAX_DEPTH): Result {
+    suspend fun install(destination: ContentDestination.Pack, source: ProjectBuilds, head: ProjectBuild, depth: Int = MAX_DEPTH): Result {
         val id = destination.instanceId
         fun playing() = running.runningPackInstanceId.value == id
         val placed = head.placementIn(destination.loader, destination.mcVersion)
@@ -232,7 +234,7 @@ class ContentInstaller(
         }
         try {
             return turns.computeIfAbsent(id) { Mutex() }.withLock {
-                val plan = plan(destination, head, depth)
+                val plan = plan(destination, source, head, depth)
                 if (plan.touchesMods && playing()) Result.Refused(Refusal.GameRunning) else apply(plan)
             }
         } finally {
@@ -250,9 +252,9 @@ class ContentInstaller(
      * taken over the newest. Only required dependencies are followed: an optional
      * one is the author's suggestion, not an instruction.
      */
-    suspend fun plan(destination: ContentDestination.Pack, head: ModrinthVersion, depth: Int = MAX_DEPTH): Plan {
-        val snapshot = index.read(destination.dir)
-        // A folder the catalogue could not identify cannot say which of its files is
+    suspend fun plan(destination: ContentDestination.Pack, source: ProjectBuilds, head: ProjectBuild, depth: Int = MAX_DEPTH): Plan {
+        val snapshot = index.read(destination.dir, source)
+        // A folder the source could not identify cannot say which of its files is
         // another build of what is about to be installed, and guessing "none" is how
         // a pack ends up with two jars of one mod and does not start.
         if (!snapshot.complete) {
@@ -278,7 +280,7 @@ class ContentInstaller(
         var frontier = listOf(head)
         var level = 0
         while (frontier.isNotEmpty() && level <= depth) {
-            val next = mutableListOf<ModrinthVersion>()
+            val next = mutableListOf<ProjectBuild>()
             for (v in frontier) {
                 if (!seen.add(v.id)) continue
                 val isHead = level == 0
@@ -296,12 +298,12 @@ class ContentInstaller(
                     skipped += Skip.NotAllowed(v.projectId, kind)
                     continue
                 }
-                if (v.files.isEmpty()) {
+                val file = v.installable
+                if (file == null) {
                     skipped += Skip.NoBuild(v.projectId)
                     continue
                 }
-                val file = v.primaryFile()
-                val same = snapshot.withSha1(file.hashes.sha1)
+                val same = snapshot.withSha1(file.sha1)
                 if (same != null && !isHead && !same.enabled) {
                     skipped += Skip.SwitchedOff(v.projectId, same.ref)
                     continue
@@ -322,12 +324,12 @@ class ContentInstaller(
                         skipped += Skip.NameTaken(v.projectId, file.filename)
                         continue
                     }
-                    steps += Step(v, kind, replaces, isHead)
+                    steps += Step(v, file, kind, replaces, isHead)
                     planned += v.projectId
                 }
                 for (dep in v.dependencies) {
                     val id = dep.projectId ?: continue
-                    if (dep.dependencyType != "required") continue
+                    if (dep.kind != DependencyKind.Required) continue
                     val off = switchedOff[id]
                     when {
                         id in present || id in planned -> skipped += Skip.Present(id)
@@ -341,7 +343,7 @@ class ContentInstaller(
                         dep.projectId?.let { skipped += Skip.TooDeep(it) }
                         continue
                     }
-                    when (val r = resolveDependency(dep.versionId, dep.projectId, destination)) {
+                    when (val r = resolveDependency(source, dep.buildId, dep.projectId, destination)) {
                         is Resolved.Build -> next += r.version
                         Resolved.None -> skipped += Skip.NoBuild(dep.projectId)
                         Resolved.Unreachable -> skipped += Skip.LookupFailed(dep.projectId)
@@ -362,22 +364,22 @@ class ContentInstaller(
     }
 
     private sealed interface Resolved {
-        data class Build(val version: ModrinthVersion) : Resolved
+        data class Build(val version: ProjectBuild) : Resolved
         data object None : Resolved
         data object Unreachable : Resolved
     }
 
-    private suspend fun resolveDependency(versionId: String?, projectId: String?, destination: ContentDestination.Pack): Resolved = try {
+    private suspend fun resolveDependency(source: ProjectBuilds, buildId: String?, projectId: String?, destination: ContentDestination.Pack): Resolved = try {
         val v = when {
-            versionId != null && projectId != null -> modrinth.resolveVersion(projectId, versionId)
-            projectId != null -> chooseBuild(modrinth.listVersions(projectId), destination.mcVersion, destination.loader)
+            buildId != null && projectId != null -> source.build(projectId, buildId)
+            projectId != null -> chooseBuild(source.of(projectId), destination.mcVersion, destination.loader)
             else -> null
         }
         if (v == null) Resolved.None else Resolved.Build(v)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        log.warn("resolving dependency {}/{} failed: {}", projectId, versionId, e.message)
+        log.warn("resolving dependency {}/{} failed: {}", projectId, buildId, e.message)
         Resolved.Unreachable
     }
 
@@ -425,21 +427,20 @@ class ContentInstaller(
      * Fetches [step] to scratch and puts it in place.
      *
      * A dependency is held to the mod ids the pack's files already put in the game
-     * first. The catalogue identifies a file by its bytes, so the same library built
+     * first. A source identifies a file by its bytes, so the same library built
      * elsewhere, a CurseForge copy or one put in by hand, read as absent, and a
      * second copy went in beside it. Two files of one mod id and the loader refuses
      * to start. The build asked for is not held to this: replacing what is there is
      * what was asked.
      */
     private suspend fun fetchAndPut(dir: Path, step: Step, plan: Plan): Put {
-        val file = step.version.primaryFile()
         // Inside the try: a folder that cannot take a scratch file (a full disk, a
         // file where the folder should be) is this step failing, and thrown out of
         // here it took the steps that had already landed out of the answer.
         var scratch: Path? = null
         return try {
             scratch = newContentScratch(dir.resolve(step.kind.folderName()))
-            modrinth.downloadTo(file.url, scratch, file.hashes.sha1)
+            transfers.fetchContent(step.file.url, scratch, step.file.sha1)
             if (!step.head && step.kind == ContentKind.Mod) {
                 val own = withContext(Dispatchers.IO) { probe.ownModIds(scratch) }
                 val id = own.firstOrNull { it in plan.providers }

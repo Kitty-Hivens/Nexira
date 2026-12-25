@@ -6,10 +6,12 @@ import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.dto.modrinth.ModrinthDependency
-import dev.hivens.core.api.dto.modrinth.ModrinthFile
-import dev.hivens.core.api.dto.modrinth.ModrinthHashes
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.BuildContent
+import dev.hivens.catalogue.api.BuildDependency
+import dev.hivens.catalogue.api.BuildFile
+import dev.hivens.catalogue.api.DependencyKind
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
@@ -20,14 +22,12 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.test.testTransferEngine
+import dev.hivens.transfer.TransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
@@ -37,11 +37,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -125,16 +122,15 @@ class ModInstallerTest {
     }
 
     /**
-     * A catalogue that answers as told: each project's listing in the order it was
+     * A source that answers as told: each project's listing in the order it was
      * published here, every file by its own url, and the hash lookup over every
      * file it knows. Records which files were actually downloaded, and what the
      * pack was marked busy with while each one was.
      */
-    private inner class Catalogue {
-        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-        private val listings = LinkedHashMap<String, MutableList<ModrinthVersion>>()
+    private inner class Catalogue : ProjectBuilds {
+        private val listings = LinkedHashMap<String, MutableList<ProjectBuild>>()
         private val bodies = HashMap<String, ByteArray>()
-        private val byHash = LinkedHashMap<String, ModrinthVersion>()
+        private val byHash = LinkedHashMap<String, ProjectBuild>()
         val fetched: MutableList<String> = Collections.synchronizedList(mutableListOf())
         val busyDuringFetch: MutableList<InstanceWork?> = Collections.synchronizedList(mutableListOf())
         var watching: String? = null
@@ -155,14 +151,14 @@ class ModInstallerTest {
             gameVersions: List<String> = listOf("1.21.1"),
             published: String = "2026-01-01T00:00:00Z",
             type: String = "release",
-            deps: List<ModrinthDependency> = emptyList(),
+            deps: List<BuildDependency> = emptyList(),
             body: ByteArray = jar(id),
-        ): ModrinthVersion {
+        ): ProjectBuild {
             val url = "https://cdn.test/files/$id"
-            val v = ModrinthVersion(
-                id = id, projectId = project, name = id, versionNumber = id, versionType = type,
+            val v = ProjectBuild(
+                id = id, projectId = project, content = contentOf(loaders), name = id, versionNumber = id, versionType = type,
                 gameVersions = gameVersions, loaders = loaders, datePublished = published,
-                files = listOf(ModrinthFile(ModrinthHashes(sha1(body)), url, fileName, primary = true, size = body.size.toLong())),
+                files = listOf(BuildFile(fileName, body.size.toLong(), primary = true, url = url, sha1 = sha1(body))),
                 dependencies = deps,
             )
             listings.getOrPut(project) { mutableListOf() } += v
@@ -171,53 +167,62 @@ class ModInstallerTest {
             return v
         }
 
-        fun body(v: ModrinthVersion): ByteArray = bodies.getValue(v.primaryFile().url)
+        fun body(v: ProjectBuild): ByteArray = bodies.getValue(v.address)
 
-        val client: ModrinthClient by lazy {
-            val provider = HttpClientProvider {
-                HttpClient(MockEngine { req ->
-                    val path = req.url.encodedPath
-                    if (req.url.host == "cdn.test") {
+        override suspend fun of(projectId: String): List<ProjectBuild> = listings[projectId].orEmpty()
+
+        override suspend fun build(projectId: String, buildId: String): ProjectBuild =
+            listings[projectId]?.firstOrNull { it.id == buildId } ?: throw IOException("no build $buildId of $projectId")
+
+        override suspend fun identify(sha1s: Collection<String>): Map<String, ProjectBuild> {
+            hashesAsked += sha1s
+            if (hashLookupFails) throw IOException("down")
+            return byHash.filterKeys { it in sha1s }
+        }
+
+        val transfers: TransferEngine by lazy {
+            testTransferEngine(
+                HttpClientProvider {
+                    HttpClient(MockEngine { req ->
                         val url = req.url.toString()
                         val bytes = bodies[url]?.takeIf { url !in unservable }
                             ?: return@MockEngine respond(ByteReadChannel("no"), HttpStatusCode.NotFound)
                         fetched += url
                         watching?.let { busyDuringFetch += work.workOn(it) }
-                        return@MockEngine respond(ByteReadChannel(bytes), HttpStatusCode.OK, headersOf("Content-Type", "application/java-archive"))
-                    }
-                    val listing = Regex("/v2/project/([^/]+)/version$").find(path)
-                    val single = Regex("/v2/project/([^/]+)/version/([^/]+)$").find(path)
-                    val text = when {
-                        req.method == HttpMethod.Post && path.endsWith("/v2/version_files") -> {
-                            hashesAsked += Regex("[0-9a-f]{40}").findAll(String(req.body.toByteArray())).map { it.value }
-                            if (hashLookupFails) return@MockEngine respond(ByteReadChannel("down"), HttpStatusCode.ServiceUnavailable)
-                            json.encodeToString(MapSerializer(String.serializer(), ModrinthVersion.serializer()), byHash)
-                        }
-                        single != null -> listings[single.groupValues[1]]?.firstOrNull { it.id == single.groupValues[2] }
-                            ?.let { json.encodeToString(ModrinthVersion.serializer(), it) }
-                        listing != null -> json.encodeToString(ListSerializer(ModrinthVersion.serializer()), listings[listing.groupValues[1]].orEmpty())
-                        else -> null
-                    } ?: return@MockEngine respond(ByteReadChannel("no"), HttpStatusCode.NotFound)
-                    respond(ByteReadChannel(text.toByteArray()), HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
-                })
-            }
-            ModrinthClient(provider, testTransferEngine(provider), json)
+                        respond(ByteReadChannel(bytes), HttpStatusCode.OK, headersOf("Content-Type", "application/java-archive"))
+                    })
+                },
+            )
         }
 
         fun installer(): ModInstaller {
-            val index = InstalledIndex(InstanceContentScanner(), client) {
+            val index = InstalledIndex(InstanceContentScanner()) {
                 if (it.fileName.toString() in unhashable) null else runCatching { sha1(Files.readAllBytes(it)) }.getOrNull()
             }
-            val core = ContentInstaller(client, index, InstanceContentManager(), work, running)
+            val core = ContentInstaller(transfers, index, InstanceContentManager(), work, running)
             return ModInstaller(core, index, repo, data)
         }
 
-        suspend fun install(p: Pack, v: ModrinthVersion, loader: String = "neoforge", mc: String = "1.21.1", depth: Int = ContentInstaller.MAX_DEPTH) =
-            installer().install(p.dir, v, mc, loader, depth)
+        suspend fun install(p: Pack, v: ProjectBuild, loader: String = "neoforge", mc: String = "1.21.1", depth: Int = ContentInstaller.MAX_DEPTH) =
+            installer().install(p.dir, this, v, mc, loader, depth)
     }
 
-    private fun requires(project: String, versionId: String? = null, type: String = "required") =
-        ModrinthDependency(projectId = project, versionId = versionId, dependencyType = type)
+    private fun requires(project: String, buildId: String? = null, kind: DependencyKind = DependencyKind.Required) =
+        BuildDependency(kind, projectId = project, buildId = buildId)
+
+    /** Where a build's one file is fetched. */
+    private val ProjectBuild.address: String get() = checkNotNull(file?.url)
+
+    /** What a build is, told by the loaders the tests publish it for. */
+    private fun contentOf(loaders: List<String>): Set<BuildContent> = loaders.mapTo(LinkedHashSet()) {
+        when (it) {
+            "minecraft", "vanilla" -> BuildContent.ResourcePack
+            "iris", "optifine" -> BuildContent.ShaderPack
+            "datapack" -> BuildContent.DataPack
+            "mrpack" -> BuildContent.Modpack
+            else -> BuildContent.Mod
+        }
+    }
 
     private fun files(dir: Path, folder: String = "mods"): Set<String> =
         dir.resolve(folder).takeIf { Files.isDirectory(it) }
@@ -240,7 +245,7 @@ class ModInstallerTest {
         c.publish("tips", "tips-1")
         val head = c.publish(
             "ars", "ars-1",
-            deps = listOf(requires("curios"), requires("sodium", versionId = "sodium-1"), requires("tips", type = "optional")),
+            deps = listOf(requires("curios"), requires("sodium", buildId = "sodium-1"), requires("tips", kind = DependencyKind.Optional)),
         )
         val p = pack()
 
@@ -284,7 +289,7 @@ class ModInstallerTest {
         assertEquals(listOf("ars-1.jar"), outcome.installed)
         assertEquals(listOf("curios"), outcome.skipped)
         assertEquals(setOf("ars-1.jar", "my-curios.jar"), files(p.dir))
-        assertEquals(listOf(head.primaryFile().url), c.fetched.toList(), "nothing but the clicked build is downloaded")
+        assertEquals(listOf(head.address), c.fetched.toList(), "nothing but the clicked build is downloaded")
     }
 
     /**
@@ -305,7 +310,7 @@ class ModInstallerTest {
         assertEquals(listOf("curios"), outcome.missing, "the mod that needs it will not start, so it is reported")
         assertTrue(outcome.skips.any { it is ContentInstaller.Skip.SwitchedOff && it.projectId == "curios" }, "${outcome.skips}")
         assertEquals(setOf("ars-1.jar", "curios-1.jar.disabled"), files(p.dir), "the player's switch is theirs")
-        assertEquals(listOf(head.primaryFile().url), c.fetched.toList())
+        assertEquals(listOf(head.address), c.fetched.toList())
     }
 
     /** A jar that is a Fabric mod by its own manifest, for the checks that read one. */
@@ -672,7 +677,7 @@ class ModInstallerTest {
         put(p, "mods", "sodium-1.jar", c.body(mod))
         put(p, "resourcepacks", "faithful.zip", c.body(rp))
 
-        assertEquals(setOf("sodium", "faithful"), c.installer().presentProjects(p.dir))
+        assertEquals(setOf("sodium", "faithful"), c.installer().presentProjects(p.dir, c))
     }
 
     // ── which packs take what ───────────────────────────────────────────────
@@ -709,7 +714,7 @@ class ModInstallerTest {
         val mod = c.publish("sodium", "sodium-1")
         val stray = Files.createDirectories(data.resolve("instances").resolve("unregistered"))
 
-        assertFalse(c.installer().install(stray, mod, "1.21.1", "neoforge").ok)
+        assertFalse(c.installer().install(stray, c, mod, "1.21.1", "neoforge").ok)
         assertTrue(c.fetched.isEmpty())
     }
 
@@ -797,7 +802,7 @@ class ModInstallerTest {
         val c = Catalogue()
         c.publish("curios", "curios-1")
         val head = c.publish("ars", "ars-1", deps = listOf(requires("curios")))
-        c.unservable += head.primaryFile().url
+        c.unservable += head.address
         val p = pack()
 
         val outcome = c.install(p, head)
@@ -825,8 +830,7 @@ class ModInstallerTest {
     // ── which packs a project can go into ───────────────────────────────────
 
     private fun Catalogue.targets() = InstallTargets(
-        client,
-        InstalledIndex(InstanceContentScanner(), client) {
+        InstalledIndex(InstanceContentScanner()) {
             if (it.fileName.toString() in unhashable) null else runCatching { sha1(Files.readAllBytes(it)) }.getOrNull()
         },
         repo,
@@ -844,13 +848,13 @@ class ModInstallerTest {
         val wrongLoader = pack(loader = "forge", mc = "1.12.2")
         val mirror = pack(origin = EngineSources.Mirror)
 
-        val answers = c.targets().forProject("sodium").associate { it.pack.id to it.verdict }
+        val answers = c.targets().forProject("sodium", c.of("sodium")).associate { it.pack.id to it.verdict }
 
         assertEquals(InstallTargets.Verdict.Fits(v1), answers[fits.id])
         assertTrue(answers[has.id] is InstallTargets.Verdict.Present)
         assertEquals(InstallTargets.Verdict.NotFit(InstallTargets.Unfit.NoBuild), answers[wrongLoader.id])
         assertEquals(InstallTargets.Verdict.NotFit(InstallTargets.Unfit.NotTaken), answers[mirror.id])
-        assertTrue(c.targets().forProject("sodium").first().verdict is InstallTargets.Verdict.Fits)
+        assertTrue(c.targets().forProject("sodium", c.of("sodium")).first().verdict is InstallTargets.Verdict.Fits)
     }
 
     @Test
@@ -860,7 +864,7 @@ class ModInstallerTest {
         val mirror = pack(origin = EngineSources.Mirror)
         val vanilla = pack(loader = "vanilla")
 
-        val answers = c.targets().forProject("faithful").associate { it.pack.id to it.verdict }
+        val answers = c.targets().forProject("faithful", c.of("faithful")).associate { it.pack.id to it.verdict }
 
         assertEquals(InstallTargets.Verdict.Fits(rp), answers[mirror.id])
         assertEquals(InstallTargets.Verdict.Fits(rp), answers[vanilla.id])
@@ -875,7 +879,7 @@ class ModInstallerTest {
         put(p, "mods", "other.jar", c.body(other))
         c.unhashable += "other.jar"
 
-        assertEquals(InstallTargets.Verdict.Unknown, c.targets().forProject("sodium").single { it.pack.id == p.id }.verdict)
+        assertEquals(InstallTargets.Verdict.Unknown, c.targets().forProject("sodium", c.of("sodium")).single { it.pack.id == p.id }.verdict)
     }
 
     /**
@@ -898,7 +902,7 @@ class ModInstallerTest {
         val smarty = pack(origin = PackOrigin.Smartycraft)
         put(smarty, "mods", "server-mod.jar", jar("the server's own"))
 
-        val answers = c.targets().forProject("sodium").associate { it.pack.id to it.verdict }
+        val answers = c.targets().forProject("sodium", c.of("sodium")).associate { it.pack.id to it.verdict }
 
         assertTrue(c.hashesAsked.isEmpty(), "asked about ${c.hashesAsked}")
         assertEquals(InstallTargets.Verdict.Present::class, answers.getValue(has.id)::class)

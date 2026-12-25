@@ -1,7 +1,5 @@
-package dev.hivens.catalogue.kit
+package dev.hivens.catalogue.api
 
-import dev.hivens.catalogue.api.BuildFile
-import dev.hivens.catalogue.api.ProjectBuild
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -16,7 +14,7 @@ import kotlin.test.assertTrue
  */
 class VersionCompatibilityTest {
 
-    private fun build(gameVersions: List<String>, loaders: List<String>) = ProjectBuild(
+    private fun build(gameVersions: List<String>, loaders: List<String>, content: BuildContent = BuildContent.Mod) = ProjectBuild(
         id = "v",
         name = "",
         versionNumber = "",
@@ -25,27 +23,28 @@ class VersionCompatibilityTest {
         loaders = loaders,
         datePublished = "",
         files = listOf(BuildFile("f.jar", 1, primary = true)),
+        content = setOf(content),
     )
 
     @Test
     fun `a build matching both axes runs`() {
-        assertTrue(runsOn(build(listOf("1.21.1"), listOf("neoforge")), "1.21.1", listOf("neoforge")))
+        assertTrue(build(listOf("1.21.1"), listOf("neoforge")).runsOn("1.21.1", listOf("neoforge")))
     }
 
     @Test
     fun `a build for another loader does not`() {
-        assertFalse(runsOn(build(listOf("1.21.1"), listOf("fabric")), "1.21.1", listOf("neoforge")))
+        assertFalse(build(listOf("1.21.1"), listOf("fabric")).runsOn("1.21.1", listOf("neoforge")))
     }
 
     @Test
     fun `a build for another game version does not`() {
-        assertFalse(runsOn(build(listOf("1.20.1"), listOf("neoforge")), "1.21.1", listOf("neoforge")))
+        assertFalse(build(listOf("1.20.1"), listOf("neoforge")).runsOn("1.21.1", listOf("neoforge")))
     }
 
     /** Quilt packs read Fabric mods, so the caller passes both and either satisfies it. */
     @Test
     fun `any of the pack's loaders is enough`() {
-        assertTrue(runsOn(build(listOf("1.21.1"), listOf("fabric")), "1.21.1", listOf("quilt", "fabric")))
+        assertTrue(build(listOf("1.21.1"), listOf("fabric")).runsOn("1.21.1", listOf("quilt", "fabric")))
     }
 
     /**
@@ -58,12 +57,20 @@ class VersionCompatibilityTest {
     @Test
     fun `an unknown axis fails nothing, a known one still does`() {
         // Neither axis known: there is nothing here to be incompatible with.
-        assertTrue(runsOn(build(listOf("1.20.1"), listOf("fabric")), "", emptyList()))
+        assertTrue(build(listOf("1.20.1"), listOf("fabric")).runsOn("", null))
         // The known axis matches and the other is not known.
-        assertTrue(runsOn(build(listOf("1.21.1"), listOf("fabric")), "1.21.1", emptyList()))
+        assertTrue(build(listOf("1.21.1"), listOf("fabric")).runsOn("1.21.1", null))
         // The game version is unknown; the loader is known and wrong.
-        assertFalse(runsOn(build(listOf("1.20.1"), listOf("fabric")), "", listOf("neoforge")))
+        assertFalse(build(listOf("1.20.1"), listOf("fabric")).runsOn("", listOf("neoforge")))
         // The loader is unknown; the game version is known and wrong.
-        assertFalse(runsOn(build(listOf("1.20.1"), listOf("fabric")), "1.21.1", emptyList()))
+        assertFalse(build(listOf("1.20.1"), listOf("fabric")).runsOn("1.21.1", null))
+    }
+
+    /** A pack known to load no mods is not a pack nobody has read. */
+    @Test
+    fun `a pack without a loader runs no mod and any resource pack`() {
+        assertFalse(build(listOf("1.21.1"), listOf("fabric")).runsOn("1.21.1", emptyList()))
+        assertTrue(build(listOf("1.21.1"), listOf("minecraft"), BuildContent.ResourcePack).runsOn("1.21.1", emptyList()))
+        assertTrue(build(listOf("1.21.1"), listOf("iris"), BuildContent.ShaderPack).runsOn("1.21.1", listOf("neoforge")))
     }
 }

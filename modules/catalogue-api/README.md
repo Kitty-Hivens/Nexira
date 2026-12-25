@@ -42,12 +42,15 @@ The keys stand at three levels, and the level says how many of a thing there are
 
 ## Writing a source
 
-Implement `PackSourceContribution` for packs, `ProjectSearchContribution` for mods, resource packs and shaders, and list them among your module's contributions. A jar lists them in `META-INF/services`.
+Implement `PackSourceContribution` for packs, `ProjectSourceContribution` for mods, resource packs and shaders, and list them among your module's contributions. A jar lists them in `META-INF/services`.
 
 - **The id is for good.** Installed packs are found by it.
 - **`packType` decides who searches your packs.** Named, they go through a project search with its filters. Null, they go through your own `PackListing.search`.
 - **Set `paged` to false** where one answer is the whole list.
-- **A source only lists.** Installing and updating is work a module compiled into the launcher brings, and `SourceView.abilities` says which of it there is.
+- **Installing a pack is work a source brings** with what it opens, `SourcePackWork` of the packs API, and `SourceView.abilities` says which of it there is.
+- **A project is installed from `ProjectListing.builds`.** The file of a build needs an address and a sha1, and `ProjectBuild.content` says what it is in a pack. Without them it is shown and not installed.
+- **A question that could not be asked throws.** An empty answer means there is nothing, and a page tells the two apart.
+- **`searches` is false** for a source that only describes what it is asked about. It is asked last whose a file is.
 
 ## What to know
 

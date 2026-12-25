@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
+import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -71,7 +71,7 @@ internal fun PackLockCard(
     content: InstalledContent,
     lock: RowLock,
     mark: @Composable () -> Unit,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     onDetails: () -> Unit,
     onOpenPackSettings: () -> Unit,
     dismiss: () -> Unit,
@@ -83,8 +83,7 @@ internal fun PackLockCard(
     var page by remember(content.fileName) { mutableStateOf(content.homepageUrl) }
     if (page == null) {
         LaunchedEffect(content.fileName) {
-            page = runCatching { resolveProject() }.getOrNull()
-                ?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            page = runCatching { resolveProject() }.getOrNull()?.pageUrl
         }
     }
 

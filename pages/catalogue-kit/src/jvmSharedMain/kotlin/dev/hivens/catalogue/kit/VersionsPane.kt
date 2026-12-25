@@ -142,21 +142,9 @@ fun VersionsPane(
             NxStandIn(GhostShape.Row, modifier.fillMaxSize())
             return
         }
-        // The catalogue has no entry and the mirror has one: its releases, with
-        // nothing to install, since the mirror's files go in through its packs.
-        !view.knownToCatalogue && view.mirror != null -> {
-            BuildsTable(
-                builds = view.mirror?.builds.orEmpty(),
-                gameVersionTags = view.gameVersionTags,
-                onOpenBuild = null,
-                rowAction = null,
-                modifier = modifier,
-            )
-            return
-        }
-        // Looked, and there is no entry. A jar the catalogue has never seen has no
+        // Looked, and there is no entry. A jar no source has ever seen has no
         // build list and never will, which is an answer rather than a wait.
-        !view.knownToCatalogue -> {
+        view.project == null -> {
             NxStandIn(GhostShape.Row, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
             return
         }
@@ -208,7 +196,7 @@ private fun InstallBuildButton(view: ProjectPageView, b: ProjectBuild) {
     val s = strings(CatalogueKitModule.ID)
     val install = rememberScopedCommand(CatalogueKeys.InstallProject)
     val fits = remember(b, view.packMcVersion, view.packLoaders) {
-        runsOn(b, view.packMcVersion, view.packLoaders)
+        b.runsOn(view.packMcVersion, view.packLoaders)
     }
     NxIconButton(
         icon = NxIcon.Download,

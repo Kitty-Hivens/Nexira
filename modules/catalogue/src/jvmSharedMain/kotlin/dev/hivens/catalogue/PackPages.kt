@@ -5,7 +5,6 @@ import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.api.PackPageView
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.gameVersionChips
 import dev.hivens.catalogue.api.packTargetKey
 import kotlinx.coroutines.CoroutineScope
@@ -137,7 +136,7 @@ class PackPageModel(
                     details != null -> openPackOf(targetKey, details, lists)
                     // A page that could not be read has no facts to wait for.
                     page.status is PackPageStatus.Failed -> null
-                    else -> OpenProject(targetKey = targetKey, title = page.packId, slug = page.packId, source = ProjectSource.Catalogue, pending = true)
+                    else -> OpenProject(targetKey = targetKey, title = page.packId, slug = page.packId, source = page.origin, pending = true)
                 },
             )
             details?.let { open.name(targetKey, it.title) }
@@ -152,7 +151,7 @@ internal fun openPackOf(targetKey: String, d: PackDetails, tags: CatalogueTags?)
         targetKey = targetKey,
         title = d.title,
         slug = d.slug ?: d.id,
-        source = ProjectSource.Catalogue,
+        source = d.origin,
         projectType = d.projectType,
         gameVersions = gameVersionChips(d.gameVersions, tags?.gameVersions.orEmpty()),
         loaders = d.loaders,

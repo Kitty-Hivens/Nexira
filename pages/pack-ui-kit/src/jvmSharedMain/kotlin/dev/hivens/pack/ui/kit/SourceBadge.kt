@@ -43,6 +43,10 @@ fun sourceName(origin: PackOrigin): String {
     }
 }
 
+/** What a source is called by its id, the way the packs and catalogue APIs carry it. */
+@Composable
+fun sourceName(origin: String): String = sourceName(PackOrigin(origin))
+
 @Composable
 fun SourceBadge(source: SmrtSource, modifier: Modifier = Modifier) {
     val label = when (source) {

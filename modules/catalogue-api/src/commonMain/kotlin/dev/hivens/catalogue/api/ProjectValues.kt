@@ -14,15 +14,15 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface ProjectTarget {
     /**
-     * A catalogue entry, installed or not. [intoInstanceId] is the pack the person was
-     * browsing from, which is what lets the page install: a project id says what to
+     * A project of a source, installed or not. [intoInstanceId] is the pack the person was
+     * browsing from, which is what lets the page install: a project says what to
      * install and nothing about where.
      */
     @Serializable
     @SerialName("catalogue")
-    data class Catalogue(val projectId: String, val intoInstanceId: String? = null) : ProjectTarget
+    data class Catalogue(val project: ProjectRef, val intoInstanceId: String? = null) : ProjectTarget
 
-    /** A file inside a pack, which the catalogue may or may not know. */
+    /** A file inside a pack, which a source may or may not know. */
     @Serializable
     @SerialName("installed")
     data class Installed(val instanceId: String, val kind: ProjectKind, val fileName: String) : ProjectTarget
@@ -30,7 +30,7 @@ sealed interface ProjectTarget {
     /** Identity for a history entry and for state kept per page. */
     val key: String
         get() = when (this) {
-            is Catalogue -> "catalogue:$projectId:${intoInstanceId.orEmpty()}"
+            is Catalogue -> "catalogue:${project.source}:${project.id}:${intoInstanceId.orEmpty()}"
             is Installed -> "installed:$instanceId:${kind.name}:$fileName"
         }
 
@@ -41,13 +41,6 @@ sealed interface ProjectTarget {
             is Installed -> instanceId
         }
 }
-
-/**
- * Where a page's facts came from. [Mirror] is the mirror's registry answering for a
- * file the catalogue does not carry. [Local] is the archive on disk, which answers some
- * questions better than the catalogue and others not at all.
- */
-enum class ProjectSource { Catalogue, Mirror, Local }
 
 /** One of the author's own addresses, named by what it is rather than by its host. */
 enum class ProjectLinkKind { Issues, Source, Wiki, Discord, Donate, Page }
@@ -115,7 +108,8 @@ data class OpenProject(
     val targetKey: String,
     val title: String,
     val slug: String,
-    val source: ProjectSource,
+    /** The id of the source that answered for it, see [SourceView.id]. Null for a file only its own archive describes. */
+    val source: String? = null,
     /** The page has not heard back yet, which is not an answer that came back empty. */
     val pending: Boolean = false,
     /** The catalogue's project type, so a tag can open a search of the same kind. Null for a file it does not know. */
@@ -147,8 +141,8 @@ data class OpenProject(
     /** How many mods a pack's current build lists. */
     val modsCount: Int? = null,
     /**
-     * Whether the source has a licence and the dates to give at all. The catalogue
-     * always does, so its silence is an answer. The mirror has neither.
+     * Whether the source has a licence and the dates to give at all. Where it has, its
+     * silence is an answer, and where it has not there is nothing to say about them.
      */
     val answersLicence: Boolean = true,
     val answersPublished: Boolean = true,
@@ -157,36 +151,56 @@ data class OpenProject(
     val usedBy: List<String> = emptyList(),
 )
 
-/** A project as the catalogue describes it. */
+/**
+ * A project as its source describes it. A field the source has nothing to say for stays null or empty, which a page
+ * draws as not known rather than as an answer.
+ */
 data class ProjectDetails(
+    /** The id of the source, see [SourceView.id]. */
+    val source: String,
     val id: String,
+    /** The name the source files it under in an address, blank where it has none. */
     val slug: String,
     val title: String,
-    val projectType: String = ProjectTypes.MOD,
+    /** What a search for more of its kind is for ([ProjectTypes]), null where no search lists it. */
+    val projectType: String? = ProjectTypes.MOD,
     val description: String = "",
-    /** Markdown. */
-    val body: String = "",
+    /** Markdown. Blank where the author wrote none, null where the source keeps no descriptions. */
+    val body: String? = null,
     val categories: List<String> = emptyList(),
     val additionalCategories: List<String> = emptyList(),
     val iconUrl: String? = null,
     val gallery: List<GalleryItem> = emptyList(),
-    val downloads: Long = 0,
-    val followers: Long = 0,
+    /** Null where the source does not count. */
+    val downloads: Long? = null,
+    val followers: Long? = null,
     val loaders: List<String> = emptyList(),
     val gameVersions: List<String> = emptyList(),
-    val clientSide: String = "unknown",
-    val serverSide: String = "unknown",
-)
-
-/** What the mirror's registry says about a file the catalogue could not name. */
-data class MirrorProject(
-    val name: String,
-    val iconUrl: String? = null,
-    /** Where the file is published when the mirror knows of a host beside itself, CurseForge say. */
+    val clientSide: String? = null,
+    val serverSide: String? = null,
+    /** The project's page at its source, for a browser. */
+    val pageUrl: String? = null,
+    /** Who publishes it, by name, where the source describes a project another host publishes. */
     val publishedOn: String? = null,
-    /** Its releases as the versions table reads builds. */
-    val builds: List<ProjectBuild> = emptyList(),
-)
+    val licenseId: String? = null,
+    val licenseName: String? = null,
+    /** Whether the source dates its projects at all. Where it does not, a page leaves the dates out. */
+    val dated: Boolean = true,
+    val publishedAt: String? = null,
+    val updatedAt: String? = null,
+    val links: List<ProjectLink> = emptyList(),
+    /** Who the source credits, the owner first. */
+    val creators: List<ProjectCreator> = emptyList(),
+    /** Who the project's own file names, where the source read it there and credits nobody itself. */
+    val authors: List<String> = emptyList(),
+    val disclosures: List<Disclosure> = emptyList(),
+    /** What it needs, by name, where the source says it of the project and not of each build. */
+    val requires: List<String> = emptyList(),
+    /** The published packs whose current build ships it, by name. */
+    val usedBy: List<String> = emptyList(),
+) {
+    val ref: ProjectRef get() = ProjectRef(source, id)
+}
 
 /** What a file on disk declares about itself. */
 data class InstalledFile(
@@ -196,8 +210,46 @@ data class InstalledFile(
     val homepageUrl: String? = null,
 )
 
-/** One file of a build. [primary] is the one an install takes. */
-data class BuildFile(val filename: String, val size: Long, val primary: Boolean)
+/**
+ * One file of a build. [primary] is the one an install takes, and only where the source says both where it is fetched,
+ * [url], and what its bytes have to be, [sha1].
+ */
+data class BuildFile(
+    val filename: String,
+    val size: Long,
+    val primary: Boolean,
+    val url: String? = null,
+    val sha1: String? = null,
+)
+
+/**
+ * What a build is once it is put somewhere. One build may be several: a mod that ships as a data pack as well is both,
+ * and which of them it is in a pack depends on what the pack runs.
+ */
+enum class BuildContent {
+    /** A mod for the loaders the build names. */
+    Mod,
+    ResourcePack,
+    ShaderPack,
+
+    /** Read out of a world rather than out of a pack. */
+    DataPack,
+
+    /** A whole pack, installed as one of its own. */
+    Modpack,
+
+    /** A server's plugin, which a client has nowhere to load from. */
+    Plugin,
+}
+
+/** What the author of a build says of another project: [buildId] is present only where an exact build was named. */
+data class BuildDependency(
+    val kind: DependencyKind,
+    val projectId: String? = null,
+    val buildId: String? = null,
+    /** The file it names, where it names no project. */
+    val fileName: String? = null,
+)
 
 /**
  * Where a build is fetched as one archive, the sha1 the source publishes for it and its
@@ -228,9 +280,25 @@ data class ProjectBuild(
     val sizeBytes: Long? = null,
     /** The one archive an install fetches, where the source serves a build as one. */
     val download: BuildDownload? = null,
+    /** The project it is a build of, by its id at the source. Blank for a pack's build. */
+    val projectId: String = "",
+    /** What it is in a pack. Empty where the source does not say, and then it has no place in one. */
+    val content: Set<BuildContent> = emptySet(),
+    val dependencies: List<BuildDependency> = emptyList(),
 ) {
     /** The name a row shows: the number where there is one. */
     val label: String get() = versionNumber.ifBlank { name }
+
+    /** The file an install takes: the one marked so, else the first, null where the build lists none. */
+    val file: BuildFile? get() = files.firstOrNull { it.primary } ?: files.firstOrNull()
+
+    /**
+     * Whether it runs on a pack of [mcVersion] that loads mods made for [modLoaders]. Both have to be known to say no:
+     * a blank version and null loaders hold it to nothing. Resource and shader packs run under any loader and under none.
+     */
+    fun runsOn(mcVersion: String, modLoaders: List<String>?): Boolean =
+        (mcVersion.isBlank() || mcVersion in gameVersions) &&
+            (modLoaders == null || BuildContent.ResourcePack in content || BuildContent.ShaderPack in content || loaders.any { it in modLoaders })
 }
 
 /** The things an author can say about another project, in reading order. */
@@ -242,7 +310,7 @@ enum class DependencyKind { Required, Optional, Incompatible, Embedded }
  * dependency that names neither a project nor a file.
  */
 data class VersionDependency(
-    val projectId: String?,
+    val project: ProjectRef?,
     val title: String,
     val iconUrl: String?,
     val versionNumber: String?,
@@ -279,10 +347,10 @@ data class ProjectPageView(
     val target: ProjectTarget,
     val visit: String,
     val loading: Boolean = true,
-    /** The lookup itself did not run, never the same as a catalogue that has no entry. */
+    /** The lookup itself did not run, never the same as a source that has no entry. */
     val failed: Boolean = false,
+    /** The project as the source that knows it describes it, null until one answers and for a file none of them knows. */
     val project: ProjectDetails? = null,
-    val mirror: MirrorProject? = null,
     /** The archive on disk, for a page opened on an installed file. */
     val file: InstalledFile? = null,
     val install: InstallOffer = InstallOffer.None,
@@ -301,29 +369,21 @@ data class ProjectPageView(
     /** What the pack behind the page runs, blank where it is not known. */
     val packMcVersion: String = "",
     val packLoader: String = "",
-    /** Every loader a build may be published for and still have a place in the pack. */
-    val packLoaders: List<String> = emptyList(),
-    /** Every build the catalogue has, or null until something asks with [CatalogueKeys.LoadVersions]. */
+    /** The loaders whose mods the pack runs, see [ProjectBuild.runsOn]. Null where it is not known what it runs. */
+    val packLoaders: List<String>? = null,
+    /** Every build the source has, or null until something asks with [CatalogueKeys.LoadVersions]. */
     val versions: List<ProjectBuild>? = null,
     val versionsFailed: Boolean = false,
     val versionsLoading: Boolean = false,
     /** The catalogue's version list, for folding a build's versions, empty until something asks. */
     val gameVersionTags: List<GameVersionTag> = emptyList(),
 ) {
-    val source: ProjectSource
-        get() = when {
-            project != null -> ProjectSource.Catalogue
-            mirror != null -> ProjectSource.Mirror
-            else -> ProjectSource.Local
-        }
-
     /** The title the header shows, from whichever side can answer. */
     val title: String
         get() = project?.title
-            ?: mirror?.name
             ?: file?.displayName
             ?: when (target) {
-                is ProjectTarget.Catalogue -> target.projectId
+                is ProjectTarget.Catalogue -> target.project.id
                 is ProjectTarget.Installed -> target.fileName
             }
 
@@ -332,9 +392,6 @@ data class ProjectPageView(
     val body: String? get() = project?.body?.takeIf { it.isNotBlank() }
 
     val packId: String? get() = target.packId
-
-    /** Whether the catalogue has an entry at all, once the page has finished looking. */
-    val knownToCatalogue: Boolean get() = project != null
 }
 
 /** One build of the project a page is on, resolved for its own page. */

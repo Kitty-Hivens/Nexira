@@ -19,7 +19,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.takesFromPlayer
-import dev.hivens.launcher.modrinth.acceptedLoaders
+import dev.hivens.launcher.instance.acceptedLoaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

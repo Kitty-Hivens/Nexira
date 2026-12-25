@@ -1,6 +1,5 @@
 package dev.hivens.ui.feature.catalogue.project
 
-import dev.hivens.pack.content.ContentKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +14,12 @@ import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.ProjectPageView
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.ui.feature.catalogue.toBuild
 import dev.hivens.ui.feature.catalogue.toDetails
@@ -73,7 +72,7 @@ class ModVersionPageRenderTest {
     private fun project(): ProjectPageView {
         val p = json.decodeFromString<ModrinthProject>(resource("sodium.project.json"))
         return ProjectPageView(
-            target = ProjectTarget.Catalogue(p.id, intoInstanceId = "inst-1"),
+            target = ProjectTarget.Catalogue(ProjectRef("Modrinth", p.id), intoInstanceId = "inst-1"),
             visit = "sheet",
             loading = false,
             project = p.toDetails(),
@@ -99,21 +98,21 @@ class ModVersionPageRenderTest {
                 // One with the catalogue's art and a pinned build, one with neither, and
                 // one the author warns against: the three shapes a row can take.
                 VersionDependency(
-                    projectId = "AANobbMI",
+                    project = ProjectRef("Modrinth", "AANobbMI"),
                     title = "Sodium",
                     iconUrl = null,
                     versionNumber = "0.6.13",
                     kind = DependencyKind.Required,
                 ),
                 VersionDependency(
-                    projectId = "P7dR8mSH",
+                    project = ProjectRef("Modrinth", "P7dR8mSH"),
                     title = "Fabric API",
                     iconUrl = null,
                     versionNumber = null,
                     kind = DependencyKind.Required,
                 ),
                 VersionDependency(
-                    projectId = "H8CaAYZC",
+                    project = ProjectRef("Modrinth", "H8CaAYZC"),
                     title = "Starlight",
                     iconUrl = null,
                     versionNumber = null,
@@ -135,7 +134,7 @@ class ModVersionPageRenderTest {
         val project = project().copy(
             packMcVersion = "1.21.1",
             packLoader = "neoforge",
-            packLoaders = ContentKind.entries.flatMap { loadersFor(it, "neoforge", "1.21.1") },
+            packLoaders = listOf("neoforge"),
         )
         val fabric = builds.first { "fabric" in it.loaders }
         val build = build().copy(versionId = fabric.id, build = fabric.toBuild())

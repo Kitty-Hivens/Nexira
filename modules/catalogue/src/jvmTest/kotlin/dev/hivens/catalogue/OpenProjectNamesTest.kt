@@ -1,7 +1,6 @@
 package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.OpenProject
-import dev.hivens.catalogue.api.ProjectSource
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +10,7 @@ import kotlin.test.assertNull
 class OpenProjectNamesTest {
 
     private fun project(key: String, title: String) =
-        OpenProject(targetKey = key, title = title, slug = key, source = ProjectSource.Catalogue)
+        OpenProject(targetKey = key, title = title, slug = key, source = "Listed")
 
     @Test
     fun `a page's name outlives the page`() {

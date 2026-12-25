@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory
 import dev.hivens.packs.api.PackRepair
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launcher.PackInstaller
+import dev.hivens.launcher.smrt.DownloadReason
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.api.PackRepairer
@@ -34,7 +35,7 @@ class MirrorPackWork(
 ) : SourcePackWork {
     override val installer: SourceInstaller = SourceInstaller { build, onReserveDir, progress ->
         val summary = client.fetchSummary(build.packId)
-        val manifest = client.fetchManifestVersion(build.packId, build.key)
+        val manifest = client.manifestToDownload(build.packId, build.key, DownloadReason.Install)
         packs.install(build.packId, summary, manifest, onReserveDir, progress)
     }
 

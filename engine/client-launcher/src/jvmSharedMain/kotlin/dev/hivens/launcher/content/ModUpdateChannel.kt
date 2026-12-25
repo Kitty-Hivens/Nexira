@@ -1,5 +1,7 @@
 package dev.hivens.launcher.content
 
+import dev.hivens.catalogue.api.VersionChannel
+
 /**
  * The release channels an update may be drawn from, widest-first as a ladder.
  *
@@ -10,8 +12,8 @@ package dev.hivens.launcher.content
  * common enough that a release-only check reports "everything is current" for a
  * folder full of them.
  */
-enum class ModUpdateChannel(val rungs: List<List<String>>) {
-    Release(listOf(listOf("release"), listOf("beta"), listOf("alpha"))),
-    Beta(listOf(listOf("release", "beta"), listOf("alpha"))),
-    Alpha(listOf(listOf("release", "beta", "alpha"))),
+enum class ModUpdateChannel(val rungs: List<Set<VersionChannel>>) {
+    Release(listOf(setOf(VersionChannel.Release), setOf(VersionChannel.Beta), setOf(VersionChannel.Alpha))),
+    Beta(listOf(setOf(VersionChannel.Release, VersionChannel.Beta), setOf(VersionChannel.Alpha))),
+    Alpha(listOf(setOf(VersionChannel.Release, VersionChannel.Beta, VersionChannel.Alpha))),
 }

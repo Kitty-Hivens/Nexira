@@ -45,6 +45,7 @@ import dev.hivens.core.update.UpdateReconciler
 import dev.hivens.packs.api.classifyCompat
 import dev.hivens.core.update.mergedWith
 import dev.hivens.core.update.reconcileMods
+import dev.hivens.launcher.smrt.DownloadReason
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import kotlinx.coroutines.CancellationException
@@ -138,10 +139,11 @@ class PackUpdateService(
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): UpdateOutcome {
         val packId = instance.packRef.id
+        if (targetVersion != null && instance.installedVersion == targetVersion) return UpdateOutcome.AlreadyCurrent
         val target = if (targetVersion != null) {
-            client.fetchManifestVersion(packId, targetVersion)
+            client.manifestToDownload(packId, targetVersion, DownloadReason.Update)
         } else {
-            client.fetchManifest(packId)
+            client.latestToDownload(packId, instance.installedVersion, DownloadReason.Update)
         }
         if (instance.installedVersion == target.packVersion) {
             return UpdateOutcome.AlreadyCurrent

@@ -1,6 +1,5 @@
 package dev.hivens.ui.feature.catalogue.project
 
-import dev.hivens.pack.content.ContentKind
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.standardSlot
 import dev.hivens.ui.standardRail
@@ -34,14 +33,13 @@ import dev.hivens.catalogue.api.InstalledFile
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectPageView
-import dev.hivens.catalogue.api.ProjectSource
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.groupGameVersions
 import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
@@ -122,7 +120,7 @@ class ModPageRenderTest {
     private fun state(slug: String): ProjectPageView {
         val p = project(slug)
         return ProjectPageView(
-            target = ProjectTarget.Catalogue(p.id),
+            target = ProjectTarget.Catalogue(ProjectRef("Modrinth", p.id)),
             visit = "sheet",
             loading = false,
             project = p.toDetails(),
@@ -145,7 +143,6 @@ class ModPageRenderTest {
         targetKey = "installed:cloth-config-0.6.13.jar",
         title = "Cloth Config API",
         slug = "cloth-config-0.6.13.jar",
-        source = ProjectSource.Local,
         gameVersions = emptyList(),
         loaders = listOf("fabric"),
         licenseId = "LGPL-3.0-only",
@@ -170,7 +167,7 @@ class ModPageRenderTest {
             targetKey = "catalogue:${p.id}",
             title = p.title,
             slug = p.slug,
-            source = ProjectSource.Catalogue,
+            source = "Modrinth",
             gameVersions = groupGameVersions(p.gameVersions, gameVersions),
             loaders = p.loaders,
             categories = p.categories + p.additionalCategories,
@@ -327,7 +324,7 @@ class ModPageRenderTest {
             install = InstallOffer.Install("Industrial"),
             packMcVersion = "1.21.1",
             packLoader = "neoforge",
-            packLoaders = ContentKind.entries.flatMap { loadersFor(it, "neoforge", "1.21.1") },
+            packLoaders = listOf("neoforge"),
         )
 
         val png = renderPng(width, 700) {

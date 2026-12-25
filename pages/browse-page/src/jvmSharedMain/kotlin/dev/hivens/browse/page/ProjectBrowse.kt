@@ -50,6 +50,7 @@ import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
@@ -171,12 +172,13 @@ internal fun ProjectResults(
                     ) {
                         items(items = results.projects, key = { it.projectId }) { hit ->
                             val id = hit.projectId
+                            val ref = ProjectRef(results.projectSource.orEmpty(), id)
                             val open = if (kind == null) {
                                 { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
                             } else {
-                                { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
+                                { onOpenProject(ProjectTarget.Catalogue(ref, packId)) }
                             }
-                            val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
+                            val subject = InstallSubject(ref, hit.title, hit.iconUrl, hit.author)
                             val install = if (packId != null) {
                                 { installResult?.invoke(id); Unit }
                             } else {
@@ -196,7 +198,7 @@ internal fun ProjectResults(
                                     fadeOutSpec   = Motion.fade,
                                 ).onPointerRest {
                                     if (kind == null) warmPack?.invoke(CataloguePackRef(question?.origin.orEmpty(), id))
-                                    else warmProject?.invoke(id)
+                                    else warmProject?.invoke(ref)
                                 },
                                 action   = if (kind == null) {
                                     null

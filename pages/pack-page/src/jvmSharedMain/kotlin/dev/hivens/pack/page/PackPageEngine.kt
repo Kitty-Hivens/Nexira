@@ -3,6 +3,9 @@ package dev.hivens.pack.page
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackWorks
+import dev.hivens.catalogue.api.ProjectListing
+import dev.hivens.catalogue.api.ProjectSources
+import dev.hivens.pack.content.ContentKind
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.api.runsOnBy
 import androidx.compose.runtime.Composable
@@ -15,9 +18,9 @@ import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.page.content.ContentIconStore
+import dev.hivens.pack.page.content.toProjectKind
 import dev.hivens.services.LevelServices
 import dev.hivens.services.find
 import dev.hivens.services.get
@@ -50,7 +53,9 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     val runtimes: RuntimeChoices? by lazy { services.find<RuntimeChoices>() }
     val scanner: InstanceContentScanner by lazy { services.get<InstanceContentScanner>() }
     val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
-    val modrinth: ModrinthClient by lazy { services.get<ModrinthClient>() }
+    /** Where a file of [kind] is looked up and updated from: the source Browse finds that kind in, null where none is brought in. */
+    fun projectsOf(kind: ContentKind): ProjectListing? = services.find<ProjectSources>()?.searching(kind.toProjectKind().projectType)?.listing
+
     val contentIcons: ContentIconStore = ContentIconStore()
 }
 

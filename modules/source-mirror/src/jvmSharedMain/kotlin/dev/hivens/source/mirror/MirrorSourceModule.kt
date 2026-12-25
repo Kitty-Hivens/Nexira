@@ -4,12 +4,18 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
+import dev.hivens.catalogue.api.ProjectListing
+import dev.hivens.catalogue.api.ProjectSourceContribution
+import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceIcon
+import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.StaleMode
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.launcher.PackInstaller
+import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
@@ -40,7 +46,7 @@ object MirrorSourceModule : CompiledModule {
 
     // The record every operation on one of its packs takes, which the packs API publishes.
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource)
+    override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource, MirrorProjectSource)
 
     private const val NAME = "mirror.name"
 }
@@ -67,6 +73,15 @@ object MirrorSourceKeys : KeyContribution {
                 MirrorListing(client, languages = { reading?.tags() ?: listOf(settings.getSettings().locale) }),
                 MirrorPackWork(client, host.get<PackInstaller>(), host.get<PackUpdateService>()),
             )
+        }
+        keys.service(ScopeLevel.App) { context ->
+            // Long enough for the questions one page asks, and in memory: a file the catalogue could not
+            // name is looked at once. A file the mirror does not know is not kept, since it may learn of it.
+            val seen = context.services.get<CacheFactory>().createInMemory<MirrorMod>(
+                "mirror-mods",
+                CacheConfig(ttlMs = 10 * 60_000L, staleTtlMs = 0L, staleMode = StaleMode.FallbackOnFailure, maxEntries = 32),
+            )
+            MirrorProjects(context.services.get<SmrtPackClient>().asRegistry(), seen)
         }
     }
 }
@@ -109,4 +124,18 @@ object MirrorPackSource : PackSourceContribution {
     )
 
     override fun open(services: LevelServices): PackListing = services.get<MirrorPacks>()
+}
+
+/**
+ * The mirror's registry of mods as a project source. It keeps a page for every jar the
+ * mirror has seen, so a mod pinned from CurseForge or a release on GitHub, shipped in one of
+ * its packs, has a name where no other source knows the file. It indexes mods alone.
+ */
+object MirrorProjectSource : ProjectSourceContribution {
+    override val id: String = MirrorPackSource.ID
+    override val label: String = MirrorPackSource.LABEL
+    override val types: Set<String> = setOf(ProjectTypes.MOD)
+    override val searches: Boolean = false
+
+    override fun open(services: LevelServices): ProjectListing = services.get<MirrorProjects>()
 }

@@ -25,8 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
@@ -42,7 +43,6 @@ import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.pack.scan.pathIn
 import dev.hivens.launcher.instance.swapFor
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.filepicker.api.PickedCopies
 import dev.hivens.filepicker.api.FilePick
 import dev.hivens.filepicker.api.FileRequest
@@ -100,7 +100,7 @@ internal sealed class ContentIconState {
 
 /**
  * State holder for [ContentTabPane]. Owns the scan of what is installed, the
- * contents of the build that say which of it the pack curates, the icon and Modrinth
+ * contents of the build that say which of it the pack curates, the icon and project
  * caches, and every mutation (toggle, add, delete). The composable renders these
  * and forwards intents.
  *
@@ -119,7 +119,8 @@ internal class ContentTabState(
     private val workOf: (PackInstance) -> SourcePackWork?,
     private val controller: LauncherController,
     private val iconResolver: ModIconResolver,
-    private val modrinth: ModrinthClient,
+    /** Where a file of a kind is looked up and updated from, null where no source of projects is brought in. */
+    private val projectsOf: (ContentKind) -> ProjectListing?,
     private val updater: InstanceContentUpdater,
     private val watch: ContentFolderWatch,
     /**
@@ -202,7 +203,7 @@ internal class ContentTabState(
     // -- updates --------------------------------------------------------------
 
     /**
-     * What Modrinth says is newer, per installed file. Empty until a check runs,
+     * What its source says is newer, per installed file. Empty until a check runs,
      * which is not the same as "everything is current" -- [checked] separates the
      * two, so the toolbar can stay quiet instead of claiming a folder is up to
      * date before anyone has asked.
@@ -228,10 +229,10 @@ internal class ContentTabState(
     /** The row whose version list is open, and what has been loaded for it. */
     var versionsOf by mutableStateOf<InstalledContent?>(null)
         private set
-    var versionList by mutableStateOf<List<ModrinthVersion>?>(null)
+    var versionList by mutableStateOf<List<ProjectBuild>?>(null)
         private set
     /**
-     * Two different empty lists, and they need different words: Modrinth has no
+     * Two different empty lists, and they need different words: the source has no
      * record of this file at all, or it has and the fetch did not come back.
      */
     var versionsUnknown by mutableStateOf(false)
@@ -299,15 +300,14 @@ internal class ContentTabState(
      */
     val iconCache = mutableStateMapOf<String, ContentIconState>()
 
-    // Modrinth project resolved by file hash, cached per item (kind-agnostic:
-    // mods, resource packs and shaders are all Modrinth project types). Powers
+    // The project a file is of, resolved by its hash, cached per item. Powers
     // the open-page action and fills details a sparse archive leaves blank.
-    private val projectCache = mutableStateMapOf<String, ModrinthProject?>()
+    private val projectCache = mutableStateMapOf<String, ProjectDetails?>()
 
-    // The Modrinth version a file IS, resolved by the same hash lookup the project
+    // The build a file IS, resolved by the same hash lookup the project
     // resolution already pays for. The version picker needs it to mark which row of
     // the list the instance is actually sitting on.
-    private val versionCache = mutableStateMapOf<String, ModrinthVersion>()
+    private val versionCache = mutableStateMapOf<String, ProjectBuild>()
 
     /** What the installed build contains, where its source says it. */
     private var contents by mutableStateOf<BuildContents?>(null)
@@ -487,7 +487,7 @@ internal class ContentTabState(
     }
 
     /**
-     * Embedded icon first (free), then Modrinth by file hash, then a probe of the
+     * Embedded icon first (free), then a source by file hash, then a probe of the
      * jar, then nothing and the row draws a letter. Bounded concurrency keeps a
      * big pack from stampeding the network and the disk at once.
      *
@@ -722,7 +722,7 @@ internal class ContentTabState(
     // -- updates --------------------------------------------------------------
 
     /**
-     * Ask Modrinth what is newer for the files this instance may replace.
+     * Ask the source what is newer for the files this instance may replace.
      *
      * Runs once when the tab opens and again on demand. Only the editable rows
      * are asked about: a mod the pack owns cannot be swapped from here, and
@@ -748,6 +748,7 @@ internal class ContentTabState(
             val outcome = updater.check(
                 instanceDir = instanceDir,
                 items       = targets,
+                sourceOf    = { projectsOf(it)?.builds },
                 mcVersion   = mcVersion,
                 loader      = loaderId(),
                 force       = force,
@@ -831,7 +832,7 @@ internal class ContentTabState(
     // -- versions -------------------------------------------------------------
 
     /**
-     * Open the version list for a row: every build Modrinth has of that project,
+     * Open the version list for a row: every build the source has of that project,
      * so a player can move to one that is not simply the newest -- back off a
      * broken release, or forward onto a beta on purpose.
      */
@@ -852,7 +853,7 @@ internal class ContentTabState(
                     versionsUnknown = true
                     return@launch
                 }
-                versionList = withContext(Dispatchers.IO) { modrinth.listVersions(project.id) }
+                versionList = withContext(Dispatchers.IO) { projectsOf(content.kind)?.builds?.of(project.id).orEmpty() }
             } catch (e: CancellationException) {
                 // The window was closed, or the tab left. Neither is a failure to
                 // report back into a window that is no longer there.
@@ -880,7 +881,7 @@ internal class ContentTabState(
      * Put [version] where the row's file is. Same path as an update: fetch,
      * check against the published hash, swap, keeping the on/off state.
      */
-    fun switchTo(content: InstalledContent, version: ModrinthVersion) {
+    fun switchTo(content: InstalledContent, version: ProjectBuild) {
         val ref = ContentRef(content.kind, content.fileName)
         val swap = version.swapFor(ref, content.version) ?: return
         switchingTo = version.id
@@ -910,26 +911,27 @@ internal class ContentTabState(
             ?.lowercase()
             .orEmpty()
 
-    // -- modrinth -------------------------------------------------------------
+    // -- projects -------------------------------------------------------------
 
     /**
-     * The item's Modrinth project by file hash, cached per item. Kind-agnostic
-     * (mod, resource pack and shader all resolve the same way); null means
-     * Modrinth does not index this file and callers fall back to embedded data.
+     * The project the item is of, by file hash, cached per item. Null means the
+     * source does not index this file and callers fall back to embedded data.
      *
      * Throws when the lookup could not be made, which is a different answer from
      * null and must not be filed as one. A row asked about while the network was
      * down was otherwise recorded as absent from the catalogue for as long as the
      * tab lived, taking its version list and its page link down with it.
      */
-    suspend fun resolveProject(content: InstalledContent): ModrinthProject? {
+    suspend fun resolveProject(content: InstalledContent): ProjectDetails? {
         val key = content.selectionKey()
         if (projectCache.containsKey(key)) return projectCache[key]
         val file = fileOf(content)
         val project = withContext(Dispatchers.IO) {
-            val version = modrinth.versionByHash(sha1Of(file)) ?: return@withContext null
-            withContext(Dispatchers.Main) { versionCache[key] = version }
-            modrinth.resolveProject(version.projectId)
+            val source = projectsOf(content.kind) ?: return@withContext null
+            val sha1 = sha1Of(file)
+            val build = source.builds?.identify(listOf(sha1))?.get(sha1) ?: return@withContext null
+            withContext(Dispatchers.Main) { versionCache[key] = build }
+            source.project(build.projectId)
         }
         projectCache[key] = project
         return project
@@ -958,7 +960,6 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
     val engine = packPageEngine()
     val controller = packPageEngine().controller
     val iconResolver = packPageEngine().modIcons
-    val modrinth = packPageEngine().modrinth
     val updater = packPageEngine().contentUpdater
     val icons = packPageEngine().contentIcons
     val scope = rememberCoroutineScope()
@@ -972,7 +973,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             workOf       = engine::workOf,
             controller   = controller,
             iconResolver = iconResolver,
-            modrinth     = modrinth,
+            projectsOf   = engine::projectsOf,
             updater      = updater,
             watch        = ContentFolderWatch(),
             icons        = icons,

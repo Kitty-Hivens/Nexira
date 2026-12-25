@@ -3,6 +3,7 @@ package dev.hivens.catalogue.kit
 import dev.hivens.system.api.SystemKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.launcher.sources.EngineSources
@@ -54,15 +55,6 @@ fun modrinthProjectSlug(url: String): String? = modrinthProjectLink(url)?.slug
 private const val MODPACK_ROUTE = "modpack"
 
 /**
- * A project's own address in the catalogue.
- *
- * The route is `mod` whatever the project actually is: the catalogue answers an
- * id under any of its project routes, and this address exists to be handed
- * straight back to [modrinthProjectSlug], not to be shown to anybody.
- */
-fun projectUrl(projectId: String): String = "https://modrinth.com/mod/$projectId"
-
-/**
  * Where a link leads inside the app, or null for an address the app does not draw.
  * A modpack opens on its pack page, which installs it as a pack of its own rather
  * than into [intoInstanceId]. Telling a Modrinth address apart is still the shell's,
@@ -73,7 +65,7 @@ fun linkTarget(url: String, intoInstanceId: String?): Show? {
     return if (link.modpack) {
         CataloguePackPage.show(EngineSources.Modrinth.id, link.slug)
     } else {
-        ProjectPage.show(ProjectTarget.Catalogue(link.slug, intoInstanceId))
+        ProjectPage.show(ProjectTarget.Catalogue(ProjectRef(EngineSources.Modrinth.id, link.slug), intoInstanceId))
     }
 }
 

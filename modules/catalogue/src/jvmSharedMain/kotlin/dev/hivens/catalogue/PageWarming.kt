@@ -1,6 +1,7 @@
 package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.CataloguePackRef
+import dev.hivens.catalogue.api.ProjectRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +30,8 @@ import org.slf4j.LoggerFactory
 class PageWarming(
     private val packSource: (origin: String) -> OpenPackSource?,
     private val packs: PackSnapshots,
-    /** Reads a project into the cache its page reads, or does nothing where no catalogue answers. */
-    private val readProject: suspend (String) -> Unit,
+    /** Reads a project into the cache its page reads, or does nothing where its source is not brought in. */
+    private val readProject: suspend (ProjectRef) -> Unit,
     private val scope: CoroutineScope,
 ) {
     private val log = LoggerFactory.getLogger("dev.hivens.catalogue.PageWarming")
@@ -53,10 +54,10 @@ class PageWarming(
         }
     }
 
-    /** Reads the project [projectId] into the cache its page reads. */
-    fun project(projectId: String) {
-        if (projectId.isBlank()) return
-        start("project|$projectId") { readProject(projectId) }
+    /** Reads the project [ref] into the cache its page reads. */
+    fun project(ref: ProjectRef) {
+        if (ref.id.isBlank()) return
+        start("project|${ref.source}|${ref.id}") { readProject(ref) }
     }
 
     private fun start(key: String, block: suspend () -> Unit) {

@@ -71,9 +71,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
+import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.pack.scan.DependencyIssue
@@ -81,7 +81,7 @@ import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
-import dev.hivens.launcher.instance.loadersFor
+import dev.hivens.launcher.instance.acceptedLoaders
 import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.Selection
 import dev.hivens.activity.api.SelectionRequest
@@ -376,7 +376,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
 }
 
 /**
- * Every build Modrinth has of one installed file, in the picker the pack's own
+ * Every build its source has of one installed file, in the picker the pack's own
  * version switch uses.
  *
  * The same window on purpose: picking a build of a mod and picking a build of a
@@ -392,7 +392,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
 @Composable
 internal fun ModVersionsWindow(
     content: InstalledContent,
-    versions: List<ModrinthVersion>?,
+    versions: List<ProjectBuild>?,
     failed: Boolean,
     unknown: Boolean,
     installedId: String?,
@@ -400,11 +400,12 @@ internal fun ModVersionsWindow(
     busyVersionId: String?,
     mcVersion: String,
     loader: String,
-    onPick: (ModrinthVersion) -> Unit,
+    onPick: (ProjectBuild) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val loaders = loadersFor(content.kind, loader, mcVersion)
+    // A pack that has not said what it runs holds the builds to nothing.
+    val loaders = if (mcVersion.isBlank()) null else acceptedLoaders(loader, mcVersion)
     // Everything with a file, marked rather than filtered. Dropping the builds
     // that do not fit answered "is there one for me" by making it unaskable: an
     // absence read the same whether the project never shipped one or shipped one
@@ -428,7 +429,7 @@ internal fun ModVersionsWindow(
         // The window opens on the click and the listing is a request behind it.
         loading     = versions == null && !unknown && !failed,
         // The list is empty for two different reasons and they need different
-        // words: Modrinth has never seen this file, or it has and the fetch
+        // words: no source has ever seen this file, or it has and the fetch
         // failed. Neither is "this mod has no versions".
         warning     = when {
             unknown -> s.text("contentVersionsUnknown")
@@ -795,7 +796,7 @@ internal fun ContentRow(
      * eye keeps its line across a row as wide as the window.
      */
     striped: Boolean = false,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     update: ModUpdate?,
     onUpdate: () -> Unit,
     onVersions: (() -> Unit)?,
@@ -988,7 +989,7 @@ internal fun ContentRow(
 private fun ContentRowMenuItems(
     content: InstalledContent,
     update: ModUpdate?,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     onDetails: () -> Unit,
     onUpdate: () -> Unit,
     onDelete: (() -> Unit)?,
@@ -1001,8 +1002,7 @@ private fun ContentRowMenuItems(
         NxMenuItem(label = s.text("contentUpdateTo", update.versionNumber), icon = NxIcon.Download, onClick = { dismiss(); onUpdate() })
     }
     // "Open page" is kind-agnostic: the embedded homepage if the archive declared
-    // one, else the canonical Modrinth page (mod / resourcepack / shader all
-    // resolve by file hash). Resolved while the menu is open, so it appears once a
+    // one, else the page of the project the file is of, found by its hash. Resolved while the menu is open, so it appears once a
     // URL is known and never sits there dead for content with no page anywhere.
     var page by remember(content.fileName) { mutableStateOf(content.homepageUrl) }
     if (page == null) {
@@ -1010,8 +1010,7 @@ private fun ContentRowMenuItems(
             // A lookup that could not be made leaves the entry off the menu, the
             // same as a file the catalogue does not know. Nothing here can report
             // a failure, and a menu is not where someone would read one.
-            page = runCatching { resolveProject() }.getOrNull()
-                ?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            page = runCatching { resolveProject() }.getOrNull()?.pageUrl
         }
     }
     page?.let { url ->
@@ -1103,7 +1102,7 @@ private fun ContentIconState.model(): Any? = when (this) {
 }
 
 /** What a row's folder holds, as the catalogue names it for a page opened on the file. */
-private fun ContentKind.toProjectKind(): ProjectKind = when (this) {
+internal fun ContentKind.toProjectKind(): ProjectKind = when (this) {
     ContentKind.Mod -> ProjectKind.Mod
     ContentKind.ResourcePack -> ProjectKind.ResourcePack
     ContentKind.ShaderPack -> ProjectKind.ShaderPack

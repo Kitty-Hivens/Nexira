@@ -5,8 +5,8 @@ import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
-import dev.hivens.catalogue.api.ProjectSearchContribution
-import dev.hivens.catalogue.api.ProjectSearcher
+import dev.hivens.catalogue.api.ProjectListing
+import dev.hivens.catalogue.api.ProjectSourceContribution
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.packs.api.PackRepository
@@ -35,7 +35,7 @@ import dev.hivens.services.ScopeLevel
 
 /**
  * Modrinth as a source of the catalogue, as the application carries it: compiled in. It brings two
- * sources, its modpacks and its project search, the second also listing the first.
+ * sources, its modpacks and its projects, the second also listing the first in a search.
  */
 object ModrinthSourceModule : CompiledModule {
     const val ID: String = "nexira.source.modrinth"
@@ -56,7 +56,7 @@ object ModrinthSourceModule : CompiledModule {
  * The pack listing, through a search cache for the app, which is also what Modrinth does
  * to the packs it installs, and the project search, all read through the engine's client.
  */
-private class ModrinthAnswers(val packs: ModrinthPacks, val projects: ProjectSearcher)
+private class ModrinthAnswers(val packs: ModrinthPacks, val projects: ProjectListing)
 
 /** Modrinth's pack listing, answering as well for what Modrinth does to its packs. */
 private class ModrinthPacks(listing: PackListing, work: SourcePackWork) : PackListing by listing, SourcePackWork by work
@@ -131,11 +131,11 @@ object ModrinthPackSource : PackSourceContribution {
     override fun open(services: LevelServices): PackListing = services.get<ModrinthAnswers>().packs
 }
 
-/** Modrinth's project search: mods, resource packs, shaders and modpacks. */
-object ModrinthProjectSource : ProjectSearchContribution {
+/** Modrinth's projects: mods, resource packs, shaders and modpacks. */
+object ModrinthProjectSource : ProjectSourceContribution {
     override val id: String = ModrinthPackSource.ID
     override val label: String = ModrinthPackSource.LABEL
     override val types: Set<String> = setOf(ProjectTypes.MOD, ProjectTypes.RESOURCE_PACK, ProjectTypes.SHADER, ProjectTypes.MODPACK)
 
-    override fun open(services: LevelServices): ProjectSearcher = services.get<ModrinthAnswers>().projects
+    override fun open(services: LevelServices): ProjectListing = services.get<ModrinthAnswers>().projects
 }

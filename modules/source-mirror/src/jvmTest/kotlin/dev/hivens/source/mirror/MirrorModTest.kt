@@ -1,4 +1,4 @@
-package dev.hivens.catalogue
+package dev.hivens.source.mirror
 
 import dev.hivens.core.api.dto.smrt.SmrtCurseForgeIdentity
 import dev.hivens.core.api.dto.smrt.SmrtModDetail
@@ -6,8 +6,12 @@ import dev.hivens.core.api.dto.smrt.SmrtModEdge
 import dev.hivens.core.api.dto.smrt.SmrtModFile
 import dev.hivens.core.api.dto.smrt.SmrtModRelease
 import dev.hivens.core.api.dto.smrt.SmrtModUse
+import dev.hivens.cache.PassthroughCache
+import java.io.IOException
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /** What the project page reads out of the mirror's registry page for a file. */
@@ -91,5 +95,38 @@ class MirrorModTest {
             MirrorMod(detail, sha1 = "mine", iconUrl = null).usedBy,
             "without the listing every build is named with its version",
         )
+    }
+
+    @Test
+    fun `a page is told what the registry says and that it dates nothing`() {
+        val page = mod.toDetails()
+        assertEquals("mine", page.id, "the registry is asked by the file")
+        assertEquals("Advanced Machines", page.title)
+        assertEquals("CurseForge", page.publishedOn)
+        assertEquals(null, page.body, "it keeps no descriptions, which is not a blank one")
+        assertEquals(null, page.downloads, "and counts nothing")
+        assertEquals(false, page.dated)
+    }
+
+    /** The registry as a source, asked by a file. A cache that keeps nothing stands in, so each question is a read. */
+    private val source = MirrorProjects({ sha1 -> mod.takeIf { it.sha1 == sha1 } }, PassthroughCache())
+
+    @Test
+    fun `a file the mirror knows is a build of its mod, and one it does not know is absent`() = runTest {
+        val known = source.identify(listOf("mine", "stranger"))
+        assertEquals(setOf("mine"), known.keys)
+        assertEquals("Advanced Machines", source.project(known.getValue("mine").projectId).title)
+        assertEquals(listOf("61.0.0"), source.of("mine").map { it.label })
+    }
+
+    @Test
+    fun `nothing is installed from the registry, whose files go in through its packs`() = runTest {
+        assertEquals(null, source.of("mine").single().file?.url)
+    }
+
+    @Test
+    fun `a registry that could not be asked is not one that knows nothing`() = runTest {
+        val down = MirrorProjects({ throw IOException("down") }, PassthroughCache())
+        assertFailsWith<IOException> { down.identify(listOf("mine")) }
     }
 }

@@ -17,7 +17,6 @@ import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.OpenProjects
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.OpenProject
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.get
@@ -167,7 +166,7 @@ class HostedWindowTest {
 
                 val page = Any()
                 mainState.claim(page)
-                mainState.publish(page, OpenProject(targetKey = "catalogue:sodium", title = "Sodium", slug = "sodium", source = ProjectSource.Catalogue))
+                mainState.publish(page, OpenProject(targetKey = "catalogue:sodium", title = "Sodium", slug = "sodium", source = "Modrinth"))
                 scene.settle(4)
                 assertEquals("Sodium", inMain.project?.title)
                 assertNull(inConsole.project, "the console's rail has no project open")

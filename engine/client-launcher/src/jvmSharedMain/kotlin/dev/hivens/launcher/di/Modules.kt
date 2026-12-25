@@ -303,20 +303,20 @@ fun Declarations.mirror() {
     // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
     single { SmrtPackClient(get<HttpClientProvider>(), caches = get()) }
     single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
-    // Per-file updates for an instance's own folders: checks Modrinth by hash and
+    // Per-file updates for an instance's own folders: asks the source it is handed by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
-    single { InstanceContentUpdater(modrinth = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
-    // What an instance holds by catalogue project, over the file-hash cache the
+    single { InstanceContentUpdater(transfers = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
+    // What an instance holds by project of a source, over the file-hash cache the
     // icon lookups keep, so a folder that has not changed is not hashed again.
-    single { InstalledIndex(scanner = get(), modrinth = get(), hashOf = get<ModIconLookups>()::sha1) }
+    single { InstalledIndex(scanner = get(), hashOf = get<ModIconLookups>()::sha1) }
     // Installing a mod means installing what it cannot run without: the browser
     // used to fetch the one jar that was clicked and leave the player to meet the
     // missing dependency on the loading screen.
-    single { ContentInstaller(modrinth = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
+    single { ContentInstaller(transfers = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
     single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get()) }
     // Which packs a project found outside any pack could go into, for the install that asks.
-    single { InstallTargets(modrinth = get(), index = get(), repository = get(), dataDir = get()) }
+    single { InstallTargets(index = get(), repository = get(), dataDir = get()) }
     single { SmrtSyncService(get(), get(), get()) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,

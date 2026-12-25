@@ -13,6 +13,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemesKeys
@@ -187,7 +188,7 @@ class ScreenProvidesTest {
     @Test
     fun `a project's page hands its widgets what it declares`() {
         val (drew, missed) = probe("project", "screen.project") {
-            ModDetailScreen(it, target = ProjectTarget.Catalogue("probe"), onOpenVersion = { _, _ -> })
+            ModDetailScreen(it, target = ProjectTarget.Catalogue(ProjectRef("Listed", "probe")), onOpenVersion = { _, _ -> })
         }
         assertEquals(emptySet(), missed)
         assertTrue(drew.isNotEmpty())

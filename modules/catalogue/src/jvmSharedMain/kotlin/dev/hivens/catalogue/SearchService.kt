@@ -62,16 +62,16 @@ interface ProjectCatalogue {
     /**
      * Installs the newest build of [projectId], found by a search for [type], that runs on
      * [pack] into it, or null when none does. Throws [SourceCannotInstall] where the source
-     * that found it cannot install it yet.
+     * that found it gives no builds.
      */
     suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome?
 
-    /** The projects the pack in [dir] already carries. */
-    suspend fun presentProjects(dir: Path): Set<String>
+    /** The projects of the source that searches [type] the pack in [dir] already carries. */
+    suspend fun presentProjects(type: String, dir: Path): Set<String>
 }
 
-/** The project source [source] found a project the launcher cannot install from it yet. */
-class SourceCannotInstall(val source: String?) : Exception("the source '$source' cannot install a project yet")
+/** The project source [source] found a project and has no builds to install it from. */
+class SourceCannotInstall(val source: String?) : Exception("the source '$source' has no builds to install from")
 
 /**
  * What one window's search found, as [SearchResults], and the installs started from it.
@@ -255,7 +255,7 @@ class SearchService(
                 withContext(io) { projects.search(type, q, s.filters + hidden, offset, limit, s.sort) }
             },
             installInto = { id -> target?.let { t -> withContext(io) { projects.installNewest(type, id, t) } } },
-            presentProjects = { val dir = target?.dir; if (dir == null) emptySet() else withContext(io) { projects.presentProjects(dir) } },
+            presentProjects = { val dir = target?.dir; if (dir == null) emptySet() else withContext(io) { projects.presentProjects(type, dir) } },
             hideInstalled = s.hiding,
             session = projectSnapshots,
             keyOf = { q -> ProjectSnapshots.Key(type, q, s.sort, s.filters, target?.instanceId, s.hiding) },

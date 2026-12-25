@@ -15,7 +15,6 @@ import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,7 +122,7 @@ private val SAMPLE_PROJECT = OpenProject(
     targetKey = "preview:project",
     title = "Sample Mod",
     slug = "sample-mod",
-    source = ProjectSource.Catalogue,
+    source = "sample",
     gameVersions = listOf(
         GameVersionGroup("1.20.1", listOf("1.20.1")),
         GameVersionGroup("1.21-1.21.4", listOf("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4")),

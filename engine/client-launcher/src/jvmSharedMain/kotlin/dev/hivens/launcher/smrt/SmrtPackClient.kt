@@ -17,6 +17,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -77,6 +78,42 @@ class SmrtPackClient(
         // pinned historical manifest is immutable so it stays a warm cache hit.
         val url = "${packUrl(packId)}/manifest/${version.encodeURLParameter()}"
         return caches.manifest.get(url) { getJson(url) }
+    }
+
+    /**
+     * The manifest of the build [version], which is about to be downloaded, read with [reason] on the request.
+     *
+     * The mirror counts its downloads by that word: a manifest is read for many things, and nothing else tells it which
+     * read a download follows. It is a pack, a build and one of two words, on the one request the install or the update
+     * makes anyway, with nothing of who asks. So the read passes by the cache, whose answer the mirror never hears of,
+     * and the cached copy stands in only where the mirror does not answer.
+     */
+    suspend fun manifestToDownload(packId: String, version: String, reason: DownloadReason): SmrtPackManifest {
+        val url = "${packUrl(packId)}/manifest/${version.encodeURLParameter()}"
+        return try {
+            caches.manifest.refresh(url) { getJson(url, reason) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            caches.manifest.get(url) { throw e }
+        }
+    }
+
+    /**
+     * [manifestToDownload] of the pack's latest build, for a pack on [installed].
+     *
+     * The latest is the one the check before it read, out of the cache: what the check graded, and the person agreed to,
+     * is that build, and one published since is another. Where the latest had to be asked for here that was the one
+     * request, and it goes uncounted rather than followed by a second for the sake of the count.
+     */
+    suspend fun latestToDownload(packId: String, installed: String?, reason: DownloadReason): SmrtPackManifest {
+        val url = "${packUrl(packId)}/manifest"
+        var asked = false
+        val latest = caches.manifest.get(url) {
+            asked = true
+            getJson(url)
+        }
+        return if (asked || latest.packVersion == installed) latest else manifestToDownload(packId, latest.packVersion, reason)
     }
 
     /** Stale-then-fresh view of [fetchManifest], as [buildsStream] is of [listBuilds]. */
@@ -213,10 +250,11 @@ class SmrtPackClient(
     // settings pane or a crumb asking straight out of a composition decoded a whole
     // manifest on the event thread, and a rule that each caller remember to switch
     // first had already been missed in several.
-    private suspend inline fun <reified T> getJson(url: String): T = withContext(Dispatchers.IO) {
+    private suspend inline fun <reified T> getJson(url: String, reason: DownloadReason? = null): T = withContext(Dispatchers.IO) {
         val resp: HttpResponse = httpProvider.current.get(url) {
             headers.append("User-Agent", USER_AGENT)
             headers.append("Accept", "application/json")
+            reason?.let { headers.append(DownloadReason.HEADER, it.word) }
             metadataTimeout()
         }
         if (!resp.status.isSuccess()) {
@@ -224,5 +262,18 @@ class SmrtPackClient(
             throw IOException("GET $url failed: ${resp.status} body=$body")
         }
         json.decodeFromString<T>(resp.bodyAsText())
+    }
+}
+
+/** Why a build is about to be downloaded, as the mirror counts it, see [SmrtPackClient.manifestToDownload]. */
+enum class DownloadReason(val word: String) {
+    /** A new pack. */
+    Install("install"),
+
+    /** An installed pack moved to another build, a newer or an older one. */
+    Update("update");
+
+    companion object {
+        const val HEADER: String = "smrt-download-reason"
     }
 }

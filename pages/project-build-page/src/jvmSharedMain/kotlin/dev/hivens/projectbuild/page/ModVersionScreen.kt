@@ -4,7 +4,8 @@ import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
-import dev.hivens.pack.ui.kit.rememberLinkFollower
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -72,8 +73,6 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 import dev.hivens.catalogue.kit.loaderDot
 import dev.hivens.catalogue.kit.compactCount
-import dev.hivens.catalogue.kit.runsOn
-import dev.hivens.catalogue.kit.projectUrl
 import dev.hivens.catalogue.kit.ProjectTag
 import dev.hivens.catalogue.kit.tagSearch
 import dev.hivens.catalogue.kit.InstallNotes
@@ -211,13 +210,18 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
                     Subtle(v.name)
                     Dot()
                 }
-                NxTooltip(text = formatBuildTimestamp(v.datePublished).orEmpty()) {
-                    Subtle(relativeAge(v.datePublished))
+                // Not every source dates its builds or counts them.
+                if (v.datePublished.isNotBlank()) {
+                    NxTooltip(text = formatBuildTimestamp(v.datePublished).orEmpty()) {
+                        Subtle(relativeAge(v.datePublished))
+                    }
                 }
-                Dot()
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Symbol(NxIcon.Download, contentDescription = null, tint = NxInk.quiet, size = 14.dp)
-                    NxTooltip(text = (v.downloads ?: 0L).toString()) { Subtle(compactCount(v.downloads ?: 0L, s)) }
+                v.downloads?.let { downloads ->
+                    if (v.datePublished.isNotBlank()) Dot()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Symbol(NxIcon.Download, contentDescription = null, tint = NxInk.quiet, size = 14.dp)
+                        NxTooltip(text = downloads.toString()) { Subtle(compactCount(downloads, s)) }
+                    }
                 }
             }
         }
@@ -231,7 +235,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
         // and the line under it says which way they are stepping. What the install
         // came to is said there too, as on the project page.
         val fits = remember(v, project.packMcVersion, project.packLoaders) {
-            runsOn(v, project.packMcVersion, project.packLoaders)
+            v.runsOn(project.packMcVersion, project.packLoaders)
         }
         when (val action = project.install) {
             is InstallOffer.Install -> Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -318,23 +322,23 @@ private fun Dependencies(dependencies: List<VersionDependency>, packId: String?)
         DependencyKind.Optional to s.text("modVersionOptional"),
         DependencyKind.Incompatible to s.text("modVersionIncompatible"),
     )
-    val follow = rememberLinkFollower(packId)
+    val show = rememberScopedCommand(PagesKeys.Show)
     groups.forEach { (kind, title) ->
         val rows = dependencies.filter { it.kind == kind }
         if (rows.isEmpty()) return@forEach
         Section(title) {
             Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
                 rows.forEach { dep ->
-                    // A dependency the catalogue knows is a page of its own, so the
+                    // A dependency the source knows is a page of its own, so the
                     // row is the way to it. One that it does not know is a name and
                     // stays a name: a row that looks clickable and is not is worse
                     // than one that never offered.
-                    val target = dep.projectId?.let(::projectUrl)
+                    val open = show?.let { go -> dep.project?.let { { go(ProjectPage.show(ProjectTarget.Catalogue(it, packId))) } } }
                     Row(
                         modifier = Modifier.fillMaxWidth()
                             .then(
-                                if (target == null) Modifier
-                                else Modifier.clickable { follow(target) },
+                                if (open == null) Modifier
+                                else Modifier.clickable { open() },
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -1,7 +1,8 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.packs.api.InstanceFolders
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.packs.api.PackRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,7 +10,7 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
 /**
- * Installs a Modrinth version into an instance, and the things it needs to run.
+ * Installs a build of a project into an instance, and the things it needs to run.
  *
  * A mod is rarely one file. Ars Nouveau wants Curios and Patchouli; half the
  * tech mods want an API jar nobody has heard of. Fetching only what was clicked
@@ -68,13 +69,14 @@ class ModInstaller(
     }
 
     /**
-     * Fetch [version] into the instance at [instanceDir] along with its required
+     * Fetch [version], a build of [source], into the instance at [instanceDir] along with its required
      * dependencies, [depth] levels down. [mcVersion] and [loader] are what the
      * caller read off the pack, and they decide what fits.
      */
     suspend fun install(
         instanceDir: Path,
-        version: ModrinthVersion,
+        source: ProjectBuilds,
+        version: ProjectBuild,
         mcVersion: String,
         loader: String,
         depth: Int = ContentInstaller.MAX_DEPTH,
@@ -83,7 +85,7 @@ class ModInstaller(
             log.warn("not installing {}: no pack lives in {}", version.id, instanceDir)
             return Outcome()
         }
-        return when (val result = core.install(pack, version, depth)) {
+        return when (val result = core.install(pack, source, version, depth)) {
             is ContentInstaller.Result.Refused -> {
                 log.info("not installing {} into {}: {}", version.id, instanceDir, result.reason)
                 Outcome(refusal = result.reason)
@@ -93,19 +95,19 @@ class ModInstaller(
     }
 
     /**
-     * Project ids the instance already carries, resolved by file hash.
+     * Ids of the projects of [source] the instance already carries, resolved by file hash.
      *
      * Public because the browser asks the same question before a single install
      * has happened: a result it already has must not be offered as if it were
      * new. One implementation, so the browser and the install cannot disagree
      * about what "already installed" means.
      *
-     * A file Modrinth has never indexed -- anything from CurseForge, anything
-     * built by hand -- has no project id and is silently absent from this set.
+     * A file the source has never indexed, one from elsewhere or one
+     * built by hand, has no project id and is silently absent from this set.
      * It is the honest answer to the question asked, and the reason a jar from
      * elsewhere still reads as installable.
      */
-    suspend fun presentProjects(instanceDir: Path): Set<String> = index.read(instanceDir).projects
+    suspend fun presentProjects(instanceDir: Path, source: ProjectBuilds): Set<String> = index.read(instanceDir, source).projects
 
     /** The pack whose folder is [instanceDir], with the runtime the caller read off it. */
     private suspend fun destinationOf(instanceDir: Path, mcVersion: String, loader: String): ContentDestination.Pack? {

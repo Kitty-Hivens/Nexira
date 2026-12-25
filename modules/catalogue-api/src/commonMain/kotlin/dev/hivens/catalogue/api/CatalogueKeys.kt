@@ -111,8 +111,8 @@ object CatalogueKeys {
      */
     val WarmPack: CommandKey<CataloguePackRef> = CommandKey(WARM_PACK_ID)
 
-    /** The same for a catalogue project, named by its id. */
-    val WarmProject: CommandKey<String> = CommandKey(WARM_PROJECT_ID)
+    /** The same for a project. */
+    val WarmProject: CommandKey<ProjectRef> = CommandKey(WARM_PROJECT_ID)
 
     // ── Window ──────────────────────────────────────────────────────────
 
@@ -211,7 +211,7 @@ object CatalogueKeys {
     /** Remembers where the person left a list, see [ResultsScroll]. */
     val ScrollResults: CommandKey<ResultsScroll> = CommandKey(SCROLL_RESULTS_ID, ScopeLevel.Window)
 
-    /** Installs the project with this id into the target pack. The outcome is in [Results]. */
+    /** Installs the project of [Results] with this id into the target pack. The outcome is in [Results]. */
     val InstallResult: CommandKey<String> = CommandKey(INSTALL_RESULT_ID, ScopeLevel.Window)
 
     /** Opens the install that asks where for this project, and reads every pack's answer. */

@@ -70,7 +70,7 @@ fun ProvideProjectPage(view: ProjectPageView, content: @Composable () -> Unit) {
 internal fun sampleProjectPage(): ProjectPagePart =
     ProjectPagePart(
         view = ProjectPageView(
-            target = ProjectTarget.Catalogue(SAMPLE_PROJECT.id),
+            target = ProjectTarget.Catalogue(SAMPLE_PROJECT.ref),
             visit = "sample",
             loading = false,
             project = SAMPLE_PROJECT,
@@ -81,6 +81,7 @@ internal fun sampleProjectPage(): ProjectPagePart =
     )
 
 private val SAMPLE_PROJECT = ProjectDetails(
+    source = "sample",
     id = "sample",
     slug = "sample",
     title = "Sample Project",

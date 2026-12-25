@@ -18,9 +18,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.modrinth.ModrinthFile
-import dev.hivens.core.api.dto.modrinth.ModrinthHashes
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.BuildContent
+import dev.hivens.catalogue.api.BuildFile
+import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
@@ -96,7 +96,7 @@ class ContentUpdateSurfacesRenderTest {
         type: String,
         published: String,
         notes: String? = null,
-    ) = ModrinthVersion(
+    ) = ProjectBuild(
         id            = id,
         projectId     = "YL57xq9U",
         name          = number,
@@ -106,9 +106,10 @@ class ContentUpdateSurfacesRenderTest {
         loaders       = listOf("neoforge"),
         datePublished = published,
         changelog     = notes,
+        content       = setOf(BuildContent.Mod),
         files         = listOf(
-            ModrinthFile(
-                hashes   = ModrinthHashes(sha1 = id.padEnd(40, '0')),
+            BuildFile(
+                sha1     = id.padEnd(40, '0'),
                 url      = "https://example.invalid/$number.jar",
                 filename = "iris-neoforge-$number.jar",
                 primary  = true,

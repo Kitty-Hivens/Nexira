@@ -7,12 +7,18 @@ import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.packs.api.InstanceWork
+import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.transfer.of
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.BuildRuntime
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
+import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.launcher.content.ModUpdateChannel
-import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +59,7 @@ import java.util.concurrent.ConcurrentHashMap
  * forty updated, these two did not".
  */
 class InstanceContentUpdater(
-    private val modrinth: ModrinthClient,
+    private val transfers: TransferEngine,
     private val manager: InstanceContentManager,
     private val scope: CoroutineScope,
     private val work: InstanceWorkRegistry,
@@ -88,7 +94,7 @@ class InstanceContentUpdater(
     data class PinBehind(
         val neededBy: String,
         val neededByRef: ContentRef,
-        val pinned: ModrinthVersion,
+        val pinned: ProjectBuild,
         val update: ModUpdate,
     )
 
@@ -120,11 +126,12 @@ class InstanceContentUpdater(
     fun keyOf(instanceDir: Path): String = instanceDir.normalize().toString()
 
     /**
-     * Ask Modrinth what is newer, for everything in [items] it recognises.
+     * Ask the sources what is newer, for everything in [items] they recognise. [sourceOf]
+     * is the source asked about a kind of content, null where nobody is to be asked.
      *
      * Hashing is local and the questions are batched per folder kind, so a
      * hundred mods cost one walk of the disk and a handful of requests. A file
-     * Modrinth does not index simply gets no answer, which is the correct one
+     * the source does not index simply gets no answer, which is the correct one
      * for a private or hand-built jar.
      *
      * Blank [mcVersion] means the instance has no manifest to check against yet,
@@ -138,6 +145,7 @@ class InstanceContentUpdater(
     suspend fun check(
         instanceDir: Path,
         items: List<InstalledContent>,
+        sourceOf: (ContentKind) -> ProjectBuilds?,
         mcVersion: String,
         loader: String,
         channel: ModUpdateChannel = ModUpdateChannel.Release,
@@ -169,19 +177,21 @@ class InstanceContentUpdater(
         // them are owed the same answer.
         val byHash = hashed.groupBy({ it.second }, { it.first })
 
-        // What is installed, as Modrinth knows it: the publish date each answer
+        // What is installed, as its source knows it: the publish date each answer
         // has to beat, and the channel each file is actually on. Without this a
         // machine running a beta is told, every single check, that a release
         // from a year earlier is an update.
         var complete = true
-        val current = try {
-            modrinth.versionsForHashes(hashedAll.map { it.second })
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.warn("resolving installed versions failed: {}", e.message)
-            complete = false
-            emptyMap()
+        val current = HashMap<String, ProjectBuild>()
+        for ((source, files) in hashedAll.groupBy({ sourceOf(it.first.kind) }, { it.second })) {
+            try {
+                current += source?.identify(files.distinct()) ?: continue
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("resolving installed versions failed: {}", e.message)
+                complete = false
+            }
         }
 
         val found = mutableMapOf<ContentRef, ModUpdate>()
@@ -193,17 +203,18 @@ class InstanceContentUpdater(
             { it.second },
         )) {
             val (kind, askChannel) = group
-            val loaders = loadersFor(kind, loader, mcVersion)
-            if (loaders.isEmpty()) continue
+            val source = sourceOf(kind) ?: continue
+            val runtime = BuildRuntime(kind.projectKind, mcVersion, if (kind == ContentKind.Mod) acceptedLoaders(loader, mcVersion) else emptyList())
+            if (kind == ContentKind.Mod && runtime.modLoaders.isEmpty()) continue
             var remaining = hashes.distinct()
-            for (types in askChannel.rungs) {
+            for (channels in askChannel.rungs) {
                 if (remaining.isEmpty()) break
                 val answers = try {
-                    modrinth.latestForHashes(remaining, loaders, listOf(mcVersion), types)
+                    source.newer(remaining, runtime, channels)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    log.warn("update check for {} failed on channel {}: {}", kind, types, e.message)
+                    log.warn("update check for {} failed on channel {}: {}", kind, channels, e.message)
                     complete = false
                     break
                 }
@@ -229,7 +240,7 @@ class InstanceContentUpdater(
         // against a newer build of a library than the one in the folder fails in the
         // game, often as an AbstractMethodError naming neither, so the library is
         // named here and its update offered where the check found none.
-        val (behind, pinsComplete) = pinnedBehind(hashedAll, current)
+        val (behind, pinsComplete) = pinnedBehind(hashedAll, current, sourceOf)
         if (!pinsComplete) complete = false
         for ((ref, pin) in behind) {
             if (ref !in owned) continue
@@ -238,9 +249,10 @@ class InstanceContentUpdater(
             val offered = found[ref]
             if (offered == null || offered.datePublished < pin.pinned.datePublished) found[ref] = pin.update
         }
-        // Only a complete answer is worth remembering; a partial one is handed
-        // back for what it has and asked again next time.
-        if (complete) {
+        // Only a complete answer is worth remembering. A partial one is handed back
+        // for what it has and asked again next time, and so is one a kind of content
+        // had nobody to be asked of: its source may be switched on a minute later.
+        if (complete && all.none { sourceOf(it.kind) == null }) {
             cached[key] = Checked(found, behind, owned, all.mapTo(HashSet()) { ContentRef(it.kind, it.fileName) }, System.nanoTime())
         }
         CheckOutcome(found, complete, behind)
@@ -258,20 +270,22 @@ class InstanceContentUpdater(
      */
     private suspend fun pinnedBehind(
         hashed: List<Pair<InstalledContent, String>>,
-        current: Map<String, ModrinthVersion>,
+        current: Map<String, ProjectBuild>,
+        sourceOf: (ContentKind) -> ProjectBuilds?,
     ): Pair<Map<ContentRef, PinBehind>, Boolean> {
         val enabled = hashed.filter { (item, _) -> item.enabled }
-        val byProject = enabled.mapNotNull { (item, hash) -> current[hash]?.let { it.projectId to (item to it) } }.toMap()
+        val byProject = enabled.mapNotNull { (item, hash) -> current[hash]?.let { (sourceOf(item.kind) to it.projectId) to (item to it) } }.toMap()
         val out = LinkedHashMap<ContentRef, PinBehind>()
         var complete = true
         for ((item, hash) in enabled) {
             val version = current[hash] ?: continue
+            val source = sourceOf(item.kind) ?: continue
             for (dep in pinnedRequirements(version.dependencies)) {
                 if (dep.projectId == version.projectId) continue
-                val (depItem, depVersion) = byProject[dep.projectId] ?: continue
-                if (depVersion.id == dep.versionId) continue
+                val (depItem, depVersion) = byProject[source to dep.projectId.orEmpty()] ?: continue
+                if (depVersion.id == dep.buildId) continue
                 val pinned = try {
-                    modrinth.resolveVersion(dep.projectId!!, dep.versionId!!)
+                    source.build(dep.projectId!!, dep.buildId!!)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -414,7 +428,7 @@ class InstanceContentUpdater(
     }
 
     /**
-     * Download one update beside its folder, held to the hash Modrinth published
+     * Download one update beside its folder, held to the hash its source published
      * for it, and swap it in.
      *
      * The scratch file lives in the target folder so the swap is a rename within
@@ -425,7 +439,7 @@ class InstanceContentUpdater(
      * writes one out. Checked afterwards, the first bad body failed the update.
      */
     private suspend fun applyOne(instanceDir: Path, target: Target): Boolean =
-        swapIn(modrinth, manager, instanceDir, target)
+        swapIn(transfers, manager, instanceDir, target)
 
     private fun mark(key: String, edit: (Run) -> Run) {
         _runs.update { runs -> runs[key]?.let { runs + (key to edit(it)) } ?: runs }
@@ -458,7 +472,7 @@ class InstanceContentUpdater(
 }
 
 /**
- * Download [target]'s file beside its folder, held to the hash Modrinth published
+ * Download [target]'s file beside its folder, held to the hash its source published
  * for it, and swap it in for the file it replaces. True when it landed.
  *
  * The scratch file lives in the target folder so the swap is a rename within one
@@ -473,7 +487,7 @@ class InstanceContentUpdater(
  * successful one.
  */
 internal suspend fun swapIn(
-    modrinth: ModrinthClient,
+    transfers: TransferEngine,
     manager: InstanceContentManager,
     instanceDir: Path,
     target: InstanceContentUpdater.Target,
@@ -481,7 +495,7 @@ internal suspend fun swapIn(
     val update = target.update
     val scratch = newContentScratch(instanceDir.resolve(update.ref.kind.folderName()))
     return try {
-        modrinth.downloadTo(update.url, scratch, update.sha1)
+        transfers.fetchContent(update.url, scratch, update.sha1)
         manager.replace(
             instanceDir = instanceDir,
             kind        = update.ref.kind,
@@ -533,3 +547,26 @@ internal suspend fun newContentScratch(dir: Path): Path = withContext(Dispatcher
 }
 
 private val swapLog = LoggerFactory.getLogger("dev.hivens.launcher.instance.Swap")
+
+/** Fetches a build's file to [scratch], held to the [sha1] its source published for it. */
+internal suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String): Unit = withContext(Dispatchers.IO) {
+    fetch(
+        Transfer(
+            url = url,
+            dest = scratch,
+            expect = Digest(DigestAlgorithm.SHA1, sha1),
+            userAgent = USER_AGENT,
+            skip = SkipIfPresent.Presence,
+        ),
+    )
+}
+
+private const val USER_AGENT = "Nexira-content"
+
+/** The same kind as a source files its projects by. */
+private val ContentKind.projectKind: ProjectKind
+    get() = when (this) {
+        ContentKind.Mod -> ProjectKind.Mod
+        ContentKind.ResourcePack -> ProjectKind.ResourcePack
+        ContentKind.ShaderPack -> ProjectKind.ShaderPack
+    }

@@ -125,7 +125,7 @@ class SearchServiceTest {
             return ModInstaller.Outcome(installed = listOf("$projectId.jar"))
         }
 
-        override suspend fun presentProjects(dir: Path): Set<String> = held
+        override suspend fun presentProjects(type: String, dir: Path): Set<String> = held
     }
 
     private fun TestScope.browse(vararg packs: PackInstance): BrowseState {

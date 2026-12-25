@@ -27,7 +27,6 @@ import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.foldGameVersions
 import dev.hivens.catalogue.api.groupGameVersions
 import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
@@ -99,7 +98,7 @@ class ProjectRailRenderTest {
             targetKey = "catalogue:${p.id}",
             title = p.title,
             slug = p.slug,
-            source = ProjectSource.Catalogue,
+            source = "Modrinth",
             gameVersions = groupGameVersions(p.gameVersions, gameVersions),
             loaders = p.loaders,
             categories = p.categories + p.additionalCategories,

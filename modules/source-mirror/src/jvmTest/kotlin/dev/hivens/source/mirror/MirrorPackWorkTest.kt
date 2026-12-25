@@ -106,7 +106,8 @@ class MirrorPackWorkTest {
         private val jsonH = headersOf(HttpHeaders.ContentType, "application/json")
         private val engine = MockEngine { r ->
             val u = r.url.toString()
-            asked += "${r.method.value} $u"
+            // With the word the mirror counts a download by, where the request carries one.
+            asked += "${r.method.value} $u" + r.headers["smrt-download-reason"]?.let { " $it" }.orEmpty()
             when (u) {
                 "$M/v1/packs/test" -> respond(
                     """{"pack_id":"test","display_name":"Test","tagline":"t","minecraft_version":"1.20.1","latest_pack_version":"$latest","icon_url":"$M/icon.png"}""",
@@ -184,7 +185,7 @@ class MirrorPackWorkTest {
         lateinit var installed: PackInstance
         assertEquals(
             listOf(
-                "GET $M/req-1.jar", "GET $M/v1/packs/test", "GET $M/v1/packs/test/manifest/1.0.0", "GET $M/x.cfg",
+                "GET $M/req-1.jar", "GET $M/v1/packs/test", "GET $M/v1/packs/test/manifest/1.0.0 install", "GET $M/x.cfg",
                 "GET $CL", "GET $MCV", "GET $AI", "GET $MC",
             ),
             h.askedBy { installed = h.install() },
@@ -220,6 +221,15 @@ class MirrorPackWorkTest {
             "reattach",
         )
         assertEquals(listOf("GET $M/v1/packs/test/manifest/versions"), h.askedBy { h.updater.availableBuilds(h.repo.get(installed.id)!!) }, "builds")
+    }
+
+    @Test
+    fun `a build picked for an update is asked for once, as an update`() = runBlocking {
+        val h = Harness()
+        val installed = h.install()
+        val asked = h.askedBy { h.updater.applyUpdate(installed, "2.0.0") }
+        assertEquals(listOf("GET $M/v1/packs/test/manifest/2.0.0 update"), asked.filter { "/manifest/2.0.0" in it })
+        assertEquals(emptyList(), h.askedBy { h.updater.applyUpdate(h.repo.get(installed.id)!!, "2.0.0") }, "it is on that build already")
     }
 
     /**

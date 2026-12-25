@@ -41,7 +41,6 @@ import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.pack.ui.kit.rememberLinkFollower
@@ -173,7 +172,7 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
         // on the client and optional on the server is both client-side and
         // server-capable, and a single word has to throw one of those away.
         val envs = environments(p.clientSide, p.serverSide)
-        if (envs.isNotEmpty() || p.source == ProjectSource.Local) {
+        if (envs.isNotEmpty() || p.source == null) {
             RailGroup {
             RailLabel(s.text("modRailEnvironment"))
             if (envs.isEmpty()) {

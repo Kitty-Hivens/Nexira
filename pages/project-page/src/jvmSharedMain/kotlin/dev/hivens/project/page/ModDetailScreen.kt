@@ -39,7 +39,6 @@ import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectInstall
 import dev.hivens.catalogue.api.ProjectPageView
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -78,6 +77,7 @@ import dev.hivens.catalogue.kit.rememberProjectVisit
 import dev.hivens.catalogue.kit.rememberProjectPage
 import dev.hivens.catalogue.kit.categoryLabel
 import dev.hivens.catalogue.kit.kitWords
+import dev.hivens.pack.ui.kit.sourceName
 
 /**
  * The project page: a header, the tabs, and the body.
@@ -273,10 +273,10 @@ internal fun Body(
             // a video is a link like any other and goes out to a browser.
             onLink = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
         )
-        // Two different silences. The catalogue has an entry and the author left
-        // it blank, or there is no entry at all and the description lives
-        // somewhere this file is not linked to.
-        state.source == ProjectSource.Catalogue -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyEmpty")))
+        // Two different silences. The source keeps descriptions and the author left
+        // this one blank, or nobody who knows the file keeps any and the description
+        // lives somewhere it is not linked to.
+        state.project?.body != null -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyEmpty")))
         else -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyUnknown")))
     }
 }
@@ -293,13 +293,14 @@ internal fun Header(state: ProjectPageView) {
     ProjectHeader(
         title = state.title,
         description = state.description,
-        iconUrl = project?.iconUrl ?: state.mirror?.iconUrl,
+        iconUrl = project?.iconUrl,
         facts = {
-            if (project != null) {
+            val downloads = project?.downloads
+            if (project != null && downloads != null) {
                 // Metrics are separate facts and want air between them; the
                 // chips are one list and want to read as one.
-                HeaderStat(NxIcon.Download, compactCount(project.downloads, s), s.text("modPageStatDownloads"))
-                HeaderStat(NxIcon.Favorite, compactCount(project.followers, s), s.text("modPageStatFollowers"))
+                HeaderStat(NxIcon.Download, compactCount(downloads, s), s.text("modPageStatDownloads"))
+                project.followers?.let { HeaderStat(NxIcon.Favorite, compactCount(it, s), s.text("modPageStatFollowers")) }
                 // All of them, not the first three. The reference shows the whole
                 // set here AND again as a block in the rail; taking three was my
                 // own edit, and it silently said a project has three tags.
@@ -318,12 +319,11 @@ internal fun Header(state: ProjectPageView) {
                     }
                 }
             } else {
-                // Counts belong to a catalogue. A file found on disk has none,
-                // and inventing a zero would read as an answer. One the mirror
-                // knows says who publishes it instead, or that the mirror does.
-                val mirror = state.mirror
+                // Not every source counts, and a file found on disk has no counts at
+                // all. Inventing a zero would read as an answer, so the place says who
+                // publishes it instead, or which source knows it.
                 NxMetaChip(
-                    if (mirror != null) mirror.publishedOn ?: MIRROR_NAME else s.text("modPageLocalFile"),
+                    if (project != null) project.publishedOn ?: sourceName(project.source) else s.text("modPageLocalFile"),
                     tone = NxMetaChipTone.Surface,
                 )
                 installed?.version?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
@@ -345,7 +345,7 @@ internal fun Header(state: ProjectPageView) {
             if (state.installPossible) {
                 Box(contentAlignment = Alignment.Center) { InstallButton(state) }
             }
-            val pageUrl = project?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            val pageUrl = project?.pageUrl
             val homepage = installed?.homepageUrl?.takeIf { it.isNotBlank() }
             if (pageUrl != null || homepage != null) {
                 NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
@@ -386,9 +386,6 @@ internal fun Header(state: ProjectPageView) {
     )
 }
 
-/** The mirror by its own name, which is a brand and the same in every language. */
-private const val MIRROR_NAME = "Hivens"
-
 /**
  * The page's primary action, and nothing where there is none.
  *
@@ -404,7 +401,7 @@ private fun InstallButton(state: ProjectPageView) {
     val retry = rememberScopedAction(CatalogueKeys.RetryInstall)
     when (val action = state.install) {
         InstallOffer.None -> Unit
-        InstallOffer.Choose -> state.project?.let { InstallChooser(InstallSubject(it.id, it.title, it.iconUrl)) }
+        InstallOffer.Choose -> state.project?.let { InstallChooser(InstallSubject(it.ref, it.title, it.iconUrl)) }
         is InstallOffer.Present -> NxButton(
             label = s.text("modPageInstalledIn", action.packName),
             onClick = {},

@@ -37,7 +37,9 @@ object CatalogueApi {
      * 6.1: [VersionChannel], the release channel a build's [ProjectBuild.versionType] names.
      *
      * 7.0: a source has a name for a sentence, `PackSourceContribution.place` and [SourceView.place]. The view's
-     * constructor changed.
+     * constructor changed. A project is named by its source and its id, [ProjectRef], wherever one is named.
+     * `ProjectSearchContribution` is `ProjectSourceContribution` and answers for a project whole: its page, its builds
+     * and whose file a file is. `ProjectSource` and `MirrorProject` are gone, any source answers with [ProjectDetails].
      */
     val VERSION: ApiVersion = ApiVersion(7, 0)
 }

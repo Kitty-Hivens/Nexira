@@ -1,16 +1,20 @@
-package dev.hivens.catalogue
+package dev.hivens.source.mirror
 
+import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile
-import dev.hivens.catalogue.api.MirrorProject
 import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
+import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
+import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.core.api.dto.smrt.SmrtModDetail
 import dev.hivens.launcher.smrt.SmrtPackClient
+import dev.hivens.cache.Cache
 import kotlinx.coroutines.CancellationException
 
 /**
- * What the mirror's registry says about a file the catalogue could not name.
+ * What the mirror's registry says about a file.
  *
  * The mirror keeps a page for every jar it has seen, Modrinth's or not, so a mod pinned
  * from CurseForge or a release on GitHub, shipped in one of its packs, has a name, its
@@ -73,12 +77,32 @@ class MirrorMod(
             gameVersions = r.files.flatMap { it.mcVersions }.distinct(),
             loaders = r.files.flatMap { it.targets }.filter { it != ANY_LOADER }.distinct(),
             datePublished = "",
-            files = r.files.map { f -> BuildFile(f.filename ?: f.sha1.take(12), f.sizeBytes, primary = f.sha1 == sha1) },
+            // With no address: the mirror's files go in through its packs, and none is installed from here.
+            files = r.files.map { f -> BuildFile(f.filename ?: f.sha1.take(12), f.sizeBytes, primary = f.sha1 == sha1, sha1 = f.sha1) },
+            projectId = sha1,
+            content = setOf(BuildContent.Mod),
         )
     }
 
     /** What a page is shown of it. */
-    fun toView(): MirrorProject = MirrorProject(name = detail.name, iconUrl = iconUrl, publishedOn = publishedOn, builds = builds())
+    fun toDetails(): ProjectDetails = ProjectDetails(
+        source = MirrorPackSource.ID,
+        id = sha1,
+        slug = "",
+        title = detail.name,
+        projectType = null,
+        iconUrl = iconUrl,
+        loaders = detail.loaders.filter { it != ANY_LOADER },
+        gameVersions = detail.mcVersions,
+        clientSide = detail.clientSide,
+        serverSide = detail.serverSide,
+        publishedOn = publishedOn,
+        dated = false,
+        links = links,
+        authors = authors,
+        requires = requires,
+        usedBy = usedBy,
+    )
 
     private companion object {
         const val CURSEFORGE = "CurseForge"
@@ -93,19 +117,51 @@ class MirrorMod(
 /** A pack as the mirror lists it: its name, and the build it serves as current. */
 data class MirrorPackRef(val name: String, val latest: String)
 
-/** How a page asks the mirror about a file. */
-fun interface MirrorLookup {
+/**
+ * The mirror's registry as a project source: it is not searched, and describes the mod a
+ * file belongs to. It is asked by a file's sha1 and by nothing else, so the sha1 is the id
+ * its projects go by. Its builds say where nothing is fetched, so nothing is installed from
+ * them.
+ *
+ * One page asks whose the file is, what the mod is and what it released, which is one answer
+ * of the registry, kept in [seen].
+ */
+class MirrorProjects(private val registry: MirrorRegistry, private val seen: Cache<MirrorMod>) : ProjectListing, ProjectBuilds {
+    override val builds: ProjectBuilds get() = this
+
+    override suspend fun project(id: String): ProjectDetails = known(id).toDetails()
+
+    override suspend fun of(projectId: String): List<ProjectBuild> = known(projectId).builds()
+
+    override suspend fun identify(sha1s: Collection<String>): Map<String, ProjectBuild> = buildMap {
+        for (sha1 in sha1s) {
+            val mod = try {
+                known(sha1)
+            } catch (_: UnknownFile) {
+                continue
+            }
+            mod.builds().firstOrNull { b -> b.files.any { it.sha1 == sha1 } }?.let { put(sha1, it) }
+        }
+    }
+
+    private suspend fun known(sha1: String): MirrorMod = seen.get(sha1) { registry.byFile(sha1) ?: throw UnknownFile(sha1) }
+
+    private class UnknownFile(sha1: String) : Exception("the mirror has never seen the file $sha1")
+}
+
+/** How the registry is asked about a file. */
+fun interface MirrorRegistry {
     /** The mod a file with [sha1] belongs to, or null where the mirror has never seen it. */
     suspend fun byFile(sha1: String): MirrorMod?
 }
 
 /**
- * The mirror client as a [MirrorLookup]. The packs come from the listing the client
+ * The mirror client as a [MirrorRegistry]. The packs come from the listing the client
  * keeps on disk anyway, and a listing that cannot be read leaves the ids as they are
  * rather than losing the mod's page over them.
  */
-fun SmrtPackClient.asMirrorLookup(): MirrorLookup = MirrorLookup { sha1 ->
-    val detail = modByFile(sha1) ?: return@MirrorLookup null
+fun SmrtPackClient.asRegistry(): MirrorRegistry = MirrorRegistry { sha1 ->
+    val detail = modByFile(sha1) ?: return@MirrorRegistry null
     val packs = try {
         listPacks().packs.associate { it.packId to MirrorPackRef(it.displayName, it.latestPackVersion) }
     } catch (e: CancellationException) {
