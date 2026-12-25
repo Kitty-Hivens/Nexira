@@ -341,7 +341,7 @@ The look is split into axes, each a module of its own under `look/`, and a modul
 
 A wallpaper is read by its bytes and not by its name. A picture `raster-api` reads and that stands is `backgrounds`' own. Anything else is asked of the `WallpaperMedia` the modules brought, in their order, so a build without `backgrounds-skinema` draws pictures, shows an animation as its first frame and plays no video. The effects, the scale and the parallax are put on whatever comes back, and what moves the wallpaper besides the pointer is a `WallpaperSway`.
 
-`nx-ui` depends on Compose, coroutines and serialization, on the contracts of the look's axes and on `ui-layers`, and on no other part of this project. A component belongs there only if it names no domain type and resolves no string of its own.
+`nx-ui` depends on Compose, coroutines and serialization, on the contracts of the look's axes, on `ui-layers` and on `i18n-api`, and on no other part of this project. A component belongs there only if it names no domain type and resolves no string of its own. The one thing in the kit with words of its own is the menu a right click opens on a text field: foundation makes its items, so no caller has a chance to name them.
 
 Two visual directions exist and they do not ride the same mechanism. **Andromeda**, the `nx` modules, is panels and rails on a flat page, and its standard document is 124 widgets with 24 placements, so free placement inside a slot is load-bearing. **Pixelaria**, the `place` modules, draws a world, and its document is five widgets and no placement at all, because one host widget draws the world and the rest arrives as contributions.
 
@@ -464,6 +464,8 @@ Structural mutations of an instance serialise on a per-directory lock, so a sync
 ## Pages
 
 A module brings a screen as a `ScreenContribution`: an id, a label in its words, the widget that draws it, and since `pages-api` 1.2 how it is shown, its `presentation`. A screen is a page of the history either way, opened by `PagesKeys.Show` and left by going back. `Page` shows it in place of the page before it. `Overlay` shows it over that page, which stays drawn and as it was under it, for a page a person opens, finishes with and closes, such as the settings and a pack's builds.
+
+So a composition has two pages to ask for. `PagesKeys.Shown` is the one shown last, an overlay included. `PagesKeys.Standing`, since `pages-api` 1.3, is the one the composition stands on: the page shown, or the page left under an overlay, null where the first page shown is an overlay with nothing under it. The frame around the pages is arranged by `Standing`: `shown_on` and `hidden_on` of a widget are read against it, so a rail hidden on the home stays hidden as the settings open over the home. Whatever acts on the page a person looks at reads `Shown`. A module that answers `Shown` in place of `pages` answers `Standing` with it, and where nothing does the frame reads `Shown`.
 
 Since `pages-api` 1.3 a page says what it is called with `PageKeys.SetName`, the name of the pack it is about for example. The name is kept on the page's history entry and read as `HistoryEntry.name`, so it is still there once the page is left. A page that says nothing is called what its screen is, by `ScreenView.title`. `ScreenId.section` makes the `Show` that opens a screen the way an entry of a rail does.
 

@@ -4,7 +4,10 @@ import dev.hivens.window.api.WindowChrome
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,7 +29,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
@@ -221,19 +226,18 @@ fun ShellRightRegion(instance: WidgetInstance) {
     // so it never fights the widgets. No handle, no strip, no fade.
     val swipe = if (props.swipeToCollapse && !autoCollapsed) {
         Modifier.pointerInput(collapsedPx, expandedPx) {
-            detectHorizontalDragGestures(
-                onHorizontalDrag = { change, delta ->
-                    change.consume()
+            detectRailSwipe(
+                onDrag = { delta ->
                     scope.launch { widthAnim.snapTo((widthAnim.value - delta).coerceIn(collapsedPx, expandedPx)) }
                 },
-                onDragEnd = {
+                onEnd = {
                     val collapse = widthAnim.value < (collapsedPx + expandedPx) / 2f
                     scope.launch { widthAnim.animateTo(if (collapse) collapsedPx else expandedPx) }
                     currentSetCollapsed(collapse)
                 },
                 // A swipe cut short goes back where the rail stands rather than
                 // staying at whatever partial width the pointer left it.
-                onDragCancel = {
+                onCancel = {
                     scope.launch { widthAnim.animateTo(if (currentlyCollapsed) collapsedPx else expandedPx) }
                 },
             )
@@ -265,6 +269,26 @@ fun ShellRightRegion(instance: WidgetInstance) {
             }
         }
     }
+}
+
+/**
+ * A sideways drag over a whole rail, told apart from a press on what stands on it by a finger's distance for a mouse as
+ * well. Compose takes a mouse for dragging after a fraction of a dp, so a click that moved by a pixel went to the rail and
+ * not to the card under it.
+ */
+internal suspend fun PointerInputScope.detectRailSwipe(onDrag: (Float) -> Unit, onEnd: () -> Unit, onCancel: () -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    var past = 0f
+    val begun = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+        change.consume()
+        past = over
+    } ?: return@awaitEachGesture
+    onDrag(past)
+    val released = horizontalDrag(begun.id) { change ->
+        onDrag(change.positionChange().x)
+        change.consume()
+    }
+    if (released) onEnd() else onCancel()
 }
 
 /**

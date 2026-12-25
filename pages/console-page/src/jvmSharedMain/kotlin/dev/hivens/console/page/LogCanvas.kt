@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +66,9 @@ internal class LogCanvasState internal constructor(val measurer: TextMeasurer) {
     var hOffsetPx by mutableFloatStateOf(0f)
     var maxLineWidthPx by mutableIntStateOf(0)
 
+    /** The room before a line, which is left after the longest one as well. */
+    var sidePadPx by mutableFloatStateOf(0f)
+
     private var lastCount: Int = -1
 
     fun sampleLineHeightPx(base: TextStyle): Int =
@@ -113,12 +117,14 @@ internal class LogCanvasState internal constructor(val measurer: TextMeasurer) {
         return DocPos(line, off)
     }
 
-    fun maxHOffset(viewportWidthPx: Int): Float = (maxLineWidthPx - viewportWidthPx).coerceAtLeast(0).toFloat()
+    private val contentWidthPx: Float get() = maxLineWidthPx + 2 * sidePadPx
+
+    fun maxHOffset(viewportWidthPx: Int): Float = (contentWidthPx - viewportWidthPx).coerceAtLeast(0f)
 
     /** Scrollbar adapter over the horizontal offset for the no-wrap overflow. */
     fun horizontalScrollbarAdapter(viewportWidthPx: () -> Int): ScrollMetrics = object : ScrollMetrics {
         override val scrollOffset: Double get() = hOffsetPx.toDouble()
-        override val contentSize: Double get() = maxLineWidthPx.toDouble()
+        override val contentSize: Double get() = contentWidthPx.toDouble()
         override val viewportSize: Double get() = viewportWidthPx().toDouble()
         override suspend fun scrollTo(scrollOffset: Double) {
             hOffsetPx = scrollOffset.toFloat().coerceIn(0f, maxHOffset(viewportWidthPx()))
@@ -159,6 +165,7 @@ internal fun LogCanvas(
     modifier: Modifier = Modifier,
 ) {
     val lineHeightPx = remember(baseStyle) { state.sampleLineHeightPx(baseStyle) }
+    SideEffect { state.sidePadPx = startPadPx }
 
     var viewportWidthPx by remember { mutableIntStateOf(0) }
     val effStyle = LineStyle(

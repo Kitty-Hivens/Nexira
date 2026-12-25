@@ -13,15 +13,20 @@ class WindowControlsModeTest {
 
     @Test
     fun `auto shows the buttons where the window wears its own frame and the window manager leaves anything to it`() {
-        assertTrue(WindowControlsMode.Auto.resolved(everything, ownFrame = true))
-        assertTrue(WindowControlsMode.Auto.resolved(nothing.copy(minimizable = true), ownFrame = true))
-        assertFalse(WindowControlsMode.Auto.resolved(nothing, ownFrame = true))
-        assertFalse(WindowControlsMode.Auto.resolved(everything, ownFrame = false), "beside the system's own buttons")
+        assertTrue(WindowControlsMode.Auto.resolved(everything, ownFrame = true, fullscreen = false))
+        assertTrue(WindowControlsMode.Auto.resolved(nothing.copy(minimizable = true), ownFrame = true, fullscreen = false))
+        assertFalse(WindowControlsMode.Auto.resolved(nothing, ownFrame = true, fullscreen = false))
+        assertFalse(WindowControlsMode.Auto.resolved(everything, ownFrame = false, fullscreen = false), "beside the system's own buttons")
     }
 
     @Test
     fun `show and hide are the user's word over what the window manager declares`() {
-        assertTrue(WindowControlsMode.Show.resolved(nothing, ownFrame = false), "a window manager that draws no title bar still gets close")
-        assertFalse(WindowControlsMode.Hide.resolved(everything, ownFrame = true))
+        assertTrue(WindowControlsMode.Show.resolved(nothing, ownFrame = false, fullscreen = false), "a window manager that draws no title bar still gets close")
+        assertFalse(WindowControlsMode.Hide.resolved(everything, ownFrame = true, fullscreen = false))
+    }
+
+    @Test
+    fun `in full screen there are no buttons, asked for or not`() {
+        for (mode in WindowControlsMode.entries) assertFalse(mode.resolved(everything, ownFrame = true, fullscreen = true), "$mode")
     }
 }

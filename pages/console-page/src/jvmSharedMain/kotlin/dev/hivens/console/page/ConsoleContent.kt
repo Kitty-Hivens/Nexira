@@ -56,6 +56,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.ui.icons.NxIcon
@@ -150,6 +151,8 @@ fun ConsoleContent(
     source: ConsoleSource = ConsoleSource.Live,
     /** What stands first in the head: a choice of logs, where there is one to make. */
     lead: (@Composable () -> Unit)? = null,
+    /** The room at the sides, for a place that leaves none of its own. */
+    side: Dp = 0.dp,
 ) {
     val isLive = source is ConsoleSource.Live
     val s = strings(ConsolePageModule.ID)
@@ -439,6 +442,8 @@ fun ConsoleContent(
     fun closeSearch() {
         searchOpen = false
         searchHasFocus = false
+        // A query that goes on filtering with its line gone would hide lines with nothing on screen to tell of it.
+        searchQuery = ""
         // Returning focus to the log area (not clearing) keeps the root
         // onPreviewKeyEvent live so j/k/g/G/Ctrl+End/etc. continue to work
         // after dismissing the prompt. clearFocus() leaves no owner in the
@@ -495,7 +500,7 @@ fun ConsoleContent(
                     onLineDown   = { scope.launch { canvasState.scroll.animateScrollBy( fontSize.toFloat() * 1.6f) } },
                 )
             }
-            .padding(vertical = 12.dp),
+            .padding(horizontal = side, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ConsoleHead(
@@ -506,8 +511,7 @@ fun ConsoleContent(
                 Level("WARN", NxColor.status(Status.Warning), filterWarn, models.warnCount) { filterWarn = it },
                 Level("ERROR", NxColor.status(Status.Error), filterError, models.errorCount) { filterError = it },
             ),
-            filtered = models.filteredCount,
-            total = entries.size,
+            lines = models,
             historyOffset = historyOffset,
             settings = settings,
             onSettings = onSettingsChange,

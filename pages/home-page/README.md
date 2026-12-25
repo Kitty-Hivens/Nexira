@@ -20,6 +20,7 @@ The other `home.new.*` widgets are for a home somebody arranges: the last pack a
 ## What to know
 
 - **The bands follow the pick.** A click on the shelf picks a pack, a click on the picked one opens its page.
+- **The shelf stays at the pick** as the window or the order of the packs changes, until somebody scrolls it. The next pick takes it back.
 - **`HomeParts.kt` holds the parts of a band**: its heading with the arrows, the card in two tones, the card with a picture. A new band is a `Band` with cards in it. The big launch, the facts and the colours of a pack are in `pack-ui-kit`.
 - **A pack with no banner has a cover of its name** on its two colours. The player's screenshots are not used for it: they hold the F3 screen, with the machine and the coordinates on it.
 - **The order is the last played first**, one comparator (`RecentFirst`) for every widget here.

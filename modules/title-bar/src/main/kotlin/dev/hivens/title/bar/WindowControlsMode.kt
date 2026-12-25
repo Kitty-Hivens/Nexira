@@ -11,12 +11,13 @@ import kotlinx.serialization.Serializable
  * [WindowControlsMode] lets the person force either way, whatever the frame:
  * forced on under a window manager that draws no title bar, close is still there.
  * Each button still needs the window to allow its action, except close, which is
- * always the app's own.
+ * always the app's own. In full screen none of them shows, forced or not: there is no
+ * frame to manage, and the system has its own way out.
  */
 @Serializable
 enum class WindowControlsMode { Auto, Show, Hide }
 
-fun WindowControlsMode.resolved(allows: WindowAllows, ownFrame: Boolean): Boolean = when (this) {
+fun WindowControlsMode.resolved(allows: WindowAllows, ownFrame: Boolean, fullscreen: Boolean): Boolean = !fullscreen && when (this) {
     WindowControlsMode.Show -> true
     WindowControlsMode.Hide -> false
     WindowControlsMode.Auto -> ownFrame && allows.run { movable || resizable || maximizable || minimizable }

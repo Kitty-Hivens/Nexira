@@ -4,8 +4,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // Leaf design-system module (NxUI). Holds tokens, primitives and surfaces that the
 // rest of the UI builds on. Depends in-tree on ui-layers, which draws nothing, and on
-// the contracts of the look's axes, whose answers it draws from. app
-// depends on it one-way.
+// the contracts of the look's axes, whose answers it draws from, and on the language's
+// contract for the one menu whose items no caller names. app depends on it one-way.
 // No application/packaging here and no client-core: this is the bottom of the UI graph.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -75,6 +75,8 @@ kotlin {
                 api(project(":look:sound-api"))
                 // Where a preview or a test finds what draws it beyond what this module answers.
                 implementation(project(":look:preview-api"))
+                // The language the menu of a text field is in, whose items foundation makes and no caller names.
+                implementation(project(":modules:i18n-api"))
             }
         }
 

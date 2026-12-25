@@ -3,6 +3,7 @@ package dev.hivens.title.bar
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.FrameRole
+import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.system.api.HostSystemKeys
 import androidx.compose.foundation.shape.CornerSize
 import dev.hivens.ui.nx.NxVerticalDivider
@@ -73,7 +74,7 @@ data class ShellTopRegionProps(
  * breadcrumb / status widgets (the appshell.topbar sub-surface), a draggable
  * center lane, and the caption buttons, placed left on macOS, right elsewhere, and shown per
  * [WindowControlsMode] (hidden by default where the window allows none of its
- * actions, see [dev.hivens.window.api.WindowState.allows]). removable=false, because
+ * actions, see [dev.hivens.window.api.WindowState.allows], and in full screen). removable=false, because
  * losing the bar would strand window controls on a floating DE.
  */
 @Widget(
@@ -95,7 +96,7 @@ fun ShellTopRegion(instance: WidgetInstance) {
     val ownFrame = now == null || now.chrome == WindowChrome.Own
     val allows = now?.allows ?: WindowAllows()
     // A window without a frame has no buttons of anybody's to draw: a phone's, or a preview's.
-    val showControls = now != null && now.chrome != WindowChrome.Absent && props.controls.resolved(allows, ownFrame)
+    val showControls = now != null && now.chrome != WindowChrome.Absent && props.controls.resolved(allows, ownFrame, now.visibility == WindowVisibility.Fullscreen)
     // In edit mode the center is a widget drop-lane, not a window-drag zone.
     // Otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalArranging.current

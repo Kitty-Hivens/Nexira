@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import dev.hivens.console.api.LogEntry
 import dev.hivens.console.api.LogType
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
@@ -36,7 +37,7 @@ class LogCanvasRenderTest {
 
     private fun renderAndCountMeasured(scrollTo: Float?): Long = rendered(scrollTo).cache.measuredCount
 
-    private fun rendered(scrollTo: Float?): LogCanvasState {
+    private fun rendered(scrollTo: Float?, width: Int = 900): LogCanvasState {
         val models = buildLineModels(
             all = bigBuffer(5000),
             filterInfo = true, filterWarn = true, filterError = true,
@@ -44,7 +45,7 @@ class LogCanvasRenderTest {
             showTimestamps = false,
         )
         var stateRef: LogCanvasState? = null
-        val scene = TestScene(width = 900, height = HEIGHT, density = Density(1f)) {
+        val scene = TestScene(width = width, height = HEIGHT, density = Density(1f)) {
             val state = rememberLogCanvasState().also { stateRef = it }
             if (scrollTo != null) state.scroll.scrollTo(scrollTo)
             Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -59,7 +60,7 @@ class LogCanvasRenderTest {
                     warnColor = Color.Yellow,
                     errorColor = Color.Red,
                     selectionColor = Color(0x33FFFFFF),
-                    startPadPx = 10f,
+                    startPadPx = START_PAD,
                     topPadPx = TOP_PAD,
                     gutterWidthPx = 3f,
                     contentKey = "static",
@@ -96,7 +97,18 @@ class LogCanvasRenderTest {
         assertTrue(foot <= HEIGHT - TOP_PAD, "the last line ends at $foot of $HEIGHT")
     }
 
+    @Test
+    fun theEndOfTheLongestLineIsReachedWithTheRoomAfterItThatIsBeforeIt() {
+        val state = rendered(scrollTo = null, width = 300)
+        assertTrue(state.maxLineWidthPx > 300, "the lines fit: ${state.maxLineWidthPx}")
+        val end = START_PAD + state.maxLineWidthPx - state.maxHOffset(300)
+        assertEquals(300 - START_PAD, end)
+        val bar = state.horizontalScrollbarAdapter { 300 }
+        assertEquals(state.maxHOffset(300).toDouble(), bar.contentSize - bar.viewportSize)
+    }
+
     private companion object {
+        const val START_PAD = 10f
         const val HEIGHT = 400
         const val TOP_PAD = 12f
     }

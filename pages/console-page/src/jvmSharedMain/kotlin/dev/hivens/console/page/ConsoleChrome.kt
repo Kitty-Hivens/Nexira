@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,16 +72,17 @@ private val FONT_SIZES = listOf(11, 12, 14)
 internal class Level(val label: String, val accent: Color, val shown: Boolean, val count: Int?, val onShow: (Boolean) -> Unit)
 
 /**
- * The head of the console: what log it is ([lead]), the levels, how much there is, and what can be done with it. Wraps where
- * all of it does not fit one line, and the controls scroll where they are wider than a line of their own, as on a phone.
+ * The head of the console: what log it is ([lead]), the levels, how much there is, and what can be done with it. The three
+ * wrap apart where they do not fit one line, as do the levels, so all of them are seen on a phone. The controls scroll
+ * where they are wider than a line of their own.
  */
 @Composable
 internal fun ConsoleHead(
     strings: Strings,
     lead: (@Composable () -> Unit)?,
     levels: List<Level>,
-    filtered: Int,
-    total: Int,
+    /** What the log shows, whose numbers are of one moment. The buffer itself may be a snapshot further. */
+    lines: LineModels,
     historyOffset: Int,
     settings: ConsoleSettings,
     onSettings: (ConsoleSettings) -> Unit,
@@ -98,13 +99,19 @@ internal fun ConsoleHead(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             lead?.invoke()
-            levels.forEach { LevelChip(it) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                levels.forEach { LevelChip(it) }
+            }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (total > 0) {
-                NxText(linesOf(strings, filtered, total, historyOffset), style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)
+            if (lines.totalCount > 0) {
+                NxText(linesOf(strings, lines.filteredCount, lines.totalCount, historyOffset), style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
             }
             FontSize(settings.fontSize.coerceIn(ConsoleSettings.MIN_FONT_SIZE, ConsoleSettings.MAX_FONT_SIZE)) { onSettings(settings.copy(fontSize = it)) }
@@ -175,21 +182,42 @@ private fun LevelChip(level: Level) {
     }
 }
 
-/** A line to type on under or over the log: its sign, the field, and what stands at its end. */
+/**
+ * A line to type on under or over the log: its sign and the field, and at its end what goes with it ([aside]), which takes a
+ * line of its own where the field would be left with less than [FIELD_WIDTH].
+ */
 @Composable
-private fun InputLine(icon: IconKey, tint: Color, content: @Composable RowScope.() -> Unit) {
+private fun InputLine(icon: IconKey, tint: Color, aside: (@Composable RowScope.() -> Unit)? = null, field: @Composable RowScope.() -> Unit) {
     NxSurface(SurfaceKind.Field, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 14.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Symbol(icon, contentDescription = null, tint = tint, size = 20.dp)
-            Spacer(Modifier.width(4.dp))
-            content()
+            // A stated width under the weight, or the line would break by the length of what is typed.
+            InputPart(Modifier.weight(1f).width(FIELD_WIDTH)) {
+                Symbol(icon, contentDescription = null, tint = tint, size = 20.dp)
+                Spacer(Modifier.width(4.dp))
+                field()
+            }
+            if (aside != null) InputPart(content = aside)
         }
     }
 }
+
+@Composable
+private fun InputPart(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    // Stated for the wrapping row above, which would otherwise ask the field for its height at a width it is not drawn at.
+    modifier.height(INPUT_HEIGHT),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    content = content,
+)
+
+/** The least the sign and the field of an [InputLine] take together. */
+private val FIELD_WIDTH = 220.dp
+
+private val INPUT_HEIGHT = 44.dp
 
 /**
  * What is typed on an [InputLine]. The line box is stated and the glyphs stand in the middle of it, since a caret is as tall
@@ -221,7 +249,7 @@ internal fun SearchLine(
     onClose: () -> Unit,
     focusRequester: FocusRequester,
     onFocus: (Boolean) -> Unit,
-) = InputLine(NxIcon.Search, NxInk.quiet) {
+) = InputLine(NxIcon.Search, NxInk.quiet, aside = { SearchAside(strings, search, onRegex, onFilter, onNext, onPrevious, onClose) }) {
     NxBasicTextField(
         value = search.query,
         onValueChange = onQuery,
@@ -236,6 +264,11 @@ internal fun SearchLine(
             inner()
         },
     )
+}
+
+/** What stands at the end of the search: where it is among the matches, how it searches, and the way through them. */
+@Composable
+private fun SearchAside(strings: Strings, search: SearchState, onRegex: () -> Unit, onFilter: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onClose: () -> Unit) {
     if (search.query.isNotBlank()) {
         // The plus says that there are more than were counted.
         NxText("${search.current} / ${search.matches}${if (search.capped) "+" else ""}", style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)

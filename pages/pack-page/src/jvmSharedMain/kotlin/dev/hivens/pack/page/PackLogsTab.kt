@@ -172,7 +172,7 @@ private fun listInstanceLogs(instanceDir: Path): List<File> {
  * the accent.
  */
 @Composable
-private fun LogSessionPicker(
+internal fun LogSessionPicker(
     files: List<File>,
     selectedFile: File?,
     onSelectGeneral: () -> Unit,
@@ -206,7 +206,8 @@ private fun LogSessionPicker(
         ) {
             NxText(
                 text       = selectedFile?.name ?: s.text("consoleSessionLive"),
-                modifier   = Modifier.widthIn(max = 320.dp),
+                // The sign after it is measured first, or a long name leaves it no room on a phone.
+                modifier   = Modifier.weight(1f, fill = false).widthIn(max = 320.dp),
                 style      = NxType.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color      = NxInk.main,

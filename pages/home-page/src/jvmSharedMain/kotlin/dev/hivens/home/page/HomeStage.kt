@@ -27,9 +27,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +82,6 @@ import dev.hivens.widget.api.LocalViewportExtent
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * The packs played last on a shelf, and the one picked of them on stage: its picture stands wide among the narrow ones,
@@ -186,17 +187,11 @@ internal fun Covers(packs: List<PackView>, picked: PackView, shelf: ScrollState,
     val shares = remember { CoverShares(picked.id) }
     val place = (packs.indexOf(picked) * step).roundToInt()
     val move = Motion.panelSlide
-    // The first look is at the place, and only a pick is seen on its way.
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(picked.id, place) {
-        if (!settled) {
-            settled = true
-            shelf.scrollTo(place)
-            return@LaunchedEffect
-        }
-        launch { shares.goTo(picked.id, move.of()) }
-        launch { shelf.animateScrollTo(place, move.of()) }
-    }
+    val held = remember(shelf) { HeldAtPick(shelf) }
+    // Apart from the shelf, whose place may change while the covers are still on their way.
+    LaunchedEffect(picked.id) { shares.goTo(picked.id, move.of()) }
+    LaunchedEffect(held) { held.watch() }
+    LaunchedEffect(held, picked.id, place) { held.hold(picked.id, place, move.of()) }
     Row(
         Modifier.fillMaxWidth().draggedByMouse(shelf).horizontalScroll(shelf).padding(horizontal = StageEdge),
         horizontalArrangement = Arrangement.spacedBy(CoverGap),
@@ -226,6 +221,52 @@ private class CoverShares(first: String) {
         to = id
         gone = 0f
         animate(0f, 1f, animationSpec = spec) { value, _ -> gone = value }
+    }
+}
+
+/**
+ * Keeps [shelf] at the pick while its place moves with the size of the window and the order of the packs, until a person
+ * scrolls it somewhere else. The next pick takes it back.
+ */
+private class HeldAtPick(private val shelf: ScrollState) {
+    private var pick: String? = null
+    private var place = 0
+
+    /** Whether the shelf stands at the pick or is on its way there. */
+    private var there = true
+    private var onItsWay = false
+
+    /** How many of the moves going on are made from here. A new one starts before the one it takes over from has ended. */
+    private var own by mutableIntStateOf(0)
+
+    /** Holds the shelf at [to], the place of the pack [id], for as long as it runs. Only a pick is seen on its way there. */
+    suspend fun hold(id: String, to: Int, spec: AnimationSpec<Float>) {
+        place = to
+        if (id != pick) {
+            onItsWay = pick != null
+            there = true
+            pick = id
+        }
+        if (onItsWay && there) move { shelf.animateScrollTo(to, spec) }
+        onItsWay = false
+        // The last packs stand as far as the shelf goes, which the window's width moves too.
+        snapshotFlow { shelf.maxValue }.collect { if (there) move { val _ = shelf.scrollTo(to) } }
+    }
+
+    /** Follows where a person leaves the shelf. */
+    suspend fun watch() {
+        snapshotFlow { shelf.isScrollInProgress && own == 0 }.collect { byHand ->
+            there = !byHand && (there || shelf.value == place.coerceAtMost(shelf.maxValue))
+        }
+    }
+
+    private suspend fun move(scroll: suspend () -> Unit) {
+        own++
+        try {
+            scroll()
+        } finally {
+            own--
+        }
     }
 }
 

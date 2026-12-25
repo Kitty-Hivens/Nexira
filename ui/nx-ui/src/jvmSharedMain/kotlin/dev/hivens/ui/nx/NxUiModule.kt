@@ -4,6 +4,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.colour.api.ColourApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.feedback.api.FeedbackApi
@@ -55,6 +56,9 @@ object NxUiModule : CompiledModule {
         SoundApi.ID to SoundApi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
+
+    // The language, which the menu of a text field is in. Without it each item is shown as its key.
+    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
 
     override val contributions: List<ModuleContribution> = emptyList()
 }
