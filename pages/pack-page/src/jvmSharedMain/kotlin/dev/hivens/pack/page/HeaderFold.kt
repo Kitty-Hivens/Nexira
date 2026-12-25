@@ -55,6 +55,12 @@ internal class HeaderFold : NestedScrollConnection {
         }
     }
 
+    /** Folds the header, for a section that takes its scrolling itself and tells the page nothing of it. */
+    suspend fun fold(spec: AnimationSpec<Float>) {
+        opening?.cancel()
+        animate(pixels, range, animationSpec = spec) { value, _ -> by = value }
+    }
+
     private fun take(y: Float): Offset {
         val before = pixels
         by = (before - y).coerceIn(0f, range)

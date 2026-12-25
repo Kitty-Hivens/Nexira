@@ -1,7 +1,10 @@
 package dev.hivens.rails
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,5 +56,29 @@ class RightRailOverlayTest {
             scene.click(strip, PointerButton.Secondary)
         }
         assertEquals(listOf(true, false, false), heard)
+    }
+
+    @Test
+    fun `a press beside the open panel closes it and goes no further, and one on it does neither`() {
+        var closed = 0
+        var under = 0
+        TestScene(400, 300) {
+            NxThemed(Themes.default, dark = true) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable { under++ })
+                    RightRailOverlay(
+                        open = true, onOpen = {}, onClose = { closed++ }, panelWidth = 200.dp, opacity = null, blurDp = 0f, bottomInset = 0.dp, endInset = 0.dp,
+                    ) {}
+                }
+            }
+        }.use { scene ->
+            val _ = scene.settle(60)
+            for (at in listOf(Offset(300f, 150f), Offset(60f, 150f))) {
+                scene.touch(PointerEventType.Press, at)
+                scene.touch(PointerEventType.Release, at)
+                val _ = scene.settle(2)
+            }
+        }
+        assertEquals(1 to 0, closed to under)
     }
 }

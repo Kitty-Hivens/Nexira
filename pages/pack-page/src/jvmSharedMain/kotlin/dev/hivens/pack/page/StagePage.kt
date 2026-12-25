@@ -76,9 +76,6 @@ fun PackPageStageWidget() {
     val unfolding = Motion.pageSwap
     val scope = rememberCoroutineScope()
     val unfold: () -> Unit = { val _ = scope.launch { fold.open(unfolding.of()) } }
-    // A section shorter than the page has nothing to scroll the header back open with.
-    LaunchedEffect(page.shown) { fold.open(unfolding.of()) }
-
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LOW_WINDOW
         val narrow = maxWidth < NARROW
@@ -86,6 +83,9 @@ fun PackPageStageWidget() {
         val edge = if (narrow || low) 12.dp else StageEdge
         val tall = if (low) FOLDED_HEADER else (maxHeight * if (short) 0.36f else 0.42f).coerceIn(170.dp, 620.dp)
         fold.range = with(LocalDensity.current) { (tall - FOLDED_HEADER).toPx() }
+        // A section shorter than the page has nothing to scroll the header back open with. The log scrolls by itself, and
+        // on a phone the open header left it a few lines. A press on the strip opens it.
+        LaunchedEffect(page.shown, narrow) { if (narrow && page.shown == PackSection.Logs.name) fold.fold(unfolding.of()) else fold.open(unfolding.of()) }
         Column(Modifier.fillMaxSize().unfoldsByWheel(fold, unfold).nestedScroll(fold)) {
             PackHeader(
                 pack = pack,

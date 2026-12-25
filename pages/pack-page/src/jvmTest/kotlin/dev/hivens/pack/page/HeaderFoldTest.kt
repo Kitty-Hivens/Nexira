@@ -69,6 +69,27 @@ class HeaderFoldTest {
         assertEquals(40f, fold.after(90f), "and it opens from where it stands")
     }
 
+    /** The log takes its scrolling itself, so the page folds the header for it. */
+    @Test
+    fun `folded for a section it stands folded, and opens again`() = runTest {
+        val frames = BroadcastFrameClock()
+        val fold = HeaderFold().apply { range = 100f }
+        val asked = CoroutineScope(coroutineContext + frames + Job())
+        fun run(change: suspend () -> Unit) {
+            val _ = asked.launch { change() }
+            for (ms in 0L..320L step 16) {
+                runCurrent()
+                frames.sendFrame(ms * 1_000_000)
+            }
+            runCurrent()
+        }
+        run { fold.fold(tween(200, easing = LinearEasing)) }
+        assertEquals(1f, fold.share)
+        run { fold.open(tween(200, easing = LinearEasing)) }
+        assertEquals(0f, fold.share)
+        asked.cancel()
+    }
+
     /** A touchpad sends a turn a frame, and each asks to open. */
     @Test
     fun `asked again while it opens it goes on opening, and scrolling down stops it`() = runTest {

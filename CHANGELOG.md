@@ -25,6 +25,15 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A press beside the right panel
+
+- Where the right panel lies over the content, a press beside it closes it and goes no further. It opened what was under the finger and left the panel standing over the page. A press on an empty place of the panel itself no longer reaches the content behind it either.
+
+### The log of a pack on a phone
+
+- The header of a pack's page folds into its strip while the log is shown in a narrow window. The log takes its scrolling itself, so nothing folded the header, and four to six lines were left of it.
+- The controls of the log wrap onto a second line. They scrolled sideways, and its settings stood past the edge with nothing to tell of it.
+
 ### A video under a finger, and what the cache of videos keeps
 
 - A finger pauses a video on a page: the sign in its middle is there with the controls while it plays. Nothing among them paused it.

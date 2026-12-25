@@ -1,7 +1,6 @@
 package dev.hivens.console.page
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -73,8 +71,8 @@ internal class Level(val label: String, val accent: Color, val shown: Boolean, v
 
 /**
  * The head of the console: what log it is ([lead]), the levels, how much there is, and what can be done with it. The three
- * wrap apart where they do not fit one line, as do the levels, so all of them are seen on a phone. The controls scroll
- * where they are wider than a line of their own.
+ * wrap apart where they do not fit one line, as do the levels, so all of them are seen on a phone, and so do the controls where they are
+ * wider than a line of their own.
  */
 @Composable
 internal fun ConsoleHead(
@@ -109,7 +107,7 @@ internal fun ConsoleHead(
                 levels.forEach { LevelChip(it) }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (lines.totalCount > 0) {
                 NxText(linesOf(strings, lines.filteredCount, lines.totalCount, historyOffset), style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
