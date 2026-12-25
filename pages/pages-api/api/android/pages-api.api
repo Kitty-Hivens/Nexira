@@ -148,6 +148,7 @@ public final class dev/hivens/pages/api/PagesKeys {
 	public final fun getScreens ()Ldev/hivens/scope/SourceKey;
 	public final fun getShow ()Ldev/hivens/scope/CommandKey;
 	public final fun getShown ()Ldev/hivens/scope/SourceKey;
+	public final fun getStanding ()Ldev/hivens/scope/SourceKey;
 	public final fun getStart ()Ldev/hivens/scope/SourceKey;
 }
 

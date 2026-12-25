@@ -10,25 +10,27 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.i18n.api.Strings
 import dev.hivens.module.api.ModuleStrings
 import java.text.MessageFormat
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
 /**
- * The console's status row on a phone held upright, 1080 by 2400 at density 2.5.
- * Its follow chip was a Material text button held to the row's height, which kept
- * its own padding inside and left the label ten pixels of height, out of sight.
+ * The head of the console on a phone held upright, 1080 by 2400 at density 2.5: what does not fit one line goes to the next,
+ * and nothing in it is squeezed or runs off the edge.
  */
 @Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
-class StatusFooterRenderTest {
+class ConsoleHeadRenderTest {
 
     /** The module's own Russian words, read as the language module would serve them. */
     private val strings: Strings = object : Strings {
@@ -40,48 +42,41 @@ class StatusFooterRenderTest {
         override fun has(key: String): Boolean = key in table
     }
 
-    @Test
-    fun `the follow chip shows its whole label on a phone`() = assertChipWhole(historyOffset = 0, searchActive = false)
+    private val levels = listOf(
+        Level("INFO", Color.Gray, true, null) {},
+        Level("WARN", Color.Yellow, true, 1_234) {},
+        Level("ERROR", Color.Red, false, 567) {},
+    )
 
     @Test
-    fun `the follow chip stays whole when the counts are long and a search is on`() =
-        assertChipWhole(historyOffset = 120_000, searchActive = true)
-
-    private fun assertChipWhole(historyOffset: Int, searchActive: Boolean) {
+    fun `the levels stand whole on a phone, each with how many there are`() {
         val scene = TestScene(PHONE_WIDTH, 2400, density = Density(2.5f)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                StatusFooter(
-                    strings        = strings,
-                    filtered       = 48_211,
-                    total          = 50_000,
-                    historyOffset  = historyOffset,
-                    warnCount      = 1_234,
-                    errorCount     = 567,
-                    following      = true,
-                    searchActive   = searchActive,
-                    matchCurrent   = 12,
-                    matchTotal     = 5_000,
-                    searchCapped   = true,
-                    onResumeFollow = {},
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                ConsoleHead(
+                    strings = strings, lead = null, levels = levels,
+                    filtered = 48_211, total = 50_000, historyOffset = 120_000,
+                    settings = ConsoleSettings(), onSettings = {},
+                    searching = false, onSearch = {}, onSave = {}, onCopyAll = {}, onClear = null,
                 )
             }
         }
         try {
             repeat(3) { scene.render() }
-            val label = assertNotNull(scene.text(strings.text("consoleStatusFollow")), "no follow chip")
-            // A ten sp label at density 2.5 is twenty-five pixels of type before any
-            // line spacing. The phone showed it ten pixels high.
-            assertTrue(label.size.height >= LABEL_MIN_PX, "the chip's label is laid out ${label.size.height} px high")
-            val drawn = label.boundsInRoot
-            assertTrue(
-                drawn.height >= label.size.height - 1f,
-                "the chip's label is drawn ${drawn.height} of its ${label.size.height} px high",
-            )
-            assertTrue(drawn.width >= label.size.width - 1f, "the chip's label is drawn ${drawn.width} of its ${label.size.width} px wide")
-            assertTrue(drawn.right <= PHONE_WIDTH, "the chip runs off the screen at ${drawn.right}")
+            for (text in listOf("INFO", "WARN  1234", "ERROR  567")) {
+                val label = assertNotNull(scene.text(text), "no $text")
+                val drawn = label.boundsInRoot
+                assertTrue(drawn.height >= label.size.height - 1f && drawn.width >= label.size.width - 1f, "$text is drawn ${drawn.width} by ${drawn.height} of ${label.size}")
+                assertTrue(drawn.right <= PHONE_WIDTH, "$text runs off the screen at ${drawn.right}")
+            }
         } finally {
             scene.close()
         }
+    }
+
+    @Test
+    fun `how much there is is said once, with what is left out of it`() {
+        assertEquals("Строк: 12", linesOf(strings, 12, 12, 0))
+        assertEquals("Строк: 3 из 12  и ещё 40 в истории", linesOf(strings, 3, 12, 40))
     }
 
     /** A text's laid out size and where it is drawn, read on the scene's thread. */
@@ -100,8 +95,5 @@ class StatusFooterRenderTest {
 
     private companion object {
         const val PHONE_WIDTH = 1080
-
-        /** Ten sp at density 2.5, the label's size before any line spacing. */
-        const val LABEL_MIN_PX = 25f
     }
 }

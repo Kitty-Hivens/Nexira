@@ -65,13 +65,10 @@ fun PagesHostWidget(instance: WidgetInstance) {
         (keptBefore - keep).forEach(retention::removeState)
         keptBefore = keep
     }
-    // A screen shown over the page leaves the page before it drawn under it, so the page under is the last one shown in
-    // place of another. Where the first page shown is one over, nothing is under it.
+    // A screen shown over the page leaves the page it was opened from drawn under it.
     val screen = screens.firstOrNull { it.id == entry.screen }
     val over = screen?.presentation == ScreenPresentation.Overlay
-    var under by remember { mutableStateOf<HistoryEntry?>(null) }
-    if (!over && under != entry) under = entry
-    val base = if (over) under else entry
+    val base = if (over) rememberScopedSource(PagesKeys.Standing).valueOrNull() else entry
     if (base != null) {
         NxSwap(target = base, modifier = Modifier.fillMaxSize(), label = "page", contentKey = { it.page }) { page ->
             Page(retention, pages, page) { ScreenContent(instance, page, screens.firstOrNull { it.id == page.screen }) }

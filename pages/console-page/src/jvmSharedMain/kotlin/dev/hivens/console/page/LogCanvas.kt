@@ -222,7 +222,8 @@ internal fun LogCanvas(
             .onSizeChanged {
                 viewportWidthPx = it.width
                 onViewportWidth(it.width)
-                state.scroll.viewportPx = it.height
+                // The same room under the last line as over the first, or the end of the log is cut by it.
+                state.scroll.viewportPx = (it.height - 2 * topPadPx.toInt()).coerceAtLeast(0)
                 // Re-clamp to the new range, preserving follow: if following, stay
                 // pinned to the (new) bottom; the offset may have been set before the
                 // viewport was known.
@@ -361,7 +362,7 @@ internal fun LogCanvas(
                 val count = lines.lines.size
                 if (count == 0) return@drawBehind
 
-                val first = idx.lineAtOffset(offset.toInt())
+                val first = idx.lineAtOffset((offset - topPadPx).coerceAtLeast(0f).toInt())
                 var i = first
                 var geometryFirmedUp = false
 

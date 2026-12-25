@@ -4,9 +4,6 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxPaint
-import dev.hivens.ui.nx.NxVerticalDivider
-import dev.hivens.ui.nx.NxDivider
-import dev.hivens.ui.nx.currentTextStyle
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.Crossfade
@@ -15,9 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,9 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
-import dev.hivens.ui.nx.NxBasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,11 +40,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -64,24 +54,13 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.layers.persistentInput
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.ui.nx.NxContextMenu
-import dev.hivens.ui.nx.NxMenuItem
-import dev.hivens.ui.nx.NxSteadyText
-import dev.hivens.ui.press.IconButton
-import dev.hivens.ui.press.clickable
 import dev.hivens.console.page.generated.resources.Res
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.Status
@@ -107,7 +86,6 @@ import dev.hivens.ui.theme.NxColor
 // Class-name / number / null highlights were noisy and lied when log
 // formats shifted; cut. User-extensible rule list arrives with Slice C.
 internal val ERROR_MARKERS = Regex("(Exception|Error|FATAL|SEVERE|Caused by:|\\bat )")
-private val FONT_SIZES = listOf(11, 12, 14)
 
 // Upper bound on search-highlight spans / match offsets kept per render. A broad
 // query ("e") over a 50k-line buffer would otherwise allocate tens of thousands of
@@ -119,7 +97,7 @@ internal const val MAX_SEARCH_MATCHES = 5000
 // Theme colours are asked for (NxInk, NxColor) at every composable call site.
 // This small record carries the subset that pure helpers (the per-line layout
 // cache) consume off the composition. Only console-only tokens (the yellow
-// search highlight, the orange pause accent) live as constants. Everything
+// search highlight) live as constants. Everything
 // else is a request and follows the user's theme.
 internal data class ConsolePalette(
     val textPrimary:    Color,
@@ -132,13 +110,9 @@ internal data class ConsolePalette(
     val searchMatchBg:  Color,
 )
 
-// Console-only accents that have no theme counterpart. Yellow
-// search-match background is universally legible on either light or dark
-// surfaces; pause-accent uses warm orange to read as "intentional halt"
-// rather than failure (the error status would conflate with ERROR severity).
+// A yellow behind a found word is read on a light surface and on a dark one alike, and no theme has one to ask for.
 private val CONSOLE_SEARCH_MATCH_BG = Color(0xFFFFEB3B)
 private val CONSOLE_SEARCH_MATCH_FG = Color(0xFF212121)
-private val CONSOLE_PAUSE_ACCENT   = Color(0xFFFFA726)
 
 // Colour role of one span, resolved to an actual SpanStyle only when a line is
 // laid out. Keeping the line models palette-free is what lets a theme change skip
@@ -174,6 +148,8 @@ fun ConsoleContent(
     /** The game's console, whose output a live view shows and whose commands it sends. */
     gameConsole: GameConsole,
     source: ConsoleSource = ConsoleSource.Live,
+    /** What stands first in the head: a choice of logs, where there is one to make. */
+    lead: (@Composable () -> Unit)? = null,
 ) {
     val isLive = source is ConsoleSource.Live
     val s = strings(ConsolePageModule.ID)
@@ -518,52 +494,65 @@ fun ConsoleContent(
                     onLineUp     = { scope.launch { canvasState.scroll.animateScrollBy(-fontSize.toFloat() * 1.6f) } },
                     onLineDown   = { scope.launch { canvasState.scroll.animateScrollBy( fontSize.toFloat() * 1.6f) } },
                 )
-            },
+            }
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // ── Toolbar ─────────────────────────────────────────────────────────
-        Toolbar(
-            strings       = s,
-            filtered      = models.filteredCount,
-            total         = entries.size,
-            warnCount     = models.warnCount,
-            errorCount    = models.errorCount,
-            filterInfo    = filterInfo,
-            filterWarn    = filterWarn,
-            filterError   = filterError,
-            onFilterInfo  = { filterInfo = it },
-            onFilterWarn  = { filterWarn = it },
-            onFilterError = { filterError = it },
-            wrapText      = wrapText,
-            onToggleWrap  = { onSettingsChange(settings.copy(wrapText = !wrapText)) },
-            fontSize      = fontSize,
-            onFontSize    = { onSettingsChange(settings.copy(fontSize = it)) },
-            showGutter    = showGutter,
-            onToggleGutter = { onSettingsChange(settings.copy(showGutterStrip = !showGutter)) },
-            showTimestamps = showTimestamps,
-            onToggleTimestamps = { onSettingsChange(settings.copy(showTimestamps = !showTimestamps)) },
-            onCopyAll     = { copyAll() },
-            onOpenSearch  = { if (searchOpen) closeSearch() else openSearch() },
-            // Export what's on screen, not the live buffer: in a file-
-            // backed Logs-tab view the live buffer may hold a different
-            // pack's session, so exporting the entries writes the
-            // session the user is actually looking at.
-            onSave        = {
+        ConsoleHead(
+            strings = s,
+            lead = lead,
+            levels = listOf(
+                Level("INFO", NxInk.quiet, filterInfo, null) { filterInfo = it },
+                Level("WARN", NxColor.status(Status.Warning), filterWarn, models.warnCount) { filterWarn = it },
+                Level("ERROR", NxColor.status(Status.Error), filterError, models.errorCount) { filterError = it },
+            ),
+            filtered = models.filteredCount,
+            total = entries.size,
+            historyOffset = historyOffset,
+            settings = settings,
+            onSettings = onSettingsChange,
+            searching = searchOpen,
+            onSearch = { if (searchOpen) closeSearch() else openSearch() },
+            // What is on screen and not the live buffer, which may hold another pack's session than the file in view.
+            onSave = {
                 val exported = gameConsole.export(entries)
                 if (exported != null) {
                     scope.launch { if (deliverConsoleExport(File(exported))) flash(s.text("consoleSaved")) }
                 }
             },
-            // Clear only acts on the live buffer; a file-backed view is
-            // read-only. The control is disabled there rather than looking
-            // live and doing nothing when it is pressed.
-            onClear       = { if (isLive) gameConsole.clear() },
-            canClear      = isLive,
+            onCopyAll = { copyAll() },
+            onClear = if (isLive) gameConsole::clear else null,
         )
 
-        NxDivider(color = NxColor.wash(NxInk.line, 0.4f))
+        if (searchOpen) {
+            SearchLine(
+                strings = s,
+                search = SearchState(
+                    query = searchQuery,
+                    regex = regexMode,
+                    regexValid = searchQuery.isBlank() || searchRegex != null,
+                    filters = searchAsFilter,
+                    current = if (models.matches.isNotEmpty()) currentMatch + 1 else 0,
+                    matches = models.matches.size,
+                    capped = models.searchCapped,
+                ),
+                // The place among the matches stays as the query is refined, until there are fewer of them than that.
+                onQuery = { searchQuery = it },
+                onRegex = { regexMode = !regexMode },
+                onFilter = { searchAsFilter = !searchAsFilter },
+                onNext = ::jumpNext,
+                onPrevious = ::jumpPrev,
+                onClose = { closeSearch() },
+                focusRequester = searchFocus,
+                onFocus = {
+                    searchHasFocus = it
+                    if (it) lastFocus = ConsoleFocus.Search
+                },
+            )
+        }
 
         // ── Log area ────────────────────────────────────────────────────────
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(NxShapes.card).background(NxColor.wash(NxInk.main, SHEET))) {
             // Nothing has been logged yet -> idle easter-egg instead of a blank void.
             if (models.totalCount == 0) ConsoleEmptyState(settings.customArt)
 
@@ -572,8 +561,8 @@ fun ConsoleContent(
                 fontSize   = fontSize.sp,
                 color      = inkMain,
             )
-            val startPadPx    = with(density) { 10.dp.toPx() }
-            val topPadPx      = with(density) { 4.dp.toPx() }
+            val startPadPx    = with(density) { 16.dp.toPx() }
+            val topPadPx      = with(density) { 12.dp.toPx() }
             val gutterWidthPx = with(density) { 3.dp.toPx() }
             var hostWidthPx by remember { mutableIntStateOf(0) }
 
@@ -620,6 +609,18 @@ fun ConsoleContent(
 
             ConsoleScrollbars(canvasState = canvasState, wrap = wrapText, hostWidthPx = { hostWidthPx })
 
+            // At its end the log follows by itself, and there is nothing to say of that. Read further up, it offers the way back.
+            if (!isAtBottom && entries.isNotEmpty()) {
+                NxButton(
+                    label    = s.text("consoleFollowResume"),
+                    onClick  = { scope.launch { canvasState.scroll.animateScrollTo(canvasState.scroll.maxOffset) } },
+                    style    = NxButtonStyle.Secondary,
+                    icon     = NxIcon.ExpandMore,
+                    compact  = true,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp),
+                )
+            }
+
             if (fingerSelected && selection.active) {
                 NxButton(
                     label    = s.text("consoleMenuCopySelection"),
@@ -659,44 +660,14 @@ fun ConsoleContent(
                             // The ink is chosen against the success fill, so it
                             // reads on a light one and on a dark one alike.
                             color    = NxColor.on(toastFill),
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style    = NxType.labelLarge,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
                 } else {
                     Spacer(Modifier.size(0.dp))
                 }
             }
-        }
-
-        // ── Footer: search prompt + status ─────────────────────────────────
-        NxDivider(color = NxColor.wash(NxInk.line, 0.4f))
-
-        if (searchOpen) {
-            SearchPrompt(
-                query          = searchQuery,
-                // Position preserved across query refinements; the
-                // LaunchedEffect(models.matches.size) clamp resets
-                // currentMatch only when the new match set has fewer
-                // entries than the cursor position. Refining 'NullPoint'
-                // to 'NullPointer' keeps the user at hit 5 of 12 instead
-                // of teleporting them back to the top.
-                onQueryChange  = { searchQuery = it },
-                regexMode      = regexMode,
-                regexValid     = !regexMode || searchQuery.isBlank() || searchRegex != null,
-                onToggleRegex  = { regexMode = !regexMode },
-                filterMode     = searchAsFilter,
-                onToggleFilter = { searchAsFilter = !searchAsFilter },
-                onClose        = { closeSearch() },
-                focusRequester = searchFocus,
-                onFocusChanged = {
-                    searchHasFocus = it
-                    if (it) lastFocus = ConsoleFocus.Search
-                },
-                strings        = s,
-                onNext         = ::jumpNext,
-                onPrev         = ::jumpPrev,
-            )
         }
 
         // Command-input row: visible while a game takes input or the console
@@ -707,9 +678,10 @@ fun ConsoleContent(
         // line goes on to whatever the window has open: the line keeps the
         // keyboard, it is the console's way in.
         if (commandRowShown) {
-            CommandInputRow(
+            CommandLine(
+                strings          = s,
                 value            = cmdInput,
-                onValueChange    = { cmdInput = it; cmdHistoryIdx = -1 },
+                onValue          = { cmdInput = it; cmdHistoryIdx = -1 },
                 onSubmit         = {
                     val txt = cmdInput.trim()
                     if (txt.isNotEmpty()) {
@@ -727,13 +699,13 @@ fun ConsoleContent(
                         cmdHistoryIdx = -1
                     }
                 },
-                onHistoryPrev    = {
-                    if (cmdHistory.isEmpty()) return@CommandInputRow
+                onOlder          = {
+                    if (cmdHistory.isEmpty()) return@CommandLine
                     val next = (cmdHistoryIdx + 1).coerceAtMost(cmdHistory.size - 1)
                     cmdHistoryIdx = next
                     cmdInput = cmdHistory[next]
                 },
-                onHistoryNext    = {
+                onNewer          = {
                     if (cmdHistoryIdx <= 0) {
                         cmdHistoryIdx = -1
                         cmdInput = ""
@@ -751,559 +723,19 @@ fun ConsoleContent(
                         false
                     }
                 },
-                onFocusChanged   = {
+                onFocus          = {
                     cmdHasFocus = it
                     if (it) lastFocus = ConsoleFocus.Command
                 },
                 focusRequester   = cmdFocus,
-                strings          = s,
             )
         }
 
-        StatusFooter(
-            strings        = s,
-            filtered       = models.filteredCount,
-            total          = entries.size,
-            historyOffset  = historyOffset,
-            warnCount      = models.warnCount,
-            errorCount     = models.errorCount,
-            following      = isAtBottom,
-            searchActive   = effectiveQuery.isNotBlank(),
-            matchCurrent   = if (models.matches.isNotEmpty()) currentMatch + 1 else 0,
-            matchTotal     = models.matches.size,
-            searchCapped   = models.searchCapped,
-            onResumeFollow = {
-                scope.launch { canvasState.scroll.animateScrollTo(canvasState.scroll.maxOffset) }
-            },
-        )
     }
 }
 
-// ── Toolbar ─────────────────────────────────────────────────────────────────
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun Toolbar(
-    strings: Strings,
-    filtered: Int,
-    total: Int,
-    warnCount: Int,
-    errorCount: Int,
-    filterInfo: Boolean,
-    filterWarn: Boolean,
-    filterError: Boolean,
-    onFilterInfo: (Boolean) -> Unit,
-    onFilterWarn: (Boolean) -> Unit,
-    onFilterError: (Boolean) -> Unit,
-    wrapText: Boolean,
-    onToggleWrap: () -> Unit,
-    fontSize: Int,
-    onFontSize: (Int) -> Unit,
-    showGutter: Boolean,
-    onToggleGutter: () -> Unit,
-    showTimestamps: Boolean,
-    onToggleTimestamps: () -> Unit,
-    onCopyAll: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onSave: () -> Unit,
-    onClear: () -> Unit,
-    /** A file-backed view has no buffer to wipe, and the control says so. */
-    canClear: Boolean,
-) {
-    // Wraps where the count and the controls do not fit one line, and the controls scroll where
-    // they are wider than a line on their own (a phone), instead of running off the edge.
-    FlowRow(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalArrangement   = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        NxText(
-            text       = strings.text("consoleHeaderCount", filtered, total),
-            color      = NxInk.main,
-            fontWeight = FontWeight.Bold,
-            fontFamily = NxType.mono,
-            fontSize   = 11.sp,
-            modifier   = Modifier.padding(start = 4.dp),
-        )
-
-        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            SeverityToggle("INFO",  filterInfo,  NxInk.main,                                  null,       onFilterInfo)
-            Spacer(Modifier.width(4.dp))
-            SeverityToggle("WARN",  filterWarn,  NxColor.status(Status.Warning), warnCount,  onFilterWarn)
-            Spacer(Modifier.width(4.dp))
-            SeverityToggle("ERROR", filterError, NxColor.status(Status.Error),   errorCount, onFilterError)
-
-            Spacer(Modifier.width(8.dp))
-            NxVerticalDivider(
-                modifier = Modifier.height(20.dp).width(1.dp),
-                color    = NxColor.wash(NxInk.quiet, 0.3f),
-            )
-            Spacer(Modifier.width(4.dp))
-
-            // Font size: click cycles through FONT_SIZES, scroll-wheel
-            // increments / decrements by 1 sp. Wheel-over-control is the
-            // pattern used by Hyprland / Discord / mpv -- intuitive for
-            // users who reach for the mouse to adjust. The 1-sp step also
-            // exposes the full 8..22 range, not just the three FONT_SIZES
-            // presets.
-            Box(
-                modifier = Modifier
-                    .clip(NxShapes.control)
-                    .clickable {
-                        val idx = FONT_SIZES.indexOf(fontSize).takeIf { it >= 0 } ?: 0
-                        onFontSize(FONT_SIZES[(idx + 1) % FONT_SIZES.size])
-                    }
-                    .onWheelScroll { delta ->
-                        if (delta == 0f) return@onWheelScroll
-                        // scrollDelta.y is positive for wheel-down on most
-                        // platforms; invert so up = bigger text.
-                        val step = if (delta < 0) 1 else -1
-                        onFontSize(
-                            (fontSize + step).coerceIn(
-                                ConsoleSettings.MIN_FONT_SIZE,
-                                ConsoleSettings.MAX_FONT_SIZE,
-                            ),
-                        )
-                    }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                NxText(
-                    text       = "${fontSize}px",
-                    color      = NxInk.quiet,
-                    fontSize   = 11.sp,
-                    lineHeight = 13.sp,
-                    fontFamily = NxType.mono,
-                )
-            }
-
-            // The keys that open the search are not on a touch screen
-            IconButton(onClick = onOpenSearch, modifier = Modifier.size(32.dp)) {
-                Symbol(NxIcon.Search, strings.text("consoleSearchPlaceholder"), tint = NxInk.quiet)
-            }
-            IconButton(onClick = onToggleWrap, modifier = Modifier.size(32.dp)) {
-                Symbol(NxIcon.WrapText,
-                    contentDescription = strings.text("consoleWrap"),
-                    tint = if (wrapText) NxColor.status(Status.Success) else NxInk.quiet,
-                )
-            }
-            IconButton(onClick = onSave, modifier = Modifier.size(32.dp)) {
-                Symbol(NxIcon.Save, strings.text("consoleSaveToFile"), tint = NxInk.quiet)
-            }
-            IconButton(onClick = onCopyAll, modifier = Modifier.size(32.dp)) {
-                Symbol(NxIcon.ContentCopy, strings.text("consoleCopyAll"), tint = NxInk.quiet)
-            }
-            IconButton(onClick = onClear, enabled = canClear, modifier = Modifier.size(32.dp)) {
-                Symbol(
-                    NxIcon.Delete,
-                    strings.text("consoleClear"),
-                    tint = if (canClear) NxInk.quiet else NxInk.off,
-                )
-            }
-
-            // In-window gear: quick-access menu for the persisted toggles
-            // (gutter strip, timestamps) that don't belong on the main
-            // toolbar bar but should be one click away.
-            var gearOpen by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { gearOpen = true }, modifier = Modifier.size(32.dp)) {
-                    Symbol(NxIcon.Settings, strings.text("consoleSettingsLabel"), tint = NxInk.quiet)
-                }
-                // Both are switches, so the menu stays for the next one and is closed
-                // by a press outside it.
-                NxContextMenu(expanded = gearOpen, onDismissRequest = { gearOpen = false }) {
-                    NxMenuItem(strings.text("consoleSecGutter"), selected = showGutter, onClick = onToggleGutter)
-                    NxMenuItem(strings.text("consoleSecTimestamps"), selected = showTimestamps, onClick = onToggleTimestamps)
-                }
-            }
-        }
-    }
-}
-
-// Flat severity toggle. Material3 TextButton injects its own content-color
-// CompositionLocal that overrides NxText(color = ...) in this codebase's
-// theme stack, making the labels read as monochrome at low contrast. A
-// raw Box + clickable bypasses that pipeline and gives us full control
-// over both the chip background tint (active state) and the text color.
-// Active chip carries a 14% accent wash so the toggle reads ON without
-// needing a border. The inactive label drops to a 45% wash for clear hierarchy.
-@Composable
-private fun SeverityToggle(
-    label: String,
-    active: Boolean,
-    accent: Color,
-    count: Int?,
-    onToggle: (Boolean) -> Unit,
-) {
-    val text = if (count != null && count > 0) "$label $count" else label
-    val bg   = if (active) NxColor.wash(accent, 0.14f) else Color.Transparent
-    // Wrap-content height + symmetric padding centers the text optically.
-    // The prior fixed 24 dp height pushed all-caps mono labels visually
-    // below the chip center because font ascent reserves space above the
-    // caps that no glyph fills. Letting the box hug the text gives an
-    // even top / bottom margin around the actual ink.
-    Box(
-        modifier = Modifier
-            .clip(NxShapes.control)
-            .background(bg)
-            .clickable { onToggle(!active) }
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Measured bold, drawn at its current weight. Toggling a level bolded its
-        // chip, and even in a mono face the bold is wider, so the rest of the row
-        // stepped sideways every time one was switched.
-        NxSteadyText(
-            text   = text,
-            color  = if (active) accent else NxColor.wash(accent, 0.45f),
-            style  = currentTextStyle.copy(
-                fontSize   = 11.sp,
-                lineHeight = 13.sp,
-                fontFamily = NxType.mono,
-            ),
-            weight = if (active) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
-}
-
-// ── Search prompt (footer-row, less/helix-style `/` entry) ──────────────────
-
-@Composable
-private fun SearchPrompt(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    regexMode: Boolean,
-    regexValid: Boolean,
-    onToggleRegex: () -> Unit,
-    filterMode: Boolean,
-    onToggleFilter: () -> Unit,
-    onClose: () -> Unit,
-    focusRequester: FocusRequester,
-    onFocusChanged: (Boolean) -> Unit,
-    strings: Strings,
-    onNext: () -> Unit,
-    onPrev: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NxText(
-            text       = "/",
-            color      = NxInk.quiet,
-            fontFamily = NxType.mono,
-            fontWeight = FontWeight.Bold,
-            fontSize   = 12.sp,
-            modifier   = Modifier.padding(end = 8.dp),
-        )
-        NxBasicTextField(
-            value         = query,
-            onValueChange = onQueryChange,
-            singleLine    = true,
-            keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = { onNext() },
-            textStyle     = consoleInputStyle(),
-            cursorBrush   = SolidColor(NxInk.main),
-            modifier      = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .onFocusChanged { onFocusChanged(it.isFocused) },
-            decorationBox = { inner ->
-                if (query.isEmpty()) {
-                    // The same line the field types on, see the command row.
-                    NxText(
-                        text  = strings.text("consoleSearchPlaceholder"),
-                        style = consoleInputStyle(),
-                        color = NxColor.wash(NxInk.quiet, 0.5f),
-                    )
-                }
-                inner()
-            },
-        )
-        val regexTint = when {
-            !regexMode  -> NxColor.wash(NxInk.quiet, 0.4f)
-            !regexValid -> NxColor.status(Status.Error)
-            else        -> NxColor.status(Status.Success)
-        }
-        PromptButton(onClick = onToggleRegex) {
-            NxText(
-                text       = ".*",
-                color      = regexTint,
-                fontSize   = 12.sp,
-                lineHeight = 14.sp,
-                fontFamily = NxType.mono,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        // Filter toggle: off = search highlights + F3-navigates the full
-        // buffer; on = buffer collapses to only matching lines (plus
-        // dividers). 'f|' glyph reads as "filter on" without needing an
-        // icon import. Active state is the same accent as a confirmed
-        // regex toggle so the two related controls share a visual.
-        PromptButton(onClick = onToggleFilter) {
-            NxText(
-                text       = "f|",
-                color      = if (filterMode) NxColor.status(Status.Success) else NxColor.wash(NxInk.quiet, 0.4f),
-                fontSize   = 12.sp,
-                lineHeight = 14.sp,
-                fontFamily = NxType.mono,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        PromptButton(onClick = onPrev) {
-            NxText(
-                text       = "<",
-                color      = NxInk.quiet,
-                fontSize   = 12.sp,
-                lineHeight = 14.sp,
-                fontFamily = NxType.mono,
-            )
-        }
-        PromptButton(onClick = onNext) {
-            NxText(
-                text       = ">",
-                color      = NxInk.quiet,
-                fontSize   = 12.sp,
-                lineHeight = 14.sp,
-                fontFamily = NxType.mono,
-            )
-        }
-        PromptButton(onClick = onClose) {
-            Symbol(icon = NxIcon.Close,
-                contentDescription = null,
-                tint               = NxInk.quiet,
-                modifier           = Modifier.size(14.dp),
-            )
-        }
-    }
-}
-
-// Never focusable: a press on one used to take the focus off the search field, and
-// the next letters typed were read as the log's shortcuts rather than as the query.
-//
-// A bare Box and clickable rather than a text button: a button's minimum width does not fit the slim 24 dp footer,
-// and its own label colour once drew the regex, filter, prev and next labels as illegible smears.
-@Composable
-private fun PromptButton(
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .clip(NxShapes.control)
-            .focusProperties { canFocus = false }
-            .clickable { onClick() }
-            .padding(horizontal = 6.dp, vertical = 3.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
-// ── Command input row (live while game process is running) ─────────────────
-
-/**
- * The line the console is typed on: the mono face at the log's own size, with the line box
- * stated and the glyphs centred in it.
- *
- * The caret is drawn as tall as the line box and sits where that box sits. Left to the face's
- * own metrics it stood a third of its height above the letters, because this face's ascent is
- * generous and its descent is not, so the mark and the line it marks read as two heights. The
- * box is stated as a share of the size rather than as a second number to keep in step with it.
- */
-@Composable
-private fun consoleInputStyle(): TextStyle = TextStyle(
-    color = NxInk.main,
-    fontSize = CONSOLE_INPUT_SIZE,
-    fontFamily = NxType.mono,
-    lineHeight = CONSOLE_INPUT_SIZE * CONSOLE_INPUT_LINE,
-    lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.None),
-)
-
-/** The size the console types at, which is the size it prints at. */
-private val CONSOLE_INPUT_SIZE = 12.sp
-
-/** The line box as a share of the size: enough air for a caret to stand in without towering over the letters. */
-private const val CONSOLE_INPUT_LINE = 1.3f
-
-@Composable
-private fun CommandInputRow(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onSubmit: () -> Unit,
-    onHistoryPrev: () -> Unit,
-    onHistoryNext: () -> Unit,
-    /** Whether Escape was used. An unused one goes on to the window's dismiss stack. */
-    onEscape: () -> Boolean,
-    onFocusChanged: (Boolean) -> Unit,
-    focusRequester: FocusRequester,
-    strings: Strings,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Right-arrow prompt glyph reads as "you type here, it goes
-        // into the process". Mirrors the search prompt's '/' affordance
-        // so the two footer rows look like a family.
-        NxText(
-            text       = ">",
-            color      = NxColor.status(Status.Success),
-            fontFamily = NxType.mono,
-            fontWeight = FontWeight.Bold,
-            fontSize   = 12.sp,
-            modifier   = Modifier.padding(end = 8.dp),
-        )
-        NxBasicTextField(
-            value         = value,
-            onValueChange = onValueChange,
-            singleLine    = true,
-            // The key on a soft keyboard is an action and not an Enter, so the key handler below never sees it
-            keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Send),
-            onKeyboardAction = { onSubmit() },
-            textStyle     = consoleInputStyle(),
-            cursorBrush   = SolidColor(NxInk.main),
-            modifier      = Modifier
-                .weight(1f)
-                // The command line holds the keyboard: Escape never takes it from here.
-                .persistentInput()
-                .focusRequester(focusRequester)
-                .onFocusChanged { onFocusChanged(it.isFocused) }
-                .onPreviewKeyEvent { ev ->
-                    if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (ev.key) {
-                        Key.Enter, Key.NumPadEnter -> { onSubmit(); true }
-                        Key.DirectionUp            -> { onHistoryPrev(); true }
-                        Key.DirectionDown          -> { onHistoryNext(); true }
-                        Key.Escape                 -> onEscape()
-                        else                       -> false
-                    }
-                },
-            decorationBox = { inner ->
-                if (value.isEmpty()) {
-                    // The standing text takes the line the field types on, not a line of its own: two lines of
-                    // different heights in one box put their tops in different places, and what shows is the
-                    // caret standing above the words beside it.
-                    NxText(
-                        text  = strings.text("consoleCommandPlaceholder"),
-                        style = consoleInputStyle(),
-                        color = NxColor.wash(NxInk.quiet, 0.45f),
-                    )
-                }
-                inner()
-            },
-        )
-    }
-}
-
-// ── Status footer (always visible) ──────────────────────────────────────────
-
-@Composable
-internal fun StatusFooter(
-    strings: Strings,
-    filtered: Int,
-    total: Int,
-    historyOffset: Int,
-    warnCount: Int,
-    errorCount: Int,
-    following: Boolean,
-    searchActive: Boolean,
-    matchCurrent: Int,
-    matchTotal: Int,
-    searchCapped: Boolean = false,
-    onResumeFollow: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // When the sliding window has dropped entries to disk, report
-        // both the live count and the on-disk total so the user knows
-        // scrolling up will reach further than the in-memory size.
-        val linesText = if (historyOffset > 0) {
-            strings.text("consoleStatusLinesWithHistory", filtered, total, historyOffset)
-        } else {
-            strings.text("consoleStatusLines", filtered, total)
-        }
-        // The counts give way where the row is short, never the follow chip: it is
-        // the one control on the row, and squeezed into it on a phone held upright it
-        // was cut to a sliver.
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            NxText(
-                text       = linesText,
-                color      = NxInk.quiet,
-                fontFamily = NxType.mono,
-                fontSize   = 10.sp,
-                maxLines   = 1,
-                overflow   = TextOverflow.Ellipsis,
-                modifier   = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.width(12.dp))
-            NxText(
-                text       = strings.text("consoleStatusFiltered", warnCount, errorCount),
-                color      = NxInk.quiet,
-                fontFamily = NxType.mono,
-                fontSize   = 10.sp,
-                maxLines   = 1,
-                overflow   = TextOverflow.Ellipsis,
-                modifier   = Modifier.weight(1f, fill = false),
-            )
-        }
-
-        if (searchActive) {
-            Spacer(Modifier.width(12.dp))
-            // "+" suffix marks that matches hit MAX_SEARCH_MATCHES and the rest
-            // were not highlighted -- F3 still steps through the first cap-worth.
-            NxText(
-                text       = strings.text("consoleStatusMatch", matchCurrent, matchTotal) + if (searchCapped) "+" else "",
-                color      = NxInk.quiet,
-                fontFamily = NxType.mono,
-                fontSize   = 10.sp,
-                maxLines   = 1,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-
-        // Following, this is a state and there is nothing to press: the log is already at its
-        // end. Stopped, it is the one thing in the row worth pressing, so it says what the
-        // press does rather than what is the case. Labelled with the state either way, as it
-        // was, it offered a press that did nothing most of the time and a word that answered
-        // no question the rest of it.
-        //
-        // Success doubles as "everything is on track"; the halt uses warm orange so it reads
-        // as a deliberate stop rather than an error, which the error status would conflate
-        // with ERROR severity. Its own size, like the severity chips: a Material text button
-        // forced into the slim row kept its padding inside and left the label a few pixels
-        // of height.
-        val followText  = if (following) strings.text("consoleStatusFollow") else strings.text("consoleFollowResume")
-        val followColor = if (following) NxColor.status(Status.Success) else CONSOLE_PAUSE_ACCENT
-        Box(
-            modifier = Modifier
-                .clip(NxShapes.control)
-                .then(if (following) Modifier else Modifier.clickable(onClick = onResumeFollow))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            NxText(
-                text       = followText,
-                color      = followColor,
-                fontFamily = NxType.mono,
-                fontWeight = FontWeight.Bold,
-                fontSize   = 10.sp,
-                maxLines   = 1,
-            )
-        }
-    }
-}
+/** How far the sheet the log lies on stands off the page. */
+private const val SHEET = 0.05f
 
 // ── Keyboard handler ────────────────────────────────────────────────────────
 // Dispatched from the root `onPreviewKeyEvent` so chords fire regardless of
@@ -1420,8 +852,8 @@ private fun ConsoleEmptyState(extraArts: List<String>) {
         Spacer(Modifier.height(16.dp))
         NxText(
             text      = s.text("consoleEmptyHint"),
-            style     = NxType.bodySmall,
-            color     = NxColor.wash(NxInk.quiet, 0.7f),
+            style     = NxType.bodyMedium,
+            color     = NxInk.quiet,
             textAlign = TextAlign.Center,
         )
     }

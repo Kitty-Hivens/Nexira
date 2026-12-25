@@ -109,6 +109,26 @@ class PagesKeysTest {
     }
 
     @Test
+    fun `under a screen shown over the page the composition stands on that page`() {
+        val settings = ScreenId("settings")
+        taken.value = brought(listOf(home, library, pack)) +
+            TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
+        val main = composition()
+        fun standing() = main.current(PagesKeys.Standing)
+        assertEquals(HistoryEntry(home), standing())
+
+        main.show(Show(library))
+        main.show(Show(settings))
+        assertEquals(settings, main.shown()?.screen)
+        assertEquals(HistoryEntry(library), standing())
+        main.findCommand(PagesKeys.Rewrite)!!.run(mapOf("tab" to JsonPrimitive(1)))
+        assertEquals(HistoryEntry(library), standing(), "what the screen over it writes is its own")
+
+        main.show(Show(pack))
+        assertEquals(HistoryEntry(pack), standing())
+    }
+
+    @Test
     fun `what was asked for is told as it was asked, a screen shown over the page included`() {
         val settings = ScreenId("settings")
         taken.value = brought(listOf(home, library, pack)) +

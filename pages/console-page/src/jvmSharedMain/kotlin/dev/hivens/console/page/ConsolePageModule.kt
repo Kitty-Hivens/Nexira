@@ -6,6 +6,7 @@ import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.console.api.ConsoleApi
@@ -41,6 +42,7 @@ object ConsolePageModule : CompiledModule {
         MotionApi.ID to MotionApi.VERSION,
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
+        SurfaceApi.ID to SurfaceApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(widgetsOf(consolePageWidgets))
 }

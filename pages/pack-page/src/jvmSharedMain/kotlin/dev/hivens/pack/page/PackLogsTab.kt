@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,7 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.LogEntry
@@ -42,7 +45,6 @@ import dev.hivens.ui.nx.CenteredProgress
 import dev.hivens.ui.nx.NxChoiceDivider
 import dev.hivens.ui.nx.NxChoiceItem
 import dev.hivens.ui.nx.NxChoiceMenu
-import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.Motion
@@ -112,32 +114,32 @@ internal fun PackLogsTab(packId: String, instanceDir: Path) {
         else                 -> fileEntries?.let { ConsoleSource.FileBacked(it) }  // null while loading
     }
 
+    val picker: @Composable () -> Unit = {
+        LogSessionPicker(
+            files           = logFiles,
+            selectedFile    = selectedFile,
+            onSelectGeneral = { selectedFile = null },
+            onSelectFile    = { selectedFile = it },
+        )
+    }
+
     // On the plane the tab host draws, which is solid: dense monospace needs a ground it
     // is read against, which a tint over the wallpaper could never promise.
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            LogSessionPicker(
-                files           = logFiles,
-                selectedFile    = selectedFile,
-                onSelectGeneral = { selectedFile = null },
-                onSelectFile    = { selectedFile = it },
-            )
-            NxDivider(color = NxColor.wash(NxInk.line, 0.3f))
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (source == null) {
-                    // A file is selected but still reading -- show the spinner
-                    // rather than a blank pane (a slow disk makes this visible).
-                    CenteredProgress(Modifier.fillMaxSize())
-                } else {
-                    ConsoleContent(
-                        settings = consoleSettings,
-                        onSettingsChange = updateConsoleSettings,
-                        gameConsole = gameConsole,
-                        source = source,
-                    )
-                }
-            }
+    if (source == null) {
+        // A file is selected but still reading: a spinner rather than a blank pane, with
+        // the choice still there to leave it by.
+        Column(Modifier.fillMaxSize().padding(vertical = 12.dp)) {
+            picker()
+            CenteredProgress(Modifier.weight(1f).fillMaxWidth())
         }
+    } else {
+        ConsoleContent(
+            settings = consoleSettings,
+            onSettingsChange = updateConsoleSettings,
+            gameConsole = gameConsole,
+            source = source,
+            lead = picker,
+        )
     }
 }
 
@@ -185,34 +187,37 @@ private fun LogSessionPicker(
     // Lit for as long as its list is on screen, not only while the pointer is over
     // it: the list takes the pointer, and the trigger went dark under it otherwise.
     val wash by animateColorAsState(
-        if (hovered || open || shown) NxColor.wash(NxInk.quiet, 0.12f) else Color.Transparent,
+        NxColor.wash(NxInk.main, if (hovered || open || shown) 0.14f else 0.06f),
         animationSpec = Motion.tap.of(),
         label = "logPickerWash",
     )
 
-    val currentLabel = selectedFile?.name ?: s.text("consoleSessionLive")
-
-    Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+    Box {
         Row(
             modifier = Modifier
-                .clip(NxShapes.control)
+                .clip(NxShapes.capsule)
                 .background(wash)
                 .hoverable(interaction)
                 .layerTrigger()
                 .clickable(interactionSource = interaction, indication = null) { open = true }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             NxText(
-                text     = s.text("consoleSessionPickerLabel", currentLabel),
-                color    = NxInk.quiet,
-                style    = NxType.labelSmall,
+                text       = selectedFile?.name ?: s.text("consoleSessionLive"),
+                modifier   = Modifier.widthIn(max = 320.dp),
+                style      = NxType.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color      = NxInk.main,
+                maxLines   = 1,
+                overflow   = TextOverflow.Ellipsis,
             )
             Symbol(
                 icon               = NxIcon.ExpandMore,
-                contentDescription = null,
+                contentDescription = s.text("consoleSessionPickerLabel", selectedFile?.name ?: s.text("consoleSessionLive")),
                 tint               = NxInk.quiet,
-                modifier           = Modifier.size(16.dp).rotate(turn),
+                modifier           = Modifier.size(22.dp).rotate(turn),
             )
         }
         NxChoiceMenu(expanded = open, onDismissRequest = { open = false }, onShownChange = { shown = it }) {

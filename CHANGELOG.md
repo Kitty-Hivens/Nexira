@@ -25,6 +25,21 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A screen over the page leaves the page where it is
+
+- `PagesKeys.Standing` is the page a composition stands on: the one shown, or the one under a screen shown over it. `ProvideWhere` reads it, so the right rail, hidden on the home and on a pack, stays hidden as the settings or the builds of a pack open over them. It took the screen on top for the place, and the whole page moved over for the rail. `PagesHostWidget` draws the same page under, which it kept on its own.
+
+### The packs on the home are picked and dragged
+
+- The shelf goes straight to the pack that is picked. `animateScrollToItem` ran after a place that moved, since the covers change their width at the same time. Now the place is known before either has moved, and the widths and the shelf go there together (`Covers`).
+- The shelves of the home are dragged by the mouse and fly on as under a finger, `draggedByMouse`. A press that became a drag is no click.
+
+### The console stands in the page it is on
+
+- The log lies on a sheet of its own, under one head: which log it is, the levels as capsules with how many lines there are of each, how much there is in all, and the tools. The names, the counts and the hints are set as the rest of the launcher is, and the mono face is the log's and the command line's alone. The line at the foot that repeated the counts is gone.
+- The command and the search are typed in fields of the kit. The way back to the end of the log stands over the log while somebody reads further up, and nothing is said while it follows.
+- `ConsoleContent.lead` puts a choice of logs into the head, as the Logs tab of a pack does.
+
 ### A launch asks once who plays, and waits for the answer
 
 - `GameSessions` of `client-auth` is what a launch asks, and `LaunchSignIn` of the accounts module answers. The launch of a guarded account used to fail, `PackLaunches` parked a request, the accounts module signed in and asked for the code, and the whole launch started over with a session marked as minted for it. Now the code is asked for while the launch waits, and giving it up ends the launch with no error. `TwoFactorLaunchGate`, `LaunchSecondFactor`, `TwoFactorMarks` of the host, `LaunchError.TwoFactorExpired`, `LaunchLogEvent.TwoFactorDetected` and `SessionData.mintedNow` are gone.

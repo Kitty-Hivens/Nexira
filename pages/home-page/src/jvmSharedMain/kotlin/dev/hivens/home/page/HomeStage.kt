@@ -1,9 +1,12 @@
 package dev.hivens.home.page
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -12,20 +15,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,10 +38,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.i18n.api.strings
@@ -71,6 +79,8 @@ import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.LocalViewportExtent
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * The packs played last on a shelf, and the one picked of them on stage: its picture stands wide among the narrow ones,
@@ -108,15 +118,9 @@ fun HomeStage(instance: WidgetInstance) {
         val gap = if (low) 12.dp else 18.dp
         Crossfade(picked, Modifier.matchParentSize(), animationSpec = Motion.pageSwap.of(), label = "stage") { Ground(it) }
         Column(Modifier.padding(top = if (low) 12.dp else 28.dp, bottom = if (low) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-            val shelf = rememberLazyListState()
-            LaunchedEffect(picked.id) { shelf.animateScrollToItem(packs.indexOf(picked).coerceAtLeast(0)) }
+            val shelf = rememberScrollState()
             BandTitle(s.text("homeStageTitle"), shelf = shelf.takeUnless { narrow }, ink = NxMedia.ink)
-            LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                itemsIndexed(packs, key = { _, pack -> pack.id }) { _, pack ->
-                    val here = pack.id == picked.id
-                    Cover(pack, tall, wide, here) { if (here) show(PackPage.show(pack.id)) else pick(pack.id) }
-                }
-            }
+            Covers(packs, picked, shelf, tall, wide) { if (it.id == picked.id) show(PackPage.show(it.id)) else pick(it.id) }
             Column(Modifier.padding(horizontal = StageEdge), verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NxText(
@@ -170,16 +174,74 @@ private fun Ground(pack: PackView) {
     }
 }
 
-/** A pack on the shelf: narrow until it is [picked], then [wide], as its picture is. */
+/**
+ * The shelf itself, with [picked] at its start. One pack grows as another shrinks, so where the picked one ends up is known
+ * before either has moved, and the shelf goes there in the same time as they take. Asked to scroll to a card while the
+ * cards change under it, a list ran after a place that moved.
+ */
 @Composable
-private fun Cover(pack: PackView, tall: Dp, wide: Dp, picked: Boolean, onClick: () -> Unit) {
+internal fun Covers(packs: List<PackView>, picked: PackView, shelf: ScrollState, tall: Dp, wide: Dp, onClick: (PackView) -> Unit) {
+    val slim = tall * SLIM
+    val step = with(LocalDensity.current) { (slim + CoverGap).toPx() }
+    val shares = remember { CoverShares(picked.id) }
+    val place = (packs.indexOf(picked) * step).roundToInt()
+    val move = Motion.panelSlide
+    // The first look is at the place, and only a pick is seen on its way.
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(picked.id, place) {
+        if (!settled) {
+            settled = true
+            shelf.scrollTo(place)
+            return@LaunchedEffect
+        }
+        launch { shares.goTo(picked.id, move.of()) }
+        launch { shelf.animateScrollTo(place, move.of()) }
+    }
+    Row(
+        Modifier.fillMaxWidth().draggedByMouse(shelf).horizontalScroll(shelf).padding(horizontal = StageEdge),
+        horizontalArrangement = Arrangement.spacedBy(CoverGap),
+    ) {
+        packs.forEach { pack ->
+            key(pack.id) { Cover(pack, tall, { lerp(slim, wide, shares.of(pack.id)) }, picked = pack.id == picked.id) { onClick(pack) } }
+        }
+    }
+}
+
+/** How much of the way from slim to wide each cover has gone. They come to one together at every moment, so the shelf keeps its length. */
+private class CoverShares(first: String) {
+    private var from by mutableStateOf(mapOf(first to 1f))
+    private var to by mutableStateOf(first)
+    private var gone by mutableFloatStateOf(1f)
+
+    fun of(id: String): Float {
+        val start = from[id] ?: 0f
+        return start + ((if (id == to) 1f else 0f) - start) * gone
+    }
+
+    suspend fun goTo(id: String, spec: AnimationSpec<Float>) {
+        if (id == to) return
+        // From where each one is now, so a pick made while the last one still moves goes on from there.
+        val now = (from.keys + to).associateWith(::of).filterValues { it > 0f }
+        from = now
+        to = id
+        gone = 0f
+        animate(0f, 1f, animationSpec = spec) { value, _ -> gone = value }
+    }
+}
+
+/** A pack on the shelf, as wide as [width] says at the moment, which is read as it is laid out and not as it is composed. */
+@Composable
+private fun Cover(pack: PackView, tall: Dp, width: () -> Dp, picked: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val width by animateDpAsState(if (picked) wide else tall * 0.68f, Motion.panelSlide.of())
     val light by animateFloatAsState(if (picked || hovered) 0f else 0.28f, Motion.tap.of())
     val card = NxShapes.card
     Box(
-        Modifier.size(width, tall)
+        Modifier
+            .layout { measurable, _ ->
+                val placeable = measurable.measure(Constraints.fixed(width().roundToPx(), tall.roundToPx()))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
             .graphicsLayer { shadowElevation = if (picked) 18.dp.toPx() else 0f; shape = card; clip = true }
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
@@ -198,6 +260,11 @@ private fun Cover(pack: PackView, tall: Dp, wide: Dp, picked: Boolean, onClick: 
         }
     }
 }
+
+/** How wide a cover is that is not picked, of its height. */
+private const val SLIM = 0.68f
+
+private val CoverGap = 16.dp
 
 /** How many packs the shelf holds. All of them are in the grid under it. */
 private const val SHELF = 12

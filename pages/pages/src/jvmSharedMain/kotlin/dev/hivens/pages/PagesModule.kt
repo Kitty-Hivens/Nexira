@@ -12,6 +12,7 @@ import dev.hivens.pages.api.pagesHostProps
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
+import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.pages.api.ScreenView
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
@@ -43,7 +44,6 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
@@ -99,6 +99,7 @@ object PagesKeysContribution : KeyContribution {
             flowSource(start.stateIn(composition.coroutineScope, SharingStarted.Eagerly, startOf(screens.value, record.value?.pagesHost())))
         }
         keys.source(PagesKeys.Shown, sample = { null }) { composition -> flowSource(composition.shownPage().shown) }
+        keys.source(PagesKeys.Standing, sample = { null }) { composition -> flowSource(composition.shownPage().standing) }
         keys.command(PagesKeys.Show) { composition ->
             val page = composition.shownPage()
             command { show -> page.show(show) }
@@ -145,12 +146,25 @@ internal class ShownPage(private val composition: LevelContext) {
     private val start: StateFlow<ScreenId?> = composition.find(PagesKeys.Start)?.state ?: MutableStateFlow(null)
     private val state = MutableStateFlow(composition.find(PagesKeys.Resume)?.state?.value?.takeIf { has(it.screen) } ?: start())
 
+    private val under = MutableStateFlow(state.value?.takeUnless { isOver(it) })
+
     val shown: StateFlow<HistoryEntry?> = state.asStateFlow()
+
+    /** See [PagesKeys.Standing]. */
+    val standing: StateFlow<HistoryEntry?> = under.asStateFlow()
 
     init {
         composition.coroutineScope.launch {
-            combine(screens, start) { _, _ -> }.collect { state.update { now -> now?.takeIf { has(it.screen) } ?: start() } }
+            combine(screens, start) { _, _ -> }.collect { move { now -> now?.takeIf { has(it.screen) } ?: start() } }
         }
+    }
+
+    /** Moves the page shown to what [next] makes of it, and the page stood on with it, that one first. */
+    @Synchronized
+    private fun move(next: (HistoryEntry?) -> HistoryEntry?) {
+        val to = next(state.value)
+        under.value = if (to != null && !isOver(to)) to else under.value?.takeIf { has(it.screen) }
+        state.value = to
     }
 
     /** Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. */
@@ -158,7 +172,7 @@ internal class ShownPage(private val composition: LevelContext) {
         if (!has(show.screen)) return
         val target = HistoryEntry(show.screen, show.values)
         var left: HistoryEntry? = null
-        state.update { now ->
+        move { now ->
             left = now
             if (now?.page == target.page) now else target
         }
@@ -167,13 +181,15 @@ internal class ShownPage(private val composition: LevelContext) {
 
     /** Shows [entry] as it is, where the composition has its screen. */
     fun present(entry: HistoryEntry) {
-        if (has(entry.screen)) state.value = entry
+        if (has(entry.screen)) move { entry }
     }
 
     /** Rewrites values of the page shown, see [HistoryEntry.rewritten]. */
-    fun rewrite(values: Map<String, JsonElement?>) = state.update { it?.rewritten(values) }
+    fun rewrite(values: Map<String, JsonElement?>) = move { it?.rewritten(values) }
 
     private fun start(): HistoryEntry? = start.value?.let { HistoryEntry(it) }
+
+    private fun isOver(entry: HistoryEntry): Boolean = screens.value.any { it.id == entry.screen && it.presentation == ScreenPresentation.Overlay }
 
     // True where nothing says which screens the composition has.
     private fun has(screen: ScreenId): Boolean = screens.value.takeIf { it.isNotEmpty() }?.any { it.id == screen } ?: true

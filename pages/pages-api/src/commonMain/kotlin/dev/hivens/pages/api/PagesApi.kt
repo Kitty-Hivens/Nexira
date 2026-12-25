@@ -20,6 +20,7 @@ object PagesApi {
      * [ScreenView].
      *
      * 1.3: a page says what it is called ([PageKeys.SetName], [name]), and [section] opens a screen the way a rail does.
+     * [PagesKeys.Standing] is the page under a screen shown over it.
      */
     val VERSION: ApiVersion = ApiVersion(1, 3)
 }

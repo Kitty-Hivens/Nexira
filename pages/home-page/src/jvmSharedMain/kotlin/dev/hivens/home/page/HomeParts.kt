@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,15 +70,15 @@ internal fun lowScreen(): Boolean = LocalViewportExtent.current.height.let { it.
 
 /** The heading of a band: large, with how many there are and the arrows of its [shelf] at the far end. [ink] is for one over a picture. */
 @Composable
-internal fun BandTitle(text: String, count: Int? = null, shelf: LazyListState? = null, ink: Color = NxInk.main) {
+internal fun BandTitle(text: String, count: Int? = null, shelf: ScrollableState? = null, ink: Color = NxInk.main) {
     val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxWidth().padding(horizontal = StageEdge), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NxText(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink)
         if (count != null) NxText(count.toString(), fontSize = 18.sp, color = NxInk.quiet)
         Box(Modifier.weight(1f))
         if (shelf != null && (shelf.canScrollForward || shelf.canScrollBackward)) {
-            NxIconButton(NxIcon.ChevronLeft, tint = ink, modifier = Modifier.size(44.dp), contentDescription = null, enabled = shelf.canScrollBackward, onClick = { scope.launch { shelf.animateScrollToItem((shelf.firstVisibleItemIndex - 3).coerceAtLeast(0)) } })
-            NxIconButton(NxIcon.ChevronRight, tint = ink, modifier = Modifier.size(44.dp), contentDescription = null, enabled = shelf.canScrollForward, onClick = { scope.launch { shelf.animateScrollToItem(shelf.firstVisibleItemIndex + 3) } })
+            NxIconButton(NxIcon.ChevronLeft, tint = ink, modifier = Modifier.size(44.dp), contentDescription = null, enabled = shelf.canScrollBackward, onClick = { scope.launch { shelf.turnBack() } })
+            NxIconButton(NxIcon.ChevronRight, tint = ink, modifier = Modifier.size(44.dp), contentDescription = null, enabled = shelf.canScrollForward, onClick = { scope.launch { shelf.turnOn() } })
         }
     }
 }
@@ -98,7 +99,7 @@ internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp
         Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // Beside a heading the arrows have no room on a phone held upright, where a finger moves the shelf.
             BandTitle(title, count, shelf.takeIf { whole >= 400.dp })
-            LazyRow(state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
+            LazyRow(Modifier.draggedByMouse(shelf), state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
         }
     }
 }

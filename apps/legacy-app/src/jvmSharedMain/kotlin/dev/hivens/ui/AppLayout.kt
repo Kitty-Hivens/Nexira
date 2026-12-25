@@ -126,12 +126,13 @@ internal fun ProvideComposition(config: ConfigId, content: @Composable () -> Uni
 }
 
 /**
- * Puts over the composition's level for [content] where it stands: the screen the pages show, which a widget's
- * condition of where it is shown is read against. Nowhere where nothing shows pages.
+ * Puts over the composition's level for [content] where it stands: the page the pages module says it stands on, which a
+ * widget's condition of where it is shown is read against. A screen shown over that page is no other place, or the frame
+ * would be arranged anew behind it. Nowhere where nothing shows pages.
  */
 @Composable
 internal fun ProvideWhere(content: @Composable () -> Unit) {
-    val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
+    val shown = (rememberScopedSource(PagesKeys.Standing).valueOrNull() ?: rememberScopedSource(PagesKeys.Shown).valueOrNull())?.screen
     val where = remember(shown) { setOfNotNull(shown?.value) }
     ProvideScoped(CompositionKeys.Where, where, content)
 }

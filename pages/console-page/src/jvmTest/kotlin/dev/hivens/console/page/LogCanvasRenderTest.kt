@@ -34,7 +34,9 @@ class LogCanvasRenderTest {
         LogEntry("[Render thread/INFO] loaded chunk ($i) with entities and a fairly long tail t=$i", type, "12:00:00")
     }
 
-    private fun renderAndCountMeasured(scrollTo: Float?): Long {
+    private fun renderAndCountMeasured(scrollTo: Float?): Long = rendered(scrollTo).cache.measuredCount
+
+    private fun rendered(scrollTo: Float?): LogCanvasState {
         val models = buildLineModels(
             all = bigBuffer(5000),
             filterInfo = true, filterWarn = true, filterError = true,
@@ -42,7 +44,7 @@ class LogCanvasRenderTest {
             showTimestamps = false,
         )
         var stateRef: LogCanvasState? = null
-        val scene = TestScene(width = 900, height = 400, density = Density(1f)) {
+        val scene = TestScene(width = 900, height = HEIGHT, density = Density(1f)) {
             val state = rememberLogCanvasState().also { stateRef = it }
             if (scrollTo != null) state.scroll.scrollTo(scrollTo)
             Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -58,7 +60,7 @@ class LogCanvasRenderTest {
                     errorColor = Color.Red,
                     selectionColor = Color(0x33FFFFFF),
                     startPadPx = 10f,
-                    topPadPx = 4f,
+                    topPadPx = TOP_PAD,
                     gutterWidthPx = 3f,
                     contentKey = "static",
                 )
@@ -70,7 +72,7 @@ class LogCanvasRenderTest {
         } finally {
             scene.close()
         }
-        return stateRef!!.cache.measuredCount
+        return stateRef!!
     }
 
     @Test
@@ -85,5 +87,17 @@ class LogCanvasRenderTest {
         // Jump into the middle; still only a bounded number of lines should measure.
         val measured = renderAndCountMeasured(scrollTo = 40_000f)
         assertTrue(measured in 12..300, "expected a bounded measure count after scroll, got $measured of 5000")
+    }
+
+    @Test
+    fun theLastLineIsWholeAtTheEndOfTheLog() {
+        val state = rendered(scrollTo = null)
+        val foot = TOP_PAD + state.heightIndex.totalHeight - state.scroll.offsetPx
+        assertTrue(foot <= HEIGHT - TOP_PAD, "the last line ends at $foot of $HEIGHT")
+    }
+
+    private companion object {
+        const val HEIGHT = 400
+        const val TOP_PAD = 12f
     }
 }

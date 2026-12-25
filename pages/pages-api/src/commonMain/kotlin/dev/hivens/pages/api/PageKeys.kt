@@ -45,6 +45,13 @@ object PagesKeys {
     val Shown = SourceKey<HistoryEntry?>("pages.shown", ScopeLevel.Composition)
 
     /**
+     * The page the composition stands on: [Shown], or the page left under it where that is a screen shown over the page
+     * ([ScreenPresentation.Overlay]). What the frame around the pages is arranged by, so nothing in it moves as such a
+     * screen opens. Null where the first page shown is one over, with nothing under it.
+     */
+    val Standing = SourceKey<HistoryEntry?>("pages.standing", ScopeLevel.Composition)
+
+    /**
      * The page a composition drawn anew goes on from, as it stood when its level was made: answered by whatever keeps
      * where the composition stood, the history module, so an interface that starts over does not show its start
      * first. Read once by the pages module, which starts on the start where nothing answers it.
