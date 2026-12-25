@@ -175,6 +175,9 @@ internal class VideoFetches(
 
     private fun say(url: String, state: VideoFetch) = states.update { it + (url to state) }
 
+    /** Whether the video of [url] is there with no other on its way. Its fetch may still be ending. */
+    private fun isThere(url: String): Boolean = (states.value[url] as? VideoFetch.Ready)?.let { it.next == null } == true
+
     private fun fileOf(url: String): Path? = (states.value[url] as? VideoFetch.Ready)?.file
 
     /** What is oldest goes first, and this is how old a video is. */
@@ -194,7 +197,7 @@ internal class VideoFetches(
      */
     @Synchronized
     private fun makeRoom(ended: Job?, fetched: Path?) {
-        val underWay = running.filterValues { fetched == null || it !== ended }.keys.mapTo(HashSet()) { nameOf(it, null) }
+        val underWay = running.filter { (url, job) -> if (job === ended) fetched == null else !isThere(url) }.keys.mapTo(HashSet()) { nameOf(it, null) }
         val shown = held.keys.mapNotNullTo(HashSet(), ::fileOf)
         val (abouts, videos) = files().partition { it.fileName.toString().endsWith(ABOUT) }
         val left = videos.toMutableList()

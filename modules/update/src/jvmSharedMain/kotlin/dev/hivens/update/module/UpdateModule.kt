@@ -255,6 +255,7 @@ internal class LauncherUpdate(
     }
 
     fun fetch() {
+        notice.withdraw()
         runner?.fetch()
     }
 

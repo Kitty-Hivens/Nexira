@@ -69,11 +69,19 @@ class SetStore(val root: Path) {
      * them was not given up.
      */
     fun givenUp(version: String): GivenUp? {
-        if (!sets.isDirectory()) return null
-        val made = sets.listDirectoryEntries().mapNotNull { set(it.name) }.filter { it.index.version == version }
-        val reasons = made.map { it.givenUp() }
+        val reasons = setsOf(version).map { it.givenUp() }
         return if (null in reasons) null else reasons.firstOrNull()
     }
+
+    /** Lets the installed launcher start [version] again. A set whose index did not check is dropped, so that it is made anew. */
+    fun allowAgain(version: String) {
+        for (set in setsOf(version)) {
+            if (set.givenUp()?.cause == GivenUp.Cause.Refused) drop(set.dir) else set.forgetGivenUp()
+        }
+    }
+
+    private fun setsOf(version: String): List<InstalledSet> =
+        if (sets.isDirectory()) sets.listDirectoryEntries().mapNotNull { set(it.name) }.filter { it.index.version == version } else emptyList()
 
     private fun pointed(pointer: Path): InstalledSet? =
         if (pointer.exists()) runCatching { pointer.readText().trim() }.getOrNull()?.let(::set) else null

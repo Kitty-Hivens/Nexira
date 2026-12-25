@@ -74,7 +74,7 @@ import kotlin.system.exitProcess
  * person is asked first, and a version that is ready is started from here. Closing the dialog leaves the update going.
  *
  * A critical or mandatory update cannot be closed from the backdrop, and a mandatory one offers to quit instead of later.
- * One that did not start holds nobody, since nothing here gets it running.
+ * One that did not start holds nobody, and is given another start where the person asks for it.
  */
 @Composable
 fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
@@ -112,15 +112,19 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
                 Column(Modifier.padding(24.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Symbol(
-                            icon = if (blocking && !ready) NxIcon.Warning else NxIcon.CloudDownload,
+                            icon = if (blocking && !ready || givenUp != null) NxIcon.Warning else NxIcon.CloudDownload,
                             contentDescription = null,
-                            tint = if (blocking && !ready) NxColor.status(Status.Error) else NxColor.lead(),
+                            tint = when {
+                                givenUp != null -> NxColor.status(Status.Warning)
+                                blocking && !ready -> NxColor.status(Status.Error)
+                                else -> NxColor.lead()
+                            },
                             modifier = Modifier.size(32.dp),
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             NxText(title, style = NxType.titleLarge, color = if (blocking && !ready) NxColor.status(Status.Error) else NxInk.main, fontWeight = FontWeight.Bold)
-                            NxText(s.text("updateVersion", view.target.orEmpty()), style = NxType.bodySmall, color = NxInk.quiet)
+                            NxText(if (givenUp != null) s.text("updateGivenUpStays", view.running) else s.text("updateVersion", view.target.orEmpty()), style = NxType.bodySmall, color = NxInk.quiet)
                         }
                     }
 
@@ -139,24 +143,7 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
                     NxDivider(color = NxInk.line)
                     Spacer(Modifier.height(16.dp))
 
-                    NxText(s.text("updateHighlights"), style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    // Release notes run long, so the box shows where in them the reader is and gives a bar to drag.
-                    val notesScroll = rememberScrollState()
-                    val notesHover = remember { MutableInteractionSource() }
-                    val notesHovered by notesHover.collectIsHoveredAsState()
-                    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).hoverable(notesHover)) {
-                        ReleaseNotes(
-                            markdown = view.notes?.takeIf { it.isNotBlank() } ?: s.text("updateNoChangelog"),
-                            modifier = Modifier.padding(12.dp).verticalScroll(notesScroll),
-                        )
-                        NxVerticalScrollbar(
-                            state = notesScroll,
-                            revealed = notesHovered || notesScroll.isScrollInProgress,
-                            modifier = Modifier.align(Alignment.CenterEnd).matchParentSize().wrapContentWidth(Alignment.End),
-                        )
-                    }
-                    Spacer(Modifier.height(16.dp))
+                    if (givenUp != null) DidNotStart(givenUp.reason) else Highlights(view.notes)
 
                     AnimatedVisibility(visible = working, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                         Progress(phase, view.link)
@@ -167,11 +154,6 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
                             title = s.text("updateErrorTitle"),
                             text = failed.reason.ifBlank { s.text("updateErrorUnknown") } + if (failed.retrying) "\n" + s.text("updateRetriesItself") else "",
                         )
-                        Spacer(Modifier.height(16.dp))
-                    }
-
-                    if (givenUp != null) {
-                        Banner(listOf(givenUp.reason, s.text("updateGivenUpStays", view.running)).filter { it.isNotBlank() }.joinToString("\n"))
                         Spacer(Modifier.height(16.dp))
                     }
 
@@ -202,6 +184,7 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
                                     primaryFocus,
                                     fetch,
                                 )
+                            givenUp != null && fetch != null -> Primary(s.text("updateTryAgain"), NxColor.lead(), primaryFocus, fetch)
                             phase is UpdatePhase.Failed && check != null -> Primary(s.text("updateRetry"), NxColor.lead(), primaryFocus, check)
                             working -> {
                                 val fill = NxColor.wash(NxColor.lead(), 0.5f)
@@ -215,6 +198,41 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** What the new version brings. The notes run long, so the box shows where in them the reader is and gives a bar to drag. */
+@Composable
+private fun Highlights(notes: String?) {
+    val s = nexiraStrings()
+    NxText(s.text("updateHighlights"), style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    val notesScroll = rememberScrollState()
+    val notesHover = remember { MutableInteractionSource() }
+    val notesHovered by notesHover.collectIsHoveredAsState()
+    NxSurface(kind = SurfaceKind.Field, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).hoverable(notesHover)) {
+        ReleaseNotes(
+            markdown = notes?.takeIf { it.isNotBlank() } ?: s.text("updateNoChangelog"),
+            modifier = Modifier.padding(12.dp).verticalScroll(notesScroll),
+        )
+        NxVerticalScrollbar(
+            state = notesScroll,
+            revealed = notesHovered || notesScroll.isScrollInProgress,
+            modifier = Modifier.align(Alignment.CenterEnd).matchParentSize().wrapContentWidth(Alignment.End),
+        )
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** Why the version did not start and what can be done about it, in place of what it brings. */
+@Composable
+private fun DidNotStart(reason: String) {
+    val s = nexiraStrings()
+    if (reason.isNotBlank()) {
+        NxText(reason, style = NxType.bodyLarge, color = NxInk.main)
+        Spacer(Modifier.height(8.dp))
+    }
+    NxText(s.text("updateGivenUpHint"), style = NxType.bodyMedium, color = NxInk.quiet)
+    Spacer(Modifier.height(24.dp))
 }
 
 @Composable

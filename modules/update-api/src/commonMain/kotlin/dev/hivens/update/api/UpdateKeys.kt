@@ -23,7 +23,10 @@ object UpdateKeys {
     /** Asks the release sources now instead of at the planned time, and tries a failed update again at once. */
     val Check: CommandKey<Unit> = CommandKey(CHECK_ID, ScopeLevel.App)
 
-    /** Fetches the update that is [UpdatePhase.Available], and keeps at it across restarts until it is made. */
+    /**
+     * Fetches the update that is [UpdatePhase.Available], and keeps at it across restarts until it is made. One that is
+     * [UpdatePhase.RolledBack] is made ready once more.
+     */
     val Fetch: CommandKey<Unit> = CommandKey(FETCH_ID, ScopeLevel.App)
 
     /** Starts the launcher again on the set that is [UpdatePhase.Ready]. Does nothing in any other phase. */

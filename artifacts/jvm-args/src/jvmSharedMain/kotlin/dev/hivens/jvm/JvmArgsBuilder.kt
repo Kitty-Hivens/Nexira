@@ -57,10 +57,13 @@ data class JvmConfig(
     fun toArgString(javaMajor: Int? = null): String = toArgs(javaMajor).joinToString(" ")
 
     companion object {
+        /** Written by the builder once and an option of no Java, so it is dropped where it is read. */
+        private const val NO_SUCH_OPTION = "-XX:+AutoSharedArchiveAtExit"
+
         // Flags the builder emits regardless of GC -- recognized under any choice.
         private val GENERAL_BOOLEANS = setOf(
             "-XX:+UseG1GC", "-XX:+UseParallelGC", "-XX:+UseZGC", "-XX:+UseShenandoahGC", "-XX:+UseSerialGC",
-            "-XX:+AutoSharedArchiveAtExit", "-XX:-TieredCompilation",
+            "-XX:-TieredCompilation",
             "-XX:+AlwaysPreTouch", "-XX:+DisableExplicitGC", "-XX:+UseLargePages",
             "-XX:+UnlockDiagnosticVMOptions", "-XX:+UseTransparentHugePages", "-XX:+UseNUMA",
             "-XX:+HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError",
@@ -149,7 +152,6 @@ data class JvmConfig(
             val cds = when {
                 value("-XX:SharedArchiveFile=") != null -> CdsConfig(CdsConfig.Mode.UseArchive, value("-XX:SharedArchiveFile="))
                 value("-XX:ArchiveClassesAtExit=") != null -> CdsConfig(CdsConfig.Mode.ArchiveAtExit, value("-XX:ArchiveClassesAtExit="))
-                has("-XX:+AutoSharedArchiveAtExit") -> CdsConfig(CdsConfig.Mode.AutoArchive)
                 else -> CdsConfig.Disabled
             }
             val jit = JitConfig(
@@ -181,7 +183,7 @@ data class JvmConfig(
                 )
             } ?: JfrConfig.Disabled
 
-            val custom = toks.filterNot { isModelled(it, gc) }
+            val custom = toks.filterNot { it == NO_SUCH_OPTION || isModelled(it, gc) }
             return JvmConfig(gc, g1, zgc, shenandoah, cds, jit, perf, jfr, custom)
         }
 
@@ -375,8 +377,6 @@ data class CdsConfig(
 ) {
     enum class Mode {
         Disabled,
-        /** JDK 19+: dump archive at JVM exit, reuse on next launch automatically. */
-        AutoArchive,
         /** Explicit: write archive to [archivePath] at exit. */
         ArchiveAtExit,
         /** Explicit: read archive from [archivePath] (requires prior dump). */
@@ -385,7 +385,6 @@ data class CdsConfig(
 
     fun toArgs(): List<String> = when (mode) {
         Mode.Disabled -> emptyList()
-        Mode.AutoArchive -> listOf("-XX:+AutoSharedArchiveAtExit")
         // archivePath-less paths silently produce no flag; warn so a
         // misconfigured preset doesn't pretend CDS is on. UI dialog is
         // the proper validation seam; a runtime safety net is cheap.

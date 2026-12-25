@@ -49,8 +49,10 @@ data class GivenUp(val cause: Cause, val detail: String? = null) {
 internal fun InstalledSet.keepGivenUp(why: GivenUp) =
     dir.resolve(GIVEN_UP).writeText(listOfNotNull(why.cause.name, why.detail).joinToString("\n"))
 
+/** Takes back that the set was given up, and with it the count of its starts. */
 internal fun InstalledSet.forgetGivenUp() {
     val _ = Files.deleteIfExists(dir.resolve(GIVEN_UP))
+    val _ = Files.deleteIfExists(dir.resolve(STARTING))
 }
 
 /** Why the set was given up, or null where it was not. */

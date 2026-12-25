@@ -172,6 +172,43 @@ class UpdateRunnerTest {
     }
 
     @Test
+    fun `one that did not start is ready again where the person asks for it, and told of again where it fails again`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        val runner = runner("2.5.0", at("2.5.1"), { v251 }, ask = true)
+        runner.once()
+        served.clear()
+
+        runner.fetch()
+        runner.once()
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertEquals("2.5.1", store.current()?.index?.version)
+        assertTrue(served.none { it.endsWith(".layer") }, "the set is there and nothing of it is fetched: $served")
+        assertEquals(UpdatePhase.Ready, runner("2.5.0", at("2.5.1"), { v251 }).state.value.phase)
+
+        giveUp(store.current()!!)
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        assertEquals(listOf(failed, failed), told.toList())
+    }
+
+    @Test
+    fun `one whose index did not check is made anew where the person asks for it`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        val broken = store.current()!!
+        broken.dir.resolve("index.sig").writeText("cut")
+        broken.dir.resolve(".given-up").writeText("${GivenUp.Cause.Refused}\nthe signature does not check")
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+
+        runner.fetch()
+        runner.once()
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertTrue(store.current()!!.dir.resolve("index.sig").readText() != "cut", "the broken set was kept")
+    }
+
+    @Test
     fun `the version after one that did not start is made as any other`() = runBlocking {
         runner("2.4.8", at("2.5.0"), { v250 }).once()
         giveUp(store.current()!!)

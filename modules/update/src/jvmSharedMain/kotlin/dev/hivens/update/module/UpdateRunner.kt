@@ -79,8 +79,9 @@ fun interface NetworkWatch {
  * ([fetch]), and from then on it is fetched like any other, across restarts, until it is made.
  *
  * A release whose set the installed launcher gave up on stays [UpdatePhase.RolledBack], for the reason [explain] gives,
- * until there is another version. It is neither fetched nor switched to again. [tell] is asked to tell the person of it
- * and answers whether it could, and is not asked about the same version twice, across restarts.
+ * until there is another version or the person asks for it again ([fetch]). It is neither fetched nor switched to
+ * meanwhile. [tell] is asked to tell the person of it and answers whether it could, and is not asked about one failure
+ * twice, across restarts.
  */
 class UpdateRunner(
     private val store: SetStore,
@@ -109,6 +110,10 @@ class UpdateRunner(
     @Volatile
     private var told: String? = restoredKept?.told
 
+    /** The version given up on that the person asked for again, until an attempt takes it up. */
+    @Volatile
+    private var again: String? = null
+
     /** The update as it is now. */
     val state: StateFlow<UpdateView> = mutable.asStateFlow()
 
@@ -119,9 +124,13 @@ class UpdateRunner(
         val _ = wake.trySend(Unit)
     }
 
-    /** Fetches the release that is [UpdatePhase.Available], now and on every attempt after until it is made. */
+    /**
+     * Fetches the release that is [UpdatePhase.Available], now and on every attempt after until it is made. One that is
+     * [UpdatePhase.RolledBack] is given one more start.
+     */
     fun fetch() {
         val target = state.value.target ?: return
+        if (state.value.phase is UpdatePhase.RolledBack) again = target
         approved = target
         save(state.value)
         checkNow()
@@ -189,6 +198,11 @@ class UpdateRunner(
                 it.copy(phase = UpdatePhase.UpToDate, target = null, notes = null, urgency = UpdateUrgency.Normal, page = null, layers = emptyList(), link = null, lastChecked = checked)
             }
             return Outcome.Done
+        }
+        if (again == location.version) {
+            store.allowAgain(location.version)
+            told = null
+            again = null
         }
         store.givenUp(location.version)?.let { why ->
             publish {

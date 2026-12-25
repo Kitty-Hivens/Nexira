@@ -64,7 +64,7 @@ sealed interface UpdatePhase {
 
     /**
      * The set of [from] would not start, for [reason] in the person's language, and the launcher went back to the one
-     * before it. It is not offered again: the phase lasts until there is another version.
+     * before it. It is not offered again: the phase lasts until there is another version or [UpdateKeys.Fetch] asks for this one.
      */
     data class RolledBack(val from: String, val reason: String) : UpdatePhase
 }

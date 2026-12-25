@@ -54,6 +54,11 @@ internal class GivenUpNotice(
         return true
     }
 
+    /** Takes the notice back, for an update that is tried again. */
+    fun withdraw() {
+        board?.dismiss(SOURCE_KEY)
+    }
+
     private companion object {
         const val SOURCE_KEY = "launcher.update.given-up"
     }

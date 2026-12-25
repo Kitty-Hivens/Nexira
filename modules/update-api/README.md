@@ -21,7 +21,7 @@ change?.invoke(SettingsChange { it.copy(mode = LauncherUpdateMode.Ask) })
 |-----------------------------|--------------------------------------------------------------------------------------------------------|
 | `UpdateKeys.State`          | The update as it is now, an `UpdateView`. `UpdatePhase.Unavailable` says why this launcher takes none. |
 | `UpdateKeys.Check`          | Asks now instead of at the planned time, and tries a failed update again at once.                      |
-| `UpdateKeys.Fetch`          | Fetches the update that is `Available`, and keeps at it across restarts until it is made.              |
+| `UpdateKeys.Fetch`          | Fetches the update that is `Available` until it is made, and makes a `RolledBack` one ready once more. |
 | `UpdateKeys.Restart`        | Starts the launcher again on the set that is `Ready`. Does nothing in any other phase.                 |
 | `UpdateKeys.ShowDetails`    | Asks whatever draws the update to show its details. `DetailsAsked` counts the asks.                    |
 | `UpdateKeys.Settings`       | What the person chose, a `LauncherUpdateSettings`: the mode, the channel, nightlies, the floor.        |

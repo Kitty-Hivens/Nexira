@@ -25,6 +25,62 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A video under a finger, and what the cache of videos keeps
+
+- A finger pauses a video on a page: the sign in its middle is there with the controls while it plays. Nothing among them paused it.
+- `FullScreen.entered` is whether the player brought the window to the full screen. Where the window was there before, Escape took the launcher out of it and the closing sign was missing. Now both close the video and the window stays.
+- A video that is turned back to plays, unless the person paused it. One that had ended on its page is shown on the full screen, where it led on to the next at once.
+- The time of a video keeps clear of the name and the volume, and stands over the timeline where the row has no room for it.
+- `video-cache` holds to its 600 MB with what stopped and failed fetches left, which nothing counted or deleted. The file watched or written longest ago goes first, and a video that is shown stays (`VideoFetchKeys.Hold` and `Release`).
+- The qualities of a page are asked again once ffmpeg is there (`VideoFetcher.dependsOn`). They were kept as they were without it.
+- `extract-audio` and `write-thumbnail` in a person's own yt-dlp configuration put nothing in the place of a video. Cookies and a proxy named there still work.
+- A finger resting on a measure of a player, the closing strip of the right panel or a skin figure does not open the layout's menu.
+- Switching the hardware decoding of a linked wallpaper does not pause the music (`WallpaperLink`).
+
+### Who a game is played as, and for how long the session is good
+
+- A launch renews a session of a `RefreshableAuthProvider` whose token would not last four hours more (`SessionRenewals`, one renewal at a time with the one of the start). The game was given the stored one, and after a day the services of Minecraft answered 401. The new refresh token is written before the rest of the renewal can fail. Refused, the pack starts offline and says so. With no network it starts on the token there is, under the account's own uuid.
+- `SessionStore.signedIn` holds the provider the sign-in came from, and the launch, the skin uploads and the startup go by it. An account signed in without being kept was shown and not played where the store held another of the same provider, and was refused where another provider had a player of the same name.
+- A launch that waits at the sign-in is cancelled from the pack's own control. `TwoFactorPromptHost` left the host for `accounts-nx`, under the same widget kind.
+- A refused sign-in is told in the language of the interface: `SignInError` has a code for each reason a person can act on, and `SecondFactorQuestion.error` is one, which makes `nexira.accounts` 6.0. How each sign-in ended is in `launcher.log`.
+- The notice of a session that was not renewed says that the game starts offline, where it named the old session. The one that asks for a sign-in opens the accounts.
+- An answer of the bridge or of Microsoft that cannot be read is no longer quoted in the log, where part of a token could stand, and `Redactor` covers the names those answers use.
+- `AuthProvider.gameUserType` names the account to the game, `msa` for Microsoft, which went as `mojang`.
+
+### What a launch takes from a pack's record
+
+- A pack of the mirror installed before `CachedManifestSnapshot.javaDeclared` runs on the Java its author named. `SourcePackWork.namesJava` settles a record that does not hold it, and `IJavaManager.forLaunch` is the one order of who names a Java, for the launch and for the settings of a pack.
+- `JavaFlags` holds which Java has which option of the builder. The launch leaves out what the Java that runs would refuse and names it in the console: `-XX:+ZGenerational` saved for a pack on 17 kept it from starting. The builder's automatic archive of classes wrote an option of no Java and is gone.
+- The first session of a pack does not shrink its automatic heap: `HeapDeriver` is handed the baseline where nothing was derived yet.
+- Minecraft before 1.7.3 is started with a warning that it has no sounds, and one that opens its window through SDL is refused by name on a phone, whose natives have GLFW alone.
+- Stop pressed on a phone as the game connects reaches it.
+- `SettingsService` writes a field that the file holds already, and of the rest only what is not the default. After a lost `settings.json` the first save wrote every default, and a module opened later took those over its own.
+
+### What the player keeps in a pack
+
+- `ResourcePackChoice.merge` decides over `options.txt` for archives and for the mirror alike: the selection is the player's until a build selects others. An update never deletes the file, and a repair and the catch-up of a mirror pack leave it alone. A version of an archive that shipped none any more took the player's keys and video settings with it.
+- `BuildEntry.switchable` is an optional mod and nothing else, whatever a source marks. `placed` is gone from `switches`, `carried` and `Switched`.
+- `PackBuild.servedAsLatest` carries the source's own pointer, so the latest build of a pack's settings is the one a check offers.
+- The Content tab lists a pack while an update or a repair holds its lock (`OffPacks.putBackIfFree`). A switch that could not be written goes back and says so.
+- Resource and shader packs are installed while the pack's game runs, and a refused install is no failure with a retry. A restore point asks before it rewrites the pack. The arrow over the catalogue goes back to the pack instead of opening it again.
+
+### The console on a phone, the home's shelf, the right rail
+
+- The picker, the levels and the tools of `ConsoleHead` wrap apart, and the line of the search gives its signs a line of their own where the field would get under 220 dp. On an upright phone the levels were squeezed to nothing. The count of lines is taken from one `LineModels`, the console's own window has room at its sides, and closing the search clears it.
+- `HeldAtPick` keeps the shelf of the home at the pick through a resize until somebody scrolls it, and the covers always come to their whole width. A drag of the mouse is one scroll, so a press catches a flying shelf and a slow drag counts.
+- The swipe that folds the right rail starts at a finger's distance for a mouse too, and a click that moved by a pixel is a click.
+- The window's buttons go in full screen. The menu of a text field is in the language of the interface, and an item that is off is drawn off and does nothing.
+- What was left of the formal address in Russian and German is informal.
+
+### A window refused by the GPU, and an update that did not start
+
+- `AppWindows` opens a window refused with OpenGL once more for the processor, which draws every later one, and fills in `WindowSpec.surface` itself. The launcher ended there with nothing on the screen.
+- An update that did not start is told once, with its reason, and not offered again until there is another version or the person asks for it: the dialog has a button, which fires `UpdateKeys.Fetch`, and `SetStore.allowAgain` takes the marks of the failed start off the set. `SetHandOff` leaves the cause in the set (`GivenUp`), and `UpdateRunner` answers `UpdatePhase.RolledBack`, which nothing produced. It was called ready at every start. The about page names which launcher runs, `UpdateKeys.Origin`, `nexira.update` 3.1.
+- A start handed to a set ends the probation of a whole-file update, whose watchdog put the old AppImage back.
+- `RasterLimits` takes 4096 by 4096, the largest skin there is, still read off the header before anything is decoded.
+- The dialog that installs a project offers to read the packs again after fifteen seconds, and a read that timed out ends as a failure.
+- The interface as the last session of arranging found it is kept among the presets.
+
 ### Modules for a phone alone are plain Android libraries
 
 - `android-context`, `clipboard-android`, `opener-android`, `backgrounds-tilt`, `file-picker-android`, `playback-media3` and `raster-android` were multiplatform projects with one target and no tests, and every build warned of their unused source sets. They apply `com.android.library` now, their sources lie in `src/main`, and what they share is set once in the root build file. The application carries the same 111 modules and the same services as before.

@@ -138,18 +138,22 @@ public final class dev/hivens/video/fetch/api/VideoFetchKeys {
 	public final fun getAbout ()Ldev/hivens/scope/SourceKey;
 	public final fun getFetch ()Ldev/hivens/scope/CommandKey;
 	public final fun getFetches ()Ldev/hivens/scope/SourceKey;
+	public final fun getHold ()Ldev/hivens/scope/CommandKey;
+	public final fun getRelease ()Ldev/hivens/scope/CommandKey;
 	public final fun getSetQuality ()Ldev/hivens/scope/CommandKey;
 	public final fun getStop ()Ldev/hivens/scope/CommandKey;
 }
 
 public abstract interface class dev/hivens/video/fetch/api/VideoFetcher : dev/hivens/module/api/ModuleContribution {
 	public fun about (Ljava/lang/String;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun dependsOn (Ldev/hivens/services/LevelServices;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fetch (Ljava/lang/String;Ljava/lang/Integer;Ldev/hivens/video/fetch/api/VideoTarget;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun takes (Ljava/lang/String;)Z
 }
 
 public final class dev/hivens/video/fetch/api/VideoFetcher$DefaultImpls {
 	public static fun about (Ldev/hivens/video/fetch/api/VideoFetcher;Ljava/lang/String;Ldev/hivens/services/LevelServices;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun dependsOn (Ldev/hivens/video/fetch/api/VideoFetcher;Ldev/hivens/services/LevelServices;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun getSettings (Ldev/hivens/video/fetch/api/VideoFetcher;)Ljava/util/List;
 }
 
@@ -167,15 +171,10 @@ public final class dev/hivens/video/fetch/api/VideoQuality {
 }
 
 public final class dev/hivens/video/fetch/api/VideoTarget {
-	public static final field Companion Ldev/hivens/video/fetch/api/VideoTarget$Companion;
 	public fun <init> (Ljava/nio/file/Path;Ljava/lang/String;)V
 	public final fun file (Ljava/lang/String;)Ljava/nio/file/Path;
 	public final fun finished (Ljava/lang/Iterable;)Ljava/lang/String;
 	public final fun getFolder ()Ljava/nio/file/Path;
 	public final fun getName ()Ljava/lang/String;
-}
-
-public final class dev/hivens/video/fetch/api/VideoTarget$Companion {
-	public final fun isLeftover (Ljava/lang/String;)Z
 }
 

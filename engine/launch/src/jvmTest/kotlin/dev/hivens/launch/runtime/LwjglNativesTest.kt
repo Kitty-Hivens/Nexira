@@ -36,7 +36,7 @@ class LwjglNativesTest {
             val sdl = runtime(listOf("org.lwjgl:lwjgl:3.4.3-mojang", "org.lwjgl:lwjgl-sdl:3.4.3-mojang"))
 
             assertFalse(opensWindow(sdl, phone))
-            assertTrue(opensWindow(sdl, phone + jar("later.jar", "arm64/libSDL3.so")), "natives that bring it are enough")
+            assertTrue(opensWindow(sdl, phone + listOf(jar("later.jar", "arm64/libSDL3.so"))), "natives that bring it are enough")
             assertTrue(opensWindow(runtime(listOf("org.lwjgl:lwjgl:3.4.1", "org.lwjgl:lwjgl-glfw:3.4.1")), phone), "26.2 and older")
         } finally {
             dir.toFile().deleteRecursively()

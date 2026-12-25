@@ -129,9 +129,10 @@ class JvmArgsBuilderTest {
     }
 
     @Test
-    fun `CDS auto-archive works without a path`() {
-        val args = CdsConfig(mode = CdsConfig.Mode.AutoArchive).toArgs()
-        assertEquals(listOf("-XX:+AutoSharedArchiveAtExit"), args)
+    fun `an archive option of no Java that was saved once is dropped as it is read`() {
+        val args = JvmConfig.fromArgs("-XX:+UseG1GC -XX:+AutoSharedArchiveAtExit -Dmine=1").toArgs()
+        assertTrue("-XX:+AutoSharedArchiveAtExit" !in args)
+        assertTrue("-Dmine=1" in args)
     }
 
     @Test

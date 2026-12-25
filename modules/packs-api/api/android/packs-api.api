@@ -115,6 +115,7 @@ public final class dev/hivens/packs/api/BuildEntry {
 	public final fun getSha1 ()Ljava/lang/String;
 	public final fun getSide ()Ldev/hivens/packs/api/EntrySide;
 	public final fun getSize ()J
+	public final fun getSwitchable ()Z
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getVersion ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -148,20 +149,20 @@ public final class dev/hivens/packs/api/BuildReader$DefaultImpls {
 
 public final class dev/hivens/packs/api/CachedManifestSnapshot {
 	public static final field Companion Ldev/hivens/packs/api/CachedManifestSnapshot$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Z)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()I
 	public final fun component5 ()Ldev/hivens/packs/api/SignInNeed;
-	public final fun component6 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Z)Ldev/hivens/packs/api/CachedManifestSnapshot;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;ZILjava/lang/Object;)Ldev/hivens/packs/api/CachedManifestSnapshot;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Ljava/lang/Boolean;)Ldev/hivens/packs/api/CachedManifestSnapshot;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/CachedManifestSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILdev/hivens/packs/api/SignInNeed;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/hivens/packs/api/CachedManifestSnapshot;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthRequirement ()Ldev/hivens/packs/api/SignInNeed;
 	public final fun getDeclaredJava ()Ljava/lang/Integer;
-	public final fun getJavaDeclared ()Z
+	public final fun getJavaDeclared ()Ljava/lang/Boolean;
 	public final fun getJavaMajor ()I
 	public final fun getLoaderName ()Ljava/lang/String;
 	public final fun getLoaderVersion ()Ljava/lang/String;
@@ -183,6 +184,10 @@ public final synthetic class dev/hivens/packs/api/CachedManifestSnapshot$$serial
 
 public final class dev/hivens/packs/api/CachedManifestSnapshot$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/packs/api/CachedManifestSnapshotKt {
+	public static final fun runsOnBy (Ldev/hivens/packs/api/PackInstance;Ldev/hivens/packs/api/PackWorks;)Ldev/hivens/packs/api/CachedManifestSnapshot;
 }
 
 public final class dev/hivens/packs/api/CompatChange : java/lang/Enum {
@@ -652,12 +657,10 @@ public final class dev/hivens/packs/api/OperationStatus$SourceRefused : dev/hive
 }
 
 public final class dev/hivens/packs/api/OptionalContentKt {
-	public static final fun carried (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
-	public static synthetic fun carried$default (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun carried (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;)Ljava/util/List;
 	public static final fun problems (Ldev/hivens/packs/api/BuildContents;Ljava/util/Map;)Ljava/util/Map;
 	public static final fun switched (Ldev/hivens/packs/api/BuildContents;Ljava/util/Map;Ljava/lang/String;Z)Ljava/util/Map;
-	public static final fun switches (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/util/Map;
-	public static synthetic fun switches$default (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/Map;
+	public static final fun switches (Ldev/hivens/packs/api/BuildContents;Ljava/util/List;)Ljava/util/Map;
 	public static final fun toggles (Ldev/hivens/packs/api/BuildContents;Ljava/util/Map;)Ljava/util/List;
 	public static synthetic fun toggles$default (Ldev/hivens/packs/api/BuildContents;Ljava/util/Map;ILjava/lang/Object;)Ljava/util/List;
 }
@@ -722,11 +725,12 @@ public final class dev/hivens/packs/api/PackArt$Companion {
 }
 
 public final class dev/hivens/packs/api/PackBuild {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Long;
 	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Z
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -735,8 +739,8 @@ public final class dev/hivens/packs/api/PackBuild {
 	public final fun component7 ()Ljava/lang/Integer;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;)Ldev/hivens/packs/api/PackBuild;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackBuild;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/PackBuild;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Z)Ldev/hivens/packs/api/PackBuild;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackBuild;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/packs/api/PackBuild;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssetsCount ()Ljava/lang/Integer;
 	public final fun getChangelog ()Ljava/lang/String;
@@ -747,11 +751,16 @@ public final class dev/hivens/packs/api/PackBuild {
 	public final fun getLoaderName ()Ljava/lang/String;
 	public final fun getMinecraftVersion ()Ljava/lang/String;
 	public final fun getModsCount ()Ljava/lang/Integer;
+	public final fun getServedAsLatest ()Z
 	public final fun getSizeBytes ()Ljava/lang/Long;
 	public final fun getVersionNumber ()Ljava/lang/String;
 	public final fun getVersionType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/PackBuildKt {
+	public static final fun latest (Ljava/util/List;)Ldev/hivens/packs/api/PackBuild;
 }
 
 public final class dev/hivens/packs/api/PackIdentity {
@@ -1484,6 +1493,7 @@ public abstract interface class dev/hivens/packs/api/SourcePackWork {
 	public fun getContents ()Ldev/hivens/packs/api/BuildReader;
 	public fun getInstaller ()Ldev/hivens/packs/api/SourceInstaller;
 	public fun getKeepsModsToTheBuild ()Z
+	public fun getNamesJava ()Z
 	public fun getReattacher ()Ldev/hivens/packs/api/PackReattacher;
 	public fun getRepairer ()Ldev/hivens/packs/api/PackRepairer;
 	public fun getUpdater ()Ldev/hivens/packs/api/PackUpdater;
@@ -1494,6 +1504,7 @@ public final class dev/hivens/packs/api/SourcePackWork$DefaultImpls {
 	public static fun getContents (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/BuildReader;
 	public static fun getInstaller (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/SourceInstaller;
 	public static fun getKeepsModsToTheBuild (Ldev/hivens/packs/api/SourcePackWork;)Z
+	public static fun getNamesJava (Ldev/hivens/packs/api/SourcePackWork;)Z
 	public static fun getReattacher (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackReattacher;
 	public static fun getRepairer (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackRepairer;
 	public static fun getUpdater (Ldev/hivens/packs/api/SourcePackWork;)Ldev/hivens/packs/api/PackUpdater;

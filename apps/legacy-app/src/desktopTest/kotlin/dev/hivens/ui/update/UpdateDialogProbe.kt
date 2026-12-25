@@ -77,6 +77,7 @@ class UpdateDialogProbe {
         "assembling" to base.copy(phase = UpdatePhase.Assembling),
         "ready" to base.copy(phase = UpdatePhase.Ready),
         "failed" to base.copy(phase = UpdatePhase.Failed("the index did not check against the release key", retrying = true)),
+        "given-up" to base.copy(phase = UpdatePhase.RolledBack("2.5.0", "Она закрылась с кодом 1, не успев открыться.")),
         "no-notes" to base.copy(notes = null),
     )
 

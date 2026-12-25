@@ -393,7 +393,6 @@ private fun CdsTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
         CdsConfig.Mode.entries.forEach { mode ->
             val (label, hint) = when (mode) {
                 CdsConfig.Mode.Disabled -> s.text("jvmCdsModeDisabledLabel") to s.text("jvmCdsModeDisabledHint")
-                CdsConfig.Mode.AutoArchive -> s.text("jvmCdsModeAutoLabel") to s.text("jvmCdsModeAutoHint")
                 CdsConfig.Mode.ArchiveAtExit -> s.text("jvmCdsModeArchiveLabel") to s.text("jvmCdsModeArchiveHint")
                 CdsConfig.Mode.UseArchive -> s.text("jvmCdsModeUseLabel") to s.text("jvmCdsModeUseHint")
             }
