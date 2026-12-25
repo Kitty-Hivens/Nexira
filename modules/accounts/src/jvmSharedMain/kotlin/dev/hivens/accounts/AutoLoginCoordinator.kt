@@ -3,11 +3,11 @@ package dev.hivens.accounts
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.actions.ActionRing
+import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 
 /**
@@ -74,7 +74,8 @@ object AutoLoginCoordinator {
         settings: SettingsData,
         saved: SessionData?,
         authService: AuthProvider,
-        msaProvider: RefreshableAuthProvider? = null,
+        /** Renews the session of an account that carries a refresh token, or null where nothing does. */
+        renew: (suspend (SessionData) -> SessionData)? = null,
         byName: NameAuthProvider? = null,
     ): Resolution {
         if (settings.isOfflineMode) {
@@ -112,12 +113,15 @@ object AutoLoginCoordinator {
         // Microsoft account: silent-refresh the stored token, falling back to the
         // cached Minecraft token on any failure (or no configured client id).
         // Only Microsoft sessions carry a refresh token, so this never shadows SC.
-        saved.refreshToken?.let { refreshToken ->
-            val refreshed = runCatching { msaProvider?.refresh(refreshToken) }
-                .getOrElse {
-                    log.warn("MSA silent refresh failed -- trusting the cached Microsoft token", it)
-                    null
-                }
+        if (saved.refreshToken != null) {
+            val refreshed = try {
+                renew?.invoke(saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("MSA silent refresh failed -- trusting the cached Microsoft token: {}", signInLineOf(e))
+                null
+            }
             return Resolution.Success(refreshed ?: saved)
         }
 
@@ -140,6 +144,7 @@ object AutoLoginCoordinator {
 
         return try {
             Resolution.Success(authService.login(saved.playerName, cachedPass, server), signedIn = true)
+                .also { log.info("The stored account is signed in") }
         } catch (e: TwoFactorRequiredException) {
             // First contact with the gate: the flag is set by whoever meets it, and
             // an account restored from a build that predates the flag meets it here.
@@ -151,6 +156,7 @@ object AutoLoginCoordinator {
             // paid for it, and a launch demands a session minted for that launch
             // regardless, so a stale one costs a code at launch rather than a sign-in
             // on every start.
+            log.info("The stored account is asked for a second factor, going with the session in hand")
             ActionRing.record(
                 "Auto-login: 2FA account, trusting cached accessToken (continuation ${if (e.continuation.isNullOrBlank()) "<missing>" else "answered"})"
             )

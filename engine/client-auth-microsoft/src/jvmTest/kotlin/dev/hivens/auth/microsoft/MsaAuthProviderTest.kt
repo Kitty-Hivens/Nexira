@@ -1,6 +1,8 @@
 package dev.hivens.auth.microsoft
 
 import dev.hivens.auth.AuthException
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.SessionData
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -9,10 +11,14 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MsaAuthProviderTest {
 
@@ -51,6 +57,15 @@ class MsaAuthProviderTest {
             }
             respond(channel, status, headersOf("Content-Type", "application/json"))
         }
+    }
+
+    /** A provider over services that answer [answers] by path and nothing else. */
+    private fun answering(vararg answers: Pair<String, Pair<ByteReadChannel, HttpStatusCode>>): MsaAuthProvider {
+        val byPath = answers.toMap()
+        return provider(MockEngine { req ->
+            val (channel, status) = byPath[req.url.encodedPath] ?: json("nf", HttpStatusCode.NotFound)
+            respond(channel, status, headersOf("Content-Type", "application/json"))
+        })
     }
 
     @Test
@@ -117,6 +132,7 @@ class MsaAuthProviderTest {
         val p = provider(engine)
         val ex = assertFailsWith<AuthException> { p.awaitToken(p.requestDeviceCode()) }
         assertEquals(true, ex.message?.contains("Xbox", ignoreCase = true))
+        assertEquals(AuthStatus.NO_XBOX_PROFILE, ex.status)
     }
 
     @Test
@@ -134,14 +150,51 @@ class MsaAuthProviderTest {
             respond(channel, status, headersOf("Content-Type", "application/json"))
         }
         val p = provider(engine)
-        assertFailsWith<AuthException> { p.awaitToken(p.requestDeviceCode()) }
+        assertEquals(AuthStatus.NO_GAME, assertFailsWith<AuthException> { p.awaitToken(p.requestDeviceCode()) }.status)
     }
 
     @Test
     fun `refresh re-runs the exchange and returns a session`() = runTest {
-        val session = provider(happyEngine()).refresh("OLD_RT")
+        val rotated = mutableListOf<String>()
+        val session = provider(happyEngine()).refresh("OLD_RT") { rotated += it }
         assertEquals("TestGamer", session.playerName)
         assertEquals("MC_TOKEN", session.accessToken)
+        assertEquals("MSA_RT", session.refreshToken)
+        assertEquals(listOf("MSA_RT"), rotated)
+    }
+
+    @Test
+    fun `the rotated refresh token is told before the exchange that fails after it`() = runTest {
+        val rotated = mutableListOf<String>()
+        val p = answering("/consumers/oauth2/v2.0/token" to json(tokenJson, HttpStatusCode.OK))
+        assertFailsWith<AuthException> { p.refresh("OLD_RT") { rotated += it } }
+        assertEquals(listOf("MSA_RT"), rotated)
+    }
+
+    @Test
+    fun `a refresh that was refused, one that failed and one that reached nobody are told apart`() = runTest {
+        suspend fun failing(p: MsaAuthProvider) = assertFailsWith<AuthException> { p.refresh("OLD_RT") {} }
+        val token = "/consumers/oauth2/v2.0/token"
+        assertEquals(AuthStatus.RENEWAL_REFUSED, failing(answering(token to json("""{"error":"invalid_grant"}""", HttpStatusCode.BadRequest))).status)
+        val down = failing(answering(token to json("<html>", HttpStatusCode.ServiceUnavailable)))
+        assertEquals(AuthStatus.INTERNAL_ERROR to false, down.status to down.isNetworkError)
+        assertTrue(failing(provider(MockEngine { throw IOException("no route") })).isNetworkError)
+    }
+
+    /** The decoder quotes the answer it could not read, and these answers are tokens. */
+    @Test
+    fun `an answer that cannot be read is not quoted by the failure`() = runTest {
+        val p = answering("/consumers/oauth2/v2.0/token" to json("""{"refresh_token":"MSA_RT","access_token":["MSA_AT"]}""", HttpStatusCode.OK))
+        val printed = assertFailsWith<AuthException> { p.refresh("OLD_RT") {} }.stackTraceToString()
+        assertFalse("MSA_" in printed, printed)
+    }
+
+    @Test
+    fun `when a token runs out is read off the token, and one that does not say answers nothing`() {
+        val claims = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"sub":"x","exp":1700000000}""".toByteArray())
+        val p = provider(happyEngine())
+        assertEquals(1_700_000_000_000L, p.expiresAt(SessionData(accessToken = "head.$claims.sign")))
+        assertNull(p.expiresAt(SessionData(accessToken = "opaque")))
     }
 
     @Test

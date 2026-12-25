@@ -11,10 +11,8 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.DeviceCodeAuthProvider
 import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.SessionData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
@@ -111,11 +109,13 @@ class SignIns(
                     provider.login(request.login, request.password, serverId)
                         .also { if (request.remember) accounts.saveAccount(it, providerKey) }
                 }
+                log.info("Sign-in with {}: done", providerKey)
                 ActionRing.record("Login OK")
                 finish(providerKey, signed, kept = request.remember)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TwoFactorRequiredException) {
+                log.info("Sign-in with {}: asks for a second factor", providerKey)
                 if (provider.capabilities.supports2FA) {
                     ActionRing.record("Login: 2FA required, prompting for code")
                     pending[providerKey] = Pending(e.continuation.orEmpty(), request.login, request.password, serverId, request.remember)
@@ -125,13 +125,9 @@ class SignIns(
                     ActionRing.record("Login: 2FA detected, rejected (unsupported on this provider)")
                     put(providerKey, SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_UNSUPPORTED)))
                 }
-            } catch (e: AuthException) {
-                ActionRing.record("Login failed (auth): network=${e.isNetworkError} msg=${e.message?.take(80)}")
-                val said = e.message?.replace("java.lang.Exception: ", "")?.substringAfter("API: ")
-                put(providerKey, SignInFlow.Failed(SignInError(SignInError.REJECTED, said)))
             } catch (e: Exception) {
-                ActionRing.record("Login failed (generic): msg=${e.message?.take(80)}")
-                put(providerKey, SignInFlow.Failed(SignInError(SignInError.FAILED, e.message)))
+                refused(providerKey, e)
+                put(providerKey, SignInFlow.Failed(signInErrorOf(e)))
             } finally {
                 jobs.remove(providerKey)
             }
@@ -153,24 +149,22 @@ class SignIns(
                         serverId = waiting.serverId, continuation = waiting.continuation, code = answer.code,
                     ).also { if (waiting.remember) accounts.saveAccount(it, providerKey) }
                 }
+                log.info("Sign-in with {}: done, the second factor was taken", providerKey)
                 ActionRing.record("Login OK after 2FA")
                 pending.remove(providerKey)
                 finish(providerKey, signed, kept = waiting.remember)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: AuthException) {
-                ActionRing.record("2FA verify failed: status=${e.status}")
-                when (e.status) {
-                    AuthStatus.WRONG_CODE -> put(providerKey, SignInFlow.SecondFactor(error = SignInError(SignInError.WRONG_CODE)))
-                    // The sign-in is gone on the provider's side, so the form starts over.
-                    AuthStatus.TWO_FACTOR_EXPIRED -> {
-                        pending.remove(providerKey)
-                        put(providerKey, SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_EXPIRED)))
-                    }
-                    else -> put(providerKey, SignInFlow.SecondFactor(error = SignInError(SignInError.FAILED, e.message)))
-                }
             } catch (e: Exception) {
-                put(providerKey, SignInFlow.SecondFactor(error = SignInError(SignInError.FAILED, e.message)))
+                refused(providerKey, e)
+                val error = signInErrorOf(e)
+                if (error.code == SignInError.SECOND_FACTOR_EXPIRED) {
+                    // The sign-in is gone on the provider's side, so the form starts over.
+                    pending.remove(providerKey)
+                    put(providerKey, SignInFlow.Failed(error))
+                } else {
+                    put(providerKey, SignInFlow.SecondFactor(error = error))
+                }
             } finally {
                 jobs.remove(providerKey)
             }
@@ -237,14 +231,14 @@ class SignIns(
                 // and a Secret Service that asks for an unlock would hold it for as long
                 // as its prompt stays up.
                 if (request.remember) withContext(Dispatchers.IO) { accounts.saveAccount(signed, providerKey) }
+                log.info("Sign-in with {}: done", providerKey)
                 ActionRing.record("Device-code sign-in OK")
                 finish(providerKey, signed, kept = request.remember)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.warn("Device-code sign-in failed", e)
-                ActionRing.record("Device-code sign-in failed: ${e.message?.take(120)}")
-                val error = SignInError(SignInError.FAILED, e.message)
+                refused(providerKey, e)
+                val error = signInErrorOf(e)
                 _flows.update { all ->
                     val shown = all[providerKey] as? SignInFlow.DeviceCode
                     all + (providerKey to (shown?.copy(error = error) ?: SignInFlow.Failed(error)))
@@ -270,9 +264,16 @@ class SignIns(
      */
     private suspend fun finish(provider: String, signed: SessionData, kept: Boolean) {
         val face = if (kept) withContext(Dispatchers.IO) { directory.faceSession()?.let { it to session.providerOf(it) } } else null
-        if (face != null) session.signIn(face.first, face.second) else session.signIn(signed, provider)
+        if (face != null) session.signIn(face.first, face.second) else session.signIn(signed, provider, kept)
         put(provider, null)
         directory.refresh()
+    }
+
+    /** Writes down how a sign-in with [provider] ended, with nothing secret and no account's name in it. */
+    private fun refused(provider: String, failure: Exception) {
+        val line = signInLineOf(failure)
+        log.info("Sign-in with {}: {}", provider, line)
+        ActionRing.record("Sign-in with $provider failed: ${line.take(120)}")
     }
 
     private companion object {

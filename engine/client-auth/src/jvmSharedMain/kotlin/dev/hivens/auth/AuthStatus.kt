@@ -20,4 +20,25 @@ enum class AuthStatus {
     TWO_FACTOR_EXPIRED,
     INTERNAL_ERROR,
     PASSWORD,
+
+    /** What was kept to renew a session with is not taken any more, so the person signs in again. */
+    RENEWAL_REFUSED,
+
+    /** The person declined the sign-in on the provider's own page. */
+    DECLINED,
+
+    /** The code to enter on the provider's page ran out before it was entered. */
+    DEVICE_CODE_EXPIRED,
+
+    /** The account is good and does not own the game. */
+    NO_GAME,
+
+    /** The Microsoft account has no Xbox profile, which the game's services ask for. */
+    NO_XBOX_PROFILE,
+
+    /** The provider does not serve the account's region. */
+    REGION,
+
+    /** A child's account, which plays only as a member of a family group. */
+    CHILD_ACCOUNT,
 }

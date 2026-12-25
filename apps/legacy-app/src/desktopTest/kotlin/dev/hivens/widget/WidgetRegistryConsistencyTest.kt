@@ -60,7 +60,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.clock",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "account.signout.prompt",
-            "account.twofactor.prompt",
             "update.manager",
             "legacy.retired.clients",
             // the launcher's update on the about page, which reads the channel colours of the pack kit

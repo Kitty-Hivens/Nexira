@@ -16,6 +16,7 @@ val wardrobe = MsaWardrobe(http, sessionOf = { uuid -> storedSession(uuid) })
 
 - **Give it the strict client.** A Microsoft token must not go over a connection whose certificate was not checked.
 - **The client id is yours to pass.** An id has to be approved for the Minecraft services. One that is not gets through Microsoft's own page and is refused at `login_with_xbox`.
+- **The access token says when it runs out**, and `expiresAt` reads it off the token. One it cannot read answers null.
 - **There are two places to read a look from.** With a live token the Minecraft services tell everything, the capes among it. Without one the session server tells what is worn now, and nothing about the capes.
 - **Capes are given, never uploaded.** `upload` with `cape` is refused. `chooseCape` takes the id from `OwnedCape`.
 - **It does not look into a skin.** The arms are told to it, and what is wrong with a picture is the service's answer, handed on in `detail`.

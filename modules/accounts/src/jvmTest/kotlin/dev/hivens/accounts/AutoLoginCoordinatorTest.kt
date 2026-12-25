@@ -33,9 +33,11 @@ class AutoLoginCoordinatorTest {
             settings = settings,
             saved = saved,
             authService = authService,
-            msaProvider = msa,
+            renew = msa?.let(::renewingBy),
             byName = NameOnly(),
         )
+
+    private fun renewingBy(msa: MsaAuthProvider): suspend (SessionData) -> SessionData = { saved -> msa.refresh(saved.refreshToken.orEmpty()) {} }
 
     private fun session(resolution: Resolution): SessionData {
         assertIs<Resolution.Success>(resolution)
@@ -123,7 +125,7 @@ class AutoLoginCoordinatorTest {
     @Test
     fun `active Microsoft account silent-refreshes to a fresh token`() = runTest {
         val msa: MsaAuthProvider = mockk()
-        coEvery { msa.refresh("rt-old") } returns msSaved.copy(accessToken = "new-mc-token", refreshToken = "rt-new")
+        coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "new-mc-token", refreshToken = "rt-new")
 
         val session = session(resolve(SettingsData(), saved = msSaved, msa = msa))
 
@@ -134,7 +136,7 @@ class AutoLoginCoordinatorTest {
     @Test
     fun `Microsoft refresh failure falls back to the cached token`() = runTest {
         val msa: MsaAuthProvider = mockk()
-        coEvery { msa.refresh(any()) } throws RuntimeException("network down")
+        coEvery { msa.refresh(any(), any()) } throws RuntimeException("network down")
 
         val session = session(resolve(SettingsData(), saved = msSaved, msa = msa))
 
@@ -188,7 +190,7 @@ class AutoLoginCoordinatorTest {
         // Reuse is for the SC shape; a refresh token means Microsoft, which has a
         // real silent refresh and must not be short-circuited.
         val msa = mockk<MsaAuthProvider>()
-        coEvery { msa.refresh("rt-old") } returns msSaved.copy(accessToken = "fresh-mc", refreshToken = "rt-new")
+        coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "fresh-mc", refreshToken = "rt-new")
         val resolution = resolve(
             SettingsData(experimentalReuseSession = true),
             saved = msSaved,

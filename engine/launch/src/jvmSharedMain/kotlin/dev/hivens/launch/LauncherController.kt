@@ -757,6 +757,7 @@ class LauncherController(
             // game runs and not who may play it. No SmartyCraft session goes to such a launch. The guards above are
             // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
             // scoped to one server.
+            attempt.setStage(PrepareStage.AUTH, 0.4f)
             val licensed = openSession(attempt, need, currentSession, refreshedInstance, bound = false) ?: return Prepared.Bail
             session = if (settings.isOfflineMode && !licensed.offline) licensed.toOffline().also { emit(LaunchLogEvent.OfflineSkipAuth) } else licensed
         } else if (settings.isOfflineMode || !verdict.verified) {

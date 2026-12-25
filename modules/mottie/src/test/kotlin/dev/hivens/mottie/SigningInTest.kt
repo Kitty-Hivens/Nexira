@@ -25,10 +25,16 @@ class SigningInTest {
 
     @Test
     fun `every failure has words of its own`() {
-        val codes = with(SignInError) { listOf(EMPTY, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED, UNAVAILABLE, REJECTED, FAILED) }
+        val codes = with(SignInError) {
+            listOf(
+                EMPTY, UNKNOWN_LOGIN, WRONG_PASSWORD, NOT_ACTIVATED, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED, DECLINED,
+                DEVICE_CODE_EXPIRED, NO_GAME, NO_XBOX_PROFILE, REGION, CHILD_ACCOUNT, UNREACHABLE, UNAVAILABLE, REJECTED, FAILED,
+            )
+        }
         for (code in codes) assertFalse("error." in SignInError(code).line("SmartyCraft"), code)
         for (trouble in AccountTrouble.entries) assertFalse(Words["trouble.$trouble"].startsWith("trouble."), trouble.name)
-        assertEquals("SmartyCraft отказал во входе: Invalid password", SignInError(SignInError.REJECTED, "Invalid password").line("SmartyCraft"))
+        assertEquals("SmartyCraft отказал во входе: Virtual account", SignInError(SignInError.REJECTED, "Virtual account").line("SmartyCraft"))
+        assertEquals("Неверный пароль", SignInError(SignInError.WRONG_PASSWORD, "Invalid password").line("SmartyCraft"))
         assertEquals(Words["error.failed"], SignInError("a-code-from-tomorrow").line("Microsoft"))
     }
 

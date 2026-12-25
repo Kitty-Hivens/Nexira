@@ -60,7 +60,7 @@ fun MicrosoftSignInButton(
             verificationUri = shown.verificationUri,
             onOpenBrowser = { openUrl?.invoke(shown.verificationUri) },
             onCancel = { onGiveUp(); cancel(AccountKeys.MICROSOFT) },
-            errorMessage = shown.error?.let { it.message ?: s.text("loginErrorGeneric") },
+            errorMessage = shown.error?.words(s),
         )
     }
 
@@ -72,7 +72,10 @@ fun MicrosoftSignInButton(
     }
 }
 
-/** What a failed sign-in step says, in the person's words where the provider gave none. */
+/**
+ * What a failed sign-in step says, in the person's language. The provider's own words stand beside it only where the
+ * code has no text here, since they are in the provider's language.
+ */
 fun SignInError.words(s: Strings): String = when (code) {
     SignInError.EMPTY -> s.text("loginErrorEmpty")
     SignInError.WRONG_CODE -> s.text("auth2faInvalid")
@@ -81,5 +84,15 @@ fun SignInError.words(s: Strings): String = when (code) {
     // completes it. A provider from a jar can still ask for one it cannot finish, and saying so is
     // the difference between a refusal a person can act on and a form that goes quiet.
     SignInError.SECOND_FACTOR_UNSUPPORTED -> s.text("auth2faUnsupportedHere")
-    else -> message ?: s.text("loginErrorGeneric")
+    SignInError.UNKNOWN_LOGIN -> s.text("loginErrorUnknownLogin")
+    SignInError.WRONG_PASSWORD -> s.text("loginErrorWrongPassword")
+    SignInError.NOT_ACTIVATED -> s.text("loginErrorNotActivated")
+    SignInError.UNREACHABLE -> s.text("loginErrorUnreachable")
+    SignInError.DECLINED -> s.text("loginErrorDeclined")
+    SignInError.DEVICE_CODE_EXPIRED -> s.text("loginErrorDeviceCodeExpired")
+    SignInError.NO_GAME -> s.text("loginErrorNoGame")
+    SignInError.NO_XBOX_PROFILE -> s.text("loginErrorNoXboxProfile")
+    SignInError.REGION -> s.text("loginErrorRegion")
+    SignInError.CHILD_ACCOUNT -> s.text("loginErrorChildAccount")
+    else -> listOfNotNull(s.text("loginErrorGeneric"), message?.takeIf { it.isNotBlank() }).joinToString(": ")
 }

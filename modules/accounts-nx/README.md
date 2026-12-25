@@ -4,11 +4,12 @@ The accounts drawn with the kit over [`accounts-api`](../accounts-api/README.md)
 
 ## Using it
 
-Add `nexira.accounts.nx` to the build and place its widget:
+Add `nexira.accounts.nx` to the build and place its widgets:
 
-| Kind            | What it draws                                                                                                                                                                      |
-|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `accounts.menu` | Who is playing, as their face. A press opens the card: the player as a figure, the other accounts with the chosen one of each provider starred, adding an account and signing out. |
+| Kind                       | What it draws                                                                                                                                                                      |
+|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `accounts.menu`            | Who is playing, as their face. A press opens the card: the player as a figure, the other accounts with the chosen one of each provider starred, adding an account and signing out. |
+| `account.twofactor.prompt` | The code a launch waits for, asked over the window. It belongs among the residents of a composition, and a document without it never asks.                                         |
 
 What only one provider has of an account is a widget the document puts in its slot `extras`, SmartyCraft's balance say.
 

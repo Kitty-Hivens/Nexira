@@ -1,6 +1,7 @@
 package dev.hivens.accounts
 
 import dev.hivens.accounts.api.SecondFactorQuestion
+import dev.hivens.accounts.api.SignInError
 import dev.hivens.actions.ActionRing
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthException
@@ -38,15 +39,23 @@ import org.slf4j.LoggerFactory
  * later login, from anywhere, retires it, and the player would learn that only as the server refuses the join. One login is
  * made for a launch and never two side by side, since the second would retire what the first got.
  *
+ * An account whose provider renews its session without asking is renewed instead, and only where the token would not last
+ * the game.
+ *
  * What a widget sees is [question], which carries no secret: what is launched, and where the code stands.
  */
 class LaunchSignIn(
     private val accounts: AccountStore,
     private val registry: AuthProviderRegistry,
-    /** Who is signed in with a provider and was not kept as an account, or null. */
-    private val signedIn: (provider: String) -> SessionData?,
+    private val renewals: SessionRenewals,
+    /** Who the launcher is signed in as where that is an account of the provider, or null. */
+    private val signedIn: (provider: String) -> SessionStore.Signed?,
     /** Whether a launch goes with the session there is. See `SettingsData.experimentalReuseSession`. */
     private val reuses: () -> Boolean,
+    /** Whether games are played offline, where the token is taken off whatever the answer is. */
+    private val offline: () -> Boolean = { false },
+    /** Told the session got for an account of the provider, which retires the one before it. */
+    private val renewed: (provider: String, session: SessionData) -> Unit = { _, _ -> },
     private val accountsChanged: () -> Unit = {},
 ) : GameSessions {
     private val _question = MutableStateFlow<SecondFactorQuestion?>(null)
@@ -62,7 +71,8 @@ class LaunchSignIn(
 
     override suspend fun open(provider: String, server: String?, label: String): SessionAnswer {
         val auth = registry[provider] ?: return SessionAnswer.NoProvider
-        val account = withContext(Dispatchers.IO) { accounts.accountFor(provider) ?: signedIn(provider) } ?: return SessionAnswer.NoAccount
+        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return SessionAnswer.NoAccount
+        if (renewals.renews(provider)) return renewedFor(provider, account, label)
         if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(account)
         if (reuses() && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
             ActionRing.record("Launch of $label: going with the session there is (experimental)")
@@ -73,21 +83,75 @@ class LaunchSignIn(
             return SessionAnswer.NoAccount
         }
         return oneAtATime.withLock {
-            coroutineScope {
-                val work = async(start = CoroutineStart.LAZY) { SignIn(auth, account, server ?: auth.defaultServerId, label).run() }
-                asking = work
-                try {
-                    work.await()
-                } catch (_: CancellationException) {
-                    // The launch was stopped, or the person gave up the code, and only the second is an answer.
-                    currentCoroutineContext().ensureActive()
-                    SessionAnswer.GivenUp
-                } finally {
-                    asking = null
-                    _question.value = null
+            try {
+                coroutineScope {
+                    val work = async(start = CoroutineStart.LAZY) { SignIn(auth, account, server ?: auth.defaultServerId, label).run() }
+                    asking = work
+                    try {
+                        work.await()
+                    } catch (_: CancellationException) {
+                        _question.value = null
+                        // The launch was stopped, or the person gave up the code, and only the second is an answer.
+                        currentCoroutineContext().ensureActive()
+                        SessionAnswer.GivenUp
+                    }
                 }
+            } finally {
+                // Once the scope has ended and not before: a sign-in still on its way out of a call can ask again.
+                asking = null
+                code = null
+                _question.value = null
             }
         }
+    }
+
+    /** Whose games of [provider] these are: who is signed in and was not kept, or the active account of the store. */
+    private fun whoPlays(provider: String): SessionData? {
+        val signed = signedIn(provider)
+        return signed?.session?.takeIf { !signed.kept } ?: accounts.accountFor(provider) ?: signed?.session
+    }
+
+    /**
+     * The session of [account], renewed where its token would not last a game. A token that is still good goes to the game
+     * even where the renewal failed, and one that has run out goes to one only where the provider was not reached.
+     */
+    private suspend fun renewedFor(provider: String, account: SessionData, label: String): SessionAnswer {
+        if (offline()) return SessionAnswer.Ready(account)
+        fun left(session: SessionData): Long? = renewals.leftOf(provider, session)
+        return try {
+            val session = renewals.renew(
+                provider,
+                read = { whoPlays(provider) ?: account },
+                due = { (left(it) ?: 0L) < A_GAME },
+                keep = { took(provider, it, label) },
+            )
+            if ((left(session) ?: 1L) > 0L) {
+                SessionAnswer.Ready(session)
+            } else {
+                log.info("Launch of {}: the session of {} has run out and nothing is kept to renew it with", label, provider)
+                SessionAnswer.Failed(session.playerName, SignInFailure.Rejected, null)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.info("Launch of {}: the session of {} was not renewed: {}", label, provider, signInLineOf(e))
+            ActionRing.record("Launch of $label: $provider did not renew the session: ${signInLineOf(e).take(60)}")
+            val cause = SignInFailure.of(e)
+            // With no network the token opens nothing whether it is good or not, and the account's own uuid is what the statistics of a world are kept under.
+            if ((left(account) ?: 0L) > 0L || cause == SignInFailure.Unreachable) SessionAnswer.Ready(account) else SessionAnswer.Failed(account.playerName, cause, e.message)
+        }
+    }
+
+    /** Writes [session], got for an account of [provider], wherever that account is held. */
+    private fun took(provider: String, session: SessionData, label: String) {
+        keep(provider, label) { accounts.refreshStored(provider, session) }
+        renewed(provider, session)
+        accountsChanged()
+    }
+
+    /** Writes what a sign-in learned. A vault that will not take it is no reason to lose the session in hand. */
+    private fun keep(provider: String, label: String, write: () -> Unit) {
+        val _ = runCatching(write).onFailure { log.warn("Launch of {}: the account of {} could not be written", label, provider, it) }
     }
 
     /** Answers the asked question with [given]. Nothing happens while nothing is asked or a code is with the provider. */
@@ -107,44 +171,47 @@ class LaunchSignIn(
         private val password = account.cachedPassword.orEmpty()
 
         suspend fun run(): SessionAnswer = try {
-            val session = withContext(Dispatchers.IO) { signIn() }
-            // The login retired the session the store holds, and a skin put on later is signed with that one.
-            keep { accounts.refreshStored(auth.id, session) }
-            accountsChanged()
+            // Written before anything can stop it: the login has retired the session held until now, and a skin put on
+            // later is signed with what is held.
+            val session = withContext(Dispatchers.IO) { signIn().also { took(auth.id, it, label) } }
+            log.info("Launch of {}: signed in to {}", label, auth.id)
             SessionAnswer.Ready(session)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            ActionRing.record("Launch of $label: no session from ${auth.id}: ${e.message?.take(60)}")
+            log.info("Launch of {}: {} gave no session: {}", label, auth.id, signInLineOf(e))
+            ActionRing.record("Launch of $label: no session from ${auth.id}: ${signInLineOf(e).take(60)}")
             SessionAnswer.Failed(account.playerName, SignInFailure.of(e), e.message)
         }
 
         private suspend fun signIn(): SessionData {
-            var ranOut: String? = null
+            var ranOut: SignInError? = null
             while (true) {
                 val continuation = try {
                     val session = auth.login(account.playerName, password, server)
-                    if (session.provesNoSecondFactor()) keep { accounts.clearTwoFactor(auth.id, account) }
+                    if (session.provesNoSecondFactor()) keep(auth.id, label) { accounts.clearTwoFactor(auth.id, account) }
                     return session
                 } catch (e: TwoFactorRequiredException) {
                     e.continuation.orEmpty()
                 }
-                keep { accounts.markTwoFactor(auth.id, account) }
+                log.info("Launch of {}: {} asks for a second factor", label, auth.id)
+                keep(auth.id, label) { accounts.markTwoFactor(auth.id, account) }
                 try {
                     return byCode(continuation, ranOut)
                 } catch (e: AuthException) {
                     // The provider no longer waits for this code, so it is asked for another by signing in again.
                     if (e.status != AuthStatus.TWO_FACTOR_EXPIRED) throw e
                     ActionRing.record("Launch of $label: the code came too late, asking for another")
-                    ranOut = e.message
+                    ranOut = signInErrorOf(e)
                 }
             }
         }
 
-        /** The session a code unlocks. A code that is refused is asked for again, with what the provider said of it. */
-        private suspend fun byCode(continuation: String, said: String?): SessionData {
-            var error = said
+        /** The session a code unlocks. A code that is refused is asked for again, with why. */
+        private suspend fun byCode(continuation: String, before: SignInError?): SessionData {
+            var error = before
             while (true) {
+                currentCoroutineContext().ensureActive()
                 val waiting = CompletableDeferred<String>()
                 code = waiting
                 _question.value = SecondFactorQuestion(label, auth.id, error = error)
@@ -155,19 +222,17 @@ class LaunchSignIn(
                     throw e
                 } catch (e: Exception) {
                     if (e is AuthException && e.status == AuthStatus.TWO_FACTOR_EXPIRED) throw e
-                    error = e.message
+                    log.info("Launch of {}: {} did not take the code: {}", label, auth.id, signInLineOf(e))
+                    error = signInErrorOf(e)
                 }
             }
-        }
-
-        /** Writes what the sign-in learned. A vault that will not take it is no reason to lose the session in hand. */
-        private suspend fun keep(write: () -> Unit) = withContext(Dispatchers.IO) {
-            runCatching(write).onFailure { log.warn("Launch of {}: the account of {} could not be written", label, auth.id, it) }
-            Unit
         }
     }
 
     private companion object {
+        /** What a token has to be good for as a game starts, in milliseconds: nothing renews the one a running game was given. */
+        const val A_GAME = 4 * 60 * 60 * 1000L
+
         val log = LoggerFactory.getLogger(LaunchSignIn::class.java)
     }
 }

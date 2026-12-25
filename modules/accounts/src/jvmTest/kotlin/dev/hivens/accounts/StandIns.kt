@@ -6,11 +6,13 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.NameUuid
+import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CompletableDeferred
 
 /** An account store that keeps what it is told, one account per provider. */
 internal class MemoryAccounts : AccountStore {
@@ -25,7 +27,10 @@ internal class MemoryAccounts : AccountStore {
     @Synchronized override fun load(): SessionData? = byProvider.values.firstOrNull()
     @Synchronized override fun accountFor(providerId: String): SessionData? = byProvider[providerId]
     @Synchronized override fun refreshStored(providerId: String, session: SessionData) {
-        val _ = byProvider.computeIfPresent(providerId) { _, kept -> session.copy(cachedPassword = session.cachedPassword ?: kept.cachedPassword) }
+        val _ = byProvider.computeIfPresent(providerId) { _, kept ->
+            if (kept.accountId != session.accountId) kept
+            else session.copy(cachedPassword = session.cachedPassword ?: kept.cachedPassword, refreshToken = session.refreshToken ?: kept.refreshToken)
+        }
     }
     @Synchronized override fun saveAccount(session: SessionData, providerId: String, makeActive: Boolean) {
         byProvider[providerId] = session
@@ -104,6 +109,9 @@ internal class ScriptedProvider(
     override val capabilities = AuthCapabilities(supports2FA = secondFactor)
     val logins = ArrayDeque<Any>()
     val codes = ArrayDeque<Any>()
+
+    /** Runs while the provider has a code, before it answers. */
+    @Volatile var onCode: () -> Unit = {}
     val asked = CopyOnWriteArrayList<String>()
 
     override suspend fun login(username: String, password: String, serverId: String): SessionData {
@@ -113,6 +121,7 @@ internal class ScriptedProvider(
 
     override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData {
         asked += "code $code for $continuation"
+        onCode()
         return answer(codes.removeFirstOrNull() ?: error("no code scripted"))
     }
 
@@ -120,5 +129,37 @@ internal class ScriptedProvider(
         is SessionData -> next
         is Exception -> throw next
         else -> error("not an answer: $next")
+    }
+}
+
+/**
+ * A provider that signs in with a code and renews a session without asking, answering each renewal with what [answers]
+ * says next. The refresh token it gives instead of `r` is `r+`, and an access token that is a number runs out at it.
+ */
+internal class RenewingProvider(override val id: String = "microsoft") : AuthProvider, RefreshableAuthProvider {
+    override val displayName: String = "Microsoft"
+    override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
+    val answers = ArrayDeque<Any>()
+    val asked = CopyOnWriteArrayList<String>()
+
+    /** What a renewal waits for between the new refresh token and its answer, or null where it does not. */
+    @Volatile var held: CompletableDeferred<Unit>? = null
+
+    override suspend fun login(username: String, password: String, serverId: String): SessionData = error("it takes no password")
+
+    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData =
+        error("it has no code")
+
+    override fun expiresAt(session: SessionData): Long? = session.accessToken.toLongOrNull()
+
+    override suspend fun refresh(refreshToken: String, rotated: (String) -> Unit): SessionData {
+        asked += refreshToken
+        rotated("$refreshToken+")
+        held?.await()
+        return when (val next = answers.removeFirstOrNull() ?: error("no renewal scripted")) {
+            is SessionData -> next
+            is Exception -> throw next
+            else -> error("not an answer: $next")
+        }
     }
 }

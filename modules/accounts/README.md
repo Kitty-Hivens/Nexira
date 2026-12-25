@@ -23,4 +23,6 @@ The providers are in [`client-auth`](../../engine/client-auth/README.md).
 - **The start signs in when `Session` is first read.** A launcher that never reads it lists the accounts and is signed in as nobody.
 - **Uploads go one at a time per provider.** A second one asked while the first is under way is dropped.
 - **A launch signs its account in anew.** `LaunchSignIn` answers `GameSessions`: one login for each launch, and the code asked for through `AccountKeys.SecondFactor`.
+- **A launch renews what can be renewed.** The session of a `RefreshableAuthProvider` is renewed when its token would not last four hours more, since nothing renews the one a running game was given. `SessionRenewals` does it for the launch and for the start, one at a time. In offline mode nobody is asked.
+- **A sign-in that is not kept is who plays**, before the stored account of the same provider. `SessionStore.signedIn` answers by the provider the sign-in was made with and never by a name.
 - **Tokens leave only through `LaunchSessions` and `GameSessions`.** Neither is part of the API, so only code that compiles against this module or the engine can name them.

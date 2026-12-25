@@ -16,12 +16,17 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.delay
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import java.net.URLEncoder
+import java.util.Base64
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -37,6 +42,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * Responses are read as text and decoded explicitly (no reliance on the injected
  * client having ContentNegotiation installed); request bodies are sent raw
  * (form-encoded or JSON string), so the provider is engine-agnostic.
+ *
+ * What goes wrong comes out as an [AuthException] that quotes no answer: nearly every answer here
+ * carries a token, and a message ends in a log and on the screen.
  */
 class MsaAuthProvider(
     private val httpProvider: HttpClientProvider,
@@ -58,15 +66,15 @@ class MsaAuthProvider(
         username: String, password: String, serverId: String, continuation: String, code: String,
     ): SessionData = throw UnsupportedOperationException("Microsoft uses the device-code flow")
 
-    override suspend fun requestDeviceCode(): DeviceCodeChallenge {
+    override suspend fun requestDeviceCode(): DeviceCodeChallenge = reaching {
         val resp = http.post(DEVICE_CODE_URL) {
             contentType(ContentType.Application.FormUrlEncoded)
             setBody(form("client_id" to clientId, "scope" to SCOPE))
         }
         val text = resp.bodyAsText()
-        if (!resp.status.isSuccess()) throw err("device-code request failed: ${text.take(200)}")
-        val dc = json.decodeFromString(DeviceCodeResponse.serializer(), text)
-        return DeviceCodeChallenge(
+        if (!resp.status.isSuccess()) throw err("device-code request failed: ${resp.refusal(text)}")
+        val dc = read(DeviceCodeResponse.serializer(), text, "the device-code request")
+        DeviceCodeChallenge(
             userCode = dc.userCode,
             verificationUri = dc.verificationUri,
             deviceCode = dc.deviceCode,
@@ -75,7 +83,9 @@ class MsaAuthProvider(
         )
     }
 
-    override suspend fun awaitToken(challenge: DeviceCodeChallenge): SessionData {
+    override suspend fun awaitToken(challenge: DeviceCodeChallenge): SessionData = reaching { poll(challenge) }
+
+    private suspend fun poll(challenge: DeviceCodeChallenge): SessionData {
         var intervalMs = challenge.intervalSeconds.coerceAtLeast(1) * 1000L
         var waitedMs = 0L
         val maxMs = challenge.expiresInSeconds.coerceAtLeast(1) * 1000L
@@ -92,21 +102,23 @@ class MsaAuthProvider(
             }
             val text = resp.bodyAsText()
             if (resp.status.isSuccess()) {
-                return exchangeToSession(json.decodeFromString(TokenResponse.serializer(), text))
+                return exchangeToSession(read(TokenResponse.serializer(), text, "the token poll"))
             }
-            when (json.decodeFromString(TokenErrorResponse.serializer(), text).error) {
+            when (errorIn(text)) {
                 "authorization_pending" -> continue
                 "slow_down" -> intervalMs += 5_000L
-                "authorization_declined" -> throw err("sign-in was declined")
-                "expired_token" -> throw err("the device code expired -- start again")
-                else -> throw err("token poll failed: ${text.take(200)}")
+                "authorization_declined" -> throw err("sign-in was declined", AuthStatus.DECLINED)
+                "expired_token" -> throw codeExpired()
+                else -> throw err("token poll failed: ${resp.refusal(text)}")
             }
         }
-        throw err("the device code expired -- start again")
+        throw codeExpired()
     }
 
+    private fun codeExpired() = err("the device code expired -- start again", AuthStatus.DEVICE_CODE_EXPIRED)
+
     /** Silent re-auth from a stored refresh token; re-runs the Xbox/Minecraft exchange. */
-    override suspend fun refresh(refreshToken: String): SessionData {
+    override suspend fun refresh(refreshToken: String, rotated: (String) -> Unit): SessionData = reaching {
         val resp = http.post(TOKEN_URL) {
             contentType(ContentType.Application.FormUrlEncoded)
             setBody(form(
@@ -117,9 +129,20 @@ class MsaAuthProvider(
             ))
         }
         val text = resp.bodyAsText()
-        if (!resp.status.isSuccess()) throw err("token refresh failed: ${text.take(200)}")
-        return exchangeToSession(json.decodeFromString(TokenResponse.serializer(), text))
+        if (!resp.status.isSuccess()) {
+            val status = if (errorIn(text) in ASKS_FOR_THE_PERSON) AuthStatus.RENEWAL_REFUSED else AuthStatus.INTERNAL_ERROR
+            throw err("token refresh failed: ${resp.refusal(text)}", status)
+        }
+        val token = read(TokenResponse.serializer(), text, "the token refresh")
+        if (token.refreshToken.isNotBlank()) rotated(token.refreshToken)
+        exchangeToSession(token)
     }
+
+    /** The access token of the Minecraft services is a JWT, and its `exp` says until when it is taken. */
+    override fun expiresAt(session: SessionData): Long? = runCatching {
+        val claims = Base64.getUrlDecoder().decode(session.accessToken.split('.')[1]).decodeToString()
+        json.decodeFromString(TokenClaims.serializer(), claims).exp?.let { it * 1000L }
+    }.getOrNull()
 
     private suspend fun exchangeToSession(token: TokenResponse): SessionData {
         val (xblToken, uhs) = xblAuthenticate(token.accessToken)
@@ -144,8 +167,8 @@ class MsaAuthProvider(
             )
         }
         val text = resp.bodyAsText()
-        if (!resp.status.isSuccess()) throw err("Xbox Live authentication failed: ${text.take(200)}")
-        val xbl = json.decodeFromString(XblResponse.serializer(), text)
+        if (!resp.status.isSuccess()) throw err("Xbox Live authentication failed: ${resp.refusal(text)}")
+        val xbl = read(XblResponse.serializer(), text, "Xbox Live")
         val uhs = xbl.displayClaims.xui.firstOrNull()?.uhs
             ?: throw err("Xbox Live returned no user hash")
         return xbl.token to uhs
@@ -161,17 +184,15 @@ class MsaAuthProvider(
         val text = resp.bodyAsText()
         if (resp.status.value == 401) {
             val xErr = runCatching { json.decodeFromString(XstsErrorResponse.serializer(), text).xErr }.getOrNull()
-            throw err(
-                when (xErr) {
-                    2148916233L -> "this Microsoft account has no Xbox profile -- create one at xbox.com first"
-                    2148916235L -> "Xbox Live is not available in this account's region"
-                    2148916238L -> "this is a child account; add it to a Family group to play"
-                    else -> "Xbox XSTS authorization failed (XErr=$xErr)"
-                },
-            )
+            throw when (xErr) {
+                2148916233L -> err("this Microsoft account has no Xbox profile -- create one at xbox.com first", AuthStatus.NO_XBOX_PROFILE)
+                2148916235L -> err("Xbox Live is not available in this account's region", AuthStatus.REGION)
+                2148916238L -> err("this is a child account; add it to a Family group to play", AuthStatus.CHILD_ACCOUNT)
+                else -> err("Xbox XSTS authorization failed (XErr=$xErr)")
+            }
         }
-        if (!resp.status.isSuccess()) throw err("Xbox XSTS authorization failed: ${text.take(200)}")
-        return json.decodeFromString(XstsResponse.serializer(), text).token
+        if (!resp.status.isSuccess()) throw err("Xbox XSTS authorization failed: ${resp.refusal(text)}")
+        return read(XstsResponse.serializer(), text, "Xbox XSTS").token
     }
 
     private suspend fun minecraftLogin(uhs: String, xstsToken: String): String {
@@ -179,16 +200,16 @@ class MsaAuthProvider(
             jsonBody("""{"identityToken":"XBL3.0 x=$uhs;$xstsToken"}""")
         }
         val text = resp.bodyAsText()
-        if (!resp.status.isSuccess()) throw err("Minecraft services login failed: ${text.take(200)}")
-        return json.decodeFromString(McLoginResponse.serializer(), text).accessToken
+        if (!resp.status.isSuccess()) throw err("Minecraft services login failed: ${resp.refusal(text)}")
+        return read(McLoginResponse.serializer(), text, "the Minecraft services login").accessToken
     }
 
     private suspend fun minecraftProfile(mcToken: String): McProfileResponse {
         val resp = http.get(MC_PROFILE_URL) { headers.append("Authorization", "Bearer $mcToken") }
-        if (resp.status.value == 404) throw err("this Microsoft account does not own Minecraft: Java Edition")
+        if (resp.status.value == 404) throw err("this Microsoft account does not own Minecraft: Java Edition", AuthStatus.NO_GAME)
         val text = resp.bodyAsText()
-        if (!resp.status.isSuccess()) throw err("Minecraft profile fetch failed: ${text.take(200)}")
-        return json.decodeFromString(McProfileResponse.serializer(), text)
+        if (!resp.status.isSuccess()) throw err("Minecraft profile fetch failed: ${resp.refusal(text)}")
+        return read(McProfileResponse.serializer(), text, "the Minecraft profile")
     }
 
     private fun HttpRequestBuilder.jsonBody(body: String) {
@@ -201,8 +222,30 @@ class MsaAuthProvider(
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-    private fun err(message: String): AuthException =
-        AuthException(AuthStatus.INTERNAL_ERROR, "Microsoft sign-in: $message")
+    private fun err(message: String, status: AuthStatus = AuthStatus.INTERNAL_ERROR): AuthException =
+        AuthException(status, "Microsoft sign-in: $message")
+
+    /** Runs [block], with what never got an answer told apart from what was answered. */
+    private suspend fun <T> reaching(block: suspend () -> T): T = try {
+        block()
+    } catch (e: IOException) {
+        throw AuthException(AuthStatus.INTERNAL_ERROR, "Microsoft sign-in: not reached (${e.message})", isNetworkError = true).initCause(e)
+    }
+
+    /** [text] as [serializer] reads it. The decoder's own failure is dropped, since it quotes what it could not read. */
+    private fun <T> read(serializer: KSerializer<T>, text: String, whose: String): T = try {
+        json.decodeFromString(serializer, text)
+    } catch (_: SerializationException) {
+        throw err("the answer of $whose has a shape this launcher cannot read")
+    }
+
+    private fun errorIn(text: String): String? = runCatching { json.decodeFromString(Refusal.serializer(), text) }.getOrNull()?.error
+
+    /** What a refused call says of itself: its status and the two fields that name a reason, and no more of [text]. */
+    private fun HttpResponse.refusal(text: String): String {
+        val said = runCatching { json.decodeFromString(Refusal.serializer(), text) }.getOrNull()
+        return listOfNotNull(status.value.toString(), said?.error, said?.errorMessage).joinToString(" ")
+    }
 
     @Serializable
     private data class DeviceCodeResponse(
@@ -221,7 +264,10 @@ class MsaAuthProvider(
     )
 
     @Serializable
-    private data class TokenErrorResponse(val error: String = "")
+    private data class Refusal(val error: String? = null, val errorMessage: String? = null)
+
+    @Serializable
+    private data class TokenClaims(val exp: Long? = null)
 
     @Serializable
     private data class XblResponse(
@@ -252,6 +298,9 @@ class MsaAuthProvider(
 
         private const val DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
         private const val SCOPE = "XboxLive.signin offline_access"
+
+        /** The refusals of a refresh that only a sign-in by the person answers. */
+        private val ASKS_FOR_THE_PERSON = setOf("invalid_grant", "interaction_required", "login_required", "consent_required")
 
         // The "consumers" authority is the personal-Microsoft-account tenant for
         // Minecraft/Xbox sign-in; the rest are Microsoft's fixed service endpoints.

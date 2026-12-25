@@ -52,7 +52,9 @@ class SignInsTest {
         val host = RecordingHost()
         val provider = ScriptedProvider()
         val directory = AccountDirectory(store, this.settings, host, scope)
-        val session = SessionStore(store, this.settings, provider, null, NameOnly(), host, scope, directory::refresh)
+        val session = SessionStore(
+            store, this.settings, provider, null, NameOnly(), SessionRenewals(AuthProviderRegistry(listOf(provider))), host, scope, directory::refresh,
+        )
         val signIns = SignIns(
             registry  = AuthProviderRegistry(listOf(provider, NameOnly())),
             password  = provider,
@@ -118,6 +120,45 @@ class SignInsTest {
     }
 
     @Test
+    fun `a sign-in not kept is of the provider it was made with, though another has an account of that name`() {
+        val accounts = Accounts()
+        accounts.store.byProvider["microsoft"] = SessionData(playerName = "Steve", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
+        accounts.provider.logins += steve
+        accounts.password("Steve", "secret", remember = false)
+        await(accounts.session.state, "the sign-in") { it is SessionState.SignedIn }
+        assertEquals(false, accounts.session.signedIn("smartycraft")?.kept)
+        assertNull(accounts.session.signedIn("microsoft"))
+        assertEquals("smartycraft", accounts.session.providerOf(steve), "a name alone is no match")
+    }
+
+    @Test
+    fun `a session got since is what the signed-in account goes on with, and nobody else's`() {
+        val accounts = Accounts()
+        accounts.session.signIn(steve.copy(cachedPassword = "secret"), "smartycraft", kept = false)
+        accounts.session.renewed("microsoft", steve.copy(accessToken = "of-another-provider"))
+        accounts.session.renewed("smartycraft", steve.copy(playerName = "Alex", accessToken = "of-another-account"))
+        assertEquals("token-token-token", accounts.session.session?.accessToken)
+        accounts.session.renewed("smartycraft", steve.copy(accessToken = "fresh"))
+        assertEquals(steve.copy(accessToken = "fresh", cachedPassword = "secret"), accounts.session.session)
+        assertEquals(false, accounts.session.signedIn("smartycraft")?.kept)
+    }
+
+    @Test
+    fun `the start renews the stored account over itself, with the new refresh token`() {
+        val store = MemoryAccounts()
+        val renewing = RenewingProvider()
+        val stored = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", accessToken = "old", refreshToken = "r")
+        store.byProvider["microsoft"] = stored
+        renewing.answers += stored.copy(accessToken = "fresh", refreshToken = "r+")
+        val session = SessionStore(
+            store, MemorySettings(), ScriptedProvider(), renewing, null, SessionRenewals(AuthProviderRegistry(listOf(renewing))), RecordingHost(), scope,
+        )
+        await(session.state, "the start") { it is SessionState.SignedIn }
+        assertEquals("fresh", session.signedIn("microsoft")?.session?.accessToken)
+        assertEquals(stored.copy(accessToken = "fresh", refreshToken = "r+"), store.accountFor("microsoft"))
+    }
+
+    @Test
     fun `a sign-in lands on the face the person chose, not on the account just added`() {
         val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
@@ -146,13 +187,29 @@ class SignInsTest {
     }
 
     @Test
-    fun `a refusal fails with the provider's own words`() {
-        val accounts = Accounts()
-        accounts.provider.logins += AuthException(AuthStatus.BAD_LOGIN, "API: Wrong password")
-        accounts.password("Steve", "secret")
-        val flow = await(accounts.signIns.flows, "the refusal") { it["smartycraft"] is SignInFlow.Failed }["smartycraft"]
-        assertEquals(SignInFlow.Failed(SignInError(SignInError.REJECTED, "Wrong password")), flow)
-        assertIs<SessionState.SignedOut>(accounts.session.state.value)
+    fun `a refusal says why in a word, with the provider's own words beside it`() {
+        val refusals = listOf(
+            AuthException(AuthStatus.PASSWORD, "API: Wrong password") to SignInError(SignInError.WRONG_PASSWORD, "Wrong password"),
+            AuthException(AuthStatus.BAD_LOGIN, "User not found") to SignInError(SignInError.UNKNOWN_LOGIN, "User not found"),
+            AuthException(AuthStatus.ACTIVE, "Not activated") to SignInError(SignInError.NOT_ACTIVATED, "Not activated"),
+            AuthException(AuthStatus.INTERNAL_ERROR, "Virtual account") to SignInError(SignInError.REJECTED, "Virtual account"),
+            AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true) to SignInError(SignInError.UNREACHABLE, "no route"),
+            IllegalStateException("boom") to SignInError(SignInError.FAILED, "boom"),
+        )
+        for ((failure, error) in refusals) {
+            val accounts = Accounts()
+            accounts.provider.logins += failure
+            accounts.password("Steve", "secret")
+            val flow = await(accounts.signIns.flows, "the refusal") { it["smartycraft"] is SignInFlow.Failed }["smartycraft"]
+            assertEquals(SignInFlow.Failed(error), flow)
+            assertIs<SessionState.SignedOut>(accounts.session.state.value)
+        }
+    }
+
+    @Test
+    fun `a line for the log carries a refusal's words and none of a failure nobody foresaw`() {
+        assertEquals("PASSWORD (Invalid password)", signInLineOf(AuthException(AuthStatus.PASSWORD, "Invalid password")))
+        assertEquals("IllegalStateException", signInLineOf(IllegalStateException("JSON input: {token: abc}")))
     }
 
     @Test
@@ -166,7 +223,7 @@ class SignInsTest {
 
         accounts.signIns.code(SignInCode("smartycraft", "000000"))
         await(accounts.signIns.flows, "the wrong code") {
-            it["smartycraft"] == SignInFlow.SecondFactor(error = SignInError(SignInError.WRONG_CODE))
+            it["smartycraft"] == SignInFlow.SecondFactor(error = SignInError(SignInError.WRONG_CODE, "wrong"))
         }
         accounts.signIns.code(SignInCode("smartycraft", "123456"))
         await(accounts.session.state, "the sign-in") { it.name() == "Steve" }
@@ -185,7 +242,7 @@ class SignInsTest {
         await(accounts.signIns.flows, "the question") { it["smartycraft"] is SignInFlow.SecondFactor }
         accounts.signIns.code(SignInCode("smartycraft", "123456"))
         await(accounts.signIns.flows, "the lapse") {
-            it["smartycraft"] == SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_EXPIRED))
+            it["smartycraft"] == SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_EXPIRED, "expired"))
         }
         accounts.signIns.code(SignInCode("smartycraft", "123456"))
         assertEquals(2, accounts.provider.asked.size, "a code with no sign-in waiting for it asks nothing")

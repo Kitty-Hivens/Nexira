@@ -67,9 +67,12 @@ import dev.hivens.scope.valueOrNull
 internal fun ways(providers: List<ProviderView>): List<ProviderView> =
     providers.filter { it.kind == ProviderView.PASSWORD || it.kind == ProviderView.DEVICE_CODE }
 
-/** What went wrong, in the launcher's words, with the provider's own beside them where it said anything. */
+/** What went wrong, in the launcher's words, with the provider's own beside them where the launcher has none for that reason. */
 internal fun SignInError.line(provider: String): String = when (code) {
-    SignInError.EMPTY, SignInError.WRONG_CODE, SignInError.SECOND_FACTOR_EXPIRED, SignInError.SECOND_FACTOR_UNSUPPORTED, SignInError.UNAVAILABLE -> Words["error.$code"]
+    SignInError.EMPTY, SignInError.UNKNOWN_LOGIN, SignInError.WRONG_PASSWORD, SignInError.NOT_ACTIVATED,
+    SignInError.WRONG_CODE, SignInError.SECOND_FACTOR_EXPIRED, SignInError.SECOND_FACTOR_UNSUPPORTED,
+    SignInError.DECLINED, SignInError.DEVICE_CODE_EXPIRED, SignInError.NO_GAME, SignInError.NO_XBOX_PROFILE, SignInError.REGION, SignInError.CHILD_ACCOUNT,
+    SignInError.UNREACHABLE, SignInError.UNAVAILABLE -> Words["error.$code"]
     SignInError.REJECTED -> listOfNotNull("$provider ${Words["error.rejected"]}", message?.takeIf { it.isNotBlank() }).joinToString(": ")
     else -> listOfNotNull(Words["error.failed"], message?.takeIf { it.isNotBlank() }).joinToString(": ")
 }

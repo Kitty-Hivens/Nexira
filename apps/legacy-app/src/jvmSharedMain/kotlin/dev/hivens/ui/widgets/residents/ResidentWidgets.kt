@@ -2,7 +2,6 @@ package dev.hivens.ui.widgets.residents
 
 import androidx.compose.runtime.Composable
 import dev.hivens.ui.components.SignOutPrompt
-import dev.hivens.ui.components.TwoFactorPromptHost
 import dev.hivens.widget.model.Widget
 
 // What stands over the whole window rather than in a place of the arrangement: the notices and the questions asked of
@@ -13,8 +12,3 @@ import dev.hivens.widget.model.Widget
 @Widget(id = "account.signout.prompt", displayName = "widget.account.signout.prompt", enter = "none")
 @Composable
 fun SignOutPromptWidget() = SignOutPrompt()
-
-/** The code a second factor asks for, when a sign-in or a launch runs into it. */
-@Widget(id = "account.twofactor.prompt", displayName = "widget.account.twofactor.prompt", enter = "none")
-@Composable
-fun TwoFactorPromptWidget() = TwoFactorPromptHost()

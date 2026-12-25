@@ -34,7 +34,7 @@ class SkinUploadsTest {
     private val signedWith = CopyOnWriteArrayList<String>()
     private val release = CompletableDeferred<Unit>()
 
-    private fun uploads(signedIn: SessionData? = null, hold: Boolean = false) = SkinUploads(
+    private fun uploads(signedIn: SessionData? = null, of: String = "smartycraft", hold: Boolean = false) = SkinUploads(
         uploader = {
             object : SkinUploader {
                 override suspend fun upload(path: String, cape: Boolean, slim: Boolean, session: SessionData): SkinUploadStatus {
@@ -45,7 +45,7 @@ class SkinUploadsTest {
             }
         },
         accounts = store,
-        signedIn = { signedIn },
+        signedIn = { provider -> signedIn?.takeIf { provider == of } },
         scope = scope,
     )
 
@@ -78,6 +78,15 @@ class SkinUploadsTest {
             skins.ended("smartycraft", "c").status,
             "without one, a stored upload has nothing to sign with and says so",
         )
+    }
+
+    @Test
+    fun `an upload as the signed-in session is not signed with one of another provider`() {
+        val alex = SessionData(playerName = "Alex", uid = "alex-signs-with", accessToken = "token-token-token")
+        val skins = uploads(signedIn = alex, of = "microsoft")
+        skins.upload(SkinUpload("smartycraft", "/tmp/skin.png", ticket = "d", asSignedIn = true))
+        assertEquals(SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION), skins.ended("smartycraft", "d").status)
+        assertEquals(emptyList(), signedWith.toList())
     }
 
     @Test

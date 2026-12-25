@@ -1,0 +1,39 @@
+package dev.hivens.accounts
+
+import dev.hivens.accounts.api.SignInError
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.AuthStatus
+
+/** [failure] of a sign-in as a widget reads it: a code for what a person can act on, and the provider's words beside it. */
+internal fun signInErrorOf(failure: Exception): SignInError {
+    val said = failure.message?.replace("java.lang.Exception: ", "")?.substringAfter("API: ")
+    val code = when {
+        failure !is AuthException -> SignInError.FAILED
+        failure.isNetworkError -> SignInError.UNREACHABLE
+        else -> when (failure.status) {
+            AuthStatus.BAD_LOGIN -> SignInError.UNKNOWN_LOGIN
+            AuthStatus.PASSWORD -> SignInError.WRONG_PASSWORD
+            AuthStatus.ACTIVE -> SignInError.NOT_ACTIVATED
+            AuthStatus.WRONG_CODE -> SignInError.WRONG_CODE
+            AuthStatus.TWO_FACTOR_EXPIRED -> SignInError.SECOND_FACTOR_EXPIRED
+            AuthStatus.DECLINED -> SignInError.DECLINED
+            AuthStatus.DEVICE_CODE_EXPIRED -> SignInError.DEVICE_CODE_EXPIRED
+            AuthStatus.NO_GAME -> SignInError.NO_GAME
+            AuthStatus.NO_XBOX_PROFILE -> SignInError.NO_XBOX_PROFILE
+            AuthStatus.REGION -> SignInError.REGION
+            AuthStatus.CHILD_ACCOUNT -> SignInError.CHILD_ACCOUNT
+            AuthStatus.OK, AuthStatus.NEED_2FA, AuthStatus.INTERNAL_ERROR, AuthStatus.RENEWAL_REFUSED -> SignInError.REJECTED
+        }
+    }
+    return SignInError(code, said)
+}
+
+/**
+ * [failure] of a sign-in as a log line carries it. A provider's refusal is written with its words, and of anything else
+ * only the kind is, since the message of a failure nobody foresaw may quote an answer with a token in it.
+ */
+internal fun signInLineOf(failure: Exception): String = when {
+    failure !is AuthException -> failure.javaClass.simpleName
+    failure.isNetworkError -> "not reached (${failure.message})"
+    else -> "${failure.status} (${failure.message})"
+}

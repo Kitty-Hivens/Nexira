@@ -40,5 +40,7 @@ It takes as long as the person does, and cancelling it takes the question away.
 - **`bare` is not the same as nothing known.** An account known to have no skin is drawn in a default one. Where the service did not answer, leave `bare` false.
 - **`Permitted.Unknown` is an answer.** Give it rather than `No` when the service could not be asked.
 - **`SessionData` is never serialised.** Its `toString` hides the secrets, and `CredentialsManager` keeps them in the vault.
+- **A refresh tells its new token at once.** `RefreshableAuthProvider.refresh` hands the rotated refresh token to `rotated` before any step that can still fail, and a refusal only the person can answer is `RENEWAL_REFUSED`.
+- **A failure quotes no answer.** The message of an `AuthException` ends in the log and on the screen, and an answer to a sign-in holds a token. Drop the decoder's exception as well: it quotes its input.
 - **The second factor is of an account.** `markTwoFactor` and `clearTwoFactor` take whose it is, and leave the other accounts of the provider alone.
 - **The first account of a provider is its active one.** `CredentialsManager` keeps that order, and `setActive` changes it.

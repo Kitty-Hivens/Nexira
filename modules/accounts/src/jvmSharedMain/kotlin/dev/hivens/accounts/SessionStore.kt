@@ -57,6 +57,7 @@ class SessionStore(
     private val auth: AuthProvider,
     private val refreshable: RefreshableAuthProvider?,
     private val byName: NameAuthProvider?,
+    private val renewals: SessionRenewals,
     private val host: AccountsHost,
     parent: CoroutineScope,
     /** Told whenever the stored accounts may have changed, so a list of them reads the store again. */
@@ -65,8 +66,11 @@ class SessionStore(
 
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
 
-    /** The session in full, with the provider it came from. Null while nobody is signed in. */
-    private class Signed(val session: SessionData, val provider: String)
+    /**
+     * A session in full, with the provider that gave it. [kept] is whether its account is a stored one: a sign-in the
+     * person chose not to keep is in no store and is held here alone.
+     */
+    class Signed(val session: SessionData, val provider: String, val kept: Boolean = true)
 
     private val lock = Any()
 
@@ -80,6 +84,9 @@ class SessionStore(
 
     /** The signed-in session with its tokens, or null when nobody is signed in or startup is still finding out. */
     val session: SessionData? get() = synchronized(lock) { current?.session }
+
+    /** Who the launcher is signed in as where that is an account of [provider], or null. */
+    fun signedIn(provider: String): Signed? = synchronized(lock) { current?.takeIf { it.provider == provider } }
 
     override val identity: LaunchIdentity
         get() = synchronized(lock) {
@@ -96,11 +103,27 @@ class SessionStore(
 
     /**
      * Makes [session] the one the launcher is signed in as, as an account of
-     * [provider]. Wins over anything the startup sign-in finds.
+     * [provider], [kept] or not. Wins over anything the startup sign-in finds.
      */
-    fun signIn(session: SessionData, provider: String = providerGuess(session)) {
-        set(Signed(session, provider), resolved = true)
+    fun signIn(session: SessionData, provider: String = providerGuess(session), kept: Boolean = true) {
+        set(Signed(session, provider, kept), resolved = true)
         host.cleared(AccountTrouble.SignIn)
+    }
+
+    /**
+     * Takes [fresh], got since for an account of [provider], where the launcher is signed in as that account. The
+     * session before it may be retired by it, and what is done as the signed-in account is signed with this one.
+     */
+    fun renewed(provider: String, fresh: SessionData) {
+        synchronized(lock) {
+            val signed = current ?: return
+            if (signed.provider != provider || signed.session.accountId != fresh.accountId) return
+            val whole = fresh.copy(
+                cachedPassword = fresh.cachedPassword ?: signed.session.cachedPassword,
+                refreshToken = fresh.refreshToken ?: signed.session.refreshToken,
+            )
+            set(Signed(whole, provider, signed.kept), resolved = true)
+        }
     }
 
     /**
@@ -245,19 +268,22 @@ class SessionStore(
     private suspend fun resolve(): Resolved {
         val current = withContext(Dispatchers.IO) { settings.getSettings() }
         val saved = withContext(Dispatchers.IO) { accounts.primarySession(current.preferredFaceProvider) }
+        val from = withContext(Dispatchers.IO) { saved?.let { providerOf(it) } }
         val resolution = withContext(Dispatchers.IO) {
             AutoLoginCoordinator.resolveSession(
                 settings    = current,
                 saved       = saved,
                 authService = auth,
-                msaProvider = refreshable,
+                renew       = from?.takeIf(renewals::renews)?.let(::renewing),
                 byName      = byName,
             )
         }
         return when (resolution) {
             is AutoLoginCoordinator.Resolution.Success -> {
-                keep(resolution, saved)
-                Resolved.Success(resolution.session, withContext(Dispatchers.IO) { providerOf(resolution.session) })
+                // A session made from a name alone is no account's, whatever was stored.
+                val provider = from?.takeIf { !resolution.session.offline } ?: providerGuess(resolution.session)
+                keep(resolution, saved, provider)
+                Resolved.Success(resolution.session, provider)
             }
             AutoLoginCoordinator.Resolution.NetworkDown -> Resolved.NetworkDown
             AutoLoginCoordinator.Resolution.NoCredentials,
@@ -265,22 +291,27 @@ class SessionStore(
         }
     }
 
+    /**
+     * Renews the stored account of [provider] the pass goes with, unless a launch has done so while this one waited.
+     * What it gets is written over that account and never makes it the active one: a renewal is no choice of account.
+     */
+    private fun renewing(provider: String): suspend (SessionData) -> SessionData = { account ->
+        renewals.renew(
+            provider,
+            read = { accounts.loadSession(provider, account.accountId) ?: account },
+            due = { it.accessToken == account.accessToken },
+            keep = { fresh ->
+                val _ = runCatching { accounts.refreshStored(provider, fresh) }
+                    .onFailure { log.warn("Auto-login could not record the renewed session", it) }
+            },
+        )
+    }
+
     /** Writes back to the account store what a successful startup sign-in changed in it. */
-    private suspend fun keep(resolution: AutoLoginCoordinator.Resolution.Success, saved: SessionData?) {
+    private suspend fun keep(resolution: AutoLoginCoordinator.Resolution.Success, saved: SessionData?, provider: String) {
         val session = resolution.session
-        // The account the pass signed in from, the same provider as what it stored.
-        val provider = withContext(Dispatchers.IO) { saved?.let { providerOf(it) } ?: providerOf(session) }
-        var changed = false
-        // A silent Microsoft refresh rotates the refresh token, and the next start
-        // has to use the fresh one. A rotation is not a choice of account, so it
-        // never takes the active slot: it used to, and "active" came to mean
-        // whichever account the boot happened to refresh.
-        if (session.refreshToken != null && session.refreshToken != saved?.refreshToken) {
-            withContext(Dispatchers.IO) {
-                accounts.saveAccount(session, provider, makeActive = false)
-            }
-            changed = true
-        }
+        // A renewal has written its session already, and the list only has to be read again.
+        var changed = session.refreshToken != null && session.refreshToken != saved?.refreshToken
         // The sign-in retired the uid the store holds, and whatever is signed later
         // from the stored account, a skin upload among them, needs the one it minted.
         if (resolution.signedIn) {

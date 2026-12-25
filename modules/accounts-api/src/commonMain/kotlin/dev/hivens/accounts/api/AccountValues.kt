@@ -89,21 +89,59 @@ sealed interface SignInFlow {
 
 /**
  * Why a sign-in step failed. [code] says it in a word a widget can choose its own
- * text by: `empty` for a name or a password left blank, `rejected` when the provider
- * said no, `wrong-code` for a second factor it did not take, `second-factor-expired`
- * when the provider let the sign-in lapse, `second-factor-unsupported` when it asked
- * for a second factor the launcher cannot answer there, `unavailable` for a provider
- * this build does not carry, `failed` for anything else, or another a newer build
- * adds. [message] is the provider's own words where there are any.
+ * text by, one of those below or another a newer build adds. [message] is the
+ * provider's own words where there are any, in the provider's language: shown beside a
+ * text for [REJECTED], [FAILED] and a code the reader does not know, and not needed for the rest.
  */
 data class SignInError(val code: String, val message: String? = null) {
     companion object {
+        /** A name or a password left blank. */
         const val EMPTY: String = "empty"
+
+        /** The provider said no, for a reason that has no code of its own. */
         const val REJECTED: String = "rejected"
+
+        /** The provider has no account of that name. */
+        const val UNKNOWN_LOGIN: String = "unknown-login"
+        const val WRONG_PASSWORD: String = "wrong-password"
+
+        /** The account was made and its address was never confirmed. */
+        const val NOT_ACTIVATED: String = "not-activated"
+
+        /** The second factor was not taken. */
         const val WRONG_CODE: String = "wrong-code"
+
+        /** The provider let the sign-in lapse before the second factor came. */
         const val SECOND_FACTOR_EXPIRED: String = "second-factor-expired"
+
+        /** The provider asked for a second factor the launcher cannot answer there. */
         const val SECOND_FACTOR_UNSUPPORTED: String = "second-factor-unsupported"
+
+        /** The person declined on the provider's own page. */
+        const val DECLINED: String = "declined"
+
+        /** The device code ran out before it was entered. */
+        const val DEVICE_CODE_EXPIRED: String = "device-code-expired"
+
+        /** The account does not own the game. */
+        const val NO_GAME: String = "no-game"
+
+        /** The Microsoft account has no Xbox profile. */
+        const val NO_XBOX_PROFILE: String = "no-xbox-profile"
+
+        /** The provider does not serve the account's region. */
+        const val REGION: String = "region"
+
+        /** A child's account that is in no family group. */
+        const val CHILD_ACCOUNT: String = "child-account"
+
+        /** Nothing reached the provider, so nothing was judged. */
+        const val UNREACHABLE: String = "unreachable"
+
+        /** This build does not carry the provider. */
         const val UNAVAILABLE: String = "unavailable"
+
+        /** Anything else. */
         const val FAILED: String = "failed"
     }
 }
@@ -152,13 +190,15 @@ data class SignInCode(val providerKey: String, val code: String)
 /**
  * A launch waiting on a second factor, asked of the person for the account of
  * [providerKey]. [label] is what is being launched. [checking] while a code is with
- * the provider, [error] the provider's words when the last one failed.
+ * the provider, [error] why it is asked again: [SignInError.WRONG_CODE] for one that was
+ * not taken, [SignInError.SECOND_FACTOR_EXPIRED] for one that came too late, after which
+ * the launch has signed in anew and waits for the next.
  */
 data class SecondFactorQuestion(
     val label: String,
     val providerKey: String,
     val checking: Boolean = false,
-    val error: String? = null,
+    val error: SignInError? = null,
 )
 
 /**

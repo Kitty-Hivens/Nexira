@@ -13,6 +13,7 @@ import dev.hivens.accounts.api.SessionState
 import dev.hivens.launch.LaunchBlock
 import dev.hivens.launch.LaunchControlMode
 import dev.hivens.launch.LaunchState
+import dev.hivens.launch.PrepareStage
 import dev.hivens.launch.launchBlockFor
 import dev.hivens.i18n.api.Strings
 import dev.hivens.packs.api.InstanceWork
@@ -31,7 +32,9 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -125,6 +128,21 @@ fun rememberLaunchControl(
             .distinctUntilChanged()
     }.collectAsState(initial = true)
 
+    // A sign-in waits for the person or for a slow provider, so a launch that stands at one can be stopped. Offered only
+    // once it has lasted, or the second press of a double click would stop a launch that was about to go on.
+    val atSignIn by remember(controller) {
+        controller.state
+            .map { (it as? LaunchState.Prepare)?.stage == PrepareStage.AUTH }
+            .distinctUntilChanged()
+    }.collectAsState(initial = false)
+    val heldAtSignIn by produceState(false, atSignIn) {
+        value = false
+        if (atSignIn) {
+            delay(SIGN_IN_TAKES)
+            value = true
+        }
+    }
+
     // Only consulted while signed out: the name an offline launch would run as, where a provider plays under one.
     val byName = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty().any { it.kind == ProviderView.OFFLINE }
     val offlineName by produceState<String?>(null, session == null, byName) {
@@ -141,7 +159,7 @@ fun rememberLaunchControl(
     val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(packId)
     val contentRuns by contentUpdater.runs.collectAsState()
 
-    val mode = indication.controlMode()
+    val mode = indication.controlMode(heldAtSignIn)
     val block = if (mode != LaunchControlMode.Play) {
         null
     } else {
@@ -172,7 +190,7 @@ fun rememberLaunchControl(
 
     return when {
         mode == LaunchControlMode.Stop -> LaunchControl(
-            mode, null, s.text("packPlayExit"), NxIcon.Stop, PlayTone.Ready, null, onClick = { stopPack?.invoke(packId) },
+            mode, null, s.text(if (indication == PackLaunch.Running) "packPlayExit" else "packPlayCancel"), NxIcon.Stop, PlayTone.Ready, null, onClick = { stopPack?.invoke(packId) },
         )
         mode == LaunchControlMode.Wait -> LaunchControl(
             mode, null,
@@ -248,12 +266,16 @@ private fun LaunchBlock.icon(): IconKey = when (this) {
     LaunchBlock.ResolvingIdentity, LaunchBlock.NoIdentity -> NxIcon.Person
 }
 
+/** How long a sign-in is waited for before the launch that stands at it can be stopped. */
+private val SIGN_IN_TAKES = 1.seconds
+
 /**
  * A pack's launch read as the same control mode the whole app uses: null, nothing in flight, and a failed launch are a
- * plain Play, one on its way or ending is waited on, and a running game is stopped.
+ * plain Play, one on its way or ending is waited on, and a running game is stopped, as is a launch [heldAtSignIn].
  */
-private fun PackLaunch?.controlMode(): LaunchControlMode = when (this) {
+internal fun PackLaunch?.controlMode(heldAtSignIn: Boolean): LaunchControlMode = when (this) {
     null, PackLaunch.Failed -> LaunchControlMode.Play
-    PackLaunch.Preparing, PackLaunch.Stopping, is PackLaunch.Downloading -> LaunchControlMode.Wait
+    PackLaunch.Preparing -> if (heldAtSignIn) LaunchControlMode.Stop else LaunchControlMode.Wait
+    PackLaunch.Stopping, is PackLaunch.Downloading -> LaunchControlMode.Wait
     PackLaunch.Running -> LaunchControlMode.Stop
 }

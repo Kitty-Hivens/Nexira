@@ -48,9 +48,10 @@ accounts.forEach { account ->
 - **One provider has one active account, out of any number.** It is the first of its provider in `Accounts`, and it is the one meant wherever a command names a provider alone.
 - **A command answers nothing.** Give an upload or a removal a `ticket` and look for the same one in the source. `outcomeOf` waits for it.
 - **A failure is a word, not a sentence.** Choose your own text by `code`. `detail` and `message` are the service's own words, shown beside it.
+- **A refused sign-in has a code for each reason a person can act on**, `SignInError.WRONG_PASSWORD` say. `message` is worth showing only beside `REJECTED`, `FAILED` and a code you do not know.
 - **`SkinUpload.slim` is yours to say.** Read it off the picture: a provider sends the file and does not look into it. A skin from the wardrobe has it in `LookView.slim`.
 - **Only what every service has belongs here.** A balance or a change of name is one provider's own business and has its place on that provider's page.
 
 ## What answers it
 
-[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=5.1`.
+[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=6.0`.

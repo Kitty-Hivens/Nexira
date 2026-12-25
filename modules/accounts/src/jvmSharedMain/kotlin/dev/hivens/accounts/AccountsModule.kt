@@ -74,6 +74,7 @@ object AccountKeysContribution : KeyContribution {
                 scope    = context.coroutineScope,
             )
         }
+        keys.service(ScopeLevel.App) { context -> SessionRenewals(context.services.get<AuthProviderRegistry>()) }
         // Made the first time something reads the session, which starts the startup
         // sign-in, and closed with the app's services, which stops it.
         keys.service(ScopeLevel.App) { context ->
@@ -86,6 +87,7 @@ object AccountKeysContribution : KeyContribution {
                 // sessions, so the startup sign-in refreshes such an account exactly then.
                 refreshable       = services.get<AuthProviderRegistry>().all.filterIsInstance<RefreshableAuthProvider>().firstOrNull(),
                 byName            = services.get<AuthProviderRegistry>().byName,
+                renewals          = services.get<SessionRenewals>(),
                 host              = services.accountsHost(),
                 parent            = context.coroutineScope,
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
@@ -111,8 +113,11 @@ object AccountKeysContribution : KeyContribution {
             LaunchSignIn(
                 accounts        = services.get<AccountStore>(),
                 registry        = services.get<AuthProviderRegistry>(),
-                signedIn        = { provider -> store.session?.takeIf { store.providerOf(it) == provider } },
+                renewals        = services.get<SessionRenewals>(),
+                signedIn        = store::signedIn,
                 reuses          = { settings.getSettings().experimentalReuseSession },
+                offline         = { settings.getSettings().isOfflineMode },
+                renewed         = store::renewed,
                 accountsChanged = services.get<AccountDirectory>()::refresh,
             )
         }
@@ -122,7 +127,7 @@ object AccountKeysContribution : KeyContribution {
             SkinUploads(
                 uploader = services.get<SkinUploaders>()::of,
                 accounts = services.get<AccountStore>(),
-                signedIn = { services.get<SessionStore>().session },
+                signedIn = { provider -> services.get<SessionStore>().signedIn(provider)?.session },
                 scope    = context.coroutineScope,
             )
         }

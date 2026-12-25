@@ -41,6 +41,7 @@ internal class LaunchNotices(
     fun failed(pack: PackInstance, reason: LaunchError) {
         val s = strings()
         val actions = buildList {
+            if (reason.isOfSignIn()) add(s.signIn())
             add(NotifAction(s.text("notifActionShowConsole"), NoticeCall(ConsoleKeys.Show.id)))
             if (reason.isOfSignIn() && canPlayOffline()) add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, pack.id)))
         }
@@ -59,7 +60,8 @@ internal class LaunchNotices(
             is LaunchLogEvent.InstanceUnverified ->
                 pack.say("content:${pack.id}", Severity.Critical, Kind.Sticky, s.text("notifInstanceUnverifiedTitle"), s.text("notifInstanceUnverifiedBody"))
             is LaunchLogEvent.AuthFailed -> {
-                // A refusal is what the server will say again at the join. Unreached, the old token may still be good.
+                // The game starts with no token whatever the cause. A refusal lasts until the person signs in again,
+                // and an unreached server only until it answers.
                 val (severity, body) = when (event.cause) {
                     SignInFailure.Rejected -> Severity.Critical to "notifSessionStaleRejected"
                     SignInFailure.Unreachable -> Severity.Warn to "notifSessionStaleUnreachable"
@@ -78,9 +80,11 @@ internal class LaunchNotices(
         val s = strings()
         pack.say(
             launchOf(pack), Severity.Warn, Kind.Sticky, s.text("notifPackFailed", pack.displayName), s.text("notifReasonNobody"),
-            listOf(NotifAction(s.text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID))),
+            listOf(s.signIn()),
         )
     }
+
+    private fun Strings.signIn() = NotifAction(text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID))
 
     /** The pack [packId] was asked for and is not installed. Said at each press, since the last may be put away by then. */
     fun missing(packId: String) {

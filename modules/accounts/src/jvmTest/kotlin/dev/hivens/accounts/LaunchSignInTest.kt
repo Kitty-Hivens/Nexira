@@ -1,6 +1,7 @@
 package dev.hivens.accounts
 
 import dev.hivens.accounts.api.SecondFactorQuestion
+import dev.hivens.accounts.api.SignInError
 import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.AuthProvider
@@ -10,6 +11,7 @@ import dev.hivens.auth.SessionAnswer
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.SignInFailure
 import dev.hivens.auth.TwoFactorRequiredException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,9 +44,19 @@ class LaunchSignInTest {
 
     private val store = MemoryAccounts()
     private val provider = ScriptedProvider()
-    private var signedIn: SessionData? = null
+    private val renewing = RenewingProvider("renewing")
+    private var signedIn: SessionStore.Signed? = null
     private var reuses = false
-    private val signIn = LaunchSignIn(store, AuthProviderRegistry(listOf(provider, DeviceCode)), { signedIn }, { reuses })
+    private var offline = false
+    private val handedOn = CopyOnWriteArrayList<SessionData>()
+    private val registry = AuthProviderRegistry(listOf(provider, DeviceCode, renewing))
+    private val signIn = LaunchSignIn(
+        store, registry, SessionRenewals(registry) { NOW },
+        signedIn = { asked -> signedIn?.takeIf { it.provider == asked } },
+        reuses = { reuses },
+        offline = { offline },
+        renewed = { _, session -> handedOn += session },
+    )
 
     private val stored = SessionData(playerName = "Steve", uuid = "u", accessToken = "old-token", cachedPassword = "secret")
     private val fresh = SessionData(playerName = "Steve", uuid = "u", accessToken = "new-token")
@@ -65,6 +80,7 @@ class LaunchSignInTest {
         provider.logins += fresh
         assertEquals(SessionAnswer.Ready(fresh), opening().answer())
         assertEquals("new-token", store.accountFor("smartycraft")?.accessToken)
+        assertEquals(listOf(fresh), handedOn.toList(), "and so does who the launcher is signed in as")
         assertEquals(listOf("login Steve@Industrial"), provider.asked.toList())
     }
 
@@ -79,7 +95,7 @@ class LaunchSignInTest {
 
         assertEquals(SecondFactorQuestion("Some pack", "smartycraft"), asked("the question"))
         signIn.answer("000000")
-        asked("the wrong code") { it.error == "wrong code" && !it.checking }
+        asked("the wrong code") { it.error == SignInError(SignInError.WRONG_CODE, "wrong code") && !it.checking }
         signIn.answer("123456")
 
         assertEquals(SessionAnswer.Ready(unlocked), opening.answer())
@@ -100,7 +116,7 @@ class LaunchSignInTest {
 
         asked("the question")
         signIn.answer("111111")
-        asked("the second question") { it.error == "too late" && !it.checking }
+        asked("the second question") { it.error == SignInError(SignInError.SECOND_FACTOR_EXPIRED, "too late") && !it.checking }
         signIn.answer("222222")
 
         assertIs<SessionAnswer.Ready>(opening.answer())
@@ -153,6 +169,29 @@ class LaunchSignInTest {
         assertNull(signIn.question.value)
     }
 
+    /** A provider asked about a code does not have to notice that nobody waits for it any more. */
+    @Test
+    fun `a wrong code that is answered after the launch was stopped asks nothing`() {
+        store.byProvider["smartycraft"] = stored
+        provider.logins += demand
+        provider.codes += AuthException(AuthStatus.WRONG_CODE, "wrong code")
+        val reached = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        provider.onCode = {
+            reached.countDown()
+            release.await(5, TimeUnit.SECONDS)
+        }
+        val stopped = opening()
+        asked("the question")
+        signIn.answer("000000")
+        assertTrue(reached.await(5, TimeUnit.SECONDS), "the code is with the provider")
+        stopped.cancel()
+        Thread.sleep(100)
+        release.countDown()
+        runBlocking { withTimeout(5.seconds) { stopped.join() } }
+        assertNull(signIn.question.value)
+    }
+
     @Test
     fun `nobody signed in, nothing to sign in with and no such provider are answers of their own`() {
         assertEquals(SessionAnswer.NoAccount, opening().answer())
@@ -164,10 +203,28 @@ class LaunchSignInTest {
 
     @Test
     fun `who is signed in and was not kept is played as, and stays unkept`() {
-        signedIn = stored
+        signedIn = SessionStore.Signed(stored, "smartycraft", kept = false)
         provider.logins += fresh
         assertEquals(SessionAnswer.Ready(fresh), opening().answer())
         assertTrue(store.byProvider.isEmpty())
+    }
+
+    @Test
+    fun `who is signed in and was not kept is played as before the stored account of the same provider`() {
+        val alex = SessionData(playerName = "Alex", uuid = "a", accessToken = "alex-token", cachedPassword = "secret")
+        store.byProvider["smartycraft"] = stored
+        signedIn = SessionStore.Signed(alex, "smartycraft", kept = false)
+        provider.logins += alex.copy(accessToken = "alex-fresh")
+        assertEquals("Alex", assertIs<SessionAnswer.Ready>(opening().answer()).session.playerName)
+        assertEquals(listOf("login Alex@Industrial"), provider.asked.toList())
+        assertEquals(stored, store.accountFor("smartycraft"), "the stored account is left as it was")
+    }
+
+    @Test
+    fun `who is signed in with another provider is not played as, whatever their name is`() {
+        signedIn = SessionStore.Signed(stored, "microsoft", kept = false)
+        assertEquals(SessionAnswer.NoAccount, opening().answer())
+        assertTrue(provider.asked.isEmpty())
     }
 
     @Test
@@ -183,6 +240,80 @@ class LaunchSignInTest {
         val licensed = SessionData(playerName = "Alex", uuid = "m", accessToken = "licence", refreshToken = "r")
         store.byProvider["microsoft"] = licensed
         assertEquals(SessionAnswer.Ready(licensed), runBlocking { signIn.open("microsoft", null, "Some pack") })
+    }
+
+    private fun licence(runsOutIn: Long, refreshToken: String? = "r") =
+        SessionData(playerName = "Alex", uuid = "m", accessToken = "${NOW + runsOutIn}", refreshToken = refreshToken)
+
+    private fun openingLicence(): Deferred<SessionAnswer> = scope.async { signIn.open("renewing", null, "Some pack") }
+
+    @Test
+    fun `a token that lasts the game is given as it is, and one about to run out is renewed and kept`() {
+        store.byProvider["renewing"] = licence(DAY)
+        assertEquals(SessionAnswer.Ready(licence(DAY)), openingLicence().answer())
+        assertTrue(renewing.asked.isEmpty())
+
+        store.byProvider["renewing"] = licence(HOUR)
+        renewing.answers += licence(DAY, refreshToken = "r+")
+        assertEquals(SessionAnswer.Ready(licence(DAY, refreshToken = "r+")), openingLicence().answer())
+        assertEquals(licence(DAY, refreshToken = "r+"), store.accountFor("renewing"))
+        assertEquals(licence(DAY, refreshToken = "r+"), handedOn.last())
+    }
+
+    @Test
+    fun `a renewal that is refused half way keeps the new refresh token, and a token that has run out goes to no game`() {
+        val refused = AuthException(AuthStatus.RENEWAL_REFUSED, "invalid_grant")
+        store.byProvider["renewing"] = licence(-HOUR)
+        renewing.answers += refused
+        assertEquals(SessionAnswer.Failed("Alex", SignInFailure.Rejected, refused.message), openingLicence().answer())
+        assertEquals(licence(-HOUR, refreshToken = "r+"), store.accountFor("renewing"))
+    }
+
+    @Test
+    fun `with no network a licence is played as itself, on the token it has`() {
+        store.byProvider["renewing"] = licence(-HOUR)
+        renewing.answers += AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true)
+        assertEquals("m", assertIs<SessionAnswer.Ready>(openingLicence().answer()).session.uuid)
+        assertEquals(licence(-HOUR, refreshToken = "r+"), store.accountFor("renewing"))
+    }
+
+    @Test
+    fun `a renewal that fails leaves the game a token that is still good`() {
+        store.byProvider["renewing"] = licence(HOUR)
+        renewing.answers += AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true)
+        assertEquals(licence(HOUR).accessToken, assertIs<SessionAnswer.Ready>(openingLicence().answer()).session.accessToken)
+    }
+
+    @Test
+    fun `a session that has run out with nothing to renew it is no session`() {
+        store.byProvider["renewing"] = licence(-HOUR, refreshToken = null)
+        assertEquals(SessionAnswer.Failed("Alex", SignInFailure.Rejected, null), openingLicence().answer())
+    }
+
+    @Test
+    fun `two that need a renewal at once share one`() {
+        store.byProvider["renewing"] = licence(-HOUR)
+        renewing.held = CompletableDeferred()
+        renewing.answers += licence(DAY, refreshToken = "r+")
+        val both = listOf(openingLicence(), openingLicence())
+        Thread.sleep(100)
+        renewing.held?.complete(Unit)
+        for (one in both) assertEquals(SessionAnswer.Ready(licence(DAY, refreshToken = "r+")), one.answer())
+        assertEquals(listOf("r"), renewing.asked.toList())
+    }
+
+    @Test
+    fun `offline mode renews nothing`() {
+        offline = true
+        store.byProvider["renewing"] = licence(-HOUR)
+        assertEquals(SessionAnswer.Ready(licence(-HOUR)), openingLicence().answer())
+        assertTrue(renewing.asked.isEmpty())
+    }
+
+    private companion object {
+        const val NOW = 1_700_000_000_000L
+        const val HOUR = 60 * 60 * 1000L
+        const val DAY = 24 * HOUR
     }
 
     private object DeviceCode : AuthProvider {

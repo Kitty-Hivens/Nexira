@@ -43,6 +43,9 @@ object AccountsApi {
      * `nexira.smartycraft`.
      *
      * 5.1: [AccountKeys.ShowAccounts].
+     *
+     * 6.0: [SecondFactorQuestion.error] is a [SignInError] rather than the provider's sentence, and a refused sign-in
+     * has a code for each reason a person can act on, [SignInError.WRONG_PASSWORD] among them.
      */
-    val VERSION: ApiVersion = ApiVersion(5, 1)
+    val VERSION: ApiVersion = ApiVersion(6, 0)
 }

@@ -108,17 +108,23 @@ class PackLaunchesTest {
     }
 
     @Test
-    fun `a failure stays with its pack and leads to the console, and offline where the sign-in failed and there is a name`() = test {
+    fun `a failure stays with its pack and leads to the console, and one of a sign-in to the accounts and offline where there is a name`() = test {
         val launches = launches()
         states.value = LaunchState.Error(LaunchError.ExitCode(1))
         launches.follow(pack("a"))
         assertEquals(PackLaunch.Failed, launches.all.value["a"])
         assertEquals(listOf(NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.single().actions.map { it.call })
 
-        offline = true
         states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft"))
         launches.follow(pack("a"))
-        assertEquals(listOf(NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")), board.posted.last().actions.map { it.call })
+        assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
+
+        offline = true
+        launches.follow(pack("a"))
+        assertEquals(
+            listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
+            board.posted.last().actions.map { it.call },
+        )
         assertEquals(Severity.Critical, board.posted.last().severity)
     }
 
