@@ -67,7 +67,7 @@ private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boo
         return
     }
     val full = rememberFullScreen(atOnce = expanded)
-    val leave = { if (full != null && full.on && !expanded) full.leave() else close() }
+    val leave = { if (full != null && full.entered && !expanded) full.leave() else close() }
     val turn = rememberScopedCommand(TurnTo)
     Layer(visible = true, modal = true, onDismissRequest = leave, dismissOnOutsidePress = false) {
         // By the video, so another begins as another, while the full screen stays.
@@ -76,7 +76,7 @@ private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boo
                 Showing(show),
                 Place.Window,
                 Modifier.fillMaxSize(),
-                full = full?.let { FullControl(it.on) { if (it.on) leave() else it.enter() } },
+                full = full?.let { FullControl(it.on, it.entered) { if (it.on) leave() else it.enter() } },
                 among = turn?.let { amongOf(show, playlist, it) },
                 onStopped = close,
                 onClose = close,

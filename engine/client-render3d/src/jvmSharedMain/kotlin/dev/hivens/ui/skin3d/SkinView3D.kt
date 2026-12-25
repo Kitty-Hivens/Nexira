@@ -36,6 +36,7 @@ import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
+import dev.hivens.ui.scene3d.takesFingers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -187,6 +188,7 @@ fun SkinView3D(
         }
     }
 
+    val held = if (interactive) modifier.takesFingers() else modifier
     val gestureModifier = if (interactive) {
         Modifier.pointerInput(state) {
             detectDragGestures(
@@ -292,7 +294,7 @@ fun SkinView3D(
         }
         DisposableEffect(still) { onDispose { still.value?.picture?.letGo() } }
         Box(
-            modifier.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
+            held.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
                 val shown = still.value?.takeIf { kept && it.of == standing(IntSize(this.size.width.toInt(), this.size.height.toInt())) }
                 state.pictured = shown != null
                 if (shown != null) {
@@ -313,7 +315,7 @@ fun SkinView3D(
     // other).
     Scene3DView(
         state = scene,
-        modifier = modifier.then(zooming).then(gestureModifier),
+        modifier = held.then(zooming).then(gestureModifier),
         interactive = false,
         prepareFrame = ::pose,
         cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },

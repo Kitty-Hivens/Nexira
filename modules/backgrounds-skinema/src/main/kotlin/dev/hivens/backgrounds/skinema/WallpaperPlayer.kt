@@ -34,13 +34,21 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
     @Volatile
     private var playback: Playback? = null
 
+    @Volatile
+    private var held = false
+
     init {
         val _ = scope.launch {
+            var before: WallpaperClip? = null
             linked.collectLatest { clip ->
+                // The same wallpaper made anew for a setting stays where it was among the players, and as quiet as it was.
+                val anew = clip != null && clip.file == before?.file
+                before = clip
                 if (clip == null) {
                     claim.drop()
                     shown.value = NowPlaying()
                 } else {
+                    if (anew) clip.hush(!held) else claim.take()
                     follow(clip)
                 }
             }
@@ -51,7 +59,6 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
         val opened = clip.playback()
         playback = opened
         try {
-            claim.take()
             combine(opened.state, clip.volume, repeat, clip.picture) { state, volume, mode, picture -> playing(clip, state, volume, mode, picture) }.collect { shown.value = it }
         } finally {
             playback = null
@@ -110,6 +117,8 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
     }
 
     override fun hold(held: Boolean) {
+        // Ahead of the clip: one that comes in its place meanwhile reads it.
+        this.held = held
         linked.value?.hush(!held)
     }
 

@@ -1,3 +1,6 @@
+// The test plays the host: it puts the registries the console reads its keys from.
+@file:OptIn(HostApi::class)
+
 package dev.hivens.console.page
 
 import androidx.compose.runtime.Composable
@@ -19,6 +22,7 @@ import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.flowSource
+import dev.hivens.services.HostApi
 import dev.hivens.toolkit.compose.TestScene
 import kotlin.test.Test
 import kotlin.test.assertEquals

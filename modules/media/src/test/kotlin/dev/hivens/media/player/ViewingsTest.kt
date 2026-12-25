@@ -12,6 +12,7 @@ import dev.hivens.video.fetch.api.VideoAbout
 import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -43,6 +44,25 @@ class ViewingsTest {
         assertNotSame(first, viewings.take(opening()))
         assertEquals(42_000L, engine.opened.last().playback.want.startMs)
         assertTrue(engine.opened.last().playback.want.paused)
+    }
+
+    @Test
+    fun `one that stood for another plays when it is turned back to, and one the person paused does not`() {
+        val first = assertNotNull(viewings.take(opening()))
+        first.stepAside()
+        assertEquals(listOf("pause"), engine.opened.last().playback.told)
+        viewings.release(first)
+        val again = assertNotNull(viewings.take(opening()))
+        assertTrue(engine.opened.last().playback.want.paused, "its page shows it standing")
+        again.comeBack()
+        again.comeBack()
+        assertEquals(listOf("play"), engine.opened.last().playback.told)
+        again.stepAside()
+        again.decided()
+        again.comeBack()
+        assertEquals(listOf("play", "pause"), engine.opened.last().playback.told)
+        again.stepAside()
+        assertFalse(again.aside, "it stood already")
     }
 
     @Test

@@ -60,12 +60,15 @@ import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchKeys
 import dev.hivens.video.fetch.api.VideoQuality
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.map
 
 /** Where a player with controls stands, which is what they are and where. */
 internal enum class Place { Page, Window }
 
-/** The full screen as a control offers it: whether the video is on it, and the way there or back. */
-internal class FullControl(val on: Boolean, val turn: () -> Unit)
+/** The full screen as a control offers it: whether the video is on it, whether the video [entered] it, and the way there or back. */
+internal class FullControl(val on: Boolean, val entered: Boolean = false, val turn: () -> Unit)
 
 /** How a video with controls is shown, apart from where it stands. */
 internal data class Showing(
@@ -110,7 +113,7 @@ internal fun WatchedVideo(
     val attention = remember { Attention() }
     val stands = state?.phase == PlaybackPhase.Paused || state?.phase == PlaybackPhase.Ended
     val broken = state?.phase == PlaybackPhase.Failed || fetch is VideoFetch.Ready && viewing == null
-    val way = among?.let { ways(it, drive, state) }
+    val way = among?.let { ways(it, viewing, drive, state) }
     val about = rememberAbout(url)
     val setQuality = rememberScopedCommand(VideoFetchKeys.SetQuality)
     val browse = rememberScopedCommand(SystemKeys.OpenUrl)
@@ -130,7 +133,12 @@ internal fun WatchedVideo(
         setFacts = { on: Boolean -> facts = on }.takeIf { place == Place.Window && state != null && !broken },
     )
     val controls = Controls(
-        toggle = drive?.takeUnless { broken }?.let { it::toggle },
+        toggle = drive?.takeUnless { broken }?.let { driven ->
+            {
+                viewing?.decided()
+                driven.toggle()
+            }
+        },
         stop = stop?.takeIf { fetch is VideoFetch.Running }?.let { { it(url) } },
         seek = { drive?.seek(it) },
         skip = { drive?.skip(it) },
@@ -139,7 +147,14 @@ internal fun WatchedVideo(
         settings = settings,
     )
     val keys by rememberUpdatedState(controls)
-    if (place == Place.Window) LaunchedEffect(state?.phase) { if (state?.phase == PlaybackPhase.Ended && !keys.settings.loop) keys.among?.next?.invoke() }
+    if (place == Place.Window) {
+        LaunchedEffect(viewing) { viewing?.comeBack() }
+        LaunchedEffect(video) {
+            val phases = video?.playback?.state?.map { it.phase }?.distinctUntilChanged() ?: return@LaunchedEffect
+            // One that was over before it came here is shown, and leads on once it has ended here.
+            phases.dropWhile { it == PlaybackPhase.Ended }.collect { if (it == PlaybackPhase.Ended && !keys.settings.loop) keys.among?.next?.invoke() }
+        }
+    }
 
     LaunchedEffect(attention.moves, attention.held) {
         if (attention.held) return@LaunchedEffect
@@ -194,7 +209,7 @@ internal fun WatchedVideo(
             state?.phase == PlaybackPhase.Opening -> LateRing(Modifier.align(Alignment.Center))
         }
         when (place) {
-            Place.Page -> if (state != null && !broken) PageControls(shown, state, controls, sound.takeIf { showing.sound }, changeSound) { attention.held = it }
+            Place.Page -> if (state != null && !broken) PageControls(shown, state, controls, sound.takeIf { showing.sound }, changeSound, attention.touch) { attention.held = it }
             Place.Window -> {
                 val caption = remember(showing.show, about, state?.tags) { captionOf(showing.show, about, state?.tags.orEmpty()) }
                 // While it is on its way there is nothing under the bar to look at, so it stays.
@@ -206,8 +221,8 @@ internal fun WatchedVideo(
                         video, viewing?.previews, controls, sound, changeSound,
                     ) { attention.held = it }
                 }
-                // On the full screen the way out is the sign it came by.
-                if (onClose != null && full?.on != true) Fading(shown || state == null || broken, Modifier.align(Alignment.TopCenter)) { WayOut(onClose) }
+                // On the full screen it entered, the way out is the sign it came by.
+                if (onClose != null && full?.entered != true) Fading(shown || state == null || broken, Modifier.align(Alignment.TopCenter)) { WayOut(onClose) }
                 if (facts && video != null && state != null && !broken) {
                     val size by video.size.collectAsState()
                     Facts(size, room, settings, state, sound, remember(video) { { video.hardware } }, Modifier.align(Alignment.TopStart).padding(16.dp))
@@ -228,10 +243,10 @@ private fun WayOut(onClose: () -> Unit) = Box(Modifier.fillMaxWidth()) {
     Glyph(NxIcon.Close, strings(MediaApi.ID).text("videoClose"), 24.dp, Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp), room = 52.dp, onClick = onClose)
 }
 
-/** Going on from [among]: the video that is left stands, since its page may show it again, and back leads to the start first. */
-private fun ways(among: Among, drive: Drive?, state: PlaybackState?): Among {
+/** Going on from [among]: the video that is left steps aside, and back leads to the start first. */
+private fun ways(among: Among, viewing: Viewing?, drive: Drive?, state: PlaybackState?): Among {
     fun leaving(go: () -> Unit): () -> Unit = {
-        drive?.pause()
+        viewing?.stepAside()
         go()
     }
     val back = among.previous?.let(::leaving)
@@ -284,7 +299,9 @@ private class Attention {
 
     /** A control is held or the pointer rests on them, which outlasts the moment. */
     var held by mutableStateOf(false)
-    var touch = false
+
+    /** Whether the last pointer here was a finger. */
+    var touch by mutableStateOf(false)
     private var pressedAt = 0L
 
     fun stir() {
@@ -306,7 +323,8 @@ private fun Modifier.watched(attention: Attention): Modifier = pointerInput(atte
             val event = awaitPointerEvent(PointerEventPass.Initial)
             attention.touch = event.changes.firstOrNull()?.type == PointerType.Touch
             when (event.type) {
-                PointerEventType.Move, PointerEventType.Enter -> attention.stir()
+                // A finger on the picture is never quite still, and whether its press is the first one is asked as it lifts.
+                PointerEventType.Move, PointerEventType.Enter -> if (!attention.touch) attention.stir()
                 PointerEventType.Exit -> if (!attention.touch) attention.given = false
             }
         }

@@ -46,6 +46,8 @@ internal object PageFetcher : VideoFetcher {
 
     override fun takes(url: String): Boolean = videoAddress(url) == VideoAddress.Page
 
+    override suspend fun dependsOn(services: LevelServices): String? = programOf(services).dependsOn()
+
     override suspend fun about(url: String, services: LevelServices, report: (VideoFetch.Running) -> Unit): VideoAbout =
         programOf(services).about(url, report)
 

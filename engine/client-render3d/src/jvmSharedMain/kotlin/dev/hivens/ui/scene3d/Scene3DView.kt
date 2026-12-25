@@ -120,7 +120,7 @@ fun Scene3DView(
     supersample: Int = 2,
 ) {
     val gestureModifier = if (interactive) {
-        Modifier.pointerInput(state) {
+        Modifier.takesFingers().pointerInput(state) {
             detectDragGestures(
                 onDragStart = { state.dragging = true },
                 onDragEnd = { state.dragging = false },

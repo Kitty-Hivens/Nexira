@@ -1,11 +1,10 @@
 package dev.hivens.video.fetch.api
 
 import dev.hivens.module.ApiVersion
+import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class VideoFetchApiTest {
 
@@ -38,16 +37,25 @@ class VideoFetchApiTest {
 
     @Test
     fun `only a finished file is taken for the video`() {
+        val target = VideoTarget(Paths.get("cache"), "ab")
         for (leftover in listOf("ab.mp4.part", "ab.part", "ab.mp4.ytdl", "ab.ytdl", "ab.mp4.part-Frag3", "ab.mp4.part-Frag3.part", "ab.mp4.temp", "ab.temp.mp4", "ab.mp4.part.state")) {
-            assertTrue(VideoTarget.isLeftover(leftover), leftover)
+            assertNull(target.finished(listOf(leftover)), leftover)
         }
-        assertFalse(VideoTarget.isLeftover("ab.mp4"))
-        assertFalse(VideoTarget.isLeftover("ab"), "an address with no extension keeps none")
+        assertEquals("ab.mp4", target.finished(listOf("ab.mp4")))
+        assertEquals("ab", target.finished(listOf("ab")), "an address with no extension keeps none")
+    }
+
+    @Test
+    fun `neither a picture nor a sound beside the video is taken for it`() {
+        val target = VideoTarget(Paths.get("cache"), "ab-1080")
+        val beside = listOf("ab-1080.webp", "ab-1080.jpg", "ab-1080.m4a", "ab-1080.opus", "ab-1080.vtt", "ab-1080.url")
+        assertNull(target.finished(beside))
+        assertEquals("ab-1080.MKV", target.finished(beside + "ab-1080.MKV"))
     }
 
     @Test
     fun `a target finds its own finished file among the others`() {
-        val target = VideoTarget(java.nio.file.Paths.get("cache"), "ab")
+        val target = VideoTarget(Paths.get("cache"), "ab")
         assertEquals("ab.webm", target.finished(listOf("cd.mp4", "ab.webm.part", "ab.webm")))
         assertNull(target.finished(listOf("abc.mp4", "ab.mp4.part")))
     }

@@ -11,6 +11,7 @@ import dev.hivens.player.api.PlayerCommand
 import dev.hivens.player.api.PlayerStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
@@ -96,11 +97,53 @@ class WallpaperPlayerTest {
     @Test
     fun `a clip let go sounds as loud as it was set`() {
         val clip = clip()
-        val link = clip.link()
+        val link = WallpaperLink()
+        link.show(clip)
         clip.hush(true)
         link.close()
         assertEquals(0.6f, heard.last())
-        assertEquals(null, WallpaperClip.linked.value)
+        assertEquals(null, WallpaperLink.linked.value)
+    }
+
+    @Test
+    fun `a clip made anew for a setting stays linked all the while`() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<WallpaperClip?>()
+        val _ = backgroundScope.launch { WallpaperLink.linked.collect { seen += it } }
+        val (first, second) = clip() to clip()
+        val link = WallpaperLink()
+        link.show(first)
+        link.show(second)
+        link.show(second)
+        link.close()
+        assertEquals(listOf(null, first, second, null), seen)
+    }
+
+    @Test
+    fun `a clip made anew leaves the channel to whoever has it, and keeps it where it had it`() = test { player ->
+        linked.value = clip()
+        val order = player.claim.order.value
+        player.hold(true)
+        linked.value = clip()
+        assertEquals(order, player.claim.order.value, "taken again, it would be ahead of the music")
+        assertEquals(0.6f, heard.last())
+        player.hold(false)
+        linked.value = clip()
+        assertEquals(order, player.claim.order.value)
+        assertEquals(0f, heard.last(), "the music plays on, and the new clip is as quiet as the one before")
+        player.hold(true)
+        assertEquals(0.6f, heard.last())
+    }
+
+    @Test
+    fun `another wallpaper asks for the channel, and so does one linked again`() = test { player ->
+        linked.value = clip()
+        val first = player.claim.order.value
+        linked.value = WallpaperClip(Path.of("/walls/hill.mp4"), { playback }, heard::add, kept::add, volume = 0.6f, picture = picture)
+        val second = player.claim.order.value
+        assertTrue(second > first)
+        linked.value = null
+        linked.value = clip()
+        assertTrue(player.claim.order.value > second)
     }
 
     private class FakePlayback(file: Path) : Playback {

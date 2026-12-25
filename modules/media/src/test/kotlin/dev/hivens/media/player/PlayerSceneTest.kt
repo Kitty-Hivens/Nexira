@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerEventType
 import dev.hivens.media.api.VideoShow
 import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.raster.api.RasterSize
 import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
@@ -19,6 +20,7 @@ import java.io.File
 import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -93,6 +95,43 @@ class PlayerSceneTest {
     }
 
     @Test
+    fun `a finger pauses a video on a page by the sign in its middle, and the mouse has none there while it plays`() = Stand(480, 270) { OnPage() }.use { stand ->
+        stand.settle()
+        stand.scene.sendPointerEvent(PointerEventType.Move, Offset(240f, 60f))
+        stand.settle()
+        assertNull(stand.placeOf("Pause"))
+        stand.scene.sendPointerEvent(PointerEventType.Exit, Offset.Zero)
+        stand.settle()
+        stand.tap(Offset(240f, 60f))
+        assertTrue(stand.playback.told.isEmpty(), "the first press asks for the controls: ${stand.playback.told}")
+        stand.save("player-page-finger")
+        stand.tap(stand.middleOf("Pause"))
+        assertEquals(listOf("pause"), stand.playback.told)
+        stand.tap(stand.middleOf("Play"))
+        assertEquals(listOf("pause", "play"), stand.playback.told)
+    }
+
+    /** The narrowest is a phone's, and a video of an hour and more has the longest time. */
+    @Test
+    fun `the time stands clear of its neighbours at every width`() {
+        for (width in listOf(370, 411, 480, 560, 640, 800, 1000, 1280)) for (length in listOf(250_000L, 4_350_000L)) Stand(width, 640, PretendedEngine(durationMs = length)) { }.use { stand ->
+            stand.shown.show(VideoShow(Stand.URL, title = TITLE))
+            stand.settle()
+            stand.playback.seek(length - 10_000)
+            stand.scene.sendPointerEvent(PointerEventType.Move, Offset(width / 2f, 200f))
+            stand.settle()
+            stand.save("player-window-time-$width-${length / 1000}")
+            val time = stand.placeOfText { " / " in it }
+            assertTrue(time.left >= 0f && time.right <= width, "$width: $time")
+            for (name in listOf("Back 10 seconds", "Pause", "Forward 10 seconds", "Mute", "More", "Fullscreen", "Timeline")) {
+                val sign = assertNotNull(stand.placeOf(name), "$name at $width")
+                assertFalse(time.overlaps(sign), "at $width the time $time runs into $name, $sign")
+            }
+            if (TITLE in stand.texts()) stand.placeOfText { it == TITLE }.let { assertFalse(time.overlaps(it), "at $width the time $time runs into the name, $it") }
+        }
+    }
+
+    @Test
     fun `a press on the timeline goes there and pauses nothing`() = overWindow {
         scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
         settle()
@@ -156,6 +195,31 @@ class PlayerSceneTest {
         settle()
         assertNull(shown.shown.value)
         assertEquals("close", playback.told.last())
+    }
+
+    @Test
+    fun `a full screen that was there before the video stays there, and leaving closes the video`() {
+        for (leaving in listOf<Stand.() -> Unit>({ back() }, { scene.press(Key.F) }, { scene.click(middleOf("Close the video")) })) for (expanded in listOf(false, true)) Stand(1280, 720) { }.use { stand ->
+            stand.window.value = stand.window.value.copy(visibility = WindowVisibility.Fullscreen)
+            if (expanded) stand.shown.expand(VideoShow(Stand.URL)) else stand.shown.show(VideoShow(Stand.URL))
+            stand.settle()
+            stand.scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
+            stand.settle()
+            stand.leaving()
+            stand.settle()
+            assertNull(stand.shown.shown.value)
+            assertEquals(WindowVisibility.Fullscreen, stand.window.value.visibility)
+        }
+    }
+
+    @Test
+    fun `the sign that closes is there until the video takes the full screen`() = overWindow {
+        scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
+        settle()
+        assertNotNull(placeOf("Close the video"))
+        scene.press(Key.F)
+        settle()
+        assertNull(placeOf("Close the video"))
     }
 
     @Test
@@ -243,6 +307,49 @@ class PlayerSceneTest {
         stand.playback.end()
         stand.settle()
         assertEquals("Second", stand.shown.shown.value?.title)
+    }
+
+    /** The first of two videos, which the page shows as well where [onPage] says so. */
+    private fun several(onPage: Boolean, test: Stand.() -> Unit) = Stand(1280, 720) { if (onPage) OnPage() }.use { stand ->
+        val b = "https://example.com/b.mp4"
+        stand.fetches.value += (b to VideoFetch.Ready(Paths.get("b.mp4")))
+        stand.playlist.value = listOf(VideoShow(Stand.URL, title = "First"), VideoShow(b, title = "Second"))
+        stand.settle()
+        stand.test()
+    }
+
+    @Test
+    fun `one that has ended on the page is shown on the full screen, and leads on once it ends there`() = several(onPage = true) {
+        playback.end()
+        settle()
+        shown.expand(VideoShow(Stand.URL))
+        settle()
+        assertEquals(Stand.URL, shown.shown.value?.url)
+        scene.press(Key.K)
+        settle()
+        assertEquals("play", playback.told.last())
+        playback.end()
+        settle()
+        assertEquals("Second", shown.shown.value?.title)
+    }
+
+    @Test
+    fun `turned back to, a video plays unless the person paused it`() {
+        for (paused in listOf(false, true)) for (onPage in listOf(false, true)) several(onPage) {
+            shown.expand(VideoShow(Stand.URL))
+            settle()
+            if (paused) scene.press(Key.K)
+            settle()
+            scene.press(Key.N)
+            settle()
+            assertEquals("Second", shown.shown.value?.title)
+            val first = engine.opened.first().playback
+            assertEquals(PlaybackPhase.Paused, first.state.value.phase, "it stands meanwhile")
+            scene.press(Key.P)
+            settle()
+            val again = if (onPage) first else playback
+            assertEquals(if (paused) PlaybackPhase.Paused else PlaybackPhase.Playing, again.state.value.phase, "paused by the person: $paused, on the page: $onPage")
+        }
     }
 
     @Test
@@ -334,6 +441,16 @@ class PlayerSceneTest {
     }
 
     @Test
+    fun `a video is held for as long as it is shown`() = Stand(640, 360) { }.use { stand ->
+        stand.shown.show(VideoShow(Stand.URL))
+        stand.settle()
+        assertEquals(setOf(Stand.URL), stand.held.toSet())
+        stand.shown.close()
+        stand.settle()
+        assertEquals(emptyList(), stand.held)
+    }
+
+    @Test
     fun `a fetch that is stopped over the window closes it`() = Stand(640, 360, fetch = VideoFetch.Downloading(1, 4)) { }.use { stand ->
         stand.shown.show(VideoShow(Stand.URL))
         stand.settle()
@@ -341,5 +458,9 @@ class PlayerSceneTest {
         stand.fetches.value = mapOf(Stand.URL to VideoFetch.Stopped)
         stand.settle()
         assertNull(stand.shown.shown.value)
+    }
+
+    private companion object {
+        const val TITLE = "A name long enough to take all the room that it is given in the middle of the row"
     }
 }

@@ -5,7 +5,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -15,13 +18,16 @@ import dev.hivens.window.api.WindowChrome
 import kotlinx.coroutines.flow.map
 
 /**
- * The full screen of [window], which is given back as it was found. [on] is a state to read where it is drawn, and never to
- * hand into a layer: a value a layer is given in the frame it first appears in is lost.
+ * The full screen of [window], which is given back as it was found. [on] and [entered] are states to read where they are
+ * drawn, and never to hand into a layer: a value a layer is given in the frame it first appears in is lost.
  */
 @Stable
 internal class FullScreen(private val window: Window, private val visibility: State<WindowVisibility>) {
-    private var before: WindowVisibility? = null
+    private var before: WindowVisibility? by mutableStateOf(null)
     val on: Boolean get() = visibility.value == WindowVisibility.Fullscreen
+
+    /** Whether the video brought the window there. One that was there before the video is not the video's to take back. */
+    val entered: Boolean get() = on && before != null
 
     fun enter() {
         val now = window.state.value.visibility

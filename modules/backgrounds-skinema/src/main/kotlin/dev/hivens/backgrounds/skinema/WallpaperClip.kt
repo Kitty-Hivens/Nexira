@@ -9,7 +9,7 @@ import java.nio.file.Path
 
 /**
  * The clip of a video wallpaper that has sound, for as long as it is drawn, and made by whatever draws it. On its own it is
- * a sound beside the channel. While it is [link]ed to the player it is what the channel plays.
+ * a sound beside the channel. While a [WallpaperLink] has it, it is what the channel plays.
  *
  * [playback] follows the clip and is closed by the channel. [setVolume] is the clip's own volume, and [persist] is told of
  * a volume set from a player.
@@ -44,19 +44,33 @@ internal class WallpaperClip(
         this.quiet = quiet
         setVolume(if (quiet) 0f else level.value)
     }
+}
 
-    /** Links it to the player until the answer is closed. */
-    fun link(): AutoCloseable {
-        shown.value = this
-        return AutoCloseable {
-            val _ = shown.compareAndSet(this, null)
-            // Last, so nothing said to the clip as it leaves the channel keeps it quiet.
-            hush(false)
-        }
+/**
+ * The link of one wallpaper to the player, from its first clip until it is closed. A clip made anew for a setting takes the
+ * place of the one before it with no moment between them that has none, which would be the wallpaper leaving the channel.
+ */
+internal class WallpaperLink : AutoCloseable {
+    private var clip: WallpaperClip? = null
+
+    fun show(next: WallpaperClip) {
+        if (next === clip) return
+        clip = next
+        shown.value = next
+    }
+
+    override fun close() {
+        val last = clip ?: return
+        clip = null
+        val _ = shown.compareAndSet(last, null)
+        // Last, so nothing said to the clip as it leaves the channel keeps it quiet.
+        last.hush(false)
     }
 
     companion object {
         private val shown = MutableStateFlow<WallpaperClip?>(null)
+
+        /** The clip that is linked now. */
         val linked: StateFlow<WallpaperClip?> = shown.asStateFlow()
     }
 }

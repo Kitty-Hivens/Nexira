@@ -57,6 +57,8 @@ object VideoFetchModule : CompiledModule {
             keys.source(VideoFetchKeys.Fetches, sample = { emptyMap() }) { app -> flowSource(app.services.get<VideoFetches>().all) }
             keys.source(VideoFetchKeys.About, sample = { emptyMap() }) { app -> flowSource(app.services.get<VideoFetches>().about) }
             keys.command(VideoFetchKeys.Fetch) { app -> command(app.services.get<VideoFetches>()::fetch) }
+            keys.command(VideoFetchKeys.Hold) { app -> command(app.services.get<VideoFetches>()::hold) }
+            keys.command(VideoFetchKeys.Release) { app -> command(app.services.get<VideoFetches>()::release) }
             keys.command(VideoFetchKeys.SetQuality) { app -> command(app.services.get<VideoFetches>()::choose) }
             keys.command(VideoFetchKeys.Stop) { app -> command(app.services.get<VideoFetches>()::stop) }
         }

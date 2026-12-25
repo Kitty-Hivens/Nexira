@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -170,6 +172,14 @@ internal fun Modifier.openWhenEmpty(
             }
         }
         .semantics { onClick(label = label) { onPick(); true } }
+}
+
+/**
+ * Takes a press on a measure where it is a finger's, which may rest there before it moves: a press nobody took opens the
+ * layout's menu. The press of a mouse is left, since its other buttons mean something else.
+ */
+internal fun PointerInputChange.takenFromFinger() {
+    if (type == PointerType.Touch) consume()
 }
 
 /**

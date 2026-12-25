@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +31,17 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchKeys
 
-/** Asks for the file of [url] and says how far it is. [VideoFetch.Elsewhere] in a build that fetches nothing. */
+/** Asks for the file of [url], holds it while this is there and says how far it is. [VideoFetch.Elsewhere] in a build that fetches nothing. */
 @Composable
 internal fun rememberFetch(url: String): VideoFetch {
     val fetch = rememberScopedCommand(VideoFetchKeys.Fetch) ?: return VideoFetch.Elsewhere
     val fetches = rememberScopedSource(VideoFetchKeys.Fetches).valueOrNull()
+    val hold = rememberScopedCommand(VideoFetchKeys.Hold)
+    val release = rememberScopedCommand(VideoFetchKeys.Release)
+    DisposableEffect(url) {
+        hold?.invoke(url)
+        onDispose { release?.invoke(url) }
+    }
     // What an earlier asking came to is no answer to this one.
     var asked by remember(url) { mutableStateOf(false) }
     LaunchedEffect(url) {

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -162,6 +163,9 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     val opened = ArrayList<String>()
     val chosen = ArrayList<VideoQuality>()
     val copied = ArrayList<String>()
+
+    /** The addresses held now, once for each place that holds one. */
+    val held = ArrayList<String>()
     private val sources = SourceRegistry().apply {
         register(ViewingsKey, flowSource(MutableStateFlow(viewings)))
         register(VideoFetchKeys.Fetches, flowSource(fetches))
@@ -174,6 +178,8 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     private val commands = CommandRegistry().apply {
         register(VideoFetchKeys.Fetch, command<String> { })
         register(VideoFetchKeys.Stop, command<String> { fetches.value = mapOf(it to VideoFetch.Stopped) })
+        register(VideoFetchKeys.Hold, command<String> { held += it })
+        register(VideoFetchKeys.Release, command<String> { held -= it })
         register(SystemKeys.OpenUrl, command<String> { opened += it })
         register(SystemKeys.CopyText, command<String> { copied += it })
         register(VideoFetchKeys.SetQuality, command<VideoQuality> { chosen += it })
@@ -211,6 +217,16 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         Thread.sleep(3)
     }
 
+    /** A finger that lands at [at], is never quite still there, and lifts. */
+    fun tap(at: Offset) {
+        scene.touch(PointerEventType.Press, at)
+        settle(2)
+        scene.touch(PointerEventType.Move, at + Offset(2f, 1f))
+        settle(2)
+        scene.touch(PointerEventType.Release, at + Offset(2f, 1f))
+        settle()
+    }
+
     /** What the window makes of an Escape nobody took. */
     fun back() = scene.onSceneThread { layers.dismiss.dismissTop() }
 
@@ -227,7 +243,11 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     fun texts(): List<String> = scene.semantics { owners -> owners.flatMap { it.unmergedRootSemanticsNode.all() }.flatMap(::said) }
 
     /** The middle of the words [text]. */
-    fun middleOfText(text: String): Offset = scene.semantics { owners -> owners.flatMap { it.unmergedRootSemanticsNode.all() }.lastOrNull { text in said(it) }?.boundsInRoot }?.center ?: error("no \"$text\" among ${texts()}")
+    fun middleOfText(text: String): Offset = placeOfText { it == text }.center
+
+    /** Where the last words stand that [are] the ones looked for. */
+    fun placeOfText(are: (String) -> Boolean): Rect =
+        scene.semantics { owners -> owners.flatMap { it.unmergedRootSemanticsNode.all() }.lastOrNull { said(it).any(are) }?.boundsInRoot } ?: error("no such words among ${texts()}")
 
     private fun said(node: SemanticsNode): List<String> = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 

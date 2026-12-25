@@ -33,7 +33,10 @@ internal interface WantedQuality {
 
 /**
  * The videos in [folder] and the ones on their way there, each fetched once however many ask, in [scope] and not in that of
- * whoever asked. Over [maxBytes] the ones longest unwatched are deleted.
+ * whoever asked.
+ *
+ * All files of [folder] share [maxBytes], a finished video and what a fetch left behind alike. Over it the oldest go, by when
+ * they were last watched or written, but never one that somebody holds or that belongs to a fetch under way.
  */
 internal class VideoFetches(
     private val folder: Path,
@@ -50,12 +53,33 @@ internal class VideoFetches(
 
     private val running = HashMap<String, Job>()
 
+    /** How many places show the video of an address now. */
+    private val held = HashMap<String, Int>()
+
     @Synchronized
     fun fetch(url: String) {
         if (running[url]?.isActive == true) return
         // Said again it would be taken from whoever is watching it.
-        if ((states.value[url] as? VideoFetch.Ready)?.let { sizeOf(it.file) > 0L } == true) return
+        val there = fileOf(url)?.takeIf { sizeOf(it) > 0L }
+        if (there != null) return watchedNow(there)
         start(url, standing = null)
+    }
+
+    @Synchronized
+    fun hold(url: String) {
+        held[url] = (held[url] ?: 0) + 1
+    }
+
+    /** Watched until now, and from now on one of those that may go. */
+    @Synchronized
+    fun release(url: String) {
+        val places = (held[url] ?: return) - 1
+        if (places > 0) {
+            held[url] = places
+            return
+        }
+        held.remove(url)
+        fileOf(url)?.let(::watchedNow)
     }
 
     /** The next ones come in this quality too, as the person who chose it would have them. */
@@ -105,68 +129,102 @@ internal class VideoFetches(
 
     private suspend fun run(url: String, standing: VideoFetch.Ready?) {
         val job = currentCoroutineContext()[Job]
+        var fetched: Path? = null
         // A fetch that was stopped says nothing more, and one begun after it may be speaking already.
         val report = { state: VideoFetch -> synchronized(this) { if (running[url] === job && job?.isActive == true) say(url, over(standing, state)) } }
         try {
             val fetcher = fetcherOf(url) ?: return report(VideoFetch.Elsewhere)
             Files.createDirectories(folder)
-            val about = kept(url) ?: fetcher.item.about(url, fetcher.services, report).also { keep(url, it) }
+            val about = aboutOf(url, fetcher, report)
             known.update { it + (url to about) }
             val quality = about.qualities.nearestTo(wanted.lines)
             val target = VideoTarget(folder, nameOf(url, quality))
             present(target)?.let { return report(VideoFetch.Ready(it, quality)) }
-            val fetched = fetcher.item.fetch(url, quality, target, fetcher.services, report)
-            if (sizeOf(fetched) == 0L) {
-                Files.deleteIfExists(fetched)
+            val file = fetcher.item.fetch(url, quality, target, fetcher.services, report)
+            if (sizeOf(file) == 0L) {
+                Files.deleteIfExists(file)
                 throw IOException("nothing came from $url")
             }
-            makeRoom(besides = fetched)
-            report(VideoFetch.Ready(fetched, quality))
+            fetched = file
+            makeRoom(job, file)
+            report(VideoFetch.Ready(file, quality))
         } catch (e: CancellationException) {
+            if (fetched == null) makeRoom(job, null)
             throw e
         } catch (e: Exception) {
             log.warn("{} was not fetched", url, e)
+            if (fetched == null) makeRoom(job, null)
             report(VideoFetch.Failed(e))
+        }
+    }
+
+    /** What was kept of [url], unless it depended on something that is another now and its page can be asked again. */
+    private suspend fun aboutOf(url: String, fetcher: TakenContribution<VideoFetcher>, report: (VideoFetch) -> Unit): VideoAbout {
+        val kept = kept(url)
+        val dependsOn = fetcher.item.dependsOn(fetcher.services)
+        if (kept != null && kept.dependedOn == dependsOn) return kept.about
+        return try {
+            fetcher.item.about(url, fetcher.services, report).also { keep(url, Told(it, dependsOn)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.debug("The page of {} was not read again", url, e)
+            kept?.about ?: throw e
         }
     }
 
     private fun say(url: String, state: VideoFetch) = states.update { it + (url to state) }
 
+    private fun fileOf(url: String): Path? = (states.value[url] as? VideoFetch.Ready)?.file
+
+    /** What is oldest goes first, and this is how old a video is. */
+    private fun watchedNow(file: Path) {
+        val _ = runCatching { Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis())) }
+    }
+
     /** The video already there, marked as watched now. */
     private fun present(target: VideoTarget): Path? {
         val name = target.finished(files().map { it.fileName.toString() }) ?: return null
-        val file = folder.resolve(name).takeIf { sizeOf(it) > 0L } ?: return null
-        val _ = runCatching { Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis())) }
-        return file
+        return folder.resolve(name).takeIf { sizeOf(it) > 0L }?.also(::watchedNow)
     }
 
-    private fun makeRoom(besides: Path) {
-        val videos = files().filterNot { VideoTarget.isLeftover(it.fileName.toString()) }
+    /**
+     * Holds the folder to its limit as [ended] ends, with the video it [fetched] or null where it was stopped or failed: what
+     * that one left is what it goes on from.
+     */
+    @Synchronized
+    private fun makeRoom(ended: Job?, fetched: Path?) {
+        val underWay = running.filterValues { fetched == null || it !== ended }.keys.mapTo(HashSet()) { nameOf(it, null) }
+        val shown = held.keys.mapNotNullTo(HashSet(), ::fileOf)
+        val (abouts, videos) = files().partition { it.fileName.toString().endsWith(ABOUT) }
+        val left = videos.toMutableList()
         var total = videos.sumOf(::sizeOf)
-        val oldestFirst = videos.sortedBy { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrDefault(0L) }
-        for (video in oldestFirst) {
+        for (video in videos.sortedBy { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrDefault(0L) }) {
             if (total <= maxBytes) break
-            if (video == besides) continue
+            if (video == fetched || video in shown || addressIn(video) in underWay) continue
             val size = sizeOf(video)
-            if (runCatching { Files.deleteIfExists(video) }.getOrDefault(false)) total -= size
+            if (runCatching { Files.deleteIfExists(video) }.getOrDefault(false)) {
+                total -= size
+                val _ = left.remove(video)
+            }
         }
-        // What is said of a video goes with the last of its files.
-        val left = files().filterNot { VideoTarget.isLeftover(it.fileName.toString()) }.map(::addressIn).toSet()
-        for (about in files()) {
-            if (about.fileName.toString().endsWith(ABOUT) && addressIn(about) !in left) runCatching { Files.deleteIfExists(about) }.onFailure { log.debug("{} was not deleted", about, it) }
+        // What is said of a video goes with the last of its files, and is there before the first of them.
+        val addresses = left.mapTo(HashSet(underWay), ::addressIn)
+        for (about in abouts) {
+            if (addressIn(about) !in addresses) runCatching { Files.deleteIfExists(about) }.onFailure { log.debug("{} was not deleted", about, it) }
         }
     }
 
     /** Beside the videos, so the ones that are there are found, and called what they are, without asking their page again. */
     private fun aboutFile(url: String): Path = folder.resolve(nameOf(url, null) + ABOUT)
 
-    private fun keep(url: String, about: VideoAbout) {
-        if (about == VideoAbout()) return
-        val _ = runCatching { aboutFile(url).writeText(about.written()) }.onFailure { log.debug("What {} is was not kept", url, it) }
+    private fun keep(url: String, told: Told) {
+        if (told.about == VideoAbout()) return
+        val _ = runCatching { aboutFile(url).writeText(told.written()) }.onFailure { log.debug("What {} is was not kept", url, it) }
     }
 
-    private fun kept(url: String): VideoAbout? = aboutFile(url).takeIf(Files::isRegularFile)?.let { file ->
-        runCatching { aboutFrom(file.readText()) }.onFailure { log.debug("{} says nothing", file, it) }.getOrNull()
+    private fun kept(url: String): Told? = aboutFile(url).takeIf(Files::isRegularFile)?.let { file ->
+        runCatching { toldFrom(file.readText()) }.onFailure { log.debug("{} says nothing", file, it) }.getOrNull()
     }
 
     private fun files(): List<Path> =

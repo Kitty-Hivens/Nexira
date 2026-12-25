@@ -41,5 +41,5 @@ object BackgroundsSkinemaModule : CompiledModule {
 internal object Wallpaper : PlayerContribution {
     override val id: String = "wallpaper"
     override val label: String = "backgrounds.skinema.name"
-    override fun open(services: LevelServices, scope: CoroutineScope): ChannelPlayer = WallpaperPlayer(WallpaperClip.linked, scope)
+    override fun open(services: LevelServices, scope: CoroutineScope): ChannelPlayer = WallpaperPlayer(WallpaperLink.linked, scope)
 }

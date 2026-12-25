@@ -37,10 +37,11 @@ import dev.hivens.ui.theme.NxMedia
 /**
  * What a video on a page shows over its picture: its signs at the top right on a shade that hangs from the top, and at the
  * foot the line with the time and no row. The picture itself is pressed to play and to pause, and one that stands has the
- * sign of that in its middle. While it plays and nobody is at it there is the picture alone.
+ * sign of that in its middle. A finger presses the picture for the controls, so for [touch] the sign is there while it plays
+ * as well. While it plays and nobody is at it there is the picture alone.
  */
 @Composable
-internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, controls: Controls, sound: Sound?, changeSound: ChangeSound, onHeld: (Boolean) -> Unit) {
+internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, controls: Controls, sound: Sound?, changeSound: ChangeSound, touch: Boolean, onHeld: (Boolean) -> Unit) {
     val s = strings(MediaApi.ID)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -59,10 +60,16 @@ internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, control
             }
         }
     }
-    AnimatedVisibility(shown && stands, Modifier.align(Alignment.Center), enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) {
+    val pauses = touch && state.phase == PlaybackPhase.Playing
+    AnimatedVisibility(shown && (stands || pauses), Modifier.align(Alignment.Center), enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) {
         val scrim = NxMedia.scrim
         Box(Modifier.size(112.dp).background(Brush.radialGradient(0f to scrim.copy(alpha = 0.6f), 0.5f to scrim.copy(alpha = 0.45f), 1f to scrim.copy(alpha = 0f))), contentAlignment = Alignment.Center) {
-            Glyph(if (state.phase == PlaybackPhase.Ended) NxIcon.RestartAlt else NxIcon.PlayArrow, s.text(if (state.phase == PlaybackPhase.Ended) "videoReplay" else "audioPlay"), 52.dp, room = 72.dp, onClick = controls.toggle)
+            val (sign, name) = when {
+                pauses -> NxIcon.Pause to "audioPause"
+                state.phase == PlaybackPhase.Ended -> NxIcon.RestartAlt to "videoReplay"
+                else -> NxIcon.PlayArrow to "audioPlay"
+            }
+            Glyph(sign, s.text(name), 52.dp, room = 72.dp, onClick = controls.toggle)
         }
     }
     AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = fadeIn(Motion.fade), exit = fadeOut(Motion.fade)) {

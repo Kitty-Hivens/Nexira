@@ -295,6 +295,7 @@ private fun MiniVolumeBar(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    down.takenFromFinger()
                     pressing = true
                     // finally: a cancelled drag must still release the pressed
                     // state, or the thumb sticks enlarged.

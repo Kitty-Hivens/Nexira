@@ -15,6 +15,15 @@ object VideoFetchKeys {
     /** Asks for an address: [Fetches] answers at once for one that is there, and one that stopped or failed starts again. */
     val Fetch: CommandKey<String> = CommandKey("video.fetch", ScopeLevel.App)
 
+    /**
+     * Holds the file of an address for as long as it is shown, so it is not deleted to make room for another. Each is taken
+     * back by one [Release], also where the file never came.
+     */
+    val Hold: CommandKey<String> = CommandKey("video.fetch.hold", ScopeLevel.App)
+
+    /** Takes one [Hold] of an address back. */
+    val Release: CommandKey<String> = CommandKey("video.fetch.release", ScopeLevel.App)
+
     /** Asks for an address in another quality, which the ones after it come in as well where they have it. */
     val SetQuality: CommandKey<VideoQuality> = CommandKey("video.fetch.quality", ScopeLevel.App)
 

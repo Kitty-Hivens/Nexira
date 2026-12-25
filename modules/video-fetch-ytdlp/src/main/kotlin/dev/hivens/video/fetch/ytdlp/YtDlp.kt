@@ -39,6 +39,9 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
     /** Joining a picture and a sound takes ffmpeg, and without it there is what comes whole. */
     private val joins: Boolean by lazy { answers("ffmpeg", "-version") }
 
+    /** The qualities of a page are the ones that can be made of it here. */
+    suspend fun dependsOn(): String? = withContext(Dispatchers.IO) { if (joins) "ffmpeg" else null }
+
     suspend fun about(url: String, report: (VideoFetch.Running) -> Unit): VideoAbout = withContext(Dispatchers.IO) {
         page(url, report).let { VideoAbout(it.title, it.by, it.pictureUrl, it.qualities(joins)) }
     }
@@ -188,6 +191,9 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
         /**
          * Fetches the files [ids] of the page kept in [info], and joins them where there are two. Never with `--no-part`: it
          * writes under the finished name, and a fetch that was stopped would leave a cut video there for good.
+         *
+         * The person's own configuration is read as well, for its cookies and its proxy, and these come after it. What it may
+         * ask for beside the video or in its place is taken back here.
          */
         internal fun downloadArgs(program: String, output: String, info: String, ids: List<String>): List<String> = listOf(
             program,
@@ -196,6 +202,9 @@ internal class YtDlp(private val tools: Path, private val transfers: TransferEng
             // A line for each step. By default it writes one line over itself.
             "--newline",
             "--progress-template", "download:$PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s",
+            "--no-write-thumbnail",
+            // Nothing takes `--extract-audio` back, so what is left of it is a rule for mp3 files alone, which no video is.
+            "--audio-format", "mp3>mp3",
             "-o", output,
         )
 

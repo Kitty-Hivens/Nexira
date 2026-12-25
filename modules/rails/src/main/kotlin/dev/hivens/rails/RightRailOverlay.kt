@@ -3,10 +3,13 @@ package dev.hivens.rails
 import androidx.compose.foundation.shape.CornerSize
 import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -100,7 +103,13 @@ internal fun RightRailOverlay(
                 // A strip of its own for closing: the panel's contents take horizontal swipes
                 // (a notification is dismissed with one), so a drag over them would be theirs.
                 Box(
+                    // Taken from a finger, which may rest here before it moves: a press nobody took opens the layout's menu.
                     Modifier.align(Alignment.CenterStart).width(GRAB_WIDTH).fillMaxHeight().pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (down.type == PointerType.Touch) down.consume()
+                        }
+                    }.pointerInput(Unit) {
                         val widthPx = width.toPx()
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { change, delta ->

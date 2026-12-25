@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -148,9 +149,8 @@ private fun ClipSound(scene: WallpaperScene, player: VideoPlayer, linked: Boolea
     if (linked) {
         // The channel is made when it is first read, and a linked wallpaper is on it with no player on screen.
         val _ = rememberScopedSource(PlayerKeys.Now)
-        DisposableEffect(clip) {
-            val link = clip.link()
-            onDispose { link.close() }
-        }
+        val link = remember(scene.file) { WallpaperLink() }
+        DisposableEffect(link) { onDispose(link::close) }
+        SideEffect { link.show(clip) }
     }
 }

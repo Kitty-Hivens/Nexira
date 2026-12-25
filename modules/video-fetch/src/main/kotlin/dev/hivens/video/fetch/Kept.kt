@@ -2,6 +2,7 @@ package dev.hivens.video.fetch
 
 import dev.hivens.services.SettingsDomain
 import dev.hivens.video.fetch.api.VideoAbout
+import dev.hivens.video.fetch.api.VideoFetcher
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -16,13 +17,16 @@ internal object VideoSettingsDomain : SettingsDomain<VideoSettings>("video", Vid
     override fun defaults(): VideoSettings = VideoSettings()
 }
 
-/** [VideoAbout] as it is kept beside the videos. */
-@Serializable
-private data class KeptAbout(val title: String? = null, val by: String? = null, val picture: String? = null, val qualities: List<Int> = emptyList())
+/** What a page said of its video, and what that answer depended on, see [VideoFetcher.dependsOn]. */
+internal class Told(val about: VideoAbout, val dependedOn: String?)
 
-internal fun VideoAbout.written(): String = Json.encodeToString(KeptAbout(title, by, pictureUrl, qualities))
+/** [Told] as it is kept beside the videos. */
+@Serializable
+private data class KeptAbout(val title: String? = null, val by: String? = null, val picture: String? = null, val qualities: List<Int> = emptyList(), val dependedOn: String? = null)
+
+internal fun Told.written(): String = Json.encodeToString(KeptAbout(about.title, about.by, about.pictureUrl, about.qualities, dependedOn))
 
 /** Throws where [json] is not what [written] wrote. */
-internal fun aboutFrom(json: String): VideoAbout = LENIENT.decodeFromString<KeptAbout>(json).let { VideoAbout(it.title, it.by, it.picture, it.qualities) }
+internal fun toldFrom(json: String): Told = LENIENT.decodeFromString<KeptAbout>(json).let { Told(VideoAbout(it.title, it.by, it.picture, it.qualities), it.dependedOn) }
 
 private val LENIENT = Json { ignoreUnknownKeys = true }

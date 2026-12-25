@@ -27,6 +27,13 @@ class YtDlpTest {
     }
 
     @Test
+    fun `a configuration of the person's own puts nothing in the place of the video, and is read`() {
+        assertTrue("--no-write-thumbnail" in args)
+        assertEquals("mp3>mp3", args[args.indexOf("--audio-format") + 1])
+        for (all in listOf(args, YtDlp.pageArgs("yt-dlp", "https://example.com/a"))) assertFalse("--ignore-config" in all, "its cookies and its proxy are there")
+    }
+
+    @Test
     fun `a step is read with the size, the estimate of it, or neither`() {
         assertEquals(VideoFetch.Downloading(1_048_576, 4_194_304), YtDlp.progressIn("${YtDlp.PROGRESS} 1048576 4194304 4194304"))
         assertEquals(VideoFetch.Downloading(500_000, 2_000_000), YtDlp.progressIn("${YtDlp.PROGRESS} 500000 NA 2000000.5"))

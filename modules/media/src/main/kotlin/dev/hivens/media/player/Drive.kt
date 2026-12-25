@@ -17,8 +17,6 @@ internal class Drive(private val playback: Playback, private val clock: () -> Lo
         PlaybackPhase.Paused, PlaybackPhase.Ended, PlaybackPhase.Failed -> playback.play()
     }
 
-    fun pause() = playback.pause()
-
     fun seek(positionMs: Long) = playback.seek(positionMs)
 
     fun position(): Long = positionOf(playback.state.value, clock())

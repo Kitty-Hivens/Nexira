@@ -42,8 +42,8 @@ internal data class ViewedFile(val url: String, val sound: Boolean, val file: Pa
     fun sameVideo(other: ViewedFile) = url == other.url && sound == other.sound
 }
 
-/** A video somebody watches with controls. */
-internal class Viewing(val file: ViewedFile, val video: Video, val previews: Previews, looped: Boolean) {
+/** A video somebody watches with controls. [aside] as it was left, see [stepAside]. */
+internal class Viewing(val file: ViewedFile, val video: Video, val previews: Previews, looped: Boolean, aside: Boolean = false) {
     /** Whether its end is its start again, as the person last said. */
     var loop: Boolean by mutableStateOf(looped)
         private set
@@ -51,6 +51,30 @@ internal class Viewing(val file: ViewedFile, val video: Video, val previews: Pre
     fun repeat(on: Boolean) {
         loop = on
         video.playback.setLoop(on)
+    }
+
+    /** Whether it stands because the person went on to another one, and not because they paused it. */
+    var aside: Boolean = aside
+        private set
+
+    /** Another one is turned to, and this one stands meanwhile, since its page may show it again. */
+    fun stepAside() {
+        val phase = video.playback.state.value.phase
+        if (phase == PlaybackPhase.Paused || phase == PlaybackPhase.Failed) return
+        aside = true
+        if (phase != PlaybackPhase.Ended) video.playback.pause()
+    }
+
+    /** It is turned back to, and plays where it only stood for another. */
+    fun comeBack() {
+        if (!aside) return
+        aside = false
+        video.playback.play()
+    }
+
+    /** The person plays or pauses it, and from now on it stands by that alone. */
+    fun decided() {
+        aside = false
     }
 }
 
@@ -61,7 +85,7 @@ internal class Viewing(val file: ViewedFile, val video: Video, val previews: Pre
  */
 internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, private val clock: () -> Long = System::nanoTime) {
     private class Held(val viewing: Viewing, var places: Int = 0)
-    private data class Left(val positionMs: Long, val paused: Boolean, val loop: Boolean, val rate: Float)
+    private data class Left(val positionMs: Long, val paused: Boolean, val loop: Boolean, val rate: Float, val aside: Boolean)
 
     private val held = HashMap<ViewedFile, Held>()
     private val left = HashMap<Pair<String, Boolean>, Left>()
@@ -100,7 +124,7 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
     private fun leftAt(viewing: Viewing): Left? {
         val state = viewing.video.playback.state.value
         if (state.phase == PlaybackPhase.Ended || state.phase == PlaybackPhase.Failed) return null
-        return Left(state.playhead.at(clock()), paused = state.phase == PlaybackPhase.Paused, viewing.loop, state.playhead.rate)
+        return Left(state.playhead.at(clock()), paused = state.phase == PlaybackPhase.Paused, viewing.loop, state.playhead.rate, viewing.aside)
     }
 
     private fun open(engine: VideoEngine, file: ViewedFile, opening: Opening): Viewing {
@@ -114,7 +138,7 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
             startMs = before?.positionMs ?: 0L,
             rate = before?.rate ?: 1f,
         )
-        return Viewing(file, engine.open(source, want, opening.sound), Previews(engine.stills(source)), want.loop)
+        return Viewing(file, engine.open(source, want, opening.sound), Previews(engine.stills(source)), want.loop, before?.aside == true)
     }
 }
 

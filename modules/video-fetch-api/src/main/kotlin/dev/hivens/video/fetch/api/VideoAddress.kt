@@ -29,7 +29,7 @@ private fun serviceOf(url: String): String? {
 }
 
 /** The containers skinema reads. A GIF, an APNG and a WebP are pictures. */
-private val EXTENSIONS = setOf(
+internal val EXTENSIONS = setOf(
     "mp4", "m4v", "mov", "webm", "mkv", "ogv", "avi", "mpg", "mpeg",
     "ts", "m2ts", "mts", "wmv", "asf", "flv", "3gp", "vob", "y4m",
 )

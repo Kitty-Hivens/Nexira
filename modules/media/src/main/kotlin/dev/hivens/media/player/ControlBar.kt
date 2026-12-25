@@ -31,7 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,6 +79,8 @@ private val THIN = 26.dp
  * through the video, in the middle what it is, at the right how it sounds and stands. It is there while the video is still on
  * its way, with [state] null, [loaded] as far as it has come and [status] in place of who made it.
  *
+ * Where the row has no room for the time between its signs, the time stands over the timeline, as on a page.
+ *
  * It lies on a shade of its own, since the picture may be white there. [onHeld] is told while a hand is on it.
  */
 @Composable
@@ -99,15 +104,20 @@ internal fun WindowBar(
     // A menu takes the pointer from the bar it hangs over.
     LaunchedEffect(hovered, dragged, asked) { tell(hovered || dragged || asked) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-        Shade(dark = 104.dp, fade = minOf(130.dp, maxHeight * 0.2f))
         val wide = maxWidth
+        val narrow = wide < 520.dp
+        val leading = ROOM_LEADING + (if (narrow) 0.dp else GAP_LEADING) + BEFORE_TIME + widestTime(state)
+        // Between the two groups, which it never pushes: it gives up its picture, and then all of itself.
+        val room = wide - maxOf(SIDES, leading + AFTER_TIME) * 2
+        val told = room >= 200.dp
+        val inRow = told || leading + trailingRoom(controls, compact = wide < 640.dp) <= wide
+        val over = if (inRow) 0.dp else TIME_OVER
+        Shade(dark = 104.dp + over, fade = minOf(130.dp, maxHeight * 0.2f))
+        if (state != null && !inRow) Time(state, Modifier.align(Alignment.BottomStart).padding(start = SIDE, bottom = ROW + 12.dp), strength = 0.9f)
         Box(Modifier.fillMaxWidth().height(ROW + 12.dp).hoverable(hover)) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(ROW)) {
-                Leading(state, controls, compact = wide < 520.dp, Modifier.align(Alignment.CenterStart))
-                // Between the two groups, which it never pushes: it gives up its picture, and then all of itself.
-                val room = wide - SIDES * 2
-                val told = room >= 200.dp
-                val more: @Composable () -> Unit = { More(controls.settings, THIN, room = 52.dp, align = if (told) NxMenuAlign.Start else NxMenuAlign.End) { asked = it } }
+                Leading(state, controls, compact = narrow, timed = inRow, Modifier.align(Alignment.CenterStart))
+                val more: @Composable () -> Unit = { More(controls.settings, THIN, room = SIGN_TRAILING, align = if (told) NxMenuAlign.Start else NxMenuAlign.End) { asked = it } }
                 if (told) About(caption, status, previews, state?.durationMs, pictured = room >= 340.dp, more, Modifier.align(Alignment.Center).widthIn(max = room))
                 Trailing(controls, sound, changeSound, compact = wide < 640.dp, onDragged = { dragged = it }, more = more.takeUnless { told }, Modifier.align(Alignment.CenterEnd))
             }
@@ -116,18 +126,37 @@ internal fun WindowBar(
     }
 }
 
-/** How much of the width each group keeps to itself beside the middle. */
+/** How much of the width each group keeps to itself beside the middle, and more of it where the time needs more. */
 private val SIDES = 292.dp
 
+/** What the signs at the left take from the edge on, the gap before the pause in a wide row, and the gaps round the time. */
+private val ROOM_LEADING = 8.dp + 53.dp + 74.dp + 53.dp
+private val GAP_LEADING = 10.dp
+private val BEFORE_TIME = 14.dp
+private val AFTER_TIME = 8.dp
+
+/** The line of the time where it stands over the timeline. */
+private val TIME_OVER = 16.dp
+
+/** What [Trailing] takes with the dots in it and the volume folded. */
+private fun trailingRoom(controls: Controls, compact: Boolean): Dp {
+    val signs = 2 + listOf(controls.settings.setLoop != null && !compact, controls.full != null).count { it }
+    return SIGN_TRAILING * signs + gapTrailing(compact) * (signs - 1) + END_TRAILING
+}
+
+private val SIGN_TRAILING = 52.dp
+private val END_TRAILING = 21.dp
+private fun gapTrailing(compact: Boolean): Dp = if (compact) 0.dp else 16.dp
+
 @Composable
-private fun Leading(state: PlaybackState?, controls: Controls, compact: Boolean, modifier: Modifier) {
+private fun Leading(state: PlaybackState?, controls: Controls, compact: Boolean, timed: Boolean, modifier: Modifier) {
     val s = strings(MediaApi.ID)
     val playing = state == null || state.phase == PlaybackPhase.Playing || state.phase == PlaybackPhase.Opening
     Row(modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val among = controls.among
         if (among != null) Glyph(NxIcon.SkipPrevious, s.text("videoPrevious"), SMALL, onClick = among.previous)
         else Glyph(NxIcon.Replay10, s.text("videoSkipBack"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(-SKIP_MS) } })
-        Spacer(Modifier.width(if (compact) 0.dp else 10.dp))
+        Spacer(Modifier.width(if (compact) 0.dp else GAP_LEADING))
         when {
             controls.toggle != null -> Glyph(
                 if (playing) NxIcon.Pause else NxIcon.PlayArrow,
@@ -138,7 +167,7 @@ private fun Leading(state: PlaybackState?, controls: Controls, compact: Boolean,
         }
         if (among != null) Glyph(NxIcon.SkipNext, s.text("videoNext"), SMALL, onClick = among.next)
         else Glyph(NxIcon.Forward10, s.text("videoSkipForward"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(SKIP_MS) } })
-        if (state != null) Time(state, Modifier.padding(start = 14.dp))
+        if (state != null && timed) Time(state, Modifier.padding(start = BEFORE_TIME))
     }
 }
 
@@ -173,13 +202,13 @@ private fun Cover(address: String?, previews: Previews?, durationMs: Long?) {
 private fun Trailing(controls: Controls, sound: Sound, changeSound: ChangeSound, compact: Boolean, onDragged: (Boolean) -> Unit, more: (@Composable () -> Unit)?, modifier: Modifier) {
     val s = strings(MediaApi.ID)
     val settings = controls.settings
-    Row(modifier.padding(end = 21.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 16.dp)) {
-        Volume(sound, changeSound, onDragged)
+    Row(modifier.padding(end = END_TRAILING), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gapTrailing(compact))) {
+        Volume(sound, changeSound, onDragged, room = SIGN_TRAILING)
         if (settings.setLoop != null && !compact) {
-            Glyph(NxIcon.Repeat, s.text("videoRepeat"), THIN, room = 52.dp, strength = if (settings.loop) 1f else QUIET, line = true) { settings.setLoop(!settings.loop) }
+            Glyph(NxIcon.Repeat, s.text("videoRepeat"), THIN, room = SIGN_TRAILING, strength = if (settings.loop) 1f else QUIET, line = true) { settings.setLoop(!settings.loop) }
         }
         more?.invoke()
-        controls.full?.let { FullGlyph(it, THIN, room = 52.dp) }
+        controls.full?.let { FullGlyph(it, THIN, room = SIGN_TRAILING) }
     }
 }
 
@@ -191,10 +220,22 @@ internal fun Time(state: PlaybackState, modifier: Modifier = Modifier, strength:
         if (length == null) timeOf(position) else "${timeOf(position)} / ${timeOf(length)}",
         modifier = modifier,
         color = NxMedia.ink.copy(alpha = strength),
-        // Digits of one width, or the text shivers as it counts.
-        style = NxType.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+        style = timeStyle(),
         maxLines = 1,
     )
+}
+
+/** Digits of one width, or the text shivers as it counts. */
+@Composable
+private fun timeStyle(): TextStyle = NxType.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
+
+/** How wide [Time] gets before the end of [state], and what it takes with hours while the length is not known. */
+@Composable
+private fun widestTime(state: PlaybackState?): Dp {
+    if (state == null) return 0.dp
+    val text = state.durationMs?.let { "${timeOf(it)} / ${timeOf(it)}" } ?: "0:00:00"
+    val width = rememberTextMeasurer().measure(text, timeStyle(), maxLines = 1, softWrap = false).size.width
+    return with(LocalDensity.current) { width.toDp() }
 }
 
 /** What stands back beside the signs that are on. */
