@@ -8,7 +8,6 @@ import dev.hivens.core.api.dto.smrt.SmrtModDetail
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.cache.read
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.transfer.metadataTimeout
@@ -34,7 +33,7 @@ class SmrtPackClient(
     private val mirrorBase: String = DEFAULT_MIRROR_BASE,
     private val json: Json = DEFAULT_JSON,
     private val caches: SmrtPackCaches = SmrtPackCaches.passthrough(),
-) : IMirrorPackClient {
+) {
     companion object {
         const val DEFAULT_MIRROR_BASE = "https://smrt.hivens.dev"
         private const val USER_AGENT = "Nexira-smrt-mirror-client"
@@ -51,7 +50,7 @@ class SmrtPackClient(
         }
     }
 
-    override suspend fun fetchManifest(packId: String): SmrtPackManifest =
+    suspend fun fetchManifest(packId: String): SmrtPackManifest =
         fetchManifest(packId, forceRefresh = false)
 
     /**
@@ -73,7 +72,7 @@ class SmrtPackClient(
      * manifest's MC version / loader / Java major would not match
      * the files that were synced to disk.
      */
-    override suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest {
+    suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest {
         // Same cache as the latest endpoint, keyed by the version-pinned URL; a
         // pinned historical manifest is immutable so it stays a warm cache hit.
         val url = "${packUrl(packId)}/manifest/${version.encodeURLParameter()}"
@@ -86,7 +85,7 @@ class SmrtPackClient(
         return caches.manifest.flow(url) { getJson(url) }.map { it.value }
     }
 
-    override suspend fun fetchSummary(packId: String): SmrtPackSummary =
+    suspend fun fetchSummary(packId: String): SmrtPackSummary =
         fetchSummary(packId, forceRefresh = false)
 
     /** The pack summary. See [fetchManifest] for what [forceRefresh] costs. */
@@ -170,7 +169,7 @@ class SmrtPackClient(
      * the versions screen (registry-enriched version labels); uncached -- a
      * (from, to) pair is immutable but the pair space is wide and reads are rare.
      */
-    override suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff {
+    suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff {
         val url = "${packUrl(packId)}/diff?from=${from.encodeURLParameter()}&to=${to.encodeURLParameter()}"
         return getJson(url)
     }

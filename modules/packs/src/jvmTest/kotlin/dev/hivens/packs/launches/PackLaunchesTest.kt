@@ -1,13 +1,12 @@
 package dev.hivens.packs.launches
 
 import dev.hivens.accounts.LaunchIdentity
-import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.auth.SessionData
+import dev.hivens.auth.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
-import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
@@ -28,7 +27,6 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -52,17 +50,11 @@ class PackLaunchesTest {
     private val states = MutableStateFlow<LaunchState>(LaunchState.Idle)
     private val events = MutableSharedFlow<LaunchLogEvent>()
     private val board = PostedNotices()
-    private val gate = TwoFactorLaunchGate()
-    private val relaunched = ArrayList<Pair<SessionData, String>>()
     private var offline = false
     private val s = packStrings("en")
     private val notices = LaunchNotices(iconOf = { null }, canPlayOffline = { offline }, strings = { s }).also { it.postOn(board) }
 
-    private fun TestScope.launches(secondFactor: TwoFactorLaunchGate? = gate) = PackLaunches(states, events, notices, secondFactor, backgroundScope) { session, pack ->
-        relaunched += session to pack.id
-        states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
-        true
-    }
+    private fun TestScope.launches() = PackLaunches(states, events, notices, backgroundScope)
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) { body() }
 
@@ -131,30 +123,6 @@ class PackLaunchesTest {
     }
 
     @Test
-    fun `a launch that waits on a code is no failure, and starts the same pack again with its session`() = test {
-        val launches = launches()
-        states.value = LaunchState.Error(LaunchError.TwoFactorExpired)
-        launches.follow(pack("a"))
-        assertEquals(emptyMap(), launches.all.value)
-        assertEquals(emptyList(), board.posted.map { it.title })
-        assertEquals("Pack a", assertNotNull(gate.pending.value).label)
-
-        val fresh = SessionData(playerName = "Steve")
-        gate.resume(fresh)
-        assertEquals(listOf(fresh to "a"), relaunched)
-        assertEquals(PackLaunch.Preparing, launches.all.value["a"])
-    }
-
-    @Test
-    fun `with nobody to ask for a code the launch failed`() = test {
-        val launches = launches(secondFactor = null)
-        states.value = LaunchState.Error(LaunchError.TwoFactorExpired)
-        launches.follow(pack("a"))
-        assertEquals(PackLaunch.Failed, launches.all.value["a"])
-        assertEquals(s.text("notifReasonTwoFactorExpired"), board.posted.single().body)
-    }
-
-    @Test
     fun `a session that was not refreshed is said apart from the launch, each cause with its own advice`() = test {
         val launches = launches()
         states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
@@ -162,14 +130,14 @@ class PackLaunchesTest {
         events.emit(LaunchLogEvent.Launching)
         assertEquals(emptyList(), board.posted.map { it.title }, "nothing is said of what says nothing about the session")
 
-        AuthRefreshFailure.entries.forEach { events.emit(LaunchLogEvent.AuthFailed("boom", it)) }
+        SignInFailure.entries.forEach { events.emit(LaunchLogEvent.AuthFailed("boom", it)) }
         assertEquals(setOf("auth:a"), board.posted.map { it.sourceKey }.toSet())
-        assertEquals(AuthRefreshFailure.entries.size, board.posted.map { it.body }.toSet().size)
-        assertEquals(Severity.Critical, board.posted[AuthRefreshFailure.entries.indexOf(AuthRefreshFailure.Rejected)].severity, "the join will be refused too")
+        assertEquals(SignInFailure.entries.size, board.posted.map { it.body }.toSet().size)
+        assertEquals(Severity.Critical, board.posted[SignInFailure.entries.indexOf(SignInFailure.Rejected)].severity, "the join will be refused too")
 
         states.value = LaunchState.Idle
-        events.emit(LaunchLogEvent.AuthFailed("late", AuthRefreshFailure.Unknown))
-        assertNull(board.posted.drop(AuthRefreshFailure.entries.size).firstOrNull { it.sourceKey == "auth:a" }, "a launch that ended is no longer listened for")
+        events.emit(LaunchLogEvent.AuthFailed("late", SignInFailure.Unknown))
+        assertNull(board.posted.drop(SignInFailure.entries.size).firstOrNull { it.sourceKey == "auth:a" }, "a launch that ended is no longer listened for")
     }
 
     @Test

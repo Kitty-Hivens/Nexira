@@ -68,7 +68,7 @@ class LauncherService(
         onLog: (String, LauncherLogType) -> Unit
     ): SpawnResult = try {
         val mcVersion = manifest.minecraftVersion
-        val scBound = manifest.authRequirement?.scServerId != null
+        val scBound = manifest.joinsSmartyCraft
         // Whether this launch can join the server it is bound to at all. An offline
         // session carries no token, so there is no join for either mechanism below to
         // steer, and requiring one turned a launch that could still reach

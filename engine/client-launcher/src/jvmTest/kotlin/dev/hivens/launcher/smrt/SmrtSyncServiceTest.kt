@@ -1,5 +1,6 @@
 package dev.hivens.launcher.smrt
 
+import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.PendingVariants
 import dev.hivens.test.testTransferEngine
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
@@ -251,12 +252,12 @@ class SmrtSyncServiceTest {
         val service = switchableService(fetches)
         val off = mapOf(rpDest to false)
 
-        service.sync(parsed(switchableManifest()), dir, assetState = off)
+        service.sync(parsed(switchableManifest()), dir, switches = off)
 
         assertFalse(Files.exists(dir.resolve(rpDest)), "the game would list it under its own name")
         assertContentEquals(rpBytes, Files.readAllBytes(dir.resolve("$rpDest.disabled")))
 
-        val report = service.verifyAndRepair(dir, parsed(switchableManifest()), assetState = off)
+        val report = service.verifyAndRepair(dir, parsed(switchableManifest()), switches = off)
 
         assertTrue(report.failed.isEmpty())
         assertFalse(Files.exists(dir.resolve(rpDest)), "a repair used to put the pack's copy back beside the one switched off")
@@ -270,11 +271,11 @@ class SmrtSyncServiceTest {
         val m = parsed(switchableManifest())
         service.sync(m, dir)
 
-        assertTrue(service.relabelAssets(dir, m.assets, mapOf(rpDest to false, "servers.dat" to false)).isEmpty())
+        assertTrue(Switched(dir).apply(mapOf(rpDest to false, "servers.dat" to false)).isEmpty())
         assertTrue(Files.exists(dir.resolve("$rpDest.disabled")))
         assertTrue(Files.exists(dir.resolve("servers.dat")), "a required asset has no off")
 
-        service.relabelAssets(dir, m.assets, mapOf(rpDest to true))
+        Switched(dir).apply(mapOf(rpDest to true))
         assertTrue(Files.exists(dir.resolve(rpDest)))
         assertFalse(Files.exists(dir.resolve("$rpDest.disabled")))
     }
@@ -291,7 +292,7 @@ class SmrtSyncServiceTest {
             dir,
             target,
             UpdatePlan(toAdd = listOf(nextDest, "servers.dat"), toDelete = listOf(rpDest)),
-            assetState = mapOf(nextDest to false),
+            switches = mapOf(nextDest to false),
         )
 
         assertTrue(Files.exists(dir.resolve("$nextDest.disabled")))
@@ -303,8 +304,8 @@ class SmrtSyncServiceTest {
      * The player switched a resource pack off while it was optional, and the next
      * build makes it required with the same bytes. The scan finds the bytes under
      * the off name and plans nothing, so it is the placement that has to move it:
-     * the relabel skipped anything not switchable and left it off for good, while
-     * the Content tab drew it on and locked.
+     * the pass over the names skipped anything not switchable and left it off for good,
+     * while the Content tab drew it on and locked.
      */
     @Test
     fun `a required resource pack found switched off is moved back on, by an update and by a repair, without fetching it`() = runTest {
@@ -319,7 +320,7 @@ class SmrtSyncServiceTest {
 
             when (run) {
                 "update" -> service.applyUpdate(dir, required, UpdatePlan())
-                else -> service.verifyAndRepair(dir, required, emptyMap(), emptyMap(), null)
+                else -> service.verifyAndRepair(dir, required)
             }
 
             assertContentEquals(rpBytes, Files.readAllBytes(dir.resolve(rpDest)), run)
@@ -358,9 +359,9 @@ class SmrtSyncServiceTest {
     }
 
     @Test
-    fun `enabledState activates an otherwise default-off optional`() = runTest {
+    fun `a choice activates an otherwise default-off optional`() = runTest {
         val dir = tempDir("sync2")
-        syncService().sync(parsed(), dir, enabledState = mapOf("req.jar" to true, "opt.jar" to true))
+        syncService().sync(parsed(), dir, switches = mapOf("mods/req.jar" to true, "mods/opt.jar" to true))
         assertTrue(Files.exists(dir.resolve("mods/opt.jar")), "user-enabled optional is active")
         assertFalse(Files.exists(dir.resolve("mods/opt.jar.disabled")), "no leftover .disabled variant")
     }
@@ -611,7 +612,7 @@ class SmrtSyncServiceTest {
         )
         val manifest = parsed(manifest().replace(OPT_URL, "http://192.168.0.1/opt.jar"))
 
-        service.sync(manifest, dir, enabledState = mapOf("opt.jar" to true))
+        service.sync(manifest, dir, switches = mapOf("mods/opt.jar" to true))
 
         assertEquals(listOf(REQ_URL), requested)
         assertFalse(Files.exists(dir.resolve("mods/opt.jar")), "nothing is fetched from a plaintext address")
@@ -736,7 +737,7 @@ class SmrtSyncServiceTest {
      * The case the dropped result hid: the player turns an optional mod off, the
      * pack then updates it, and the active jar is what has to go. A holder that
      * outlives the retry leaves it there, the new copy lands beside it under the
-     * disabled name, relabel declines because both names exist, and the roster
+     * disabled name, the pass over the names declines because both names exist, and the roster
      * names both on purpose so the sweep takes neither. The mod loads next launch
      * as though the toggle never happened.
      *
@@ -748,11 +749,11 @@ class SmrtSyncServiceTest {
         val dir = tempDir("stale-second-pass")
         val service = syncService()
         // Installed with the optional ON, so the active jar exists.
-        service.sync(parsed(), dir, enabledState = mapOf("req.jar" to true, "opt.jar" to true))
+        service.sync(parsed(), dir, switches = mapOf("mods/req.jar" to true, "mods/opt.jar" to true))
         assertTrue(Files.exists(dir.resolve("mods/opt.jar")), "the optional starts active")
 
         // Now switched off. The active jar is the stale variant this has to remove.
-        service.sync(parsed(), dir, enabledState = mapOf("req.jar" to true, "opt.jar" to false))
+        service.sync(parsed(), dir, switches = mapOf("mods/req.jar" to true, "mods/opt.jar" to false))
 
         assertFalse(
             Files.exists(dir.resolve("mods/opt.jar")),
@@ -787,17 +788,17 @@ class SmrtSyncServiceTest {
     /**
      * A switch made while the game ran used to be promised for "the next launch's
      * sync", and a launch runs no sync. The mod went on loading until something
-     * else happened to relabel it.
+     * else happened to switch it.
      */
     @Test
     fun `a switch the game held is carried out at the next launch`() = runTest {
         val dir = tempDir("pending-move")
         val service = syncService()
-        service.sync(parsed(), dir, enabledState = mapOf("req.jar" to true, "opt.jar" to true))
+        service.sync(parsed(), dir, switches = mapOf("mods/req.jar" to true, "mods/opt.jar" to true))
 
         var deferred = emptyList<String>()
         val held = whileModsHeld(dir) {
-            deferred = service.relabel(dir, optOnly, mapOf("req.jar" to true, "opt.jar" to false))
+            deferred = Switched(dir).apply(mapOf("mods/req.jar" to true, "mods/opt.jar" to false))
         }
         if (!held) return@runTest
         assertEquals(listOf("opt.jar"), deferred)
@@ -815,14 +816,14 @@ class SmrtSyncServiceTest {
     fun `a later switch that lands clears what an earlier one left pending`() = runTest {
         val dir = tempDir("pending-cleared")
         val service = syncService()
-        service.sync(parsed(), dir, enabledState = mapOf("req.jar" to true, "opt.jar" to true))
+        service.sync(parsed(), dir, switches = mapOf("mods/req.jar" to true, "mods/opt.jar" to true))
         val held = whileModsHeld(dir) {
-            service.relabel(dir, optOnly, mapOf("req.jar" to true, "opt.jar" to false))
+            Switched(dir).apply(mapOf("mods/req.jar" to true, "mods/opt.jar" to false))
         }
         if (!held) return@runTest
 
         // The player changes their mind once the game is closed.
-        service.relabel(dir, optOnly, mapOf("req.jar" to true, "opt.jar" to true))
+        Switched(dir).apply(mapOf("mods/req.jar" to true, "mods/opt.jar" to true))
         PendingVariants.settleLocked(dir)
 
         assertTrue(Files.exists(dir.resolve("mods/opt.jar")), "the older choice must not come back and switch it off")
@@ -846,7 +847,7 @@ class SmrtSyncServiceTest {
         Files.setPosixFilePermissions(packs, setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
         val deferred = try {
             if (Files.isWritable(packs)) return@runTest
-            service.relabelAssets(dir, m.assets, mapOf(rpDest to false))
+            Switched(dir).apply(mapOf(rpDest to false))
         } finally {
             Files.setPosixFilePermissions(packs, perms)
         }

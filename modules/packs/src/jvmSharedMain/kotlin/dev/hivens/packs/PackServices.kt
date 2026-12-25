@@ -2,7 +2,6 @@ package dev.hivens.packs
 
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.LaunchSessions
-import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -21,6 +20,7 @@ import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.pack.apply.SnapshotRollback
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
@@ -70,11 +70,12 @@ private fun LevelServices.packStrings(): Strings {
 }
 
 /**
- * What the packs are kept, installed, updated and taken apart with, one each for the app. [PackUpdater] is the one
- * another module reads: a page that lists the builds of a pack does.
+ * What the packs are kept, installed, updated and taken apart with, one each for the app. Another module reads two of
+ * them: [PackUpdater], as a page that lists the builds of a pack does, and [PackWorks].
  */
 internal fun declareServices(keys: ModuleKeys) {
     keys.service(ScopeLevel.App) { context -> SourceWorks.listedBy { context.services.find<PackSources>() } }
+    keys.service<PackWorks>(ScopeLevel.App) { context -> context.services.get<SourceWorks>() }
     keys.service(ScopeLevel.App) { context ->
         val dataDir = context.services.dataDir
         PackArtResolver(
@@ -168,9 +169,7 @@ internal fun declareServices(keys: ModuleKeys) {
             states = services.get<LaunchStates>().states,
             events = flow { emitAll(controller.events) },
             notices = services.get<LaunchNotices>(),
-            secondFactor = services.find<TwoFactorLaunchGate>(),
             scope = context.coroutineScope,
-            relaunch = { session, pack -> controller.launchPackInstance(session, pack, sessionMintedForLaunch = true) },
         )
     }
 

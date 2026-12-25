@@ -4,7 +4,7 @@ import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -351,7 +351,7 @@ class PackInstanceServiceTest {
         val data = Files.createTempDirectory("pis")
         val repo = FakeRepo()
         val bound = instance("1").copy(
-            cachedManifest = CachedManifestSnapshot("1.12.2", "forge", "14.23.5.2860", 8, PackAuthRequirement.SmartyCraft("Industrial")),
+            cachedManifest = CachedManifestSnapshot("1.12.2", "forge", "14.23.5.2860", 8, SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")),
         )
         repo.put(bound)
 

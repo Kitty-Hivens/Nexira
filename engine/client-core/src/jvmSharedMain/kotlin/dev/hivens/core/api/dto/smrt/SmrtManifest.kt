@@ -1,7 +1,7 @@
 package dev.hivens.core.api.dto.smrt
 
 import dev.hivens.pack.content.OffName
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.catalogue.api.VersionChannel
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -88,11 +88,11 @@ sealed class SmrtAuth {
 
 /**
  * Bridge the wire-shape [SmrtAuth] to the domain
- * [PackAuthRequirement] the launcher consumes. New provider variants
+ * [SignInNeed] the launcher consumes. New provider variants
  * land here as the mirror grows additional `kind` values.
  */
-fun SmrtAuth.toDomain(): PackAuthRequirement = when (this) {
-    is SmrtAuth.Smartycraft -> PackAuthRequirement.SmartyCraft(serverId)
+fun SmrtAuth.toDomain(): SignInNeed = when (this) {
+    is SmrtAuth.Smartycraft -> SignInNeed(SignInNeed.SMARTYCRAFT, serverId)
 }
 
 /**
@@ -381,7 +381,7 @@ object SmrtSourceLenientSerializer : KSerializer<SmrtSource> {
  * sensible defaults derived from filename / dest when absent.
  *
  * [role], [requires] and [incompatibleWith] are read by the optional-content
- * rules (dev.hivens.core.data.OptionalContentRules): enabling a mod turns on what
+ * rules (dev.hivens.packs.api.BuildContents.switched): enabling a mod turns on what
  * it requires and turns off its role-mates and declared incompatibilities, and
  * a selection that breaks them is shown on the mod's row. They are not drawn as
  * a tree or as grouped pickers. All additive: a manifest without them parses

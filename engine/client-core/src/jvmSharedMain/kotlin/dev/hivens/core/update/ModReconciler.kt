@@ -20,7 +20,7 @@ import dev.hivens.manifest.flatten
  * stays, the pack's parks as `<path>.new`) instead of a duplicate.
  *
  * The on/off choice is a separate, already stable-keyed concern (see
- * `OptionalContentRules`); this only fixes the file operations.
+ * the choice carried over by `BuildContents.carried`). This only fixes the file operations.
  *
  * One case is answered differently from [UpdateReconciler] on purpose. When the
  * jar on disk is not the baseline's but the target still names the baseline's

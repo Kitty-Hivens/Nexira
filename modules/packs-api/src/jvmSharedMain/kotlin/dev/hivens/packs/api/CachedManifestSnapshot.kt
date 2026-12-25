@@ -18,12 +18,11 @@ data class CachedManifestSnapshot(
     val loaderVersion: String,
     val javaMajor: Int,
     /**
-     * Which auth provider the launcher must have a live session for
-     * before spawning this pack. Null is a pack that names none,
-     * which wants a licence. A record from before this field reads
-     * back as null.
+     * Who the pack names the person has to be signed in as. Null is a
+     * pack that names nobody, which wants a licence. A record from
+     * before this field reads back as null.
      */
-    val authRequirement: PackAuthRequirement? = null,
+    val authRequirement: SignInNeed? = null,
     /**
      * Whether [javaMajor] is what the author of the pack named. False where the source names none and it is only what
      * the Minecraft version was read as when the pack was installed.

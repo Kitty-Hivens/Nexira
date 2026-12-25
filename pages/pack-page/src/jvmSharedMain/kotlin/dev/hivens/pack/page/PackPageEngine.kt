@@ -1,8 +1,10 @@
 package dev.hivens.pack.page
 
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
 import androidx.compose.runtime.Composable
 import dev.hivens.launch.api.RuntimeChoices
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.smrt.ModIconResolver
@@ -26,15 +28,17 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * What a pack's page is made from: the engine's packs, launch, builds, content and runtime, the app's scope the work a
  * page starts outlives it on, and the icons resolved for installed files, kept for the life of the app. One for the
- * app, each member taken from the engine, and the updater from the packs module, the first time the page reads it, so a test stands up only what the part it
- * draws takes.
+ * app, each member taken from the engine, and the updater and the sources from the packs module, the first time the page
+ * reads it, so a test stands up only what the part it draws takes.
  */
 internal class PackPageEngine(private val services: LevelServices, val appScope: CoroutineScope) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
-    val mirror: IMirrorPackClient by lazy { services.get<IMirrorPackClient>() }
+    /** What the source of [pack] does to its packs, or null where the pack has none or it is not loaded. */
+    fun workOf(pack: PackInstance): SourcePackWork? = services.find<PackWorks>()?.work(pack.packRef.origin)
+
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }
     val settings: ISettingsService by lazy { services.get<ISettingsService>() }

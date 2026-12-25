@@ -1,6 +1,6 @@
 package dev.hivens.core.data
 
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -13,8 +13,8 @@ import kotlin.test.assertNull
  */
 class PreferredFaceTest {
 
-    private val sc = PackAuthRequirement.SmartyCraft.PROVIDER_KEY
-    private val ms = PackAuthRequirement.Microsoft.PROVIDER_KEY
+    private val sc = SignInNeed.SMARTYCRAFT
+    private val ms = SignInNeed.MICROSOFT
 
     @Test
     fun `signing out of the chosen provider releases the choice`() {

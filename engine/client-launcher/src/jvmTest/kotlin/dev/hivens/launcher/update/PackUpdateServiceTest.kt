@@ -1,5 +1,8 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.toggles
+import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PendingApply
@@ -12,8 +15,7 @@ import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.packs.api.PackReattacher
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
-import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -233,7 +235,7 @@ class PackUpdateServiceTest {
         fun serveCorruptAmberV2() { manifestBody = amberV2("WRONG-SHA".toByteArray()) }
 
         // v2 where optB flips optional -> required with the SAME bytes/url as v1 (a routine
-        // curation change): no toUpdate entry, so only the final relabel pass can place it.
+        // curation change): no toUpdate entry, so only the final pass over the names can place it.
         private fun v2OptRequired() = manifest(
             V2,
             listOf(
@@ -248,16 +250,16 @@ class PackUpdateServiceTest {
         /** [installV1], bound to its server the way an install of a build that declares one records it. */
         suspend fun installBound(): PackInstance {
             val installed = installV1()
-            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = PackAuthRequirement.SmartyCraft("Industrial")))
+            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")))
             repo.put(bound)
             return bound
         }
 
         /** Install v1 with optB toggled off, and record the resulting instance. */
         suspend fun installV1(): PackInstance {
-            val enabled = mapOf("req.jar" to true, "optB.jar" to false, "drop.jar" to true)
+            val enabled = mapOf("mods/req.jar" to true, "mods/optB.jar" to false, "mods/drop.jar" to true)
             val v1 = client.fetchManifest("test")
-            sync.sync(v1, clientDir, enabledState = enabled)
+            sync.sync(v1, clientDir, switches = enabled)
             val instance = PackInstance(
                 id = "i1",
                 packRef = PackReference(EngineSources.Mirror, "test", v1.packVersion),
@@ -265,7 +267,7 @@ class PackUpdateServiceTest {
                 instanceDirName = "inst",
                 createdAtEpoch = 0L,
                 pinnedPackVersion = v1.packVersion,
-                optionalContent = OptionalContentRules.togglesFrom(v1.mods, enabled),
+                optionalContent = v1.contents().toggles(enabled),
                 cachedManifest = CachedManifestSnapshot(
                     v1.minecraft.version, v1.loader.name, v1.loader.version, v1.java.major,
                 ),
@@ -488,9 +490,9 @@ class PackUpdateServiceTest {
         val snapshot = h.service.listSnapshots(instance).single()
         // The player switches optB on after the update.
         val v2 = h.client.fetchManifest("test")
-        val on = mapOf("req.jar" to true, "optB.jar" to true)
-        h.repo.put(h.repo.get("i1")!!.copy(optionalContent = OptionalContentRules.togglesFrom(v2.mods, on)))
-        h.sync.relabel(h.clientDir, v2.mods, on)
+        val on = mapOf("mods/req.jar" to true, "mods/optB.jar" to true)
+        h.repo.put(h.repo.get("i1")!!.copy(optionalContent = v2.contents().toggles(on)))
+        Switched(h.clientDir).apply(on)
 
         h.service.rollback(instance, snapshot.id)
 
@@ -533,7 +535,7 @@ class PackUpdateServiceTest {
         h.serveV2OptRequired()
         assertTrue(h.service.applyUpdate(instance, null, null) is UpdateOutcome.Applied)
 
-        // Same bytes but now required: the final relabel pass must move it to the active name.
+        // Same bytes but now required: the final pass over the names must move it to the active name.
         assertTrue(Files.exists(h.clientDir.resolve("mods/optB.jar")))
         assertFalse(Files.exists(h.clientDir.resolve("mods/optB.jar.disabled")))
         assertEquals("OPTB-V1", readText(h.clientDir.resolve("mods/optB.jar")))
@@ -647,7 +649,7 @@ class PackUpdateServiceTest {
 
         assertEquals(PackReference(EngineSources.Mirror, "test", V1), back.packRef)
         assertNull(back.forkedFrom, "the fork note goes with the fork")
-        assertEquals(PackAuthRequirement.SmartyCraft("Industrial"), back.cachedManifest?.authRequirement, "bound to its server again")
+        assertEquals(SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial"), back.cachedManifest?.authRequirement, "bound to its server again")
         assertEquals(V1, back.pinnedPackVersion)
         assertEquals(h.client.fetchManifest("test").toBaselineManifest(), back.installedManifest)
         assertEquals(back, h.repo.get("i1"), "and that is what the registry holds")

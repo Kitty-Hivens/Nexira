@@ -24,14 +24,20 @@ internal class MemoryAccounts : AccountStore {
 
     @Synchronized override fun load(): SessionData? = byProvider.values.firstOrNull()
     @Synchronized override fun accountFor(providerId: String): SessionData? = byProvider[providerId]
-    override fun refreshStored(providerId: String, session: SessionData) = Unit
+    @Synchronized override fun refreshStored(providerId: String, session: SessionData) {
+        val _ = byProvider.computeIfPresent(providerId) { _, kept -> session.copy(cachedPassword = session.cachedPassword ?: kept.cachedPassword) }
+    }
     @Synchronized override fun saveAccount(session: SessionData, providerId: String, makeActive: Boolean) {
         byProvider[providerId] = session
     }
-    override fun markTwoFactor(providerId: String) = Unit
+    /** The names of the accounts marked and cleared. */
+    val marked = CopyOnWriteArrayList<String>()
     val cleared = CopyOnWriteArrayList<String>()
-    override fun clearTwoFactor(providerId: String) {
-        cleared += providerId
+    override fun markTwoFactor(providerId: String, session: SessionData) {
+        marked += session.playerName
+    }
+    override fun clearTwoFactor(providerId: String, session: SessionData) {
+        cleared += session.playerName
     }
     @Synchronized override fun listAccounts(): List<StoredAccount> =
         byProvider.map { (provider, s) -> StoredAccount(provider, s.uuid.ifBlank { s.playerName }, s.playerName, s.uuid, s.playerName) }

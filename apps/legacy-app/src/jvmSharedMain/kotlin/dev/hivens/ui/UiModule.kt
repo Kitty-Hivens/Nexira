@@ -9,7 +9,6 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.pages.api.read
@@ -40,7 +39,6 @@ import dev.hivens.ui.host.loadersOf
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.logic.TwoFactorMarks
 import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
@@ -157,7 +155,6 @@ fun Declarations.uiCore(
 
     // What the process does with the launches whatever the interface draws, started with it: the account a second
     // factor guards. The console's lines are the console module's, and the packs' repair and update the packs module's.
-    single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
     single(eager = true) {

@@ -10,6 +10,7 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
+import dev.hivens.auth.GameSessions
 import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.auth.SkinUploaders
@@ -103,18 +104,19 @@ object AccountKeysContribution : KeyContribution {
                 scope        = context.coroutineScope,
             )
         }
-        keys.service(ScopeLevel.App) { TwoFactorLaunchGate() }
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
-            LaunchSecondFactor(
-                gate            = services.get<TwoFactorLaunchGate>(),
+            val store = services.get<SessionStore>()
+            val settings = services.get<ISettingsService>()
+            LaunchSignIn(
                 accounts        = services.get<AccountStore>(),
                 registry        = services.get<AuthProviderRegistry>(),
-                auth            = services.get<AuthProvider>(),
-                scope           = context.coroutineScope,
+                signedIn        = { provider -> store.session?.takeIf { store.providerOf(it) == provider } },
+                reuses          = { settings.getSettings().experimentalReuseSession },
                 accountsChanged = services.get<AccountDirectory>()::refresh,
             )
         }
+        keys.service<GameSessions>(ScopeLevel.App) { context -> context.services.get<LaunchSignIn>() }
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
@@ -138,7 +140,7 @@ object AccountKeysContribution : KeyContribution {
         keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.services.get<AccountDirectory>().face) }
         keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.services.get<AccountDirectory>().remember) }
         keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { app -> flowSource(app.services.get<SignIns>().flows) }
-        keys.source(AccountKeys.SecondFactor, sample = { null }) { app -> flowSource(app.services.get<LaunchSecondFactor>().question) }
+        keys.source(AccountKeys.SecondFactor, sample = { null }) { app -> flowSource(app.services.get<LaunchSignIn>().question) }
         keys.source(AccountKeys.SkinUploads, sample = { emptyMap() }) { app -> flowSource(app.services.get<SkinUploads>().uploads) }
         keys.source(AccountKeys.Removals, sample = { emptyMap() }) { app -> flowSource(app.services.get<AccountDirectory>().removals) }
 
@@ -176,9 +178,9 @@ object AccountKeysContribution : KeyContribution {
             command { account -> directory.playAs(account, store) }
         }
         keys.command(AccountKeys.SetRemember) { app -> command(app.services.get<AccountDirectory>()::setRemember) }
-        keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.services.get<LaunchSecondFactor>()::answer) }
+        keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.services.get<LaunchSignIn>()::answer) }
         keys.command(AccountKeys.DismissSecondFactor) { app ->
-            val asking = app.services.get<LaunchSecondFactor>()
+            val asking = app.services.get<LaunchSignIn>()
             command { asking.dismiss() }
         }
         keys.command(AccountKeys.UploadSkin) { app -> command(app.services.get<SkinUploads>()::upload) }

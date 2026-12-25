@@ -1,5 +1,6 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.packs.api.EntryProblem
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
@@ -71,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.catalogue.api.ProjectKind
@@ -218,9 +218,9 @@ internal fun ContentTabPane(
             canAdd         = state.canAddContent ||
                 state.filter.kind == ContentKind.ResourcePack ||
                 state.filter.kind == ContentKind.ShaderPack,
-            // A mirror pack refuses the player's mods and still takes their resource
+            // A pack held to its build refuses the player's mods and still takes their resource
             // packs and shaders, so the browse aimed at it opens on those.
-            canFindProjects = state.canAddContent || state.isMirror,
+            canFindProjects = state.canAddContent || state.keepsMods,
             onAddFiles     = { state.addFiles(pick, s.text("contentAddFiles")) },
             onFindProjects = onFindProjects,
             // Updating is offered wherever replacing a file is: on a tracked pack
@@ -1072,12 +1072,12 @@ private suspend fun LazyListState.settleOnRows(spec: AnimationSpec<Float>) {
 }
 
 /** The sentence under a mod the pack's rules have something to say about. */
-internal fun problemReason(problem: OptionalContentRules.Problem, s: Strings): String {
-    val name = problem.other.display?.name ?: problem.other.filename
+internal fun problemReason(problem: EntryProblem, s: Strings): String {
+    val name = problem.other.label
     return when (problem) {
-        is OptionalContentRules.Problem.ConflictsWith -> s.text("optionalConflictsWith", name)
-        is OptionalContentRules.Problem.NeedsDisabled -> s.text("optionalNeedsOff", name)
-        is OptionalContentRules.Problem.NeededBy -> s.text("optionalNeededBy", name)
+        is EntryProblem.ConflictsWith -> s.text("optionalConflictsWith", name)
+        is EntryProblem.NeedsDisabled -> s.text("optionalNeedsOff", name)
+        is EntryProblem.NeededBy -> s.text("optionalNeededBy", name)
     }
 }
 

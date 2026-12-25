@@ -25,6 +25,24 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A launch asks once who plays, and waits for the answer
+
+- `GameSessions` of `client-auth` is what a launch asks, and `LaunchSignIn` of the accounts module answers. The launch of a guarded account used to fail, `PackLaunches` parked a request, the accounts module signed in and asked for the code, and the whole launch started over with a session marked as minted for it. Now the code is asked for while the launch waits, and giving it up ends the launch with no error. `TwoFactorLaunchGate`, `LaunchSecondFactor`, `TwoFactorMarks` of the host, `LaunchError.TwoFactorExpired`, `LaunchLogEvent.TwoFactorDetected` and `SessionData.mintedNow` are gone.
+- A guarded account with no network starts its pack offline, as any other account does. Play did nothing at all.
+- A code that came too late is asked for again after another login. Every code after it failed the same way until the dialog was closed.
+- The second factor is recorded on the account that has it. `markTwoFactor` and `clearTwoFactor` changed every account of the provider.
+- An account signed in without being kept can be played as. A pack that needs a licence was refused to one.
+- `SignInNeed` of the packs API names any provider and a server of it, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
+- `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry starts with no token, where it was handed the session of whoever is shown.
+
+### A source says what its builds contain
+
+- `BuildContents` in the packs API is what a build of a pack puts into it, file by file: the path, the digest, whether a person may switch it off, what it requires and what it cannot run beside. A source answers it as `SourcePackWork.contents`, one from a jar as one compiled in. The content tab, the optional content in a pack's settings, the changes on the builds page and the launch each read the mirror's manifest and asked whether the pack was the mirror's.
+- The rules of optional content and the comparison of two builds are functions over it in the same API: `switches`, `switched`, `problems`, `toggles` and `changesSince`. `OptionalContentRules` and `PackVersionDiff` are gone, and so is `PackUpdater.describesBuildContents`: a source describes its builds where it brings `contents`.
+- The launch names no source. An instance that fell behind its pack is repaired by the work of its own source, found by `PackWorks`, a service of the packs module.
+- Whether `mods/` is held to the build is the source's word, `SourcePackWork.keepsModsToTheBuild`.
+- A pack's settings say which build it is on, its channel and the latest build for a pack of any source that lists them. They said it of the mirror's alone.
+
 ### The video player says what it plays
 
 - Over the window the row at the foot has the video in its middle: its picture, its name and who made it. Whoever shows a video may say them (`VideoShow.title` and `by` of `media-api` 3.0), else its page does, else the tags in its file, else its address.

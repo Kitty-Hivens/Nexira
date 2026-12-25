@@ -239,8 +239,8 @@ class CoreKeysTest {
         override fun accountFor(providerId: String): SessionData? = saved
         override fun refreshStored(providerId: String, session: SessionData) = Unit
         override fun saveAccount(session: SessionData, providerId: String, makeActive: Boolean) = Unit
-        override fun markTwoFactor(providerId: String) = Unit
-        override fun clearTwoFactor(providerId: String) = Unit
+        override fun markTwoFactor(providerId: String, session: SessionData) = Unit
+        override fun clearTwoFactor(providerId: String, session: SessionData) = Unit
         override fun listAccounts(): List<StoredAccount> = emptyList()
         override fun activeAccountId(): String? = null
         override fun primarySession(preferredProviderId: String?): SessionData? {

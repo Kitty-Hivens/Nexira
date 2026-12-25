@@ -147,7 +147,6 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
     LaunchError.NoNatives -> LaunchView.Failed("no-natives")
-    LaunchError.TwoFactorExpired -> LaunchView.Failed("two-factor-expired")
 }
 
 /** `LoaderBump` as `loader-bump`: an enum's name the way an API spells a word. */

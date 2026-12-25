@@ -1,5 +1,9 @@
 package dev.hivens.ui.screens.detail.settings
 
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.PackBuild
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
 import androidx.compose.runtime.remember
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.LocalCommandRegistry
@@ -16,10 +20,6 @@ import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
@@ -69,16 +69,14 @@ class PackSettingsSheetRenderTest {
         override suspend fun delete(id: String) {}
     }
 
-    private object OfflineMirror : IMirrorPackClient {
-        override suspend fun fetchManifest(packId: String): SmrtPackManifest = throw IOException("offline")
-        override suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest = throw IOException("offline")
-        override suspend fun fetchSummary(packId: String): SmrtPackSummary = throw IOException("offline")
-        override suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff = throw IOException("offline")
+    /** A source that says what its builds contain, and cannot be reached. */
+    private object OfflineSource : SourcePackWork {
+        override val contents: BuildReader = BuildReader { _, _ -> throw IOException("offline") }
     }
 
     /**
-     * The rail asks the updater whether this instance has other builds to manage;
-     * nothing past that question composes here, so the rest of the contract is
+     * The rail asks the updater whether this instance has other builds to manage, and
+     * the header which of them it is on. Nothing past that composes here, so the rest of the contract is
      * left unreachable rather than faked into something the test would imply.
      */
     private object VersionedSource : PackUpdater {
@@ -90,7 +88,7 @@ class PackSettingsSheetRenderTest {
             targetVersion: String?,
             progress: ((Int, Int, String) -> Unit)?,
         ) = unreachable()
-        override suspend fun availableBuilds(instance: PackInstance) = unreachable()
+        override suspend fun availableBuilds(instance: PackInstance) = listOf(PackBuild("6", "beta"), PackBuild("5", "release"))
         override fun availableBuildsStream(instance: PackInstance) = unreachable()
         override fun listSnapshots(instance: PackInstance) = unreachable()
         override suspend fun rollback(instance: PackInstance, snapshotId: String) = unreachable()
@@ -110,7 +108,7 @@ class PackSettingsSheetRenderTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
             single<PackRepository> { FakeRepo() }
-            single<IMirrorPackClient> { OfflineMirror }
+            single<PackWorks> { PackWorks { OfflineSource } }
             // The sheet persists an edit on the app scope, so the graph has
             // to hold one -- a write must outlive the sheet that made it.
             single<CoroutineScope> { scope }

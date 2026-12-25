@@ -266,7 +266,7 @@ class MirrorListing(
             // The pointer the mirror serves as current, which a curator may have
             // left on a beta. The listing's newest is not necessarily it.
             latestVersionId = listing?.latest ?: s.latestPackVersion,
-            signIn = m.auth?.toDomain()?.providerKeys.orEmpty(),
+            signIn = listOfNotNull(m.auth?.toDomain()?.provider),
             // No avatar: the only picture of a member is their GitHub one, and the
             // page asking GitHub for it would tell GitHub who looked at the pack.
             creators = owner?.let { listOf(ProjectCreator(name = it, role = OWNER_ROLE, owner = true)) }.orEmpty(),

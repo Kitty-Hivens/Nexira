@@ -13,7 +13,6 @@ import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
@@ -113,7 +112,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     RuntimeProvisioner::class,
     LocalPackCreator::class,
     ModrinthClient::class,
-    IMirrorPackClient::class,
     ModIconResolver::class,
     ProfilerProfileStore::class,
     IJavaManager::class,

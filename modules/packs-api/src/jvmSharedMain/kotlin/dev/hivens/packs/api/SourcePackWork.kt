@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What a source does to the packs it lists: installs one of its builds as a new pack, moves a pack between its builds,
- * puts a detached pack back on one of them, repairs a pack against the build it is on, and names the pack's cover.
+ * puts a detached pack back on one of them, repairs a pack against the build it is on, says what a build contains, and
+ * names the pack's cover.
  *
  * Every part is optional. One left null is one the source cannot do: nothing is offered for it, and it is refused when
  * asked. A source module brings it on what its pack source opens (`PackSourceContribution.open` in the catalogue API),
@@ -20,11 +21,26 @@ interface SourcePackWork {
 
     val repairer: PackRepairer? get() = null
 
+    /** What a build of the source's packs contains, without installing it. Null where the source says no more than which builds there are. */
+    val contents: BuildReader? get() = null
+
+    /** Whether `mods/` of the source's packs is held to the build, so that a mod a person put there is not kept. */
+    val keepsModsToTheBuild: Boolean get() = false
+
     /**
      * The cover the source publishes for its pack [packId]. Null where it publishes none.
      * Asked over the network where the source has to, and a failure is thrown.
      */
     suspend fun art(packId: String): PackArt? = null
+}
+
+/**
+ * What each source does to its packs, by the id a pack's record carries. The packs module answers it as a service, asked at
+ * every question, so a source brought in, taken away or loaded again is what the next one reads.
+ */
+fun interface PackWorks {
+    /** The work of the loaded source of [origin], or null where no module brings it or the pack has none. */
+    fun work(origin: PackOrigin): SourcePackWork?
 }
 
 /** What [SourcePackWork] holds of the four operations. */

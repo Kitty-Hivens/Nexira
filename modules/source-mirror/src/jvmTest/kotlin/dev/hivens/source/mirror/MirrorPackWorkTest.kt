@@ -3,7 +3,7 @@ package dev.hivens.source.mirror
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.InstanceWorkRegistry
@@ -230,7 +230,7 @@ class MirrorPackWorkTest {
     @Test
     fun `a pack bound to its server stays bound through install, update, rollback and reattach`() = runBlocking {
         val h = Harness()
-        val bound = PackAuthRequirement.SmartyCraft("Industrial")
+        val bound = SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")
         val installed = h.install()
         assertEquals(bound, installed.cachedManifest?.authRequirement, "installed")
 

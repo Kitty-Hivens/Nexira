@@ -32,4 +32,4 @@ A page that shows a pack's settings calls the same function, so it shows what th
 
 ## What is not a module yet
 
-The controller still reads sessions, packs and settings out of `client-core`, and the pages call some of its types directly. New code reads the keys.
+Who plays is asked of [`GameSessions`](../client-auth/README.md), and a build that carries no accounts starts every pack with no token. The controller still reads packs and settings out of `client-core`, and the pages call some of its types directly. New code reads the keys.

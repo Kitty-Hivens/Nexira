@@ -12,7 +12,8 @@ import dev.hivens.module.ApiVersion
  * does the work on the packs installed from it, and every one of those operations takes the record, so it is
  * already the contract between this subject and its sources. Publishing it is what lets a source arrive as a
  * jar. A widget has no business with it and reads [PackView] instead. Beside the record are the values a move
- * between builds is told in: [PackBuild], [UpdateCheck], [UpdateOutcome] and the rest.
+ * between builds is told in: [PackBuild], [UpdateCheck], [UpdateOutcome] and the rest, and what a build contains,
+ * [BuildContents].
  *
  * A module built against it names [ID] and the version it was built against in its
  * manifest, and the loader refuses it where this launcher carries a version that
@@ -71,6 +72,11 @@ object PacksApi {
      * [PackKeys.SwitchPack], [PackKeys.RollbackPack], [PackKeys.RepairPack] and [PackKeys.DetachPack]. [PackKeys.Work],
      * [PackKeys.Sizes] and [PackKeys.Abilities] say what holds a pack, what it takes and what can be done to it.
      * [PackKeys.Settings] and [PackKeys.UpdateSettings] are what the person chose about packs updating by themselves.
+     * A source says what its builds contain, [SourcePackWork.contents], in place of `PackUpdater.describesBuildContents`.
+     * What a person may switch off in a build and what one build changed since another are functions over [BuildContents],
+     * and [PackWorks] finds the work of a source by a pack's record.
+     * [SignInNeed] says who a pack needs the person signed in as, with any provider, in place of `PackAuthRequirement`,
+     * which named two.
      */
     val VERSION: ApiVersion = ApiVersion(8, 0)
 }

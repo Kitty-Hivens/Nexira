@@ -379,7 +379,7 @@ class CredentialsManagerTest {
     fun `a flag written beside a save is kept`() {
         manager.saveAccount(session(), "smartycraft")
         val start = CountDownLatch(1)
-        val marker = thread { start.await(); repeat(50) { manager.markTwoFactor("smartycraft") } }
+        val marker = thread { start.await(); repeat(50) { manager.markTwoFactor("smartycraft", session()) } }
         val saver = thread {
             start.await()
             repeat(50) { i -> manager.saveAccount(session(uuid = "other-$i", playerName = "o-$i"), "microsoft", makeActive = false) }
@@ -421,7 +421,7 @@ class CredentialsManagerTest {
 
         assertEquals("ChaosA", manager.load()?.playerName)
         manager.saveAccount(session(uuid = "other", playerName = "Other"), "smartycraft")
-        manager.markTwoFactor("smartycraft")
+        manager.markTwoFactor("smartycraft", session())
         manager.removeAccount("smartycraft", scUuid)
 
         assertEquals(newer, Files.readString(workDir / "credentials.json"), "not a byte of it rewritten")
@@ -695,10 +695,9 @@ class CredentialsManagerTest {
         )
         assertTrue(mgr.accountFor("smartycraft")?.twoFactor == true, "stickiness is deliberate")
 
-        // Left stuck, the account fails every launch with TwoFactorExpired and
-        // throws on every background sync pass, with no way back but removing and
-        // re-adding it. The explicit release is the way out.
-        mgr.clearTwoFactor("smartycraft")
+        // Left stuck, the account is never signed in at the start again, with no way
+        // back but removing and re-adding it. The explicit release is the way out.
+        mgr.clearTwoFactor("smartycraft", SessionData(playerName = "tester", uuid = "u1"))
         assertFalse(mgr.accountFor("smartycraft")?.twoFactor == true, "the explicit release must land")
     }
 
@@ -712,7 +711,7 @@ class CredentialsManagerTest {
         )
         val activeBefore = mgr.activeAccountId()
 
-        mgr.markTwoFactor("smartycraft")
+        mgr.markTwoFactor("smartycraft", session())
 
         assertTrue(mgr.accountFor("smartycraft")?.twoFactor == true, "the gate must be armed")
         assertEquals(activeBefore, mgr.activeAccountId(), "marking a flag must not change the primary face")
@@ -724,8 +723,24 @@ class CredentialsManagerTest {
     @Test
     fun `markTwoFactor on a provider with no account writes nothing`() {
         val mgr = newManager()
-        mgr.markTwoFactor("smartycraft")
+        mgr.markTwoFactor("smartycraft", session())
         assertFalse(Files.exists(workDir / "credentials.json"), "an empty store must not be created by a flag")
+    }
+
+    /** The flag was the provider's, so one guarded account had every other one of it ask as well. */
+    @Test
+    fun `the second factor is of the account and not of its provider`() {
+        val mgr = newManager()
+        val one = SessionData(playerName = "one", uuid = "u1", accessToken = "tok")
+        val two = SessionData(playerName = "two", uuid = "u2", accessToken = "tok")
+        listOf(one, two).forEach { mgr.saveAccount(it, "smartycraft") }
+
+        mgr.markTwoFactor("smartycraft", one)
+        assertEquals(listOf(true, false), listOf("u1", "u2").map { mgr.loadSession("smartycraft", it)?.twoFactor })
+
+        mgr.markTwoFactor("smartycraft", two)
+        mgr.clearTwoFactor("smartycraft", one)
+        assertEquals(listOf(false, true), listOf("u1", "u2").map { mgr.loadSession("smartycraft", it)?.twoFactor })
     }
 
     @Test
@@ -740,7 +755,7 @@ class CredentialsManagerTest {
             "microsoft",
         )
 
-        mgr.clearTwoFactor("smartycraft")
+        mgr.clearTwoFactor("smartycraft", SessionData(playerName = "tester", uuid = "u1"))
 
         assertFalse(mgr.accountFor("smartycraft")?.twoFactor == true)
         assertTrue(mgr.accountFor("microsoft")?.twoFactor == true, "another provider's gate is untouched")

@@ -1,8 +1,7 @@
 package dev.hivens.core.smrt
 
-import dev.hivens.core.api.dto.smrt.SmrtDisplay
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.dto.smrt.SmrtSource
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.EntryProject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -20,8 +19,8 @@ class ModIconResolverTest {
         var apiCalls = 0
         val r = ModIconResolver { apiCalls++; "should-not-be-called" }
         val url = r.resolve(modWith(
-            display = SmrtDisplay(iconUrl = "https://cdn/direct.png"),
-            source = SmrtSource.Modrinth(projectId = "abc", versionId = "v"),
+            icon = "https://cdn/direct.png",
+            modrinth = "abc",
         ))
         assertEquals("https://cdn/direct.png", url)
         assertEquals(0, apiCalls, "direct URL should short-circuit the API")
@@ -31,8 +30,7 @@ class ModIconResolverTest {
     fun `Modrinth source -- API lookup returns the icon`() = runBlocking {
         val r = ModIconResolver { pid -> if (pid == "EsAfCjCV") "https://cdn.modrinth/EsAfCjCV/icon.png" else null }
         val url = r.resolve(modWith(
-            display = null,
-            source = SmrtSource.Modrinth(projectId = "EsAfCjCV", versionId = "v"),
+            modrinth = "EsAfCjCV",
         ))
         assertEquals("https://cdn.modrinth/EsAfCjCV/icon.png", url)
     }
@@ -41,7 +39,7 @@ class ModIconResolverTest {
     fun `Modrinth source -- second call for same project_id hits cache`() = runBlocking {
         var apiCalls = 0
         val r = ModIconResolver { _ -> apiCalls++; "https://cdn/icon.png" }
-        val mod = modWith(display = null, source = SmrtSource.Modrinth(projectId = "abc", versionId = "v"))
+        val mod = modWith(modrinth = "abc")
 
         r.resolve(mod)
         r.resolve(mod)
@@ -65,7 +63,7 @@ class ModIconResolverTest {
             apiCalls++
             if (apiCalls == 1) throw RuntimeException("boom") else "https://cdn/icon.png"
         }
-        val mod = modWith(display = null, source = SmrtSource.Modrinth(projectId = "abc", versionId = "v"))
+        val mod = modWith(modrinth = "abc")
 
         // Thrown, not answered with null: null is what "this project has no icon"
         // looks like, and the caller writes that down.
@@ -128,7 +126,7 @@ class ModIconResolverTest {
     fun `Modrinth source -- API returns null is cached too`() = runBlocking {
         var apiCalls = 0
         val r = ModIconResolver { _ -> apiCalls++; null }
-        val mod = modWith(display = null, source = SmrtSource.Modrinth(projectId = "noicon", versionId = "v"))
+        val mod = modWith(modrinth = "noicon")
 
         assertNull(r.resolve(mod))
         assertNull(r.resolve(mod))
@@ -136,24 +134,18 @@ class ModIconResolverTest {
     }
 
     @Test
-    fun `SmrtCache source without iconUrl never asks for a project icon`() = runBlocking {
+    fun `an entry of no project never asks for a project icon`() = runBlocking {
         var projectCalls = 0
         val r = ModIconResolver { _ -> projectCalls++; "x" }
-        val url = r.resolve(modWith(
-            display = null,
-            source = SmrtSource.SmrtCache(url = "https://smrt/cache/x.jar"),
-        ))
+        val url = r.resolve(modWith())
         assertNull(url, "nothing resolves a hash here, so there is no icon to find")
         assertEquals(0, projectCalls, "a project id is Modrinth's, and this entry has none")
     }
 
     @Test
-    fun `SmrtStatic source without iconUrl returns null`() = runBlocking {
+    fun `an entry of no project whose bytes nobody knows has no icon`() = runBlocking {
         val r = ModIconResolver { _ -> "ignored" }
-        val url = r.resolve(modWith(
-            display = null,
-            source = SmrtSource.SmrtStatic(url = "https://smrt/static/x.zip"),
-        ))
+        val url = r.resolve(modWith())
         assertNull(url)
     }
 
@@ -171,8 +163,7 @@ class ModIconResolverTest {
             resolveIconByHash  = { sha1 -> asked = sha1; "https://cdn.modrinth/by-hash/icon.png" },
         )
         val url = r.resolve(modWith(
-            display = null,
-            source = SmrtSource.CurseForge(projectId = 69162L, fileId = 2920433L, url = "https://edge/x.jar"),
+            project = EntryProject(EntrySources.CURSEFORGE, "69162"),
         ))
         assertEquals("https://cdn.modrinth/by-hash/icon.png", url)
         assertEquals("0".repeat(40), asked, "the hash asked about is the one the manifest declared")
@@ -184,8 +175,7 @@ class ModIconResolverTest {
         var calls = 0
         val r = ModIconResolver(resolveProjectIcon = { "unused" }, resolveIconByHash = { calls++; null })
         val mod = modWith(
-            display = null,
-            source = SmrtSource.CurseForge(projectId = 1L, fileId = 2L, url = null),
+            project = EntryProject(EntrySources.CURSEFORGE, "1"),
         )
 
         assertNull(r.resolve(mod))
@@ -210,8 +200,7 @@ class ModIconResolverTest {
         try {
             val byFile = r.resolveByFile(file)
             val byManifest = r.resolve(modWith(
-                display = null,
-                source  = SmrtSource.CurseForge(projectId = 1L, fileId = 2L, url = "https://edge/x.jar"),
+                project = EntryProject(EntrySources.CURSEFORGE, "1"),
                 sha1    = sha1Of(bytes),
             ))
             assertEquals(byFile, byManifest)
@@ -228,8 +217,8 @@ class ModIconResolverTest {
     fun `blank iconUrl falls through to Modrinth lookup`() = runBlocking {
         val r = ModIconResolver { pid -> "https://cdn.modrinth/$pid/icon.png" }
         val url = r.resolve(modWith(
-            display = SmrtDisplay(iconUrl = "   "),
-            source = SmrtSource.Modrinth(projectId = "abc", versionId = "v"),
+            icon = "   ",
+            modrinth = "abc",
         ))
         assertEquals("https://cdn.modrinth/abc/icon.png", url, "blank URL should not be treated as resolved")
     }
@@ -275,15 +264,11 @@ class ModIconResolverTest {
         assertEquals(0, calls, "a file that can't be hashed should not trigger a network lookup")
     }
 
+    /** An entry with the picture [icon] the build names, of the Modrinth project [modrinth] or of [project]. */
     private fun modWith(
-        display: SmrtDisplay?,
-        source: SmrtSource,
+        icon: String? = null,
+        modrinth: String? = null,
+        project: EntryProject? = modrinth?.let { EntryProject(EntrySources.MODRINTH, it) },
         sha1: String = "0".repeat(40),
-    ) = SmrtModEntry(
-        filename = "test.jar",
-        sha1 = sha1,
-        sizeBytes = 1L,
-        source = source,
-        display = display,
-    )
+    ) = BuildEntry(path = "mods/test.jar", key = "test", sha1 = sha1, size = 1L, iconUrl = icon, project = project)
 }

@@ -1,6 +1,5 @@
 package dev.hivens.pack.page.settings
 
-import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackUpdateView
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,8 +22,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.UpdateDirection
-import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.scope.rememberScopedCommand
@@ -41,12 +37,11 @@ import dev.hivens.ui.nx.NxSettingGroup
 import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.theme.NxInk
-import kotlinx.coroutines.CancellationException
 
 /**
  * Compact version panel for a tracked instance (a local pack gets
  * [PackLoaderSection] instead): the installed build with its
- * channel, the mirror's latest-build line, a manual check, follow-latest, and
+ * channel, the source's latest-build line, a manual check, follow-latest, and
  * the available-update banner. A green update applies right here (progress in
  * the window's footer strip, narrated from [operation]); an amber one routes to
  * the versions screen where the full diff and the snapshot story live. The build
@@ -67,7 +62,6 @@ internal fun PackVersionSection(
         return
     }
     val s = strings(PackPageModule.ID)
-    val mirror = packPageEngine().mirror
     val updatePack = rememberScopedCommand(PackKeys.UpdatePack)
     val checkPack = rememberScopedCommand(PackKeys.CheckPack)
     val found = rememberScopedSource(PackKeys.Updates).valueOrNull()?.get(pack.id)
@@ -75,23 +69,9 @@ internal fun PackVersionSection(
 
     val current = pack.installedVersion ?: "?"
 
-    // Both reads are best-effort: offline settings stay usable, the lines just
-    // do not render. Asked of the mirror only for a mirror pack: the section also
-    // serves a Modrinth instance, whose id the mirror has never heard of, and asking
-    // anyway spent two requests on a pair of 404s.
-    val isMirror = pack.packRef.origin == EngineSources.Mirror
-    val installedChannel by produceState<VersionChannel?>(null, pack.id, current) {
-        if (!isMirror) return@produceState
-        value = bestEffort { mirror.fetchManifestVersion(pack.packRef.id, current).versionChannel }
-    }
-    val latestLine by produceState<String?>(null, pack.id) {
-        if (!isMirror) return@produceState
-        value = bestEffort {
-            val summary = mirror.fetchSummary(pack.packRef.id)
-            val built = formatBuildTimestamp(summary.latestBuiltAt)
-            if (built != null) s.text("packVersionLatestBuilt", summary.latestPackVersion, built) else null
-        }
-    }
+    // Best effort: offline settings stay usable, the lines just do not render.
+    val builds by rememberBuildFacts(pack)
+    val latestLine = builds?.latest?.let { build -> formatBuildTimestamp(build.datePublished)?.let { s.text("packVersionLatestBuilt", build.versionNumber, it) } }
 
     // An apply rewrites the instance's files, so it is warned about when that
     // instance is the one currently playing.
@@ -104,7 +84,7 @@ internal fun PackVersionSection(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxText(current, style = NxType.bodyMedium, fontWeight = FontWeight.SemiBold, color = NxInk.main)
-                installedChannel?.let { ChannelChip(it) }
+                builds?.installedChannel?.let { ChannelChip(it) }
             }
         }
         NxSettingRow(
@@ -143,7 +123,7 @@ internal fun PackVersionSection(
         shownCheck?.let { c ->
             val isRollback = c.direction == UpdateDirection.Older
             CalloutBanner(
-                // A mirror-side rollback of latest arrives through the same check as
+                // A rollback of latest at the source arrives through the same check as
                 // a release; calling it "available build" would be true but reads as
                 // an update, and the target is older than what is installed.
                 title = if (isRollback) s.text("packVersionRolledBack", c.toVersion) else s.text("packVersionAvailable", c.toVersion),
@@ -178,16 +158,3 @@ internal fun PackVersionSection(
 
     runningGuard.Dialog()
 }
-
-/**
- * [read]'s answer, or null when it failed. A cancellation is not a failure: it is
- * passed on, so a producer the screen has left does not go on to write its null.
- */
-private suspend fun <T> bestEffort(read: suspend () -> T): T? =
-    try {
-        read()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }

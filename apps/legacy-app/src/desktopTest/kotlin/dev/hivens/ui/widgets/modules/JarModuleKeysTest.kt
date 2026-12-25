@@ -178,9 +178,9 @@ class JarModuleKeysTest {
         "dev.hivens.accounts.LaunchSessions",
         "dev.hivens.accounts.AccountDirectory",
         "dev.hivens.accounts.SignIns",
-        "dev.hivens.accounts.LaunchSecondFactor",
+        "dev.hivens.accounts.LaunchSignIn",
         "dev.hivens.accounts.SkinUploads",
-        "dev.hivens.accounts.TwoFactorLaunchGate",
+        "dev.hivens.auth.GameSessions",
         "dev.hivens.auth.AccountStore",
         "dev.hivens.auth.ICredentialStore",
     ).map { Class.forName(it).kotlin }

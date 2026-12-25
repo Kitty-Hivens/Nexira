@@ -93,20 +93,42 @@ class ShelfPacks(listing: PackListing) : PackListing by listing, SourcePackWork 
 }
 ```
 
-| Part         | What it does                                                                                 |
-|--------------|----------------------------------------------------------------------------------------------|
-| `installer`  | Installs a `SourceBuild` as a new pack and registers it.                                     |
-| `updater`    | `PackUpdater`: the builds of a pack, moving between them, and back to a snapshot.            |
-| `reattacher` | `PackReattacher`: measures a detached pack against a build and puts it back on it.           |
-| `repairer`   | Measures a pack against the build it is on and puts right what does not match: `PackRepair`. |
-| `art`        | The pack's cover, asked again on every start.                                                |
+| Part                  | What it does                                                                                 |
+|-----------------------|----------------------------------------------------------------------------------------------|
+| `installer`           | Installs a `SourceBuild` as a new pack and registers it.                                     |
+| `updater`             | `PackUpdater`: the builds of a pack, moving between them, and back to a snapshot.            |
+| `reattacher`          | `PackReattacher`: measures a detached pack against a build and puts it back on it.           |
+| `repairer`            | Measures a pack against the build it is on and puts right what does not match: `PackRepair`. |
+| `contents`            | `BuildReader`: what a build contains, file by file, and what it changed since another.       |
+| `keepsModsToTheBuild` | Whether `mods/` is held to the build, so a mod a person put there is not kept.               |
+| `art`                 | The pack's cover, asked again on every start.                                                |
 
-The work is taken from whichever module brought the source, a jar's among them.
+The work is taken from whichever module brought the source, a jar's among them. Another module finds it by a pack's record:
+
+```kotlin
+val work = services.find<PackWorks>()?.work(pack.packRef.origin)
+```
+
+## What a build contains
+
+`BuildContents` is the files of a build as its source says them, each a `BuildEntry` with its path, its digest and whether a person may switch it off. The rules are functions over it and name no source:
+
+```kotlin
+val build = work?.contents?.read(pack.packRef.id, pack.installedVersion)
+val on = build.switches(pack.optionalContent)            // path to on or off, as the person left it
+val next = build.switched(on, "mods/rei.jar", on = true) // brings what it requires, turns off what it cannot run beside
+build.problems(next)                                     // what is wrong with that, by path
+build.toggles(next)                                      // what to keep in the record
+build.changesSince(older)                                // what one build changed since another
+```
+
+An entry is followed from build to build by its `key`, since a path mostly carries the version.
 
 ## What to know
 
 - **A widget reads `PackView`, never `PackInstance`.** The record is the shape kept on disk and changes for its own reasons.
 - **`PackInstance.installedVersion` is the build a pack is on**, and `folderIn(dataDir)` is where its files are. Neither is put together by hand from the fields.
+- **`SignInNeed` names a provider and, where the pack joins one, its server.** Null on the record is a pack that names nobody, and it needs `SignInNeed.LICENCE`.
 - **`CreatePack` and `ImportPack` take a key you choose**, and `Installs` answers under it. A key still running is not started again. The work is the app's, so leaving the page does not stop it.
 - **`PackView.iconUrl` and `bannerUrl` are the pictures to draw**, and they change when the source answers. Do not write them down: one can be a file of this machine.
 - **A null field is one the source does not publish.** `PackBuild.modsCount` null is not known, zero is none.
@@ -115,4 +137,4 @@ The work is taken from whichever module brought the source, a jar's among them.
 
 ## What answers it
 
-The [`packs`](../packs/README.md) module answers the keys, and offers `PackUpdater` as a service to a module that names this API: `services.get<PackUpdater>()` lists the builds of any pack, whatever its source. `PackRepository.found` is the store the assembly carries, [`pack-store-xodus`](../pack-store-xodus/README.md) in the launcher, and it throws where the assembly brings none. A module outside this tree names the API in its manifest as `nexira.packs=8.0`.
+The [`packs`](../packs/README.md) module answers the keys, and offers two services to a module that names this API: `PackUpdater` lists the builds of any pack, whatever its source, and `PackWorks` finds what the source of a pack does to it. `PackRepository.found` is the store the assembly carries, [`pack-store-xodus`](../pack-store-xodus/README.md) in the launcher, and it throws where the assembly brings none. A module outside this tree names the API in its manifest as `nexira.packs=8.0`.

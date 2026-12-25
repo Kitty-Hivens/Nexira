@@ -95,13 +95,13 @@ class SmartyCraftAuthProvider internal constructor(
         val answer = withRetry("twoauth verify") { bridge.confirmCode(continuation, code) }
         return when (answer.state) {
             SignInState.SignedIn -> sessionOf(answer, password, serverId)
-                .copy(twoFactor = true, mintedNow = true)
+                .copy(twoFactor = true)
                 .also { cacheSession(CacheKey(username, hashed(password)), it) }
             SignInState.Refused -> throw when (answer.reason) {
                 "code" -> AuthException(AuthStatus.WRONG_CODE, "Wrong code")
                 else -> AuthException(
                     AuthStatus.TWO_FACTOR_EXPIRED,
-                    "The second factor could not be completed. Please log in again.",
+                    "That sign-in is over, so it takes a new code.",
                 )
             }
             // A code call that asks for a code again, or answers something new, is a flow that has
@@ -110,7 +110,7 @@ class SmartyCraftAuthProvider internal constructor(
             // had just unlocked and ask them for code after code.
             else -> throw AuthException(
                 AuthStatus.TWO_FACTOR_EXPIRED,
-                "The second factor could not be completed. Please log in again.",
+                "That sign-in is over, so it takes a new code.",
             )
         }
     }

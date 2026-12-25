@@ -1,11 +1,8 @@
 package dev.hivens.packs.launches
 
-import dev.hivens.accounts.TwoFactorLaunchGate
-import dev.hivens.auth.SessionData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
-import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackLaunch
 import kotlinx.coroutines.CoroutineScope
@@ -18,9 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.slf4j.LoggerFactory
-
-private val log = LoggerFactory.getLogger(PackLaunches::class.java)
 
 /**
  * Where the launch of each pack stands, and what is said of it through [notices]. The launch reports its state and names
@@ -30,11 +24,7 @@ internal class PackLaunches(
     private val states: StateFlow<LaunchState>,
     private val events: Flow<LaunchLogEvent>,
     private val notices: LaunchNotices,
-    /** Who asks the person for a second factor, null where the build carries no accounts. */
-    private val secondFactor: TwoFactorLaunchGate?,
     private val scope: CoroutineScope,
-    /** Starts a pack again with a session a code was given for, and answers whether the launch was taken. */
-    private val relaunch: (SessionData, PackInstance) -> Boolean,
 ) {
     private val launches = MutableStateFlow<Map<String, PackLaunch>>(emptyMap())
 
@@ -103,15 +93,6 @@ internal class PackLaunches(
     }
 
     private fun failed(pack: PackInstance, reason: LaunchError) {
-        if (reason == LaunchError.TwoFactorExpired && secondFactor != null) {
-            // A step the launch waits on. The person gives a code once and the same pack starts again.
-            set(pack.id, null)
-            val serverId = pack.cachedManifest?.authRequirement?.scServerId.orEmpty()
-            secondFactor.request(pack.displayName, PackAuthRequirement.SmartyCraft.PROVIDER_KEY, serverId) { session ->
-                scope.launch { if (relaunch(session, pack)) follow(pack) else log.info("Pack {} was not started again after the code", pack.id) }
-            }
-            return
-        }
         set(pack.id, PackLaunch.Failed)
         notices.failed(pack, reason)
     }

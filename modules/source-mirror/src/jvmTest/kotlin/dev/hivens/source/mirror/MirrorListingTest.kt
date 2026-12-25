@@ -10,7 +10,7 @@ import dev.hivens.cache.Cache
 import dev.hivens.cache.CacheValue
 import dev.hivens.cache.Freshness
 import dev.hivens.cache.PassthroughCache
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.smrt.SmrtPackClient
 import io.ktor.client.HttpClient
@@ -289,7 +289,7 @@ class MirrorListingTest {
         assertEquals(listOf("cleanroom", "forge"), d.loaders, "each build says what it ran on")
         assertEquals(listOf("1.12.2"), d.gameVersions)
         assertEquals("Java 21", d.runtimeLabel)
-        assertEquals(PackAuthRequirement.SmartyCraft("Industrial").providerKeys, d.signIn)
+        assertEquals(listOf(SignInNeed.SMARTYCRAFT), d.signIn)
         assertEquals("2026-10-01T10:00:00Z", d.updatedAt)
         assertEquals(listOf(180, 175), d.versions.map { it.modsCount })
         assertEquals(900L, d.versions.first().sizeBytes)

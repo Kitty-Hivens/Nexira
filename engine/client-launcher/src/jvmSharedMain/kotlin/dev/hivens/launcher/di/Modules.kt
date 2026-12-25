@@ -1,7 +1,9 @@
 package dev.hivens.launcher.di
 
+import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
+import dev.hivens.auth.GameSessions
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
@@ -300,7 +302,6 @@ fun Declarations.cache() {
 fun Declarations.mirror() {
     // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
     single { SmrtPackClient(get<HttpClientProvider>(), caches = get()) }
-    single<IMirrorPackClient> { get<SmrtPackClient>() }
     single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
     // Per-file updates for an instance's own folders: checks Modrinth by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
@@ -335,7 +336,6 @@ fun Declarations.mirror() {
     // tab's Modrinth browser + local-jar add fill it in.
     single { LocalPackCreator(runtimeProvisioner = get(), javaManager = get(), repository = get(), dataDir = get()) }
 
-    single<IPackSyncService> { get<SmrtSyncService>() }
 
     // SC-bound pack authlib swap: the patched jar is pulled from the SC client distribution, the same
     // source the pack's own sync reads.
@@ -460,14 +460,13 @@ fun Declarations.launchPipeline() {
      */
     single {
         LauncherController(
-            authService          = get(),
-            authProviderRegistry = get(),
-            credentialsManager   = get(),
+            // The accounts module's, found where one is brought in and at every launch, since it can be loaded again.
+            sessions             = { find<GameSessions>() },
             settingsService      = get(),
             launcherService      = get(),
             packRepository       = get(),
-            smrtPackClient       = get(),
-            smrtSyncService      = get(),
+            // The packs module's, found where one is brought in and at every question, since it can be loaded again.
+            works                = { origin -> find<PackWorks>()?.work(origin) },
             roster               = get(),
             dataDirectory        = get(),
             appScope             = get(),

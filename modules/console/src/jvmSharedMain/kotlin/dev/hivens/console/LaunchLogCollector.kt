@@ -61,7 +61,6 @@ internal class LaunchLogCollector(
                 s.text("console.instance.unverified"),
                 LogType.WARN,
             )
-            is LaunchLogEvent.TwoFactorDetected -> Unit  // marked by TwoFactorMarks, nothing to print
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {
                 val uiType = when (event.severity) {
@@ -96,7 +95,6 @@ private fun localizeError(error: LaunchError, s: Strings): String = when (error)
     is LaunchError.ContentChangedDuringLaunch -> s.text("console.content.changed")
     is LaunchError.OfflineNoClient      -> s.text("console.offline.no.client")
     is LaunchError.NoNatives            -> s.text("console.no.natives")
-    is LaunchError.TwoFactorExpired     -> s.text("console.two.factor.expired")
     is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerKey)
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }

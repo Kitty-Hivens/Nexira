@@ -37,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -51,9 +50,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -173,16 +170,17 @@ fun PackSettingsSheet(
     /** Show an edit that something else persists -- optional content goes through the launcher. */
     val adopt: (PackEdit) -> Unit = { change -> edit = edit?.then(change, persistNext = false) ?: Edit(change, persist = false) }
 
-    val isMirror = pack.packRef.origin == EngineSources.Mirror
+    val engine = packPageEngine()
+    val saysContents = remember(pack.packRef.origin) { engine.workOf(pack)?.contents != null }
     // Whether anything can offer this instance other builds, asked of the updater
     // rather than inferred from where the pack came from.
     val updater = packPageEngine().updater
     val hasVersionFeed = remember(pack.packRef.origin) { updater.handles(pack) }
     // A local pack has no feed and still has a version to set: its loader's.
     val isLocal = pack.packRef.origin == PackOrigin.Local
-    val categories = remember(hasVersionFeed, isMirror, isLocal) {
+    val categories = remember(hasVersionFeed, saysContents, isLocal) {
         PackSettingsCategory.entries.filter {
-            (hasVersionFeed || isLocal || !it.needsVersionFeed) && (isMirror || !it.needsOptionalContent)
+            (hasVersionFeed || isLocal || !it.needsVersionFeed) && (saysContents || !it.needsOptionalContent)
         }
     }
     var selected by remember(pack.id) { mutableStateOf(initialCategory ?: PackSettingsCategory.General) }
@@ -205,7 +203,7 @@ fun PackSettingsSheet(
     NxSideSheet(onDismissRequest = onDismiss, expanded = expanded) { close ->
         SheetHeader(
             pack       = shown,
-            isMirror   = isMirror,
+            hasFeed    = hasVersionFeed,
             expanded   = expanded,
             onExpand   = { expanded = !expanded },
             onClose    = close,
@@ -281,20 +279,14 @@ private const val SECTION_TRAVEL = 24
 @Composable
 private fun SheetHeader(
     pack: PackInstance,
-    isMirror: Boolean,
+    hasFeed: Boolean,
     expanded: Boolean,
     onExpand: () -> Unit,
     onClose: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val mirror = packPageEngine().mirror
     val installed = pack.installedVersion
-
-    // Best-effort: offline (or a faked client) just means no channel chip.
-    val installedChannel by produceState<VersionChannel?>(null, pack.id, installed) {
-        if (!isMirror || installed.isNullOrBlank()) return@produceState
-        value = runCatching { mirror.fetchManifestVersion(pack.packRef.id, installed).versionChannel }.getOrNull()
-    }
+    val builds by rememberBuildFacts(pack)
 
     Row(
         modifier = Modifier
@@ -320,9 +312,9 @@ private fun SheetHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (isMirror && installed != null) {
+        if (hasFeed && !installed.isNullOrBlank()) {
             NxMetaChip("v$installed", tone = NxMetaChipTone.Surface)
-            installedChannel?.let { ChannelChip(it) }
+            builds?.installedChannel?.let { ChannelChip(it) }
         }
         NxIconButton(
             icon = if (expanded) NxIcon.CloseFullscreen else NxIcon.OpenInFull,

@@ -14,6 +14,5 @@ class LaunchViewTest {
         assertEquals(LaunchView.Failed("exit-code", "137"), LaunchState.Error(LaunchError.ExitCode(137)).toView())
         assertEquals(LaunchView.Failed("busy", "content-update"), LaunchState.Error(LaunchError.InstanceBusy(InstanceWork.ContentUpdate)).toView())
         assertEquals(LaunchView.Failed("no-natives"), LaunchState.Error(LaunchError.NoNatives).toView())
-        assertEquals(LaunchView.Failed("two-factor-expired"), LaunchState.Error(LaunchError.TwoFactorExpired).toView())
     }
 }

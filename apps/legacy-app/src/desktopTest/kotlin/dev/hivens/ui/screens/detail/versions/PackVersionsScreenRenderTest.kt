@@ -1,5 +1,11 @@
 package dev.hivens.ui.screens.detail.versions
 
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
 import androidx.compose.runtime.remember
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.LocalCommandRegistry
@@ -17,18 +23,7 @@ import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.api.dto.smrt.SmrtJava
-import dev.hivens.core.api.dto.smrt.SmrtLoader
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.api.dto.smrt.SmrtDiffEntry
-import dev.hivens.core.api.dto.smrt.SmrtDiffUpdate
 import dev.hivens.packs.api.PackBuild
-import dev.hivens.core.api.dto.smrt.SmrtMinecraft
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
@@ -145,32 +140,16 @@ class PackVersionsScreenRenderTest {
         override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance = instance
     }
 
-    private object FakeMirror : IMirrorPackClient {
-        private fun mod(name: String, sha1: String) = SmrtModEntry(
-            filename = "$name.jar", sha1 = sha1, sizeBytes = 1000,
-            source = SmrtSource.SmrtCache(url = "https://m/$sha1.jar"),
-        )
-        private fun manifest(version: String, fingerprint: String, mods: List<SmrtModEntry>) = SmrtPackManifest(
-            schemaVersion = 2, packId = "Create", packVersion = version, generatedAt = "t",
-            fingerprint = fingerprint,
-            minecraft = SmrtMinecraft("1.21.1"), loader = SmrtLoader("neoforge", "21.1.186"), java = SmrtJava(21),
-            mods = mods,
-        )
-        override suspend fun fetchManifest(packId: String): SmrtPackManifest =
-            fetchManifestVersion(packId, "0.1.2")
-        override suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest = when (version) {
-            "SNAPSHOT-0.0.0-2026.07.17" -> manifest(version, "aa", listOf(mod("Architectury", "a1"), mod("Sodium", "s1")))
-            else -> manifest(version, "ff", listOf(mod("Architectury", "a1"), mod("Sodium", "s2"), mod("Iris", "i1")))
+    private object FakeSource : SourcePackWork {
+        private fun mod(name: String, sha1: String, version: String? = null) = BuildEntry("mods/$name.jar", key = name, sha1 = sha1, size = 1000, version = version)
+        private val runsOn = CachedManifestSnapshot("1.21.1", "neoforge", "21.1.186", 21)
+
+        override val contents: BuildReader = object : BuildReader {
+            override suspend fun read(packId: String, build: String?): BuildContents = when (build) {
+                "SNAPSHOT-0.0.0-2026.07.17" -> BuildContents(listOf(mod("Architectury", "a1"), mod("Sodium", "s1", "0.6.0")), runsOn, "aa")
+                else -> BuildContents(listOf(mod("Architectury", "a1"), mod("Sodium", "s2", "0.6.13"), mod("Iris", "i1", "1.8.12")), runsOn, "ff")
+            }
         }
-        override suspend fun fetchSummary(packId: String): SmrtPackSummary = SmrtPackSummary(
-            packId = packId, displayName = "Create", tagline = "t", minecraftVersion = "1.21.1",
-            latestPackVersion = "0.1.2", latestBuiltAt = "2026-07-19T02:14:01Z", latestChannel = "beta",
-        )
-        override suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff = SmrtBuildDiff(
-            schemaVersion = 2, packId = packId, from = from, to = to, contentChanged = true,
-            modsUpdated = listOf(SmrtDiffUpdate("Sodium.jar", versionFrom = "0.6.0", versionTo = "0.6.13", sha1From = "s1", sha1To = "s2")),
-            modsAdded = listOf(SmrtDiffEntry("Iris.jar", version = "1.8.12")),
-        )
     }
 
     /** Nothing is playing, so the running-pack guard stays out of the way. */
@@ -183,7 +162,7 @@ class PackVersionsScreenRenderTest {
         val app = testGraph { graph ->
             single<PackRepository> { FakeRepo(pack) }
             single<PackUpdater> { FakeUpdater }
-            single<IMirrorPackClient> { FakeMirror }
+            single<PackWorks> { PackWorks { FakeSource } }
             single<RunningPackSource> { IdleLaunches }
             single { ModIconResolver(resolveProjectIcon = { null }) }
 

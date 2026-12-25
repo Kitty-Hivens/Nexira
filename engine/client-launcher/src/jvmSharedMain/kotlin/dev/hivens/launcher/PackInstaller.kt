@@ -1,5 +1,8 @@
 package dev.hivens.launcher
 
+import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.switches
+import dev.hivens.packs.api.toggles
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
@@ -9,7 +12,6 @@ import dev.hivens.core.api.dto.smrt.toDomain
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
-import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -71,7 +73,8 @@ class PackInstaller(
         // (required=false) seeds at its default_enabled, each optional asset on.
         // Sync places toggled-off optionals as `.disabled` so a later flip is a
         // rename, not a re-download.
-        val optionalToggles = OptionalContentRules.defaultToggles(manifest)
+        val contents = manifest.contents()
+        val optionalToggles = contents.toggles()
         // The same manifest object everything below is recorded from. Handing sync a
         // pack id instead let it fetch the pack's current build, so a user who picked
         // an older one got that build's pin and baseline over the newest build's files.
@@ -79,8 +82,7 @@ class PackInstaller(
             manifest  = manifest,
             clientDir = clientDir,
             progress  = progress,
-            enabledState = OptionalContentRules.enabledState(manifest.mods, optionalToggles),
-            assetState = OptionalContentRules.assetState(manifest.assets, optionalToggles),
+            switches  = contents.switches(optionalToggles),
         )
 
         // Provision the canonical runtime (vanilla + loader libraries + client +
@@ -114,14 +116,7 @@ class PackInstaller(
             optionalContent       = optionalToggles,
             forkedFrom            = null,
             notes                 = "",
-            cachedManifest        = CachedManifestSnapshot(
-                minecraftVersion = manifest.minecraft.version,
-                loaderName       = manifest.loader.name,
-                loaderVersion    = manifest.loader.version,
-                javaMajor        = manifest.java.major,
-                javaDeclared     = true,
-                authRequirement  = manifest.auth?.toDomain(),
-            ),
+            cachedManifest        = contents.runsOn,
             installedManifest     = manifest.toBaselineManifest(),
         )
         repository.put(instance)

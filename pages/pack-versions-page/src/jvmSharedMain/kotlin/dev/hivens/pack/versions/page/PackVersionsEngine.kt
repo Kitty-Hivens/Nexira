@@ -1,7 +1,10 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.services.find
 import androidx.compose.runtime.Composable
-import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.PackUpdater
@@ -20,14 +23,16 @@ import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * What the builds of a pack are made from: the packs, the updater that lists their builds, the mirror the changes between
- * two builds are read off and the pictures of mods. One for the app, each member taken from the
- * engine, and the updater from the packs module, the first time the page reads it.
+ * What the builds of a pack are made from: the packs, the updater that lists their builds, the source the changes between
+ * two builds are read of and the pictures of mods. One for the app, each member taken from the
+ * engine, and the updater and the sources from the packs module, the first time the page reads it.
  */
 internal class PackVersionsEngine(private val services: LevelServices) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
-    val mirror: IMirrorPackClient by lazy { services.get<IMirrorPackClient>() }
+    /** What reads the builds of [pack], or null where its source says no more than which there are. */
+    fun readerOf(pack: PackInstance): BuildReader? = services.find<PackWorks>()?.work(pack.packRef.origin)?.contents
+
     val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
 }
 

@@ -149,7 +149,6 @@ class SmartyCraftAuthProviderTest {
 
         assertEquals("game-token", session.accessToken)
         assertTrue(session.twoFactor, "the account has answered a second factor")
-        assertTrue(session.mintedNow, "and this session was minted for the launch that asked")
     }
 
     @Test

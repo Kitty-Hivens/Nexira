@@ -17,10 +17,27 @@
 
 Затем добавьте его в `AuthProviderRegistry`, а последние два ещё и в `AppearancesByProvider` и `SkinUploaders` под тем же ключом. В лаунчере всё это делается в `engine/client-launcher`, в `Modules.kt`.
 
+## Кем играют
+
+`GameSessions` это то, что запуск спрашивает один раз, а отвечает модуль [`accounts`](../../modules/accounts/README.ru.md):
+
+```kotlin
+when (val answer = sessions.open(need.provider, need.server, pack.displayName)) {
+    is SessionAnswer.Ready -> start(answer.session)
+    is SessionAnswer.Failed -> startOffline(answer.name)   // cause: отказ, не дошли или ни то ни другое
+    SessionAnswer.NoAccount -> askToSignIn(need.provider)
+    SessionAnswer.NoProvider -> startOffline(shown.playerName)
+    SessionAnswer.GivenUp -> Unit                          // у человека спросили код, и он передумал
+}
+```
+
+Вызов длится столько, сколько думает человек, а его отмена убирает вопрос.
+
 ## Что важно знать
 
 - **Провайдер это бекенд.** Он говорит со своим сервисом и отдаёт значения. Он ничего не рисует и не разбирает картинок: узкие ли у скина руки, ему говорят в `upload`, а неподходящий размер отклоняет сам сервис.
 - **`bare` это не то же, что «ничего не известно».** Аккаунт, про который известно, что скина у него нет, рисуется в стандартном. Если сервис не ответил, оставьте `bare` равным false.
 - **`Permitted.Unknown` это ответ.** Отдавайте его, а не `No`, когда спросить сервис не удалось.
 - **`SessionData` никогда не сериализуется.** Его `toString` прячет секреты, а `CredentialsManager` держит их в хранилище секретов.
+- **Второй фактор принадлежит аккаунту.** `markTwoFactor` и `clearTwoFactor` принимают, чей он, и не трогают другие аккаунты провайдера.
 - **Первый аккаунт провайдера и есть активный.** Этот порядок держит `CredentialsManager`, меняет его `setActive`.

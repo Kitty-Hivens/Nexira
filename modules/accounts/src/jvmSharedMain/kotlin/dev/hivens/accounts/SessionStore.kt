@@ -297,7 +297,7 @@ class SessionStore(
         // that could have said so. Unrecorded, the next start would spend another
         // login, and each one invalidates the session the player has in hand.
         if (session.twoFactor && saved?.twoFactor != true) {
-            withContext(Dispatchers.IO) { accounts.markTwoFactor(provider) }
+            withContext(Dispatchers.IO) { accounts.markTwoFactor(provider, session) }
             ActionRing.record("Auto-login met the second factor: the account is marked")
             changed = true
         }

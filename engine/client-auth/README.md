@@ -17,10 +17,27 @@ Implement `AuthProvider`, and beside it whichever of these the service has:
 
 Then put it into `AuthProviderRegistry`, and the last two into `AppearancesByProvider` and `SkinUploaders` under the same key. The launcher does all of that in `engine/client-launcher`, in `Modules.kt`.
 
+## Who a game is played as
+
+`GameSessions` is what a launch asks, once, and the [`accounts`](../../modules/accounts/README.md) module answers:
+
+```kotlin
+when (val answer = sessions.open(need.provider, need.server, pack.displayName)) {
+    is SessionAnswer.Ready -> start(answer.session)
+    is SessionAnswer.Failed -> startOffline(answer.name)   // cause: refused, not reached, or neither
+    SessionAnswer.NoAccount -> askToSignIn(need.provider)
+    SessionAnswer.NoProvider -> startOffline(shown.playerName)
+    SessionAnswer.GivenUp -> Unit                          // the person was asked for a code and changed their mind
+}
+```
+
+It takes as long as the person does, and cancelling it takes the question away.
+
 ## What to know
 
 - **A provider is a backend.** It speaks to its service and hands back values. It draws nothing and reads no picture: whether a skin has narrow arms comes to it in `upload`, and a wrong size is the service's to refuse.
 - **`bare` is not the same as nothing known.** An account known to have no skin is drawn in a default one. Where the service did not answer, leave `bare` false.
 - **`Permitted.Unknown` is an answer.** Give it rather than `No` when the service could not be asked.
 - **`SessionData` is never serialised.** Its `toString` hides the secrets, and `CredentialsManager` keeps them in the vault.
+- **The second factor is of an account.** `markTwoFactor` and `clearTwoFactor` take whose it is, and leave the other accounts of the provider alone.
 - **The first account of a provider is its active one.** `CredentialsManager` keeps that order, and `setActive` changes it.

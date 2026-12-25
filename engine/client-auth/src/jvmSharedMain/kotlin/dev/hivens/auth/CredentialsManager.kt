@@ -172,30 +172,23 @@ class CredentialsManager(
         }
     }
 
-    override fun markTwoFactor(providerId: String) {
-        synchronized(lock) {
-            val file = readAccountsFile() ?: return
-            if (readOnly) return
-            val updated = file.accounts.map {
-                if (it.providerId == providerId && !it.twoFactor) it.copy(twoFactor = true) else it
-            }
-            if (updated == file.accounts) return
-            writeAccountsFile(file.copy(accounts = updated))
-            log.info("armed the two-factor gate on {} -- no silent sign-in from here", providerId)
-        }
+    override fun markTwoFactor(providerId: String, session: SessionData) {
+        if (setTwoFactor(providerId, session, on = true)) log.info("armed the two-factor gate on an account of {} -- no silent sign-in from here", providerId)
     }
 
-    override fun clearTwoFactor(providerId: String) {
-        synchronized(lock) {
-            val file = readAccountsFile() ?: return
-            if (readOnly) return
-            val updated = file.accounts.map {
-                if (it.providerId == providerId && it.twoFactor) it.copy(twoFactor = false) else it
-            }
-            if (updated == file.accounts) return
-            writeAccountsFile(file.copy(accounts = updated))
-            log.info("released the two-factor gate on {} -- the provider asked for no second factor", providerId)
-        }
+    override fun clearTwoFactor(providerId: String, session: SessionData) {
+        if (setTwoFactor(providerId, session, on = false)) log.info("released the two-factor gate on an account of {} -- it was asked for no second factor", providerId)
+    }
+
+    /** Whether anything was there to change. */
+    private fun setTwoFactor(providerId: String, session: SessionData, on: Boolean): Boolean = synchronized(lock) {
+        val file = readAccountsFile() ?: return false
+        if (readOnly) return false
+        val accountId = accountIdFor(session)
+        val updated = file.accounts.map { if (it.providerId == providerId && it.accountId == accountId) it.copy(twoFactor = on) else it }
+        if (updated == file.accounts) return false
+        writeAccountsFile(file.copy(accounts = updated))
+        true
     }
 
     /**

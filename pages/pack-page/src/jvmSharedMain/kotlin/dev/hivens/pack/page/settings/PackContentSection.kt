@@ -1,5 +1,11 @@
 package dev.hivens.pack.page.settings
 
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.problems
+import dev.hivens.packs.api.switched
+import dev.hivens.packs.api.switches
+import dev.hivens.packs.api.toggles
+import dev.hivens.pack.content.Switched
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxText
@@ -14,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPresence
-import dev.hivens.core.data.OptionalContentRules
+import dev.hivens.packs.api.EntrySide
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
@@ -35,13 +39,11 @@ import dev.hivens.ui.icons.NxIcon
 import kotlinx.coroutines.CancellationException
 
 /**
- * Optional content for a mirror pack: the curator's optional mods and the resource
- * and shader packs it lets the player switch off, as switches,
- * driven by the same [OptionalContentRules] pipeline the Content tab uses (a
- * flip relabels the `.disabled` files off the app scope). The manifest is
- * fetched for the installed build; an offline fetch collapses to a plain
- * unavailable state. Only a mirror pack reaches this section at all, see
- * [PackSettingsCategory.needsOptionalContent].
+ * What the installed build of a pack lets the player switch off, mods and resource
+ * and shader packs, as switches driven by the same rules the Content tab uses. The
+ * contents are read of the pack's source, and an offline read collapses to a plain
+ * unavailable state. Only a pack whose source says what its builds contain reaches
+ * this section at all, see [PackSettingsCategory.needsOptionalContent].
  *
  * A switch here can move others: turning a mod on turns on what it needs and off
  * what it cannot run beside. The group says so before anyone flips one, because a
@@ -50,12 +52,12 @@ import kotlinx.coroutines.CancellationException
 @Composable
 internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     val s = strings(PackPageModule.ID)
-    val mirrorClient = packPageEngine().mirror
+    val engine = packPageEngine()
     val controller = packPageEngine().controller
     val paths = packPageEngine().paths
     val version = pack.installedVersion
 
-    var manifest by remember(pack.id) { mutableStateOf<SmrtPackManifest?>(null) }
+    var contents by remember(pack.id) { mutableStateOf<BuildContents?>(null) }
     var loading by remember(pack.id) { mutableStateOf(true) }
 
     // Keyed on the installed build, not the instance id: an update applied in the
@@ -67,72 +69,52 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
         // restarted by a new build, and the old one finishing as "unavailable" wrote
         // over the loading state of the fetch that replaced it.
         val fetched = try {
-            if (!version.isNullOrBlank()) mirrorClient.fetchManifestVersion(pack.packRef.id, version)
-            else mirrorClient.fetchManifest(pack.packRef.id)
+            engine.workOf(pack)?.contents?.read(pack.packRef.id, version)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null
         }
-        manifest = fetched
+        contents = fetched
         loading = false
     }
 
     // The switches read the instance record rather than a copy of it seeded once:
     // the Content tab writes the same field, and this is what keeps the two
     // surfaces from telling the user different things about the same mod.
-    val state = remember(manifest, pack.optionalContent) {
-        manifest?.let { OptionalContentRules.enabledState(it.mods, pack.optionalContent) }.orEmpty()
-    }
-    val assetState = remember(manifest, pack.optionalContent) {
-        val dir = pack.folderIn(paths.dataDir)
-        manifest?.let { OptionalContentRules.assetState(it.assets, pack.optionalContent, OptionalContentRules.placedIn(dir)) }.orEmpty()
+    val state = remember(contents, pack.optionalContent) {
+        contents?.switches(pack.optionalContent, Switched(pack.folderIn(paths.dataDir))::placed).orEmpty()
     }
 
-    val optional = remember(manifest) { manifest?.let { OptionalContentRules.optionalMods(it.mods) }.orEmpty() }
-    val optionalAssets = remember(manifest) { manifest?.let { OptionalContentRules.optionalAssets(it.assets) }.orEmpty() }
-
-    // The whole choice in one write, so a flip of a mod does not drop what was
-    // chosen about the assets, nor the other way round.
-    fun choose(m: SmrtPackManifest, mods: Map<String, Boolean>, assets: Map<String, Boolean>) {
-        val toggles = OptionalContentRules.togglesFrom(m, mods, assets)
+    // The whole choice in one write, so a flip of one entry does not drop what was chosen about another.
+    fun choose(build: BuildContents, path: String, on: Boolean) {
+        val toggles = build.toggles(build.switched(state, path, on))
         // Shown at once and composed onto by the next flip: the write is the
         // launcher's and lands behind it, and a pair of flips made inside that
         // window must not both start from the record.
         adopt { it.copy(optionalContent = toggles) }
-        controller.setOptionalModsAsync(pack, m, toggles)
+        controller.setOptionalModsAsync(pack, build, toggles)
     }
-    val problems = remember(manifest, state) { manifest?.let { OptionalContentRules.problems(it.mods, state) }.orEmpty() }
+    val problems = remember(contents, state) { contents?.problems(state).orEmpty() }
 
     NxSettingGroup(s.text("packSettingsOptional")) {
+        val build = contents
         when {
             loading -> Muted(s.text("packSettingsContentLoading"))
-            manifest == null -> Muted(s.text("packSettingsContentUnavailable"))
-            optional.isEmpty() && optionalAssets.isEmpty() -> Muted(s.text("packSettingsOptionalNone"))
+            build == null -> Muted(s.text("packSettingsContentUnavailable"))
+            build.optional.isEmpty() -> Muted(s.text("packSettingsOptionalNone"))
             else -> {
                 Muted(s.text("packSettingsOptionalCoToggle"))
-                optional.forEach { mod ->
-                    val presence = mod.display?.presenceClass
-                    val problem = problems[mod.filename]?.firstOrNull()
+                build.optional.forEach { entry ->
+                    val problem = problems[entry.path]?.firstOrNull()
                     // What the rules say will go wrong in place of the description, and
                     // nothing more: the switch still does what the player asks.
-                    NxSettingRow(mod.display?.name ?: mod.filename, detail = problem?.let { problemReason(it, s) } ?: mod.display?.description) {
+                    NxSettingRow(entry.label, detail = problem?.let { problemReason(it, s) } ?: entry.about) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (problem != null) Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Error), size = 18.dp)
-                            presenceLabel(presence, s)?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
-                            NxSwitch(state[mod.filename] ?: mod.defaultEnabled, onCheckedChange = { enable ->
-                                val m = manifest ?: return@NxSwitch
-                                choose(m, OptionalContentRules.applyToggle(m.mods, state, mod.filename, enable), assetState)
-                            })
+                            entry.side?.let { NxMetaChip(it.label(s), tone = NxMetaChipTone.Surface) }
+                            NxSwitch(state[entry.path] ?: entry.defaultOn, onCheckedChange = { on -> choose(build, entry.path, on) })
                         }
-                    }
-                }
-                optionalAssets.forEach { asset ->
-                    NxSettingRow(asset.display?.name ?: asset.dest.substringAfterLast('/'), detail = asset.display?.description) {
-                        NxSwitch(assetState[asset.dest] ?: true, onCheckedChange = { enable ->
-                            val m = manifest ?: return@NxSwitch
-                            choose(m, state, assetState + (asset.dest to enable))
-                        })
                     }
                 }
             }
@@ -147,11 +129,10 @@ private fun Muted(text: String) {
     }
 }
 
-/** Side badge for an optional entry; `required` and unknown values render none. */
-private fun presenceLabel(presence: SmrtPresence?, s: Strings): String? = when (presence) {
-    SmrtPresence.OptionalClient -> s.text("packContentPresenceClient")
-    SmrtPresence.OptionalServer -> s.text("packContentPresenceServer")
-    SmrtPresence.OptionalBoth   -> s.text("packContentPresenceBoth")
-    SmrtPresence.Coremod        -> s.text("packContentPresenceCoremod")
-    SmrtPresence.Required, null -> null
+/** Where an optional entry is needed, as its badge says it. */
+private fun EntrySide.label(s: Strings): String = when (this) {
+    EntrySide.Client -> s.text("packContentPresenceClient")
+    EntrySide.Server -> s.text("packContentPresenceServer")
+    EntrySide.Both -> s.text("packContentPresenceBoth")
+    EntrySide.Coremod -> s.text("packContentPresenceCoremod")
 }

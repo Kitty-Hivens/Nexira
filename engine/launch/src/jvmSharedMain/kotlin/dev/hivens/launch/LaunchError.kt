@@ -36,15 +36,8 @@ sealed class LaunchError {
     data object OfflineNoClient : LaunchError()
 
     /**
-     * 2FA account with an expired (or absent) cached manifest --
-     * re-login through the form is required.
-     */
-    data object TwoFactorExpired : LaunchError()
-
-    /**
-     * Pack declares an auth requirement the user has no live session for. The
-     * UI renders a "sign in with <provider> to play this pack" hint -- distinct
-     * from [TwoFactorExpired] (where the cached session is unusable).
+     * Nobody is signed in with the provider the pack needs. The UI renders a
+     * "sign in with <provider> to play this pack" hint.
      * [providerKey] is a stable identifier the UI maps to a localized name.
      */
     data class MissingAuthProvider(val providerKey: String) : LaunchError()

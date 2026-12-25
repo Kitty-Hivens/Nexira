@@ -1,5 +1,6 @@
 package dev.hivens.packs.sources
 
+import dev.hivens.packs.api.PackWorks
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.SourceOperation
@@ -30,7 +31,7 @@ sealed interface SourceStatus {
  * at every question, so a module brought in, taken away or loaded again is what the next
  * one reads.
  */
-class SourceWorks(private val lookup: (PackOrigin) -> SourcePackWork? = { null }) {
+class SourceWorks(private val lookup: (PackOrigin) -> SourcePackWork? = { null }) : PackWorks {
     private val log = LoggerFactory.getLogger(SourceWorks::class.java)
 
     /**
@@ -55,8 +56,7 @@ class SourceWorks(private val lookup: (PackOrigin) -> SourcePackWork? = { null }
         return work?.let(SourceStatus::Loaded) ?: SourceStatus.Missing(origin)
     }
 
-    /** The work of the loaded source of [origin], or null where it is not loaded or the pack has none. */
-    fun work(origin: PackOrigin): SourcePackWork? = (status(origin) as? SourceStatus.Loaded)?.work
+    override fun work(origin: PackOrigin): SourcePackWork? = (status(origin) as? SourceStatus.Loaded)?.work
 
     companion object {
         /** A loaded source that only lists, and does nothing to the packs it lists. */

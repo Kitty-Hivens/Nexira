@@ -22,4 +22,5 @@ The providers are in [`client-auth`](../../engine/client-auth/README.md).
 
 - **The start signs in when `Session` is first read.** A launcher that never reads it lists the accounts and is signed in as nobody.
 - **Uploads go one at a time per provider.** A second one asked while the first is under way is dropped.
-- **Tokens leave only through `LaunchSessions`.** It is no part of the API, so only code that compiles against this module can name it.
+- **A launch signs its account in anew.** `LaunchSignIn` answers `GameSessions`: one login for each launch, and the code asked for through `AccountKeys.SecondFactor`.
+- **Tokens leave only through `LaunchSessions` and `GameSessions`.** Neither is part of the API, so only code that compiles against this module or the engine can name them.

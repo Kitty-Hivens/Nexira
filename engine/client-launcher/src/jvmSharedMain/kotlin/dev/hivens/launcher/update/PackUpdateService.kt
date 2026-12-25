@@ -1,5 +1,9 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.switches
+import dev.hivens.packs.api.carried
+import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.scanInstanceState
@@ -19,7 +23,6 @@ import dev.hivens.packs.api.PackReattacher
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileManifest
-import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.fileManifestOf
@@ -87,9 +90,6 @@ class PackUpdateService(
     private val guard = ApplyGuard(snapshotService, journal, repository)
     private val snapshots = SnapshotRollback(snapshotService, repository, dataDir)
 
-    /** Every mirror build has a manifest, so any two of them can be compared unread. */
-    override fun describesBuildContents(instance: PackInstance): Boolean = true
-
     /**
      * Read-only preview: is a different build current on the mirror, and what
      * would applying it do? Detection is label INEQUALITY, not tuple ordering:
@@ -153,10 +153,9 @@ class PackUpdateService(
                 val paths = fresh.installedManifest?.flatten()?.keys.orEmpty() + targetManifest.flatten().keys
                 val plan = computePlan(fresh, target, targetManifest, scanInstanceState(clientDir, paths), fetchBaselineMods(fresh))
                 val compat = gradeCompat(fresh, target)
-                val enabledState = OptionalContentRules.enabledState(target.mods, fresh.optionalContent)
-                val assetState = OptionalContentRules.assetState(target.assets, fresh.optionalContent, OptionalContentRules.placedIn(clientDir))
+                val switches = target.contents().switches(fresh.optionalContent, Switched(clientDir)::placed)
                 val commitBuild: suspend () -> Unit = {
-                    syncService.applyUpdate(clientDir, target, plan, enabledState, progress, assetState)
+                    syncService.applyUpdate(clientDir, target, plan, switches, progress)
                     commit(fresh, target, pinExplicit = targetVersion != null)
                 }
                 // A label-only move writes no file, so there is nothing to snapshot
@@ -204,9 +203,9 @@ class PackUpdateService(
         } else {
             client.fetchManifest(packId)
         }
-        val enabledState = OptionalContentRules.enabledState(manifest.mods, instance.optionalContent)
-        val assetState = OptionalContentRules.assetState(manifest.assets, instance.optionalContent, OptionalContentRules.placedIn(instance.folderIn(dataDir)))
-        val report = syncService.verifyAndRepair(instance.folderIn(dataDir), manifest, enabledState, assetState, progress)
+        val clientDir = instance.folderIn(dataDir)
+        val switches = manifest.contents().switches(instance.optionalContent, Switched(clientDir)::placed)
+        val report = syncService.verifyAndRepair(clientDir, manifest, switches, progress)
         log.info(
             "repair: pack={} version={} checked={} intact={} repaired={} fetched={}B failed={}",
             packId, version, report.checked, report.intact, report.repaired.size, report.bytesFetched, report.failed.size,
@@ -352,18 +351,11 @@ class PackUpdateService(
                 pinnedPackVersion = target.packVersion,
                 followLatest = if (pinExplicit) false else current.followLatest,
                 installedManifest = target.toBaselineManifest(),
-                cachedManifest = CachedManifestSnapshot(
-                    minecraftVersion = target.minecraft.version,
-                    loaderName = target.loader.name,
-                    loaderVersion = target.loader.version,
-                    javaMajor = target.java.major,
-                    javaDeclared = true,
-                    authRequirement = target.auth?.toDomain(),
-                ),
+                cachedManifest = target.contents().runsOn,
                 // The choice as it stands now, carried onto the new build. The files
                 // were placed from the choice read when the apply began, and a switch
                 // made during it is relabelled once the lock is released.
-                optionalContent = OptionalContentRules.carried(target, current.optionalContent, OptionalContentRules.placedIn(current.folderIn(dataDir))),
+                optionalContent = target.contents().carried(current.optionalContent, Switched(current.folderIn(dataDir))::placed),
             )
         }
 
@@ -409,13 +401,12 @@ class PackUpdateService(
                 // everything else.
                 val managed = managedRealPaths(measured.baseline, target.toBaselineManifest()) +
                     filesUnder(clientDir, measured.preview.removed)
-                val enabledState = OptionalContentRules.enabledState(target.mods, fresh.optionalContent)
-                val assetState = OptionalContentRules.assetState(target.assets, fresh.optionalContent, OptionalContentRules.placedIn(clientDir))
+                val switches = target.contents().switches(fresh.optionalContent, Switched(clientDir)::placed)
                 guard.apply(clientDir, fresh, managed, fresh.installedVersion, target.packVersion, reattach = true) {
                     // The download is checked against the file in place before it is
                     // fetched, and through a link that check reads the link's target.
                     measured.links.forEach { Files.deleteIfExists(clientDir.resolve(it)) }
-                    syncService.applyUpdate(clientDir, target, measured.plan, enabledState, progress, assetState)
+                    syncService.applyUpdate(clientDir, target, measured.plan, switches, progress)
                     val drop = roster.dropStrays(clientDir, measured.strays)
                     if (drop.blocked.isNotEmpty()) throw IOException("could not remove ${drop.blocked.joinToString()} from mods/")
                     commit(fresh, target, pinExplicit = false, reattachTo = source)
@@ -512,12 +503,7 @@ class PackUpdateService(
                 !on && active && !off -> turnedOff += path
             }
         }
-        val enabledState = OptionalContentRules.enabledState(target.mods, record.optionalContent)
-        target.mods.forEach { mod -> sortByName("mods/${mod.filename}", enabledState[mod.filename] ?: (mod.required || mod.defaultEnabled)) }
-        val assetState = OptionalContentRules.assetState(target.assets, record.optionalContent, OptionalContentRules.placedIn(clientDir))
-        target.assets.filter { it.hasOffName }.forEach { asset ->
-            sortByName(asset.dest, !asset.toggleable || (assetState[asset.dest] ?: true))
-        }
+        target.contents().switches(record.optionalContent, Switched(clientDir)::placed).filterKeys(OffName::appliesTo).forEach(::sortByName)
         val scan = roster.strays(
             clientDir,
             expected = target.mods.associate { it.filename to it.sha1 },
@@ -631,12 +617,8 @@ class PackUpdateService(
         }
         DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
-                syncService.relabel(clientDir, manifest.mods, OptionalContentRules.enabledState(manifest.mods, instance.optionalContent))
-                syncService.relabelAssets(
-                    clientDir,
-                    manifest.assets,
-                    OptionalContentRules.assetState(manifest.assets, instance.optionalContent, OptionalContentRules.placedIn(clientDir)),
-                )
+                val switched = Switched(clientDir)
+                val _ = switched.apply(manifest.contents().switches(instance.optionalContent, switched::placed))
             }
         }
     }

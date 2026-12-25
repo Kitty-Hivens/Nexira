@@ -1,7 +1,6 @@
 package dev.hivens.core.smrt
 
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.dto.smrt.SmrtSource
+import dev.hivens.packs.api.BuildEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,13 +15,13 @@ import java.util.concurrent.ConcurrentHashMap
  * display metadata.
  *
  * Order:
- *  1. `display.iconUrl` if present (mirror-served direct URL).
- *  2. Modrinth source: one API lookup per project_id via the injected
+ *  1. The icon the build names itself, if any.
+ *  2. A project of Modrinth: one API lookup per project_id via the injected
  *     [resolveProjectIcon] lambda. Results cached in memory for the
  *     life of the resolver -- a Library PackDetail rendering 50 rows
  *     of mods from 10 distinct Modrinth projects fires at most 10
  *     network calls.
- *  3. Any other source: the manifest's own sha1 through the same
+ *  3. Any other project: the entry's own sha1 through the same
  *     hash lookup [resolveByFile] uses, so a mod published on
  *     CurseForge and on Modrinth alike is found without holding a
  *     CurseForge key.
@@ -71,15 +70,13 @@ class ModIconResolver(
     private val cache = ConcurrentHashMap<String, String>()
     private val hashCache = ConcurrentHashMap<String, String>()
 
-    suspend fun resolve(mod: SmrtModEntry): String? {
-        // 1. Direct URL on the manifest entry.
-        mod.display?.iconUrl?.takeIf { it.isNotBlank() }?.let { return it }
+    suspend fun resolve(entry: BuildEntry): String? {
+        // 1. Direct URL on the entry.
+        entry.iconUrl?.takeIf { it.isNotBlank() }?.let { return it }
 
-        // 2. Modrinth source -> API lookup, cached per project_id.
-        val source = mod.source
-        if (source is SmrtSource.Modrinth) {
-            val projectId = source.projectId
-
+        // 2. A project of Modrinth -> API lookup, cached per project_id.
+        val projectId = entry.modrinthProject()
+        if (projectId != null) {
             // First read under the mutex. The key-presence test is separate from
             // the value check because a project genuinely having no icon is an
             // answer worth caching, and it is a null.
@@ -112,7 +109,7 @@ class ModIconResolver(
         //
         // Reached only for an entry the mirror gave no icon_url, and cached per
         // hash with nulls included, so a list resolves each unknown file once.
-        return iconByHash(mod.sha1, mod.filename)
+        return iconByHash(entry.sha1, entry.fileName)
     }
 
     /**
@@ -126,12 +123,13 @@ class ModIconResolver(
      * Never triggers a lookup: null here means "not known yet", and the caller's
      * own effect is what finds out.
      */
-    fun cached(mod: SmrtModEntry): String? {
-        mod.display?.iconUrl?.takeIf { it.isNotBlank() }?.let { return it }
-        val source = mod.source
-        val hit = if (source is SmrtSource.Modrinth) cache[source.projectId] else hashCache[mod.sha1]
+    fun cached(entry: BuildEntry): String? {
+        entry.iconUrl?.takeIf { it.isNotBlank() }?.let { return it }
+        val hit = entry.modrinthProject()?.let(cache::get) ?: hashCache[entry.sha1]
         return hit?.ifEmpty { null }
     }
+
+    private fun BuildEntry.modrinthProject(): String? = project?.takeIf { it.source == EntrySources.MODRINTH }?.id
 
     /**
      * Resolve an icon URL for an installed file with no manifest metadata:

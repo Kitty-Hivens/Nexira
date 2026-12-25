@@ -1,9 +1,9 @@
 package dev.hivens.packs.launches
 
 import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.auth.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.notices.api.Kind
@@ -61,9 +61,9 @@ internal class LaunchNotices(
             is LaunchLogEvent.AuthFailed -> {
                 // A refusal is what the server will say again at the join. Unreached, the old token may still be good.
                 val (severity, body) = when (event.cause) {
-                    AuthRefreshFailure.Rejected -> Severity.Critical to "notifSessionStaleRejected"
-                    AuthRefreshFailure.Unreachable -> Severity.Warn to "notifSessionStaleUnreachable"
-                    AuthRefreshFailure.Unknown -> Severity.Warn to "notifSessionStaleUnknown"
+                    SignInFailure.Rejected -> Severity.Critical to "notifSessionStaleRejected"
+                    SignInFailure.Unreachable -> Severity.Warn to "notifSessionStaleUnreachable"
+                    SignInFailure.Unknown -> Severity.Warn to "notifSessionStaleUnknown"
                 }
                 pack.say("auth:${pack.id}", severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
             }
@@ -117,7 +117,7 @@ internal class LaunchNotices(
 
     private fun missingOf(packId: String): String = "pack:$packId:missing"
 
-    private fun LaunchError.isOfSignIn(): Boolean = this is LaunchError.MissingAuthProvider || this == LaunchError.TwoFactorExpired
+    private fun LaunchError.isOfSignIn(): Boolean = this is LaunchError.MissingAuthProvider
 
     private fun Strings.reasonOf(reason: LaunchError): String = when (reason) {
         is LaunchError.ExitCode -> text("notifReasonExitCode", reason.code)
@@ -127,6 +127,5 @@ internal class LaunchNotices(
         LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
         LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")
         LaunchError.NoNatives -> text("notifReasonNoNatives")
-        LaunchError.TwoFactorExpired -> text("notifReasonTwoFactorExpired")
     }
 }
