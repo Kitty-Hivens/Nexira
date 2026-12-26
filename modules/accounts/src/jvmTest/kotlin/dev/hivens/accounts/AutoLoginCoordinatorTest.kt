@@ -5,14 +5,17 @@ import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
+import dev.hivens.launch.api.LaunchView
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,8 +27,12 @@ class AutoLoginCoordinatorTest {
 
     // The offline branch returns before touching the network deps, so a strict
     // mock here also asserts it is never called.
-    private var oneSession = false
-    private val authService: AuthProvider = mockk<AuthProvider> { every { reusesSession } answers { oneSession } }
+    private val authService: AuthProvider = mockk<AuthProvider> {
+        every { id } returns "smartycraft"
+        coEvery { check(any()) } returns SessionCheck.CANNOT_TELL
+    }
+    private var launch: LaunchView? = LaunchView.Idle
+    private val checks = SessionChecks { launch }
 
     private suspend fun resolve(settings: SettingsData, saved: SessionData?, msa: RefreshableAuthProvider? = null) =
         AutoLoginCoordinator.resolveSession(
@@ -34,6 +41,7 @@ class AutoLoginCoordinatorTest {
             authService = authService,
             renew = msa?.let(::renewingBy),
             byName = NameOnly(),
+            goesOn = { auth, session -> checks.goesOn(auth, session, launching = false) },
         )
 
     private fun renewingBy(msa: RefreshableAuthProvider): suspend (SessionData) -> SessionData = { saved -> msa.refresh(saved.refreshToken.orEmpty()) {} }
@@ -156,6 +164,54 @@ class AutoLoginCoordinatorTest {
         assertEquals("rt-old", session.refreshToken)
     }
 
+    // ── the session is asked about before it is replaced ─────────────────────
+
+    @Test
+    fun `a session that still stands is gone with, and no sign-in ends it`() = runTest {
+        coEvery { authService.check(any()) } returns SessionCheck.STANDS
+        for (saved in listOf(scSaved, scSaved.copy(cachedPassword = null))) {
+            val resolution = resolve(SettingsData(), saved)
+            assertEquals(saved, session(resolution))
+            assertFalse(assertIs<Resolution.Success>(resolution).signedIn, "there is nothing new to keep")
+        }
+        coVerify(exactly = 0) { authService.login(any(), any()) }
+    }
+
+    @Test
+    fun `a session that is over, or that nothing is known of, is signed in anew`() = runTest {
+        coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
+        coEvery { authService.check(any()) } returnsMany listOf(SessionCheck.IS_OVER, SessionCheck.CANNOT_TELL)
+        repeat(2) { assertEquals("fresh-token", session(resolve(SettingsData(), scSaved)).accessToken) }
+
+        coEvery { authService.check(any()) } throws java.io.IOException("no route")
+        assertEquals("fresh-token", session(resolve(SettingsData(), scSaved)).accessToken)
+        coVerify(exactly = 3) { authService.login("ScUser", "hunter2") }
+    }
+
+    @Test
+    fun `a session that is over with no password kept has no credentials`() = runTest {
+        coEvery { authService.check(any()) } returns SessionCheck.IS_OVER
+        assertIs<Resolution.NoCredentials>(resolve(SettingsData(), scSaved.copy(cachedPassword = null)))
+    }
+
+    /** The launcher is opened again beside a game it left running, or a launch began while the network was away. */
+    @Test
+    fun `while a game is running or starting the session is gone with and nobody is asked`() = runTest {
+        for (up in listOf(LaunchView.Preparing("jvm", 0.7f), LaunchView.Running, LaunchView.Stopping)) {
+            launch = up
+            assertEquals("sc-token", session(resolve(SettingsData(), scSaved)).accessToken, "$up")
+        }
+        coVerify(exactly = 0) { authService.check(any()) }
+        coVerify(exactly = 0) { authService.login(any(), any()) }
+    }
+
+    @Test
+    fun `an answer that does not come is waited for no longer than the person would`() = runTest {
+        coEvery { authService.check(any()) } coAnswers { awaitCancellation() }
+        coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
+        assertEquals("fresh-token", session(resolve(SettingsData(), scSaved)).accessToken)
+    }
+
     // ── the two-factor guard ─────────────────────────────────────────────────
 
     @Test
@@ -174,33 +230,6 @@ class AutoLoginCoordinatorTest {
         val carried = resolve(SettingsData(), saved = scSaved.copy(twoFactor = true))
         assertIs<Resolution.Success>(carried)
         assertFalse(carried.signedIn, "the stored session is not a fresh one")
-    }
-
-    @Test
-    fun `where the provider keeps one session, a saved account opens on its token without signing in`() = runTest {
-        oneSession = true
-        // The re-login is destructive there, so the coordinator must
-        // make no request and hand back the token in hand. A strict authService
-        // mock also asserts login is never called.
-        val resolution = resolve(
-            SettingsData(),
-            saved = scSaved,
-        )
-        assertEquals("sc-token", session(resolution).accessToken, "the saved token is carried as-is")
-        coVerify(exactly = 0) { authService.login(any(), any()) }
-    }
-
-    @Test
-    fun `where the provider keeps one session, one with a refresh token is renewed all the same`() = runTest {
-        oneSession = true
-        val msa = mockk<RefreshableAuthProvider>()
-        coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "fresh-mc", refreshToken = "rt-new")
-        val resolution = resolve(
-            SettingsData(),
-            saved = msSaved,
-            msa = msa,
-        )
-        assertEquals("fresh-mc", session(resolution).accessToken)
     }
 
     @Test
@@ -239,7 +268,7 @@ class AutoLoginCoordinatorTest {
         // demand is the only evidence there is. Unmarked, the next start spends
         // another login and kills another session.
         coEvery { authService.login(any(), any()) } throws
-            TwoFactorRequiredException(continuation = "a921e0baf5d4c445", login = "ScUser")
+            TwoFactorRequiredException(continuation = "a921e0baf5d4c445")
 
         val session = session(resolve(SettingsData(), saved = scSaved))
 

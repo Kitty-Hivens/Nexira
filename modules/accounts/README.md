@@ -10,6 +10,7 @@ Bring `AccountsModule` in like any other compiled module. It takes these from th
 |--------------------|--------------------------------------------------------------------------------------------------------------------|
 | `SecretVault`      | Required, under `nexira.host.auth`. What the secrets are kept in. The host opens it, a keyring being the system's. |
 | `HostFiles`        | Required. `credentials.json`, the list of the accounts, which the module claims.                                   |
+| `CurrentLaunch`    | From [`launch-api`](../../engine/launch-api/README.md), where the build has a launch. Whether a game is up.        |
 | `ISettingsService` | Required. The person's choices.                                                                                    |
 
 What went wrong is posted on the notices' board, in the module's own words, and goes to the log only where nothing keeps notices.
@@ -21,7 +22,9 @@ Who a person can sign in with is not a service. Each provider is a module of its
 - **Providers come and go with their modules**, while the launcher runs. `AccountKeys.Providers` follows, and a stored account whose provider is absent stays stored and fronts nothing.
 - **The start signs in when `Session` is first read.** A launcher that never reads it lists the accounts and is signed in as nobody.
 - **Uploads go one at a time per provider.** A second one asked while the first is under way is dropped.
-- **A launch signs its account in anew.** `LaunchSignIn` answers `GameSessions`: one login for each launch, and the code asked for through `AccountKeys.SecondFactor`.
+- **A session is asked about before it is replaced.** `SessionChecks` asks the provider (`AuthProvider.check`) at the start and for a launch. One that stands is gone with, and any other answer, or none within ten seconds, ends in a sign-in.
+- **Nobody is asked while a game is running or starting.** The session is then gone with as it is: the check could land in the middle of the game's own join, and a sign-in would end the session it is played with. `CurrentLaunch` does not say whose game it is, so any game counts.
+- **A launch makes one sign-in at most.** `LaunchSignIn` answers `GameSessions`, and the code is asked for through `AccountKeys.SecondFactor`. The start never signs in an account that has a second factor.
 - **A launch renews what can be renewed.** The session of a `RefreshableAuthProvider` is renewed when its token would not last four hours more, since nothing renews the one a running game was given. `SessionRenewals` does it for the launch and for the start, one at a time. In offline mode nobody is asked.
 - **A sign-in that is not kept is who plays**, before the stored account of the same provider. `SessionStore.signedIn` answers by the provider the sign-in was made with and never by a name.
 - **Tokens leave only through `LaunchSessions` and `GameSessions`**, which are handed under `nexira.host.auth`. Every other service that holds one is offered to this module alone, so a module that depends on the accounts finds none.

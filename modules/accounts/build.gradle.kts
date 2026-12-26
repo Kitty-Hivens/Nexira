@@ -13,8 +13,8 @@ plugins {
 // not name it has none of them. Compiled into the application and handed to the host as a
 // CompiledModule.
 //
-// It knows the provider contract, the settings (client-core) and the kernel, and never an
-// application, client-launcher or a concrete provider: providers are found in the registry
+// It knows the provider contract, the settings (client-core), the state of the launch (launch-api)
+// and the kernel, and never an application, client-launcher or a concrete provider: providers are found in the registry
 // by key and by what they can do. What failed is said through the notices, and what the
 // secrets are kept in is the host's SecretVault.
 kotlin {
@@ -54,6 +54,8 @@ kotlin {
                 // Where what went wrong with the session is said, and the language it is said in.
                 implementation(project(":modules:notices-api"))
                 implementation(project(":modules:i18n-api"))
+                // Whether a game is up, while which nobody is asked about its session.
+                api(project(":engine:launch-api"))
                 // The list of the accounts is written whole or not at all, for its owner alone, and one a newer build
                 // wrote is said once to be left as it is.
                 implementation(project(":artifacts:files"))

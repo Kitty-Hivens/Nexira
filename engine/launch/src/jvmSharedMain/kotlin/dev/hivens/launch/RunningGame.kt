@@ -2,6 +2,12 @@ package dev.hivens.launch
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -41,5 +47,25 @@ internal class RunningGameFile(dataDir: Path) {
     fun clear(process: GameProcess) {
         if (read()?.process != process) return
         runCatching { Files.deleteIfExists(file) }.onFailure { log.warn("Could not delete {}", file, it) }
+    }
+}
+
+/**
+ * Where the launch stands in an application that starts no game and runs over the data folder of one that does: the game
+ * that was up as this was made is running until its process is gone. One started since is not seen.
+ */
+class LeftGame(dataDir: Path, scope: CoroutineScope, find: (GameProcess) -> LaunchHandle?) : LaunchStates {
+    private val now = MutableStateFlow<LaunchState>(LaunchState.Idle)
+
+    override val states: StateFlow<LaunchState> = now.asStateFlow()
+
+    init {
+        RunningGameFile(dataDir).read()?.let { find(it.process) }?.let { handle ->
+            now.value = LaunchState.GameRunning(handle)
+            val _ = scope.launch(Dispatchers.IO) {
+                val _ = handle.awaitExit()
+                now.value = LaunchState.Idle
+            }
+        }
     }
 }

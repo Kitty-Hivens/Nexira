@@ -9,7 +9,8 @@ package dev.hivens.auth.smartycraft
  * pointing at the site whatever address the launcher happens to ask at.
  */
 object SmartyCraftSite {
-    const val BASE: String = "https://www.smartycraft.ru"
+    const val HOST: String = "www.smartycraft.ru"
+    const val BASE: String = "https://$HOST"
 
     /** Where somebody makes an account. */
     val REGISTER: String get() = "$BASE/register"

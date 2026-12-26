@@ -7,8 +7,8 @@ object SmartyCraftKeys {
     const val STANDINGS_ID: String = "smartycraft.standings"
 
     /**
-     * Each account's standing from its last sign-in since start, by player uuid without dashes. An account not signed
-     * in yet is absent, which is not a balance of zero.
+     * Each account's standing from its last sign-in, one of an earlier start among them, by player uuid without dashes. An
+     * account not signed in yet is absent, which is not a balance of zero.
      */
     val Standings: SourceKey<Map<String, SmartyCraftStanding>> = SourceKey(STANDINGS_ID)
 }

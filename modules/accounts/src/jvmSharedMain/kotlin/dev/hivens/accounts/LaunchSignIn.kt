@@ -33,9 +33,10 @@ import org.slf4j.LoggerFactory
 /**
  * Signs the account a game is played as in for that game, and asks the person for a code where the provider wants one.
  *
- * An account with a password is signed in anew for every launch. What is stored cannot be vouched for: a later
- * login, from anywhere, may have retired it, and the player would learn that only as the server refuses the join. One login is
- * made for a launch and never two side by side, since the second would retire what the first got.
+ * An account with a password goes on with its session where that still stands ([SessionChecks]) and is signed in anew
+ * otherwise. What is stored cannot be vouched for unasked: a later login, from anywhere, may have retired it, and the player
+ * would learn that only as the server refuses the join. One login is made for a launch and never two side by side, since the
+ * second would retire what the first got.
  *
  * An account whose provider renews its session without asking is renewed instead, and only where the token would not last
  * the game.
@@ -53,6 +54,7 @@ class LaunchSignIn(
     /** Told the session got for an account of the provider, which retires the one before it. */
     private val renewed: (provider: String, session: SessionData) -> Unit = { _, _ -> },
     private val accountsChanged: () -> Unit = {},
+    private val checks: SessionChecks = SessionChecks(),
 ) : GameSessions {
     private val _question = MutableStateFlow<SecondFactorQuestion?>(null)
 
@@ -74,18 +76,21 @@ class LaunchSignIn(
 
     private suspend fun sessionOf(auth: AuthProvider, label: String): SessionAnswer {
         val provider = auth.id
-        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
-        if (renewals.renews(provider)) return renewedFor(provider, account, label)
-        if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(account)
-        if (auth.reusesSession && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
-            ActionRing.record("Launch of $label: going with the session there is")
-            return SessionAnswer.Ready(account)
-        }
-        if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
-            ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
-            return auth.noAccount()
-        }
+        val known = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
+        if (renewals.renews(provider)) return renewedFor(provider, known, label)
+        if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(known)
         return oneAtATime.withLock {
+            // Read again once it is this launch's turn, for the session the one before it may have got.
+            val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: known
+            if (checks.goesOn(auth, account, launching = true)) {
+                log.info("Launch of {}: no sign-in to {}, the session there is goes on", label, provider)
+                ActionRing.record("Launch of $label: no sign-in to $provider, the session there is goes on")
+                return@withLock SessionAnswer.Ready(account)
+            }
+            if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
+                ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
+                return@withLock auth.noAccount()
+            }
             try {
                 coroutineScope {
                     val work = async(start = CoroutineStart.LAZY) { SignIn(auth, account, label).run() }

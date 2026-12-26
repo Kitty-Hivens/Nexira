@@ -60,6 +60,7 @@ class SessionStore(
     parent: CoroutineScope,
     /** Told whenever the stored accounts may have changed, so a list of them reads the store again. */
     private val accountsChanged: () -> Unit = {},
+    private val checks: SessionChecks = SessionChecks(),
 ) : LaunchSessions, AutoCloseable {
 
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
@@ -278,6 +279,7 @@ class SessionStore(
                 authService = from?.let(registry::get),
                 renew       = from?.takeIf(renewals::renews)?.let(::renewing),
                 byName      = registry.byName,
+                goesOn      = { auth, session -> checks.goesOn(auth, session, launching = false) },
             )
         }
         return when (resolution) {

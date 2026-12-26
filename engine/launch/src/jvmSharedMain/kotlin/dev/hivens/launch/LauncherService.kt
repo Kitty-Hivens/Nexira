@@ -95,15 +95,8 @@ class LauncherService(
 
         // 2b. What the provider of the session has the game started with. Its agents go
         // in where there is a token to join by, and an offline game starts without them.
-        val joins = carriesSession(sessionData)
-        val wanted = if (joins) terms.agents else emptyList()
+        val wanted = if (carriesSession(sessionData)) terms.agents else emptyList()
         val termAgents = wanted.mapNotNull { agent -> agentExtractor.ensure(agent)?.let { it to agent.options } }
-        val joinObstacle = when {
-            !joins -> null
-            terms.joinRefused -> JoinObstacle.SwitchedOff
-            termAgents.size < wanted.size -> JoinObstacle.NotPrepared
-            else -> null
-        }
 
         // 3. Java. The one the loader's build is made for first, then what the author of
         // the pack named, then Mojang's for the version, then a reading of the version.
@@ -234,7 +227,7 @@ class LauncherService(
             tokenMask.close()
             throw e
         }
-        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion, joinObstacle = joinObstacle)
+        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion, agentMissing = termAgents.size < wanted.size)
     } catch (e: PackPrepBlocked) {
         SpawnResult.Failed(e.error)
     } catch (e: CancellationException) {

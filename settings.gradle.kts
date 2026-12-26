@@ -84,6 +84,10 @@ include(":artifacts:read-only-stores")
 include(":artifacts:settings-files")
 // The modules an application was built with, read off the class path, which every application does alike.
 include(":artifacts:declared-modules")
+// The agent that points the game's authlib at a service that stands in for Mojang's sessions, and what a provider of such
+// a service makes one with, the jar inside. Neither knows a service.
+include(":artifacts:authlib-agent")
+include(":artifacts:authlib-redirect")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
 include(":artifacts:file-manifest")
@@ -400,10 +404,8 @@ include(":modules:account-provider-api")
 include(":modules:account-sessions-api")
 include(":modules:smartycraft-api")
 include(":modules:accounts")
-// Who a person can sign in with, each a module over :modules:account-provider-api, and what a game joins a server of
-// the first with.
+// Who a person can sign in with, each a module over :modules:account-provider-api.
 include(":modules:accounts-smartycraft")
-include(":modules:accounts-smartycraft-agent")
 include(":modules:accounts-microsoft")
 include(":modules:wardrobe-api")
 include(":modules:wardrobe")

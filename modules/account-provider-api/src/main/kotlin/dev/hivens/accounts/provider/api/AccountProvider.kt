@@ -76,15 +76,19 @@ interface AuthProvider {
     /** What the game is told an account is, its `--userType`. The default is also right for a service that stands in for Mojang's. */
     val gameUserType: String get() = SessionData.MOJANG_USER
 
-    /**
-     * Whether a stored session is gone with as it is, where one lasts and the person wants it so. An account with a password
-     * is otherwise signed in anew at the start and for every launch, since a later sign-in elsewhere may have ended the
-     * session. Asked each time.
-     */
-    val reusesSession: Boolean get() = false
-
     /** What a game played as an account of this provider is started with, asked at each launch. */
     fun gameTerms(): GameTerms = GameTerms()
+
+    /**
+     * Whether [session], stored since an earlier sign-in, still stands. Asked before an account with a password is signed in
+     * anew, at the start and for a launch: one that stands is gone with, and the sign-in, which may end it and ask the
+     * person for a code, is not made.
+     *
+     * Asks and changes nothing, answers within seconds, and says [SessionCheck.CANNOT_TELL] wherever the answer is not
+     * certain, the service being out of reach among it. Never called while a game is running or starting, so it may take the
+     * way a game takes.
+     */
+    suspend fun check(session: SessionData): SessionCheck = SessionCheck.CANNOT_TELL
 
     /**
      * Signs in.
@@ -100,6 +104,18 @@ interface AuthProvider {
      */
     suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData =
         throw UnsupportedOperationException("$id asks for no second factor")
+}
+
+/** What [AuthProvider.check] came to. */
+enum class SessionCheck {
+    /** A game would join a server with it. */
+    STANDS,
+
+    /** The service has ended it or never had it. */
+    IS_OVER,
+
+    /** Nothing is known of it, so it is as good as any stored one: the account is signed in anew. */
+    CANNOT_TELL,
 }
 
 /** What an [AuthProvider] can do. */
@@ -269,8 +285,6 @@ data class GameTerms(
     val agents: List<GameAgent> = emptyList(),
     /** What the game is told its launcher is called, or null for the launcher's own name. */
     val launcherName: String? = null,
-    /** Whether servers are going to refuse the session as the person has things set. The launch tells them. */
-    val joinRefused: Boolean = false,
 )
 
 /** A Java agent the provider's module carries: the [name] it is unpacked under, the [options] it starts with, and its jar, null where the build has none. */

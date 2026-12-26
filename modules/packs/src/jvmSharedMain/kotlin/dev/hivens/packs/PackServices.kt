@@ -10,7 +10,7 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.platform.PlatformPaths
@@ -36,7 +36,6 @@ import dev.hivens.packs.update.PackAutoUpdateService
 import dev.hivens.packs.update.PackSettingsDomain
 import dev.hivens.packs.update.PackStartup
 import dev.hivens.packs.update.PackUpdateStatusHub
-import dev.hivens.scope.LevelContext
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.service
 import dev.hivens.services.LevelServices
@@ -74,8 +73,8 @@ private fun LevelServices.words(namespace: String): Strings {
 }
 
 /** How the loader [id] writes its name, in the words of the module that brought it, or the id where nothing did. */
-private fun LevelContext.loaderName(id: String): String =
-    find(LaunchKeys.Loaders)?.state?.value?.firstOrNull { it.loader == id }?.let { services.words(it.brought).text(it.label) } ?: id
+private fun LevelServices.loaderName(id: String): String =
+    find<LoaderShelf>()?.all()?.firstOrNull { it.loader == id }?.let { words(it.brought).text(it.label) } ?: id
 
 /**
  * What the packs are kept, installed, updated and taken apart with, one each for the app. Another module reads two of
@@ -167,7 +166,7 @@ internal fun declareServices(keys: ModuleKeys) {
                 services.find<LaunchSessions>()?.let { it.byName && offlineName(it.identity, settings) != null } == true
             },
             strings = { services.packStrings() },
-            loaderName = context::loaderName,
+            loaderName = services::loaderName,
         )
     }
     keys.service(ScopeLevel.App) { context ->
@@ -226,7 +225,7 @@ internal fun declareServices(keys: ModuleKeys) {
             packs = services.get<PackRepository>(),
             iconOf = { pack -> art.published(pack)?.iconUrl },
             strings = { services.packStrings() },
-            loaderName = context::loaderName,
+            loaderName = services::loaderName,
             scope = context.coroutineScope,
         )
     }

@@ -44,6 +44,10 @@ internal enum class SignInState {
     }
 }
 
+/** Whether a session still stands: `stands`, or `over` for one that was ended or never was. */
+@Serializable
+internal data class CheckAnswer(@SerialName("state") val stateName: String)
+
 /**
  * A signed-in account, as the launcher needs it. [token] is what the game is handed as its access
  * token, already derived: the salt, the AES session and the digest chain that produce it are the

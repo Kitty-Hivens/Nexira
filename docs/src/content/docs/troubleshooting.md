@@ -65,7 +65,7 @@ Check your credentials on [smartycraft.ru](https://www.smartycraft.ru). The laun
 
 Two-factor authentication works. Signing in on an account that has it asks for the code and completes the login.
 
-What to know about it: SMARTYcraft ends the previous session every time an account signs in, and the launcher has to sign in again to hand the game a session it can vouch for. So a launch on a two-factor account asks for a fresh code, and starting a second game ends the first one's session. The launcher never signs such an account in on its own, for the same reason -- neither on startup nor from a background sync -- so opening it while you are in game leaves that game alone.
+What to know about it: SMARTYcraft ends the previous session every time an account signs in. So before a launch the launcher asks whether the session it has still stands, and signs in again, with a fresh code, only where it does not: after you signed in somewhere else, or once SMARTYcraft has ended it. The launcher never signs such an account in on its own as it starts, and while a game is running it asks nothing and replaces no session, so opening it while you are in game leaves that game alone.
 
 **"This pack needs a Minecraft licence"**
 

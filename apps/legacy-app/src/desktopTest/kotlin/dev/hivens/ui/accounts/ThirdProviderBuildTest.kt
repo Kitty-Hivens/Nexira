@@ -23,7 +23,6 @@ import dev.hivens.module.api.NoServices
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.current
 import dev.hivens.services.LevelServices
-import dev.hivens.settings.page.api.SettingsSectionContribution
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.ModuleAppLevel
@@ -92,7 +91,7 @@ class ThirdProviderBuildTest {
         override fun store(key: String, secret: ByteArray): Boolean = true.also { kept[key] = secret }
         override fun retrieve(key: String): ByteArray? = kept[key]
         override fun delete(key: String): Boolean = kept.remove(key) != null
-        override fun contains(key: String): Boolean = key in kept
+        override fun contains(key: String): Boolean = kept.containsKey(key)
         override fun close() = Unit
     }
 
@@ -103,11 +102,6 @@ class ThirdProviderBuildTest {
     fun tearDown() = stopThenDelete(scope, dir)
 
     private val withoutOurs = CompiledModules.filter { module -> module.contributions.none { it is AccountProviderContribution } }
-
-    @Test
-    fun `the settings have nothing of a provider that is not in the build`() {
-        assertEquals(emptyList(), withoutOurs.flatMap { it.contributions }.filterIsInstance<SettingsSectionContribution>().map { it.id })
-    }
 
     @Test
     fun `a provider compiled in is all a build needs to sign in and play`() =

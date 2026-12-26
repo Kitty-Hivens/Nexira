@@ -40,8 +40,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A mirror pack may name any provider in `auth`. A kind the launcher did not know was read as a pack that names nobody.
 - `account-sessions-api` (`nexira.accounts.sessions` 1.0) is who a game is played as: `GameSessions` and `LaunchSessions`. The packs read it and no longer compile against the accounts module. The answer for nobody signed in carries what the provider calls itself and whether its accounts are a licence, and the launch says it without knowing whose name it is.
 - `client-auth` is gone. The store of the accounts, the credentials and the registry of the providers are the accounts module's, which claims `credentials.json` itself and is handed the vault. The providers are `accounts-smartycraft` and `accounts-microsoft`.
-- The Java agent a SmartyCraft server is joined through is carried by its provider's module, on the desktop and on Android. It was among the resources of the old launcher, so an application that took the provider without that launcher started its games without the agent.
-- `GameTerms.joinRefused` is a fact where there was an English sentence, and an agent that could not be unpacked is told the same way. The console says both in the person's language.
+- The Java agent a SmartyCraft server is joined through comes with its provider's module, on the desktop and on Android. It was among the resources of the old launcher, so an application that took the provider without that launcher started its games without the agent.
+- `artifacts/authlib-agent` knows no service. The addresses of the join, the check and the profile, where skins come from, and whether unsigned skins and a join answered with a body are taken are its options, and without any it changes nothing. SmartyCraft's stood in its code, so another service that stands in for Mojang's sessions needed an agent of its own. `artifacts/authlib-redirect` makes one of typed values with the jar inside, for any provider that depends on it.
+- Where an agent the provider needs in the game could not be unpacked, the console says in the person's language that the server will not let them in. It was an English sentence.
 - A sign-in's refusal is an `AuthStatus` that names no service, and may carry the page the person puts it right on. An account with no Xbox profile is told of that way.
 - `ModuleKeys.service` takes an `Offer`: who reads the service besides the module that declared it. What the accounts module keeps a token, a password or a provider in is its own, and the two services a launch reads stand under `nexira.host.auth`. A jar that named `nexira.accounts` was handed all of them.
 - The accounts module posts what went wrong with a sign-in or a sign-out itself, in its own words. `AccountsHost`, which each application answered, is gone.
@@ -50,13 +51,20 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account whose provider the build does not have can be removed, and its row says why it cannot be played as. Removing an account that is not the one playing leaves whoever is signed in alone.
 - The sign-in form names the provider it signs in to. It was headed "Nexira".
 - The sign-out on the rail keeps its place while nobody is signed in, so the entries beside it do not move.
-- What a person can adjust of SmartyCraft, the agent and keeping one session, is its module's, in `settings/smartycraft.json`, carried over from `settings.json`. The settings page drew it whether or not the build had the provider.
+- The SmartyCraft section of the settings is gone, with both its switches. **The network agent goes into every game that joins a SmartyCraft server, so it is on again for whoever had switched it off**: without it the server refuses the join. Keeping one session is what the launcher does by itself now, see below. `useNetworkAgent` and `experimentalReuseSession` leave `settings.json` with its next save, and 2.5.2 over the same folder reads both at their defaults.
 - `settings-page-api` 2.1: `SettingsSectionContribution`, a section another module brings to the launcher's settings, declared as `ModuleSetting`s and kept by the module. `nx-ui` 2.3: `NxModuleSetting` draws one, for the settings page and for the effects of `decor` alike.
-- `AuthProvider.reusesSession` says whether a stored session is gone with as it is. The accounts module read one switch of SmartyCraft's for every provider.
 - `artifacts/declared-modules` makes the modules of a build from the class path. Mottie had a copy of the old launcher's.
 - Mottie removes an account whose provider it does not have, and says why it cannot be played as.
 - Mottie reads the former `settings.json` as the old launcher does, so a choice made before its module kept it holds there too. `LegacySettingsThroughService` moved to `client-launcher` for both.
 - [Writing an API](docs/src/content/docs/dev/apis.md) says what an API, a provider and any other module are, and what goes into the first.
+
+### A session is asked about before it is replaced
+
+- A launch and the start of the launcher go on with the session a SmartyCraft account has where it still stands, and sign in only where it does not. Each sign-in ended the session before it and asked a two-factor account for a code, so every launch cost one.
+- `AuthProvider.check` answers whether a stored session stands, is over or cannot be told, which is the default and leaves everything as it was. SmartyCraft's is asked of the bridge, `/v1/session/check`, which makes no new session and changes nothing.
+- While a game is running or starting nobody is asked and no session is replaced. A launcher opened beside a game it had left running signed its account in and ended the session of that game. `CurrentLaunch` in `launch-api` tells a module's service where the launch stands, and `LeftGame` does for an application that starts no game, as Mottie.
+- An account whose password is not kept is played as for as long as its session stands.
+- The balance and the clan come with a sign-in, so those of the last one are kept over a restart, in `modules/nexira.smartycraft/standings.json`. They are as old as that sign-in.
 
 ### Minecraft 26.3 has a window on a phone
 

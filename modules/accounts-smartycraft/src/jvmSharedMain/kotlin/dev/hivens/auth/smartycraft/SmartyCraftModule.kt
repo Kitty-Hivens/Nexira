@@ -12,31 +12,24 @@ import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.news.api.NewsApi
-import dev.hivens.scope.CommandKey
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
-import dev.hivens.scope.SourceKey
-import dev.hivens.scope.command
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.service
 import dev.hivens.services.LevelServices
 import dev.hivens.services.ScopeLevel
-import dev.hivens.services.SettingsChange
-import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
 import dev.hivens.services.get
-import dev.hivens.settings.page.api.SettingsPageApi
 import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.smartycraft.api.SmartyCraftKeys
 import dev.hivens.smartycraft.api.SmartyCraftStanding
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.io.path.readText
 
 /**
  * SmartyCraft as the application carries it, compiled in: its accounts, what they alone have, and the news of its site.
@@ -52,52 +45,66 @@ object SmartyCraftModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(AccountProviderApi.ID to AccountProviderApi.VERSION)
 
     // How an account looks and how a skin or a cape put on it ended is said in the accounts' words, and the site's news is a channel.
-    // What the person can adjust of it has a section in the launcher's settings, where there is such a page.
     override val uses: Map<String, ApiVersion> = mapOf(
         AccountsApi.ID to AccountsApi.VERSION,
         NewsApi.ID to NewsApi.VERSION,
-        SettingsPageApi.ID to SettingsPageApi.VERSION,
     )
 
-    override val contributions: List<ModuleContribution> = listOf(SmartyCraftKeysContribution, SmartyCraftAccounts, SmartyCraftNewsSource, SmartyCraftSection)
+    override val contributions: List<ModuleContribution> = listOf(SmartyCraftKeysContribution, SmartyCraftAccounts, SmartyCraftNewsSource)
 }
 
 /**
- * What every account stood at as it was last signed in, in memory. The bridge says it with a sign-in and nowhere else,
- * so it is kept from there rather than asked for: another sign-in would end the session in hand.
+ * What every account stood at as it was last signed in. The bridge says it with a sign-in and nowhere else, so it is kept
+ * from there rather than asked for: another sign-in would end the session in hand. Kept over a restart too, since a start
+ * that goes on with the session there is signs nobody in.
  */
-class SmartyCraftStandings {
-    private val _all = MutableStateFlow<Map<String, SmartyCraftStanding>>(emptyMap())
+class SmartyCraftStandings(
+    /** What an earlier start kept, null where there is nothing. */
+    kept: String? = null,
+    private val keep: (content: String) -> Unit = {},
+) {
+    private val _all = MutableStateFlow(kept?.let(::read).orEmpty())
 
     /** By the player's uuid without dashes. */
     val all: StateFlow<Map<String, SmartyCraftStanding>> = _all.asStateFlow()
 
-    internal fun learned(uuid: String, standing: SmartyCraftStanding) = _all.update { it + (uuid to standing) }
+    /** [standing] of the player [uuid], signed in just now. Of the others only those [stored] says are still accounts here stay. */
+    internal fun learned(uuid: String, standing: SmartyCraftStanding, stored: (uuid: String) -> Boolean) {
+        val now = _all.updateAndGet { before -> before.filterKeys(stored) + (uuid to standing) }
+        keep(json.encodeToString(now.mapValues { (_, it) -> Kept(it.balance, it.clan) }))
+    }
+
+    @Serializable
+    private data class Kept(val balance: Int, val clan: String? = null)
+
+    internal companion object {
+        const val FILE_NAME = "standings.json"
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Nothing where [content] cannot be read: the next sign-in says it anew. */
+        private fun read(content: String): Map<String, SmartyCraftStanding> =
+            runCatching { json.decodeFromString<Map<String, Kept>>(content) }.getOrNull().orEmpty().mapValues { (_, it) -> SmartyCraftStanding(it.balance, it.clan) }
+    }
+}
+
+private fun standingsIn(files: HostFiles?): SmartyCraftStandings {
+    val file = files?.own?.resolve(SmartyCraftStandings.FILE_NAME) ?: return SmartyCraftStandings()
+    return SmartyCraftStandings(runCatching { file.readText() }.getOrNull()) { content ->
+        files.write("the balance of the SmartyCraft accounts") { files.publish(file, content) }
+    }
 }
 
 internal object SmartyCraftKeysContribution : KeyContribution {
-    private val Settings: SourceKey<SmartyCraftSettings> = SourceKey("smartycraft.settings")
-    private val UpdateSettings: CommandKey<SettingsChange<SmartyCraftSettings>> = CommandKey("smartycraft.settings.update")
-
     override val id: String = "smartycraft.keys"
     override val label: String = "SmartyCraft"
 
     override fun declare(keys: ModuleKeys) {
-        keys.settings(SmartyCraftSettingsDomain, Settings, UpdateSettings)
-        keys.source(SmartyCraftSection.values, sample = { SmartyCraftSection.valuesOf(SmartyCraftSettings()) }) { app ->
-            val kept = app.services.get<SettingsStores>().of(SmartyCraftSettingsDomain).value
-            flowSource(kept.map(SmartyCraftSection::valuesOf).stateIn(app.coroutineScope, SharingStarted.Eagerly, SmartyCraftSection.valuesOf(kept.value)))
-        }
-        keys.command(SmartyCraftSection.change) { app ->
-            val store = app.services.get<SettingsStores>().of(SmartyCraftSettingsDomain)
-            command { set -> store.update(SmartyCraftSection.changeOf(set)) }
-        }
         // Where the bridge answers, which a build from before the module reads out of the same file.
         keys.files(BridgeConfig.CONFIG_FILE_NAME)
         keys.service(ScopeLevel.App) { context ->
             BridgeConfigLoader(Json { ignoreUnknownKeys = true; isLenient = true }).load(context.services.find<HostFiles>()?.claimed(BridgeConfig.CONFIG_FILE_NAME))
         }
-        keys.service(ScopeLevel.App) { SmartyCraftStandings() }
+        keys.service(ScopeLevel.App) { context -> standingsIn(context.services.find<HostFiles>()) }
         keys.source(SmartyCraftKeys.Standings, sample = { emptyMap() }) { app -> flowSource(app.services.get<SmartyCraftStandings>().all) }
     }
 }
@@ -111,9 +118,8 @@ internal object SmartyCraftAccounts : AccountProviderContribution {
     override fun open(services: LevelServices, kept: KeptSessions): AccountProvider {
         val http = services.get<HttpClientProvider>()
         val config = services.get<BridgeConfig>()
-        val settings = services.get<SettingsStores>().of(SmartyCraftSettingsDomain).value
         return AccountProvider(
-            auth = SmartyCraftAuthProvider(http, config, registerUrl = SmartyCraftSite.REGISTER, standings = services.get()) { settings.value },
+            auth = SmartyCraftAuthProvider(http, config, registerUrl = SmartyCraftSite.REGISTER, standings = services.get(), kept = kept),
             appearances = SmartyCraftAppearances(http, config),
             skins = SmartyCraftSkinUpload(http, config),
         )

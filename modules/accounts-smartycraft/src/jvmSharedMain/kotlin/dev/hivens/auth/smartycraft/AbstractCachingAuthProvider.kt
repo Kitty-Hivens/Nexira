@@ -62,6 +62,11 @@ abstract class AbstractCachingAuthProvider : AuthProvider {
         sessionCache[key] = CachedSession(session, System.currentTimeMillis() + sessionTtlMs)
     }
 
+    /** Drops [session], which is over, so the sign-in after it is not answered with it. */
+    protected fun forgetSession(session: SessionData) {
+        val _ = sessionCache.values.removeIf { it.session.accessToken == session.accessToken }
+    }
+
     /**
      * Runs a single backend round-trip ([block]) through retry-with-backoff for
      * failures that never reached the server, then funnels any non-[AuthException]

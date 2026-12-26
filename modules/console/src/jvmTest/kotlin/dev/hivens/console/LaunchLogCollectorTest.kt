@@ -1,7 +1,6 @@
 package dev.hivens.console
 
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launch.JoinObstacle
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchLogEvent
@@ -50,11 +49,11 @@ class LaunchLogCollectorTest {
     }
 
     @Test
-    fun `a join a server will refuse is said by what stands in its way`() {
+    fun `a join a server will refuse is told of`() {
         LaunchLogCollector(events, console, { it }) { Translator.KEYS.strings("nexira.console") }.start(scope)
         runBlocking { events.subscriptionCount.first { it > 0 } }
-        JoinObstacle.entries.forEach { events.tryEmit(LaunchLogEvent.JoinWillFail(it)) }
-        assertEquals(listOf("console.join.switched.off", "console.join.not.prepared"), lines(2))
+        events.tryEmit(LaunchLogEvent.JoinWillFail)
+        assertEquals(listOf("console.join.not.prepared"), lines(1))
     }
 
     @Test

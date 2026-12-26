@@ -9,7 +9,10 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.i18n.I18nModule
+import dev.hivens.launch.GameHost
 import dev.hivens.launch.LaunchModule
+import dev.hivens.launch.LaunchStates
+import dev.hivens.launch.LeftGame
 import dev.hivens.launcher.LegacySettingsThroughService
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.SettingsService
@@ -69,6 +72,8 @@ fun backend(): BroughtUp {
             ISettingsService::class, WardrobeHost::class, TakenWords::class,
             // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
             PlatformPaths::class, CacheFactory::class, PackRepository::class, SmrtPackClient::class, ModrinthClient::class,
+            // Whether a game is up, which nobody asks about the session of.
+            LaunchStates::class,
             HttpClientProvider::class, PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
@@ -83,6 +88,7 @@ fun backend(): BroughtUp {
         runtime()
         mirror()
         desktopHost()
+        single<LaunchStates> { LeftGame(paths.dataDir, scope, get<GameHost>()::find) }
         single<TakenWords> { WordsOf(modules) }
         single<PackRepository> { PackRepository.found }
         single { Pictures(pictureLoader(PlatformContext.INSTANCE, paths.dataDir.resolve("cache").resolve("images"), get<Call.Factory>(), PictureRechecks(scope))) }

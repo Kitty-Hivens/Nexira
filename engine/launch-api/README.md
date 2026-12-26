@@ -25,7 +25,7 @@ update?.invoke(SettingsChange { it.copy(memoryMb = 4096) })
 | `Defaults`       | `LaunchDefaults`: the memory, the JVM arguments and the window of a pack that sets none of its own.    |
 | `UpdateDefaults` | A change of them. The next launch takes it, a running game does not.                                   |
 
-All four are at the app level. Starting and stopping a pack are commands of the packs API, since what is launched is a pack.
+All four are at the app level. A service of a module reads no key and asks `CurrentLaunch` for the first, `services.find<CurrentLaunch>()?.view`, null where the build carries no launch. Starting and stopping a pack are commands of the packs API, since what is launched is a pack.
 
 ## What a pack can run on
 

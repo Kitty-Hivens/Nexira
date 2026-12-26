@@ -6,11 +6,11 @@ Starts a game and follows it: the Java, the runtime its loader asks for, the com
 
 List `LaunchModule` among the modules, and offer what it reads:
 
-| Service          | What for                                                                                                                |
-|------------------|-------------------------------------------------------------------------------------------------------------------------|
-| `SettingsStores` | Keeps the defaults, in `settings/launch.json`. [`settings-files`](../../artifacts/settings-files/README.md) answers it. |
-| `LaunchStates`   | Where the launch stands, over the `LauncherController`. Needed once something reads `LaunchKeys.Launch`.                |
-| `LoaderSetups`   | What a mod loader is handed. Needed once a pack with a loader is started.                                               |
+| Service          | What for                                                                                                                                                                                                                                  |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SettingsStores` | Keeps the defaults, in `settings/launch.json`. [`settings-files`](../../artifacts/settings-files/README.md) answers it.                                                                                                                   |
+| `LaunchStates`   | Where the launch stands, over the `LauncherController`. Needed once something reads `LaunchKeys.Launch` or `CurrentLaunch`, as the accounts do before they ask about a session. `LeftGame` is one for an application that starts no game. |
+| `LoaderSetups`   | What a mod loader is handed. Needed once a pack with a loader is started.                                                                                                                                                                 |
 
 Each is asked for when it is first read, so an application that only shows the defaults offers `SettingsStores` and nothing else.
 

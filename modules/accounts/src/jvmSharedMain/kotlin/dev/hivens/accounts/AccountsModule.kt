@@ -22,6 +22,8 @@ import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
+import dev.hivens.launch.api.CurrentLaunch
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.libvault.SecretVault
 import dev.hivens.notices.api.NoticesApi
 import dev.hivens.notices.api.NoticesKeys
@@ -68,6 +70,8 @@ object AccountsModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(
         NoticesApi.ID to NoticesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
+        // Whether a game is up, while which nobody is asked about its session.
+        LaunchApi.ID to LaunchApi.VERSION,
     )
 
     // Who a person can sign in with: each a module of its own, and none of them known here.
@@ -127,6 +131,10 @@ object AccountKeysContribution : KeyContribution {
         }
         keys.service(ScopeLevel.App, Offer.Owner) { context -> AccountNotices { context.services.words() } }
         keys.service(ScopeLevel.App, Offer.Owner) { context -> SessionRenewals(context.services.get<AuthProviderRegistry>()) }
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
+            // Found at every question, since the launch can be loaded again.
+            SessionChecks { context.services.find<CurrentLaunch>()?.view?.value }
+        }
         // Made the first time something reads the session, which starts the startup
         // sign-in, and closed with the app's services, which stops it.
         keys.service(ScopeLevel.App, Offer.Owner) { context ->
@@ -139,6 +147,7 @@ object AccountKeysContribution : KeyContribution {
                 troubles          = services.get<AccountNotices>(),
                 parent            = context.coroutineScope,
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
+                checks            = services.get<SessionChecks>(),
             )
         }
         keys.service<LaunchSessions>(ScopeLevel.App, Offer.Under(HostGates.SECRETS)) { context -> context.services.get<SessionStore>() }
@@ -165,6 +174,7 @@ object AccountKeysContribution : KeyContribution {
                 offline         = { settings.getSettings().isOfflineMode },
                 renewed         = store::renewed,
                 accountsChanged = services.get<AccountDirectory>()::refresh,
+                checks          = services.get<SessionChecks>(),
             )
         }
         keys.service<GameSessions>(ScopeLevel.App, Offer.Under(HostGates.SECRETS)) { context -> context.services.get<LaunchSignIn>() }

@@ -137,12 +137,6 @@ data class SettingsData(
     /** Kept by the news syndication module now, and written here for a build from before it. */
     val altNewsFeedUrl: String? = null,
 
-    // ── Playing on a service's own servers ───────────────────────────────
-
-    /** Kept by the module of the service now, and written here for a build from before it. */
-    val useNetworkAgent: Boolean = true,
-    val experimentalReuseSession: Boolean = false,
-
     // ── Onboarding state (not a user-facing toggle) ──────────────────────
 
     /**

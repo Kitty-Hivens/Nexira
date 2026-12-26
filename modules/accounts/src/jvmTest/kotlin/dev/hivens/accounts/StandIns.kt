@@ -5,6 +5,7 @@ import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.accounts.provider.api.RefreshableAuthProvider
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
@@ -96,7 +97,8 @@ internal class NameOnly : NameAuthProvider {
 
 /**
  * A password provider that answers each login with what [logins] says next and each
- * second factor with what [codes] says next: a session, or an exception to throw.
+ * second factor with what [codes] says next: a session, or an exception to throw. A check of a session is answered with
+ * what [checks] says next, and as by a provider that has no answer where it says nothing.
  */
 internal class ScriptedProvider(
     override val id: String = "smartycraft",
@@ -104,13 +106,26 @@ internal class ScriptedProvider(
 ) : AuthProvider {
     override val displayName: String = "SmartyCraft"
     override val capabilities = AuthCapabilities(supports2FA = secondFactor)
-    override var reusesSession = false
     val logins = ArrayDeque<Any>()
     val codes = ArrayDeque<Any>()
+    val checks = ArrayDeque<Any>()
+
+    /** The tokens of the sessions checked. */
+    val checked = CopyOnWriteArrayList<String>()
 
     /** Runs while the provider has a code, before it answers. */
     @Volatile var onCode: () -> Unit = {}
     val asked = CopyOnWriteArrayList<String>()
+
+    override suspend fun check(session: SessionData): SessionCheck {
+        checked += session.accessToken
+        return when (val next = checks.removeFirstOrNull()) {
+            null -> super.check(session)
+            is SessionCheck -> next
+            is Exception -> throw next
+            else -> error("not an answer: $next")
+        }
+    }
 
     override suspend fun login(username: String, password: String): SessionData {
         asked += "login $username"

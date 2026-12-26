@@ -1,6 +1,5 @@
 package dev.hivens.console
 
-import dev.hivens.launch.JoinObstacle
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
@@ -64,15 +63,7 @@ internal class LaunchLogCollector(
                 LogType.WARN,
             )
             is LaunchLogEvent.NoSounds -> gameConsole.print(s.text("console.no.sounds", event.version), LogType.WARN)
-            is LaunchLogEvent.JoinWillFail -> gameConsole.print(
-                s.text(
-                    when (event.cause) {
-                        JoinObstacle.SwitchedOff -> "console.join.switched.off"
-                        JoinObstacle.NotPrepared -> "console.join.not.prepared"
-                    },
-                ),
-                LogType.WARN,
-            )
+            is LaunchLogEvent.JoinWillFail -> gameConsole.print(s.text("console.join.not.prepared"), LogType.WARN)
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {
                 val uiType = when (event.severity) {

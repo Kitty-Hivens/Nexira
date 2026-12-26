@@ -2,6 +2,8 @@ package dev.hivens.auth.smartycraft
 
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.KeptSessions
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
@@ -13,6 +15,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.test.runTest
@@ -94,6 +97,31 @@ class SmartyCraftAuthProviderTest {
         assertEquals(emptyMap(), standings.all.value)
         val signed = provider(body = signedIn(money = 42, clan = "Wolves")).signIn()
         assertEquals(mapOf(signed.uuid to SmartyCraftStanding(42, "Wolves")), standings.all.value)
+    }
+
+    @Test
+    fun `the balance outlives a restart, and that of an account taken away does not outlive the next sign-in`() = runTest {
+        var file: String? = null
+        fun started() = SmartyCraftStandings(file) { file = it }
+        suspend fun signIn(standings: SmartyCraftStandings, body: String, vararg stored: String) {
+            val client = HttpClient(MockEngine { respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) })
+            val kept = KeptSessions { id -> held.takeIf { id in stored } }
+            val _ = SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { client }, BridgeConfig()), standings = standings, kept = kept).signIn()
+        }
+        val steve = "1e86dc3ad14dc24f4706915bb7d8593a"
+        val alex = "00000000000000000000000000000001"
+
+        signIn(started(), signedIn(money = 42, clan = "Wolves"))
+        assertEquals(mapOf(steve to SmartyCraftStanding(42, "Wolves")), started().all.value)
+
+        signIn(started(), signedIn(playerName = "Alex", uuid = alex, money = 7), steve)
+        assertEquals(mapOf(steve to SmartyCraftStanding(42, "Wolves"), alex to SmartyCraftStanding(7)), started().all.value)
+
+        signIn(started(), signedIn(playerName = "Alex", uuid = alex, money = 8), alex)
+        assertEquals(mapOf(alex to SmartyCraftStanding(8)), started().all.value)
+
+        file = "not a file of ours"
+        assertEquals(emptyMap(), started().all.value)
     }
 
     @Test
@@ -271,5 +299,53 @@ class SmartyCraftAuthProviderTest {
         val asked = calls.get()
         provider.signIn(password = "wrong")
         assertTrue(calls.get() > asked, "a wrong password must reach the bridge")
+    }
+
+    // ── whether a session stands ─────────────────────────────────────────────
+
+    private val held = SessionData(playerName = "Steve", uuid = "1e86dc3ad14dc24f4706915bb7d8593a", accessToken = "game-token")
+
+    @Test
+    fun `the bridge says whether the session stands, and what it does not say is not guessed`() = runTest {
+        val answers = mapOf(
+            """{"state":"stands"}""" to SessionCheck.STANDS,
+            """{"state":"over"}""" to SessionCheck.IS_OVER,
+            """{"state":"something new"}""" to SessionCheck.CANNOT_TELL,
+            // A bridge from before the call, and one that could not read what it was told.
+            """{"state":"refused","reason":"no such call"}""" to SessionCheck.CANNOT_TELL,
+            "<html></html>" to SessionCheck.CANNOT_TELL,
+        )
+        for ((body, means) in answers) assertEquals(means, provider(body = body).check(held), body)
+        val unreadable = provider(HttpStatusCode.ServiceUnavailable, """{"state":"upstream-unreadable","detail":"the check of a session"}""")
+        assertEquals(SessionCheck.CANNOT_TELL, unreadable.check(held))
+    }
+
+    @Test
+    fun `a service that is not reached says nothing of the session, and is asked once`() = runTest {
+        assertEquals(SessionCheck.CANNOT_TELL, failing { ConnectException("refused") }.check(held))
+        assertEquals(1, calls.get())
+    }
+
+    @Test
+    fun `it is asked of the bridge with the token and the player and nothing else`() = runTest {
+        var asked: Pair<String, String>? = null
+        val engine = MockEngine { request ->
+            asked = request.url.toString() to (request.body as TextContent).text
+            respond("""{"state":"stands"}""", HttpStatusCode.OK)
+        }
+        val provider = SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { HttpClient(engine) }, BridgeConfig(baseUrl = "https://bridge.example")))
+        assertEquals(SessionCheck.STANDS, provider.check(held))
+        assertEquals("https://bridge.example/v1/session/check" to """{"token":"game-token","uuid":"${held.uuid}"}""", asked)
+    }
+
+    /** The sign-in after it was answered out of the cache with the session that is over. */
+    @Test
+    fun `a session that is over is not what the next sign-in is answered with`() = runTest {
+        val provider = provider { path -> HttpStatusCode.OK to if (path.endsWith("/check")) """{"state":"over"}""" else signedIn() }
+        val session = provider.signIn()
+        assertEquals(SessionCheck.IS_OVER, provider.check(session))
+        val asked = calls.get()
+        val _ = provider.signIn()
+        assertEquals(asked + 1, calls.get(), "the bridge was asked for a new one")
     }
 }

@@ -3,6 +3,7 @@ package dev.hivens.launch
 import dev.hivens.accounts.provider.api.AccountProviderApi
 import dev.hivens.accounts.sessions.api.AccountSessionsApi
 import dev.hivens.app.information.api.AppInformationApi
+import dev.hivens.launch.api.CurrentLaunch
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
@@ -111,13 +112,14 @@ object LaunchKeysContribution : KeyContribution {
         keys.source(LaunchKeys.Loaders, sample = { emptyList() }) { app ->
             flowSource(app.services.get<LoaderShelf>().watched(app.coroutineScope))
         }
-        keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
-            val state = app.services.get<LaunchStates>().states
-            flowSource(
-                state.map { it.toView() }
-                    .stateIn(app.coroutineScope, SharingStarted.Eagerly, state.value.toView()),
-            )
+        keys.service<CurrentLaunch>(ScopeLevel.App) { context ->
+            val state = context.services.get<LaunchStates>().states
+            val now = state.map { it.toView() }.stateIn(context.coroutineScope, SharingStarted.Eagerly, state.value.toView())
+            object : CurrentLaunch {
+                override val view: StateFlow<LaunchView> = now
+            }
         }
+        keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app -> flowSource(app.services.get<CurrentLaunch>().view) }
     }
 }
 

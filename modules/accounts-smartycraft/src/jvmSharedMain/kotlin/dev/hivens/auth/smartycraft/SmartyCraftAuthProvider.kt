@@ -4,11 +4,14 @@ import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.KeptSessions
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.smartycraft.api.SmartyCraftStanding
+import kotlinx.coroutines.CancellationException
 import java.security.MessageDigest
 
 /**
@@ -30,9 +33,8 @@ class SmartyCraftAuthProvider internal constructor(
     override val registerUrl: String? = null,
     /** Told the balance and the clan each sign-in answers with. */
     private val standings: SmartyCraftStandings = SmartyCraftStandings(),
-    private val game: SmartyCraftGameTerms = SmartyCraftGameTerms(BridgeConfig()) { true },
-    /** What the person chose, asked at each start and each launch. */
-    private val settings: () -> SmartyCraftSettings = { SmartyCraftSettings() },
+    private val game: SmartyCraftGameTerms = SmartyCraftGameTerms(BridgeConfig()),
+    private val kept: KeptSessions = KeptSessions { null },
 ) : AbstractCachingAuthProvider() {
 
     internal constructor(
@@ -40,17 +42,31 @@ class SmartyCraftAuthProvider internal constructor(
         config: BridgeConfig,
         registerUrl: String? = null,
         standings: SmartyCraftStandings = SmartyCraftStandings(),
-        settings: () -> SmartyCraftSettings,
-    ) : this(BridgeClient(clientProvider, config), registerUrl, standings, SmartyCraftGameTerms(config) { settings().agent }, settings)
+        kept: KeptSessions = KeptSessions { null },
+    ) : this(BridgeClient(clientProvider, config), registerUrl, standings, SmartyCraftGameTerms(config), kept)
 
     override val id = PROVIDER_KEY
     override val displayName = "SmartyCraft"
 
     override val capabilities = AuthCapabilities(supports2FA = true)
 
-    override val reusesSession: Boolean get() = settings().oneSession
-
     override fun gameTerms(): GameTerms = game.terms()
+
+    override suspend fun check(session: SessionData): SessionCheck {
+        val answer = try {
+            bridge.check(session.accessToken, session.uuid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.info("Whether the SmartyCraft session stands could not be asked: {}", e.javaClass.simpleName)
+            return SessionCheck.CANNOT_TELL
+        }
+        return when (answer.stateName) {
+            "stands" -> SessionCheck.STANDS
+            "over" -> SessionCheck.IS_OVER.also { forgetSession(session) }
+            else -> SessionCheck.CANNOT_TELL
+        }
+    }
 
     override suspend fun login(username: String, password: String): SessionData {
         val key = CacheKey(username, hashed(password))
@@ -125,7 +141,7 @@ class SmartyCraftAuthProvider internal constructor(
             throw AuthException(AuthStatus.OTHER, "Incomplete profile data")
         }
         val uuid = session.uuid.replace("-", "")
-        standings.learned(uuid, SmartyCraftStanding(session.money, session.clan))
+        standings.learned(uuid, SmartyCraftStanding(session.money, session.clan)) { kept.of(it) != null }
         return SessionData(
             playerName = session.playerName,
             // What a later call that acts on this account is made with, which is what this field is

@@ -39,6 +39,9 @@ data class BridgeConfig(
     /** The second factor, carrying the continuation the sign-in answered with. */
     val sessionCodeUrl: String get() = "$baseUrl/v1/session/code"
 
+    /** Whether a session still stands, carrying the token a game joins with. */
+    val sessionCheckUrl: String get() = "$baseUrl/v1/session/check"
+
     /** The dashboard's news, which carries no identity and is the same for everybody. */
     val newsUrl: String get() = "$baseUrl/v1/news"
 

@@ -21,7 +21,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * What the launcher asks the bridge, and the whole of what it asks anybody about a SmartyCraft
- * account. Four calls: sign in, confirm a code, read the news, replace a picture.
+ * account: sign in, confirm a code, ask whether a session stands, read the news, look a player up, replace a picture.
  *
  * There is no second implementation of this and no interface over it. The protocol SmartyCraft
  * speaks is the bridge's business: the launcher does not hash the official jar, does not sign an
@@ -55,6 +55,16 @@ internal class BridgeClient(
                 bridgeTimeouts()
                 contentType(ContentType.Application.Json)
                 setBody(json.encodeToString(CodeAsk.serializer(), CodeAsk(continuation, code)))
+            }
+        }
+
+    /** Whether a server would let the player [uuid] in with [token]. Asking changes nothing. */
+    suspend fun check(token: String, uuid: String): CheckAnswer =
+        read(config.sessionCheckUrl) {
+            post(config.sessionCheckUrl) {
+                bridgeTimeouts()
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(CheckAsk.serializer(), CheckAsk(token, uuid)))
             }
         }
 
@@ -124,6 +134,8 @@ internal class BridgeClient(
     @Serializable
     private data class CodeAsk(val continuation: String, val code: String)
 
+    @Serializable
+    private data class CheckAsk(val token: String, val uuid: String)
 }
 
 /**

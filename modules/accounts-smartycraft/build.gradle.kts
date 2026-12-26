@@ -48,8 +48,8 @@ kotlin {
                 implementation(project(":artifacts:files"))
                 // The channel its news are.
                 api(project(":modules:news-api"))
-                // Where what the person can adjust of it stands among the launcher's settings.
-                implementation(project(":pages:settings-page-api"))
+                // What points the game's authlib at the bridge, which comes with this module and with its jar inside.
+                implementation(project(":artifacts:authlib-redirect"))
                 // What a standing's age is measured against.
                 implementation(project(":artifacts:clock"))
 
@@ -72,15 +72,6 @@ kotlin {
         }
     }
 }
-
-// What a game joins a server of the service with, carried whole: an agent has a manifest of its own and is loaded into the
-// game and never here, so it is a resource and no dependency.
-evaluationDependsOn(":modules:accounts-smartycraft-agent")
-val bundleAgent = tasks.register<Copy>("bundleAgent") {
-    from(project(":modules:accounts-smartycraft-agent").tasks.named("jar")) { rename { "authlib-agent.jar" } }
-    into(layout.buildDirectory.dir("generated/agent/dev/hivens/auth/smartycraft"))
-}
-kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(files(layout.buildDirectory.dir("generated/agent")).builtBy(bundleAgent)) }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()

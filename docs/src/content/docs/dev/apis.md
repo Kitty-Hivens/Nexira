@@ -67,7 +67,7 @@ Everything past that is an ordinary call. A class looked up by its name anywhere
 - **A default that names somebody.** No "SmartyCraft unless told otherwise": where nobody is named, there is nobody.
 - **A name, an address, a file or a status of one provider.** What one service calls a clan is that service's. What only one has gets an API of its own, which a screen uses where it is there, as `smartycraft-api` is.
 - **A sentence for a person.** An API says a fact, a code or a flag, and whoever draws says it in the person's language. The text of an exception is for the log.
-- **Help for writing a provider.** It is a library beside the API, or the provider's own where one uses it.
+- **Help for writing a provider.** It is a library beside the API, as `authlib-redirect` is, or the provider's own where one uses it.
 
 Ask of every name in it: **would a third provider need it?** Where the answer is that only one does, it is that one's. Then try it: take every provider out of an assembly, put in one the API's author never heard of, and look at what else had to change.
 

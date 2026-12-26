@@ -25,11 +25,4 @@ class SettingsFormStateTest {
         assertFalse(form.mergeInto(SettingsData(useCustomChrome = false)).useCustomChrome)
         assertTrue(form.mergeInto(SettingsData(useCustomChrome = true)).useCustomChrome)
     }
-
-    @Test
-    fun `a save keeps what a sign-in provider wrote of its own settings`() {
-        val merged = SettingsFormState(SettingsData()).mergeInto(SettingsData(useNetworkAgent = false, experimentalReuseSession = true))
-        assertFalse(merged.useNetworkAgent)
-        assertTrue(merged.experimentalReuseSession)
-    }
 }

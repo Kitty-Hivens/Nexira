@@ -494,7 +494,7 @@ class LauncherController(
                     attempt.fail(result.error)
                 }
                 is SpawnResult.Started -> {
-                    result.joinObstacle?.let { emit(LaunchLogEvent.JoinWillFail(it)) }
+                    if (result.agentMissing) emit(LaunchLogEvent.JoinWillFail)
                     val handle = result.handle
                     spawned = handle
                     val live = LiveSession(launchTag, prepared.recordPlayed)

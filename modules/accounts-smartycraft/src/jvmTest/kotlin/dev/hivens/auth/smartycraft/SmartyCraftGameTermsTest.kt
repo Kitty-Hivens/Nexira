@@ -2,9 +2,7 @@ package dev.hivens.auth.smartycraft
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class SmartyCraftGameTermsTest {
 
@@ -13,7 +11,7 @@ class SmartyCraftGameTermsTest {
     /** authlib ignores every host where one it knows is missing, and takes the token to Mojang. */
     @Test
     fun `every address authlib has read since 1-16-4 leads to the bridge`() {
-        val args = SmartyCraftGameTerms(config) { true }.terms().jvmArgs.associate { it.removePrefix("-D").substringBefore('=') to it.substringAfter('=') }
+        val args = SmartyCraftGameTerms(config).terms().jvmArgs.associate { it.removePrefix("-D").substringBefore('=') to it.substringAfter('=') }
 
         assertEquals(
             mapOf(
@@ -29,17 +27,14 @@ class SmartyCraftGameTermsTest {
     }
 
     @Test
-    fun `the agent is told the bridge, and one switched off is told of`() {
-        var on = true
-        val terms = SmartyCraftGameTerms(config) { on }
-
-        val agent = terms.terms().agents.single()
-        assertEquals("host=bridge.example", agent.options)
+    fun `every game that joins is started with the agent, which is told the bridge`() {
+        val agent = SmartyCraftGameTerms(config).terms().agents.single()
+        assertEquals(
+            "join=https://bridge.example/launcher/auth_joinserver.php,hasJoined=https://bridge.example/launcher/auth_has_joined.php," +
+                "profile=https://bridge.example/launcher/auth_profile.php?user=," +
+                "skinHost=www.smartycraft.ru,skinDomain=smartycraft.ru,skinDomain=bridge.example,unsignedTextures=true,joinAnswersBody=true",
+            agent.options,
+        )
         assertNotNull(agent.open(), "the module carries its agent").close()
-        assertFalse(terms.terms().joinRefused)
-
-        on = false
-        assertTrue(terms.terms().agents.isEmpty(), "asked at each launch")
-        assertTrue(terms.terms().joinRefused)
     }
 }

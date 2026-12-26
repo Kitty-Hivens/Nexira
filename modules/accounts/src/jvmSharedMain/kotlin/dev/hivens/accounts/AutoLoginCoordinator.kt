@@ -29,6 +29,8 @@ import org.slf4j.LoggerFactory
  *   all: a login mints a new uid and invalidates the previous one, so asking
  *   would revoke the session the player unlocked with a code. Checked before
  *   the password, since the token is what this branch trusts.
+ * - **The session still stands**, as its provider says ([SessionChecks]). Go with
+ *   it, password or none: a login would end it for nothing.
  * - **Cached password present.** Attempt a real login. On
  *   [TwoFactorRequiredException], trust the cached accessToken in `saved` and
  *   return it marked, so the caller can arm the guard above.
@@ -77,6 +79,8 @@ object AutoLoginCoordinator {
         /** Renews the session of an account that carries a refresh token, or null where nothing does. */
         renew: (suspend (SessionData) -> SessionData)? = null,
         byName: NameAuthProvider? = null,
+        /** Whether the session of an account is gone with, which its provider is asked. */
+        goesOn: suspend (AuthProvider, SessionData) -> Boolean = { _, _ -> false },
     ): Resolution {
         if (settings.isOfflineMode) {
             // The launch takes the token off any session while the mode is on, so where
@@ -92,22 +96,6 @@ object AutoLoginCoordinator {
         if (saved == null) {
             val name = settings.offlinePlayerName?.takeIf { it.isNotBlank() } ?: return Resolution.NoCredentials
             return byName?.let { Resolution.Success(it.named(name)) } ?: Resolution.NoCredentials
-        }
-
-        // The person keeps one session: trust the saved token and make no request. The
-        // re-login below may be destructive -- a service that mints a new uid
-        // invalidates the token in hand -- so for a 2FA account whose flag is
-        // not set yet it signs in only to kill the session it was about to open on,
-        // then returns that now-dead session as a success. With reuse on, the token
-        // is used until the server actually refuses it. A session with a refresh token
-        // is renewed below and is not one of these.
-        if (authService?.reusesSession == true &&
-            saved.refreshToken == null &&
-            !saved.offline &&
-            saved.accessToken.isNotBlank()
-        ) {
-            ActionRing.record("Auto-login: reusing the saved session, no sign-in")
-            return Resolution.Success(saved)
         }
 
         // Renews the stored session without asking, falling back to the cached token on
@@ -138,8 +126,12 @@ object AutoLoginCoordinator {
             return Resolution.Success(saved)
         }
 
-        val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
         if (authService == null) return Resolution.NoCredentials
+        if (goesOn(authService, saved)) {
+            ActionRing.record("Auto-login: no sign-in, the saved session goes on")
+            return Resolution.Success(saved)
+        }
+        val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
 
         return try {
             Resolution.Success(authService.login(saved.playerName, cachedPass), signedIn = true)

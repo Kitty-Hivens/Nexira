@@ -6,10 +6,12 @@ import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.sessions.api.SessionAnswer
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
+import dev.hivens.launch.api.LaunchView
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -46,6 +48,9 @@ class LaunchSignInTest {
     private val renewing = RenewingProvider("renewing")
     private var signedIn: SessionStore.Signed? = null
     private var offline = false
+
+    /** What the launch is doing while it asks, which is getting ready. */
+    @Volatile private var launch: () -> LaunchView? = { LaunchView.Preparing("auth", 0.4f) }
     private val handedOn = CopyOnWriteArrayList<SessionData>()
     private val registry = AuthProviderRegistry(listOf(provider, DeviceCode, renewing))
     private val signIn = LaunchSignIn(
@@ -53,6 +58,7 @@ class LaunchSignInTest {
         signedIn = { asked -> signedIn?.takeIf { it.provider == asked } },
         offline = { offline },
         renewed = { _, session -> handedOn += session },
+        checks = SessionChecks { launch() },
     )
 
     private val stored = SessionData(playerName = "Steve", uuid = "u", accessToken = "old-token", cachedPassword = "secret")
@@ -225,11 +231,51 @@ class LaunchSignInTest {
     }
 
     @Test
-    fun `the session there is goes to the game, where the person chose so, second factor or not`() {
-        provider.reusesSession = true
-        store.byProvider["smartycraft"] = stored.copy(twoFactor = true)
-        assertEquals(SessionAnswer.Ready(stored.copy(twoFactor = true)), opening().answer())
-        assertTrue(provider.asked.isEmpty())
+    fun `a session that still stands goes to the game with no sign-in, second factor and no password alike`() {
+        for (held in listOf(stored, stored.copy(twoFactor = true), stored.copy(cachedPassword = null))) {
+            store.byProvider["smartycraft"] = held
+            provider.checks += SessionCheck.STANDS
+            assertEquals(SessionAnswer.Ready(held), opening().answer())
+        }
+        assertEquals(listOf("old-token", "old-token", "old-token"), provider.checked.toList())
+        assertTrue(provider.asked.isEmpty(), "a sign-in would have ended it")
+        assertTrue(handedOn.isEmpty(), "and there is no new one to hand on")
+    }
+
+    @Test
+    fun `a session that is over, or that nothing is known of, is signed in anew`() {
+        store.byProvider["smartycraft"] = stored
+        for (answer in listOf(SessionCheck.IS_OVER, SessionCheck.CANNOT_TELL, IOException("no route"))) {
+            store.byProvider["smartycraft"] = stored
+            provider.checks += answer
+            provider.logins += fresh
+            assertEquals(SessionAnswer.Ready(fresh), opening().answer(), "$answer")
+        }
+        assertEquals(listOf("login Steve", "login Steve", "login Steve"), provider.asked.toList())
+
+        store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
+        provider.checks += SessionCheck.IS_OVER
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer(), "and with nothing to sign in with there is nobody")
+    }
+
+    /** The check may take the way a game's own join takes, and a sign-in would end the session the game is played with. */
+    @Test
+    fun `while a game is up its session is neither asked about nor signed in anew`() {
+        store.byProvider["smartycraft"] = stored
+        for (up in listOf(LaunchView.Running, LaunchView.Stopping)) {
+            launch = { up }
+            assertEquals(SessionAnswer.Ready(stored), opening().answer())
+        }
+        assertTrue(provider.checked.isEmpty() && provider.asked.isEmpty())
+    }
+
+    @Test
+    fun `where it cannot be had whether a game is up, nobody is asked and the account is signed in as ever`() {
+        store.byProvider["smartycraft"] = stored
+        launch = { error("no launch in this application") }
+        provider.logins += fresh
+        assertEquals(SessionAnswer.Ready(fresh), opening().answer())
+        assertTrue(provider.checked.isEmpty())
     }
 
     @Test

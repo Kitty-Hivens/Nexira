@@ -45,9 +45,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -281,16 +281,15 @@ class LauncherServiceLaunchTest {
     }
 
     @Test
-    fun `a join that will be refused is told by what stands in its way, and only where there is a token to join by`() = runTest {
+    fun `an agent the session needs and the game does not have is told of, and only where there is a token to join by`() = runTest {
         val agent = GameTerms(agents = listOf(GameAgent("theirs", "host=example.invalid") { null }))
-        suspend fun obstacle(terms: GameTerms, unpacked: Path? = null, token: String = this@LauncherServiceLaunchTest.token) =
-            assertIs<SpawnResult.Started>(service(FakeHost(), unpacked = unpacked).launch(terms = terms, token = token)).joinObstacle
+        suspend fun missing(terms: GameTerms, unpacked: Path? = null, token: String = this@LauncherServiceLaunchTest.token) =
+            assertIs<SpawnResult.Started>(service(FakeHost(), unpacked = unpacked).launch(terms = terms, token = token)).agentMissing
 
-        assertNull(obstacle(GameTerms()))
-        assertNull(obstacle(agent, unpacked = root.resolve("theirs.jar")))
-        assertEquals(JoinObstacle.NotPrepared, obstacle(agent))
-        assertEquals(JoinObstacle.SwitchedOff, obstacle(GameTerms(joinRefused = true)))
-        assertNull(obstacle(agent.copy(joinRefused = true), token = ""), "a game with no token joins nothing")
+        assertFalse(missing(GameTerms()))
+        assertFalse(missing(agent, unpacked = root.resolve("theirs.jar")))
+        assertTrue(missing(agent))
+        assertFalse(missing(agent, token = ""), "a game with no token joins nothing")
     }
 
     // -- the automatic heap ----------------------------------------------------
