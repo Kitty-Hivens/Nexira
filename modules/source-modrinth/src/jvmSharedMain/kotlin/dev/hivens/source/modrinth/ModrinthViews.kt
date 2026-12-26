@@ -169,9 +169,9 @@ internal fun creatorsOf(members: List<ModrinthTeamMember>): List<ProjectCreator>
 
 private const val OWNER_ROLE = "Owner"
 
-private const val RESOURCE_PACK_LOADER = "minecraft"
+internal const val RESOURCE_PACK_LOADER = "minecraft"
 private const val DATAPACK_LOADER = "datapack"
-private const val MODPACK_LOADER = "mrpack"
+internal const val MODPACK_LOADER = "mrpack"
 private const val MODPACK_EXTENSION = ".mrpack"
 private val SHADER_PACK_LOADERS = setOf("iris", "optifine")
 

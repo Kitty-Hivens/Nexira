@@ -71,7 +71,10 @@ class ModrinthArchiveFeed(private val client: ModrinthClient) : ArchiveFeed {
     override suspend fun title(packId: String): String = client.resolveProject(packId).title
 }
 
-/** A modpack version's primary file is its `.mrpack`. */
+/**
+ * A modpack version's primary file is its `.mrpack`. A pack of bare Minecraft is listed there under the game or under the
+ * format itself, neither of which is a loader.
+ */
 internal fun ModrinthVersion.toArchiveBuild(): ArchiveBuild = ArchiveBuild(
     id = id,
     packId = projectId,
@@ -79,7 +82,7 @@ internal fun ModrinthVersion.toArchiveBuild(): ArchiveBuild = ArchiveBuild(
     versionType = versionType,
     datePublished = datePublished,
     gameVersions = gameVersions,
-    loaders = loaders,
+    loaders = loaders.filterNot { it == RESOURCE_PACK_LOADER || it == MODPACK_LOADER },
     changelog = changelog,
     archive = (files.firstOrNull { it.primary } ?: files.firstOrNull())?.let { ArchiveFile(it.url, it.hashes.sha1) },
 )

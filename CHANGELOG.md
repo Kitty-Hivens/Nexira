@@ -103,6 +103,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The notice that a pack could not be checked, or that a session was not renewed, is taken back by the next launch of that pack. It stood beside a game that had neither fault.
 - A mod is no longer told to lack a library it brings itself. Of a jar nested in it `ArchiveReader` took the id from the first manifest alone, and one built for several loaders has another id in each, so TouchController on Fabric read as missing `touchcontroller-common`.
 - Updating the content of a pack names every file with its versions before it starts.
+- A pack from before the launcher recorded its files takes away the mods of the build it was on. Of several builds with one number, one for each loader, it could take another one's list, and the mods of Forge stayed beside those of Fabric. Where the build cannot be told the update is refused and nothing is touched.
+- The build of the installed version for another loader or Minecraft can be switched to. It was refused as installed already.
+- A build with the number of the installed one is called neither newer nor older, and which way another build lies is told from the installed one. It could be told from its namesake.
+- Builds are ordered by the moment they were published, for packs and for mods. By the text of the date, one from half a second later was the older.
+- A build published for several loaders or versions of Minecraft is read as made for the ones the pack has where it lists them. The first of the list was taken, so an ordinary update asked for care as a change of the loader and was not installed by itself. A Modrinth pack without a loader read as one that brings a loader.
 - A tag of the launcher with a very long number no longer ends the check for updates, and `2.5.1+x` is newer than 2.5.0. What follows the plus was read into the version.
 
 ### What a press, a page and a window do

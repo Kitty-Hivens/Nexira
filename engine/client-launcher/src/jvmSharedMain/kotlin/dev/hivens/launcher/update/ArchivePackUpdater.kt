@@ -60,9 +60,11 @@ data class ArchiveBuild(
     val versionNumber: String,
     /** The channel as the source spells it. */
     val versionType: String,
-    /** ISO-8601, which orders builds newest first. */
+    /** RFC 3339. A build with none, or with something else here, is older than every other. */
     val datePublished: String,
+    /** Every Minecraft version the build is published for, none where the source does not say. */
     val gameVersions: List<String>,
+    /** Every loader the build is published for, none for one that runs bare Minecraft. */
     val loaders: List<String>,
     val changelog: String?,
     /** The archive and its published sha1, null where the build lists no file at all. */
@@ -135,9 +137,7 @@ class ArchivePackUpdater(
      * arrives the other way round would silently make "the newest" the oldest.
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
-        feed.builds(instance.packRef.id)
-            .sortedByDescending { it.datePublished }
-            .map { it.toPackBuild() }
+        buildsNewestFirst(instance.packRef).map { it.toPackBuild(instance) }
     }
 
     /**
@@ -150,42 +150,61 @@ class ArchivePackUpdater(
 
     override suspend fun checkForUpdate(instance: PackInstance, forceRefresh: Boolean): UpdateCheck =
         withContext(Dispatchers.IO) {
-            val newest = versionsNewestFirst(instance).firstOrNull() ?: return@withContext UpdateCheck.UpToDate
+            val ordered = buildsNewestFirst(instance.packRef)
+            val newest = ordered.firstOrNull() ?: return@withContext UpdateCheck.UpToDate
+            // By number: the same version for another loader is no update of this one.
             if (instance.installedVersion == newest.versionNumber) UpdateCheck.UpToDate
-            else available(instance, newest, UpdateDirection.Newer)
+            else available(instance, newest, directionOf(ordered, instance, newest))
         }
 
     override suspend fun previewSwitch(instance: PackInstance, targetVersion: String): UpdateCheck =
         withContext(Dispatchers.IO) {
-            if (instance.installedVersion == targetVersion) return@withContext UpdateCheck.UpToDate
-            val ordered = versionsNewestFirst(instance)
-            val target = ordered.resolve(targetVersion) ?: return@withContext UpdateCheck.UpToDate
-            // Direction by the listing's own order, never by comparing version
-            // strings: a pack numbering its builds by date, or by anything else
-            // that does not tuple-compare, would rank backwards.
-            val here = ordered.indexOfFirst { it.versionNumber == instance.installedVersion }
-            val there = ordered.indexOf(target)
-            val direction = when {
-                here < 0 -> UpdateDirection.Unknown
-                there < here -> UpdateDirection.Newer
-                else -> UpdateDirection.Older
-            }
-            available(instance, target, direction)
+            val ordered = buildsNewestFirst(instance.packRef)
+            val target = ordered.picked(targetVersion, instance) ?: return@withContext UpdateCheck.UpToDate
+            if (isOn(ordered, instance, target, targetVersion)) UpdateCheck.UpToDate
+            else available(instance, target, directionOf(ordered, instance, target))
         }
+
+    /**
+     * Whether [instance] is on [target] already, which was asked for as [asked]. A build is compared as a build, since
+     * another of the same number may be for another loader. A caller that has only the number asks for the version, and
+     * the pack is on that.
+     */
+    private fun isOn(ordered: List<ArchiveBuild>, instance: PackInstance, target: ArchiveBuild, asked: String): Boolean =
+        target == ordered.installedOn(instance) || (asked != target.id && asked == instance.installedVersion)
+
+    /**
+     * Which way [target] lies from the installed build, by the listing's own order and
+     * never by comparing version strings: a pack numbering its builds by date, or by
+     * anything else that does not tuple-compare, would rank backwards. Another build of
+     * the installed number lies neither way.
+     */
+    private fun directionOf(ordered: List<ArchiveBuild>, instance: PackInstance, target: ArchiveBuild): UpdateDirection {
+        if (target.versionNumber == instance.installedVersion) return UpdateDirection.Unknown
+        val here = ordered.maybeInstalledOn(instance).map(ordered::indexOf)
+        val there = ordered.indexOf(target)
+        return when {
+            here.isEmpty() -> UpdateDirection.Unknown
+            here.all { there < it } -> UpdateDirection.Newer
+            here.all { there > it } -> UpdateDirection.Older
+            else -> UpdateDirection.Unknown
+        }
+    }
 
     override suspend fun applyUpdate(
         instance: PackInstance,
         targetVersion: String?,
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): UpdateOutcome {
-        val ordered = versionsNewestFirst(instance)
+        val ordered = buildsNewestFirst(instance.packRef)
         val target = if (targetVersion != null) {
-            ordered.resolve(targetVersion)
+            ordered.picked(targetVersion, instance)
                 ?: throw IOException("${feed.sourceName} has no version '$targetVersion' of pack ${instance.packRef.id}")
         } else {
             ordered.firstOrNull() ?: throw IOException("${feed.sourceName} lists no versions of pack ${instance.packRef.id}")
         }
-        if (instance.installedVersion == target.versionNumber) return UpdateOutcome.AlreadyCurrent
+        val already = if (targetVersion != null) isOn(ordered, instance, target, targetVersion) else instance.installedVersion == target.versionNumber
+        if (already) return UpdateOutcome.AlreadyCurrent
 
         val clientDir = instance.folderIn(dataDir)
         val compat = compatOf(instance, target)
@@ -210,12 +229,12 @@ class ArchivePackUpdater(
                     // not start. The old version's own archive is the baseline, and
                     // fetching it happens once, since the update writes a record.
                     val installedArchive = if (record.isEmpty()) {
-                        val installed = current.installedVersion
-                        val previous = ordered.firstOrNull { it.versionNumber == installed }
+                        // Never a guess: what it lists and the new build does not is deleted.
+                        val previous = ordered.installedOn(current)
                             ?: throw IOException(
                                 "cannot update ${instance.packRef.id}: it has no record of what the pack " +
-                                    "installed, and version '$installed' is no longer listed to read one from. " +
-                                    "Reinstall the pack to update it.",
+                                    "installed, and which of the builds ${feed.sourceName} lists it is on (version " +
+                                    "'${current.installedVersion}') cannot be told. Reinstall the pack to update it.",
                             )
                         scratch.resolve("installed.mrpack").also { previous.archiveFile().let { f -> feed.download(f.url, it, f.sha1) } }
                     } else {
@@ -331,7 +350,7 @@ class ArchivePackUpdater(
         confirmed: ReattachConfirmation,
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): PackInstance {
-        val target = feed.builds(source.id).resolve(confirmed.build) ?: throw ReattachPreviewStaleException(instance.id)
+        val target = feed.builds(source.id).picked(confirmed.build, instance) ?: throw ReattachPreviewStaleException(instance.id)
         val clientDir = instance.folderIn(dataDir)
         val home = reattachArchiveDir(dataDir, instance.instanceDirName)
         val dir = home.resolve("$APPLY_PREFIX${UUID.randomUUID()}")
@@ -407,9 +426,9 @@ class ArchivePackUpdater(
      * pinned and the source still lists it, and the newest where it is not.
      */
     private suspend fun reattachTarget(instance: PackInstance, source: PackReference): ArchiveBuild {
-        val ordered = feed.builds(source.id).sortedByDescending { it.datePublished }
-        val pin = instance.reattachPin { pin -> ordered.resolve(pin) != null }
-        return pin?.let { ordered.resolve(it) }
+        val ordered = buildsNewestFirst(source)
+        val pin = instance.reattachPin { pin -> ordered.picked(pin, instance) != null }
+        return pin?.let { ordered.picked(it, instance) }
             ?: ordered.firstOrNull()
             ?: throw IOException("${feed.sourceName} lists no versions of pack ${source.id}")
     }
@@ -473,16 +492,7 @@ class ArchivePackUpdater(
     override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance =
         snapshots.rollback(instance, snapshotId)
 
-    /**
-     * By id first, by version number second. The id is what the screen hands back
-     * after a click. The number is what a caller with only a label can offer, and
-     * it picks the first match because that is all it can do.
-     */
-    private fun List<ArchiveBuild>.resolve(target: String): ArchiveBuild? =
-        firstOrNull { it.id == target } ?: firstOrNull { it.versionNumber == target }
-
-    private suspend fun versionsNewestFirst(instance: PackInstance): List<ArchiveBuild> =
-        feed.builds(instance.packRef.id).sortedByDescending { it.datePublished }
+    private suspend fun buildsNewestFirst(pack: PackReference): List<ArchiveBuild> = feed.builds(pack.id).newestFirst()
 
     private fun available(instance: PackInstance, target: ArchiveBuild, direction: UpdateDirection) =
         UpdateCheck.Available(
@@ -505,19 +515,20 @@ class ArchivePackUpdater(
      * [CompatChange.Same] from [CompatChange.LoaderBump], and both of those are
      * safe, so the verdict this produces is exact and only the finer label is
      * unavailable. A changed Minecraft version and a swapped loader family, the
-     * two that actually strand a world, are both visible from here.
+     * two that actually strand a world, are both visible from here. A build published
+     * for several of either runs on the installed one where it lists it.
      */
     private fun compatOf(instance: PackInstance, target: ArchiveBuild): CompatChange {
         val installed = instance.cachedManifest
         return classifyCompat(
             installed = installed,
-            targetMinecraft = target.gameVersions.firstOrNull() ?: installed?.minecraftVersion.orEmpty(),
-            targetLoaderName = target.loaders.firstOrNull() ?: "vanilla",
+            targetMinecraft = target.minecraftFor(installed) ?: installed?.minecraftVersion.orEmpty(),
+            targetLoaderName = target.loaderFor(installed) ?: NO_LOADER,
             targetLoaderVersion = installed?.loaderVersion.orEmpty(),
         )
     }
 
-    private fun ArchiveBuild.toPackBuild() = PackBuild(
+    private fun ArchiveBuild.toPackBuild(instance: PackInstance) = PackBuild(
         versionNumber = versionNumber,
         id = id,
         versionType = versionType,
@@ -529,8 +540,8 @@ class ArchivePackUpdater(
         changelog = changelog,
         modsCount = null,
         assetsCount = null,
-        minecraftVersion = gameVersions.firstOrNull(),
-        loaderName = loaders.firstOrNull(),
+        minecraftVersion = minecraftFor(instance.cachedManifest),
+        loaderName = loaderFor(instance.cachedManifest),
     )
 }
 
