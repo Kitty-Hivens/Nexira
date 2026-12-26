@@ -19,6 +19,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
+import dev.hivens.video.api.VideoApi
 import kotlinx.coroutines.CoroutineScope
 
 /** The music, as a player of the channel. */
@@ -30,8 +31,12 @@ object MusicModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(MusicModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(PlayerApi.ID to PlayerApi.VERSION)
 
-    // Without an engine the queue is there and nothing in it plays.
-    override val uses: Map<String, ApiVersion> = mapOf(PlaybackApi.ID to PlaybackApi.VERSION, I18nApi.ID to I18nApi.VERSION)
+    // Without an engine the queue is there and nothing in it plays. Without the last a video with no cover shows a note.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        PlaybackApi.ID to PlaybackApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+        VideoApi.ID to VideoApi.VERSION,
+    )
     override val contributions: List<ModuleContribution> = listOf(MusicKeys, Music)
 }
 

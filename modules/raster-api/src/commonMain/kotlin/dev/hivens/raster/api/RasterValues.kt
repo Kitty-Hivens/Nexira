@@ -71,6 +71,25 @@ fun Raster.turned(degrees: Int): Raster {
     return Raster(turnedWidth, if (sideways) width else height, out)
 }
 
+/** Colours nearer to each other than this, of 255, are one to the eye. */
+private const val FLAT = 24
+
+/** Whether it is all about one colour, judged by a grid of its pixels: a frame of black, with nothing on it to know a video by. */
+fun Raster.isFlat(): Boolean {
+    val low = IntArray(3) { 255 }
+    val high = IntArray(3)
+    for (y in 0 until height step maxOf(1, height / 32)) {
+        for (x in 0 until width step maxOf(1, width / 32)) {
+            for (c in 0..2) {
+                val value = pixels[(y * width + x) * 4 + c].toInt() and 0xFF
+                low[c] = minOf(low[c], value)
+                high[c] = maxOf(high[c], value)
+            }
+        }
+    }
+    return (0..2).all { high[it] - low[it] < FLAT }
+}
+
 /** The alpha at [x], [y], 0 to 255. */
 fun Raster.alphaAt(x: Int, y: Int): Int = pixels[(y * width + x) * 4 + 3].toInt() and 0xFF
 

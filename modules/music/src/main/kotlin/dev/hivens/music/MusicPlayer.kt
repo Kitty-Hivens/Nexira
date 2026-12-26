@@ -1,5 +1,6 @@
 package dev.hivens.music
 
+import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
 import dev.hivens.playback.api.PlaybackEngine
 import dev.hivens.playback.api.PlaybackPhase
@@ -46,6 +47,7 @@ internal class MusicPlayer(
     private val streamName: () -> String?,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val coverOf: suspend (file: Path, durationMs: Long) -> Picture? = { file, durationMs -> frameCover(file, durationMs) },
     private val exists: (Path) -> Boolean = Files::isRegularFile,
 ) : ChannelPlayer {
 
@@ -75,6 +77,10 @@ internal class MusicPlayer(
 
     /** The loaded entry with its tags, and its length, kept after its file is closed. */
     private var read: Pair<Track, Long?>? = null
+
+    /** The id of the last entry a cover was made for, since its file carries none, and the cover once there is one. */
+    private var made: Pair<String, Picture?>? = null
+    private var making: Job? = null
 
     /** Added to the jumps of [playback], so another file is a jump though its own count starts over. */
     private var jumps = 0
@@ -236,6 +242,7 @@ internal class MusicPlayer(
         started = play
         if (play) start() else starting = false
         read = null
+        making?.cancel()
         if (play) claim.take()
         val open = playback
         if (open == null) {
@@ -292,7 +299,8 @@ internal class MusicPlayer(
         val state = playback?.state?.value
         if (state?.phase == PlaybackPhase.Playing) starting = false
         if (entry != null && state != null && state.source == loadedSource() && state.tags.isNotEmpty()) {
-            read = entry.tagged(state.tags, state.cover) to state.durationMs
+            read = entry.tagged(state.tags, state.cover ?: made?.takeIf { it.first == entry.id }?.second) to state.durationMs
+            if (state.cover == null) makeCover(entry, state.durationMs)
         }
         val known = read?.takeIf { it.first.id == entry?.id }
         val duration = state?.durationMs ?: known?.second
@@ -307,6 +315,21 @@ internal class MusicPlayer(
             repeat = repeat,
             can = abilities(state, duration),
         )
+    }
+
+    /** Asked once for an entry, and not for a source without a length, which cannot be looked into. */
+    private fun makeCover(entry: Track, durationMs: Long?) {
+        if (durationMs == null || made?.first == entry.id) return
+        made = entry.id to null
+        making = scope.launch(io) {
+            val cover = coverOf(requireNotNull(entry.file), durationMs) ?: return@launch
+            synchronized(lock) {
+                if (made?.first != entry.id) return@synchronized
+                made = entry.id to cover
+                read = read?.let { (track, length) -> (if (track.id == entry.id) track.copy(picture = cover) else track) to length }
+                show()
+            }
+        }
     }
 
     private fun statusOf(state: PlaybackState?): PlayerStatus = when {

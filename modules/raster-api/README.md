@@ -30,6 +30,7 @@ val argb: IntArray = raster.toArgb()                   // one Int per pixel, for
 | `RasterLimits`                     | `maxPixels` (4096 by 4096) and `maxSourceBytes` (32 MiB) an untrusted picture is held to.         |
 | `toArgb()`, `RasterSize.fitInto()` | The pixels as ARGB ints, and the size that fits a square bound.                                   |
 | `alphaAt(x, y)`                    | The alpha of one pixel, 0 to 255.                                                                 |
+| `isFlat()`                         | Whether the picture is about one colour, as a frame of black is.                                  |
 
 ## What to know
 

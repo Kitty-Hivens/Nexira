@@ -502,6 +502,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### A linked video has a cover
 
+- A video among the music that carries no cover shows a frame of itself in the player and in the desktop's media controls (`frameCover`). It showed a note. `raster-api` has `Raster.isFlat` for the frames of one colour, which both this and the wallpaper pass over.
 - A video wallpaper linked to the players shows the cover its file carries, or a frame of it, in the player widgets and in the desktop's media controls. It showed a note. A frame of about one colour is passed over, since a clip often begins on black, and another is looked at a second later.
 
 ### The wallpaper is a module's

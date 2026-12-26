@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
@@ -57,6 +58,14 @@ class RasterApiTest {
     fun `the alpha of a pixel is read from its fourth byte`() {
         val raster = Raster(2, 2, ByteArray(16).also { it[15] = 0x80.toByte(); it[3] = 0xFF.toByte() })
         assertEquals(listOf(255, 0, 0, 128), listOf(raster.alphaAt(0, 0), raster.alphaAt(1, 0), raster.alphaAt(0, 1), raster.alphaAt(1, 1)))
+    }
+
+    @Test
+    fun `a frame of about one colour is flat, and one with something on it is not`() {
+        fun raster(value: (Int) -> Int) = Raster(64, 64, ByteArray(64 * 64 * 4) { value(it / 4).toByte() })
+        assertTrue(raster { 0 }.isFlat())
+        assertTrue(raster { it % 8 }.isFlat(), "the noise of a codec")
+        assertFalse(raster { if (it > 2048) 200 else 0 }.isFlat())
     }
 
     @Test

@@ -12,6 +12,9 @@ kotlin {
 dependencies {
     api(project(":modules:player-api"))
     implementation(project(":modules:i18n-api"))
+    // A video among the music shows a frame of itself where it carries no cover.
+    implementation(project(":modules:video-api"))
+    implementation(project(":modules:raster-api"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.slf4j.api)
 

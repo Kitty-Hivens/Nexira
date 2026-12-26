@@ -1,5 +1,6 @@
 package dev.hivens.music
 
+import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
 import dev.hivens.playback.api.PlaybackEngine
 import dev.hivens.playback.api.PlaybackPhase
@@ -15,6 +16,7 @@ import dev.hivens.player.api.PlayerStatus
 import dev.hivens.player.api.RepeatMode
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,8 +42,8 @@ class MusicPlayerTest {
     private val engine = FakeEngine()
     private val store = FakeStore()
 
-    private fun TestScope.player(engine: PlaybackEngine? = this@MusicPlayerTest.engine, gone: Set<Path> = emptySet()) =
-        MusicPlayer(engine, store, { "Music" }, backgroundScope, UnconfinedTestDispatcher(testScheduler)) { it !in gone }
+    private fun TestScope.player(engine: PlaybackEngine? = this@MusicPlayerTest.engine, gone: Set<Path> = emptySet(), coverOf: suspend (Path, Long) -> Picture? = { _, _ -> null }) =
+        MusicPlayer(engine, store, { "Music" }, backgroundScope, UnconfinedTestDispatcher(testScheduler), coverOf) { it !in gone }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = body)
 
@@ -71,6 +74,47 @@ class MusicPlayerTest {
         val player = player(gone = setOf(a))
         assertEquals(listOf("b", "c"), player.shown.queue.map { it.title })
         assertEquals("c", player.shown.name)
+    }
+
+    // Its cover.
+
+    @Test
+    fun `a file that carries no cover shows the one made for it, asked for once, and keeps it when it is stopped`() = test {
+        val frame = Picture(byteArrayOf(1))
+        val asked = mutableListOf<Pair<Path, Long>>()
+        val player = player(coverOf = { file, durationMs -> asked += file to durationMs; frame })
+        player.run(PlayerCommand.Open(listOf(a)))
+        player.run(PlayerCommand.Play)
+        assertNull(player.shown.track?.picture, "nothing is looked into before the file is open")
+        engine.last.opened(9_000)
+        assertSame(frame, player.shown.track?.picture)
+        player.run(PlayerCommand.Pause)
+        player.run(PlayerCommand.Play)
+        player.run(PlayerCommand.Stop)
+        assertSame(frame, player.shown.track?.picture)
+        assertEquals(listOf(a to 9_000L), asked)
+    }
+
+    @Test
+    fun `the cover of the file itself goes before a frame, which is not made then`() = test {
+        val own = Picture(byteArrayOf(2))
+        val player = player(coverOf = { _, _ -> error("nobody asks") })
+        player.run(PlayerCommand.Open(listOf(a)))
+        engine.last.opened(9_000, cover = own)
+        assertSame(own, player.shown.track?.picture)
+    }
+
+    @Test
+    fun `a cover that comes after its entry was left is not shown on the next one`() = test {
+        val late = CompletableDeferred<Picture?>()
+        val player = player(coverOf = { file, _ -> if (file == a) late.await() else null })
+        player.run(PlayerCommand.Open(listOf(a, b)))
+        engine.last.opened(9_000)
+        player.run(PlayerCommand.Next)
+        engine.last.opened(5_000)
+        late.complete(Picture(byteArrayOf(3)))
+        assertEquals("b", player.shown.name)
+        assertNull(player.shown.track?.picture)
     }
 
     @Test
@@ -416,8 +460,8 @@ class MusicPlayerTest {
         var slow = false
         private var paused = want.paused
 
-        fun opened(durationMs: Long, tags: Map<String, String> = mapOf("encoder" to "x")) {
-            state.value = state.value.copy(phase = if (paused) PlaybackPhase.Paused else PlaybackPhase.Playing, durationMs = durationMs, tags = tags)
+        fun opened(durationMs: Long, tags: Map<String, String> = mapOf("encoder" to "x"), cover: Picture? = null) {
+            state.value = state.value.copy(phase = if (paused) PlaybackPhase.Paused else PlaybackPhase.Playing, durationMs = durationMs, tags = tags, cover = cover)
         }
 
         fun end() {

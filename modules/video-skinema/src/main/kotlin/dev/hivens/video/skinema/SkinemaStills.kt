@@ -54,16 +54,18 @@ internal class SkinemaStills(private val source: PlaybackSource) : VideoStills {
                 is PlaybackSource.File -> VideoDecoder.open(source.path, HwAccel.OFF)
             }.also { decoder = it }
         } catch (e: Exception) {
-            refuse(e)
+            // Sound alone too: whoever asks may not know that there is no picture.
+            log.info("No pictures of {}: {}", source, e.toString())
+            refuse()
         } catch (e: LinkageError) {
             // Natives that do not load fail as an Error.
-            refuse(e)
+            log.warn("No pictures of {}", source, e)
+            refuse()
         }
     }
 
-    private fun refuse(cause: Throwable): VideoDecoder? {
+    private fun refuse(): VideoDecoder? {
         refused = true
-        log.warn("No pictures of {}", source, cause)
         return null
     }
 

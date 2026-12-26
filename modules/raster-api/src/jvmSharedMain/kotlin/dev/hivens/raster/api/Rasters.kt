@@ -10,7 +10,7 @@ object RasterApi {
     /**
      * A minor step only adds, a major step removes or changes. Equal to the `nexira.rasterApi` Gradle property.
      *
-     * 1.1: [Rasters.isAnimated], [Rasters.scaled] and [turned].
+     * 1.1: [Rasters.isAnimated], [Rasters.scaled], [turned] and [isFlat].
      */
     val VERSION: ApiVersion = ApiVersion(1, 1)
 }
