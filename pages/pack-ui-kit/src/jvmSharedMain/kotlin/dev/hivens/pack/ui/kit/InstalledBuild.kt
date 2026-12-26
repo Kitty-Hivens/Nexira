@@ -1,4 +1,4 @@
-package dev.hivens.pack.versions.page
+package dev.hivens.pack.ui.kit
 
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackBuild
@@ -13,12 +13,12 @@ import dev.hivens.packs.api.PackBuild
  *
  * The recorded build key answers it outright. An instance installed before that
  * was recorded falls back to the label, and where the label is ambiguous the
- * runtime it was installed with tells the candidates apart -- that is exactly
+ * runtime it was installed with tells the candidates apart, since that is
  * what they differ by. Only when even that does not separate them is the newest
  * of them assumed, which is the same guess as before and now the last resort
  * rather than the only one.
  */
-internal fun installedBuildOf(builds: List<PackBuild>, pack: PackInstance): PackBuild? {
+fun installedBuildOf(builds: List<PackBuild>, pack: PackInstance): PackBuild? {
     pack.installedBuildKey?.let { key ->
         builds.firstOrNull { it.key == key }?.let { return it }
     }

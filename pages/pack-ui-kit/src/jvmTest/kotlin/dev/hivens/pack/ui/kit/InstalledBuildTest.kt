@@ -1,4 +1,4 @@
-package dev.hivens.pack.versions.page
+package dev.hivens.pack.ui.kit
 
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance

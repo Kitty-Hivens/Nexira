@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.pack.page.packPageEngine
+import dev.hivens.pack.ui.kit.installedBuildOf
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.latest
@@ -17,7 +18,7 @@ internal class BuildFacts(val latest: PackBuild?, val installed: PackBuild?) {
 
 /** What [builds], as its source lists them, come to for [pack]. */
 internal fun buildFactsOf(builds: List<PackBuild>, pack: PackInstance): BuildFacts =
-    BuildFacts(builds.latest(), builds.firstOrNull { it.key == pack.installedBuildKey } ?: builds.firstOrNull { it.versionNumber == pack.installedVersion })
+    BuildFacts(builds.latest(), installedBuildOf(builds, pack))
 
 /** [BuildFacts] of [pack], or null while they are read, offline, and for a pack whose source lists no builds. */
 @Composable

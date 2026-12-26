@@ -1,6 +1,8 @@
 package dev.hivens.pack.page.settings
 
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.sources.EngineSources
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
@@ -23,5 +25,14 @@ class BuildFactsTest {
         val facts = buildFactsOf(listOf(PackBuild("C"), PackBuild("B", servedAsLatest = true), PackBuild("A")), pack)
         assertEquals("B", facts.latest?.versionNumber)
         assertEquals("B", facts.installed?.versionNumber)
+    }
+
+    @Test
+    fun `of two builds of one number the installed one is the one for the pack's loader`() {
+        val forge = PackBuild("B", versionType = "alpha", id = "forge", minecraftVersion = "1.20.1", loaderName = "forge")
+        val fabric = PackBuild("B", versionType = "release", id = "fabric", minecraftVersion = "1.20.1", loaderName = "fabric")
+        val facts = buildFactsOf(listOf(forge, fabric), pack.copy(cachedManifest = CachedManifestSnapshot("1.20.1", "fabric", "0.16", 17)))
+        assertEquals("fabric", facts.installed?.id)
+        assertEquals(VersionChannel.Release, facts.installedChannel)
     }
 }

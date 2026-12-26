@@ -78,6 +78,8 @@ import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTime
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
+import dev.hivens.pack.ui.kit.installedBuildOf
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.CenteredProgress
@@ -277,15 +279,14 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     }
 
     confirmTarget?.let { preview ->
-        // The plan is absent for a source that cannot describe the change without
-        // being handed the pack; the confirmation then names the versions only.
-        val planLines = preview.plan?.let { plan ->
-            "\n" + s.text("packVersionsPlanCounts", plan.toAdd.size, plan.toUpdate.size, plan.toDelete.size) +
-                if (plan.conflicts.isNotEmpty()) "\n" + s.text("packVersionsConflicts", plan.conflicts.size) else ""
-        }.orEmpty()
+        val added by produceState(emptyList<String>(), pack.id, preview) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { addedMods(pack.folderIn(engine.paths.dataDir), engine.roster) }.getOrDefault(emptyList())
+            }
+        }
         DestructiveConfirmDialog(
             title        = s.text("packVersionsConfirmTitle"),
-            body         = s.text("packVersionsConfirmBody", installedVersion ?: "?", preview.toVersion) + planLines,
+            body         = switchWords(preview, installedBuild, builds?.firstOrNull { it.key == preview.targetKey }, added, loaderNames(), s),
             confirmLabel = s.text("packVersionSwitch"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = {
