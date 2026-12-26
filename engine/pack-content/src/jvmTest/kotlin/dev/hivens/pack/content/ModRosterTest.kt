@@ -42,11 +42,11 @@ class ModRosterTest {
 
     /**
      * A jar built for real, because the rule under test reads a manifest attribute
-     * out of one and the copies it carries. Each name it declares sits at its root
-     * holding [RUNTIME]. The other fixtures here are plain bytes under a `.jar`
+     * out of one and the copies it carries. Each name it declares sits [under] a folder
+     * of it, its root unless told otherwise, holding [RUNTIME]. The other fixtures here are plain bytes under a `.jar`
      * name, which is all a name comparison ever needed.
      */
-    private fun jarDeclaring(vararg contained: String): ByteArray {
+    private fun jarDeclaring(vararg contained: String, under: String = ""): ByteArray {
         val manifest = Manifest().apply {
             mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
             if (contained.isNotEmpty()) mainAttributes.putValue("ContainedDeps", contained.joinToString(" "))
@@ -54,12 +54,26 @@ class ModRosterTest {
         val out = ByteArrayOutputStream()
         JarOutputStream(out, manifest).use { jar ->
             contained.forEach { name ->
-                jar.putNextEntry(JarEntry(name))
+                jar.putNextEntry(JarEntry(under + name))
                 jar.write(RUNTIME)
                 jar.closeEntry()
             }
         }
         return out.toByteArray()
+    }
+
+    /** Structurize carries mXparser this way. The library went at every launch, came back at the start, and ended the game as tampered. */
+    @Test
+    fun `a library unpacked out of META-INF libraries is the pack's, and another under its name is not`() = runTest {
+        val dir = tempDir("libraries")
+        Files.createDirectories(dir.resolve("mods/1.12.2"))
+        Files.write(dir.resolve("mods/structurize.jar"), jarDeclaring("parser.jar", "other.jar", under = "META-INF/libraries/"))
+        roster.write(dir, listOf("structurize.jar"))
+        Files.write(dir.resolve("mods/1.12.2/parser.jar"), RUNTIME)
+        Files.write(dir.resolve("mods/1.12.2/other.jar"), "CHEAT".toByteArray())
+
+        assertEquals(listOf("1.12.2/other.jar"), roster.enforce(dir).removed)
+        assertTrue(Files.exists(dir.resolve("mods/1.12.2/parser.jar")))
     }
 
     @Test

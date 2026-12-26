@@ -50,7 +50,7 @@ class LauncherService(
     private val sharedAssetsDir: Path,
     private val sharedLibrariesDir: Path,
     /** What the mods of an instance are missing, said before a spawn. */
-    private val advisory: ContentAdvisory = ContentAdvisory { _, _ -> emptyList() },
+    private val advisory: ContentAdvisory = ContentAdvisory { _, _, _ -> emptyList() },
 ) : ILauncherService {
 
     private val log = LoggerFactory.getLogger(LauncherService::class.java)
@@ -169,7 +169,7 @@ class LauncherService(
         // 4a. What the mods need and do not have, said before the game is started
         // and never acted on. The loader refuses such a pack minutes later with a
         // crash that names the mod only in its report, if at all.
-        warnAboutDependencies(clientRootPath, manifest.loaderName, onLog)
+        warnAboutDependencies(clientRootPath, manifest.loaderName, mcVersion, onLog)
 
         // 4b. FML's loading screen, set for this launch and put back when the game
         // exits. A config that could not be written leaves the screen as the pack
@@ -262,9 +262,9 @@ class LauncherService(
      * meets. A scan that fails is logged and left: the check is advice, and a
      * folder the scanner cannot read is no reason to stop the launch.
      */
-    private suspend fun warnAboutDependencies(clientRootPath: Path, loader: String, onLog: (String, LauncherLogType) -> Unit) {
+    private suspend fun warnAboutDependencies(clientRootPath: Path, loader: String, mcVersion: String, onLog: (String, LauncherLogType) -> Unit) {
         val lines = try {
-            advisory.warnings(clientRootPath, loader)
+            advisory.warnings(clientRootPath, loader, mcVersion)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

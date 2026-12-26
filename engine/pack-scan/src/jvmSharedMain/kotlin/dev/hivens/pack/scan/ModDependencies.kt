@@ -57,14 +57,14 @@ sealed interface DependencyIssue {
  * A requirement is met by any enabled archive providing the id, nested jars
  * included, so a library bundled inside another mod counts as installed.
  *
- * [packLoader] picks which of a multi-loader jar's manifests is read: the one the
- * pack's loader reads, see [manifestsFor]. Null reads them all.
+ * [packLoader] on [mcVersion] picks which of a multi-loader jar's manifests is read:
+ * the one the pack's loader reads, see [manifestsFor]. Null reads them all.
  */
-fun dependencyIssues(items: List<InstalledContent>, packLoader: String?): Map<ContentRef, List<DependencyIssue>> {
+fun dependencyIssues(items: List<InstalledContent>, packLoader: String?, mcVersion: String? = null): Map<ContentRef, List<DependencyIssue>> {
     val mods = items.filter { it.kind == ContentKind.Mod && it.enabled }
     val providers = HashMap<String, MutableList<String?>>()
     for (mod in mods) for (p in mod.provides) providers.getOrPut(p.id.lowercase()) { mutableListOf() } += p.version
-    val accepted = manifestsFor(packLoader)
+    val accepted = manifestsFor(packLoader, mcVersion)
     val out = LinkedHashMap<ContentRef, List<DependencyIssue>>()
     for (mod in mods) {
         val requires = if (accepted == null) {
@@ -90,15 +90,19 @@ fun dependencyIssues(items: List<InstalledContent>, packLoader: String?): Map<Co
 
 /**
  * The manifests [packLoader] reads, most specific first, or null when it is not
- * known and every manifest counts. Quilt loads Fabric mods, NeoForge reads a
- * Forge mods.toml on the versions it shared with Forge, and the Forge forks read
- * Forge's. A loader that reads none of them (vanilla, LiteLoader) checks nothing.
+ * known and every manifest counts. Quilt loads Fabric mods, and the Forge forks read
+ * Forge's. NeoForge took a manifest of its own with 1.20.5 and reads no `mods.toml` from
+ * then on, where the needs of a jar's Forge half are not the pack's. A loader that reads
+ * none of them (vanilla, LiteLoader) checks nothing.
+ *
+ * This is about the files in a jar. Whose builds a pack takes is another question, asked
+ * of the names a source publishes under.
  */
-internal fun manifestsFor(packLoader: String?): List<String>? = when (packLoader?.trim()?.lowercase()) {
+internal fun manifestsFor(packLoader: String?, mcVersion: String? = null): List<String>? = when (packLoader?.trim()?.lowercase()) {
     null, "" -> null
     "fabric", "legacy-fabric" -> listOf("fabric")
     "quilt" -> listOf("quilt", "fabric")
-    "neoforge" -> listOf("neoforge", "forge")
+    "neoforge" -> if (mcVersion.isNullOrBlank() || VersionRanges.compare(mcVersion, NEOFORGE_OWN_MANIFEST).let { it == null || it < 0 }) listOf("neoforge", "forge") else listOf("neoforge")
     "forge", "cleanroom", "lwjgl3ify" -> listOf("forge")
     else -> emptyList()
 }
@@ -107,10 +111,13 @@ internal fun manifestsFor(packLoader: String?): List<String>? = when (packLoader
  * Ids every loader satisfies itself, which no archive in `mods/` provides.
  * MixinExtras is one too: Fabric Loader and NeoForge ship it built in.
  */
-private val PLATFORM_IDS = setOf(
+internal val PLATFORM_IDS: Set<String> = setOf(
     "minecraft", "java", "forge", "neoforge", "fml", "javafml", "lowcodefml", "mcp",
     "fabricloader", "fabric-loader", "quilt_loader", "quilt-loader", "mixinextras",
 )
+
+/** The game version from which NeoForge reads `neoforge.mods.toml` alone. */
+private const val NEOFORGE_OWN_MANIFEST = "1.20.5"
 
 /**
  * Version comparison and range matching, lenient by design: every answer is

@@ -117,7 +117,8 @@ class ContentScanCache(
         // 3: every loader the archive declares, and every game version it names.
         // 4: the ids an archive provides, nested jars included, and its requirements.
         // 5: requirements per manifest, a template [[mods]] header, nested-only jars.
-        const val FORMAT = 5
+        // 6: the ids every loader satisfies itself are not requirements.
+        const val FORMAT = 6
     }
 }
 

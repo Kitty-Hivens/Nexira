@@ -16,7 +16,7 @@ val scanner = InstanceContentScanner(cache)
 
 val items = scanner.scan(instanceDir)              // mods, resource packs and shader packs
 val one = scanner.read(file, ContentKind.Mod)      // one archive, the same answer
-val missing = dependencyIssues(items, "neoforge")  // by the mod that needs it
+val missing = dependencyIssues(items, "neoforge", "1.21.1")  // by the mod that needs it
 ```
 
 ## What to know

@@ -48,8 +48,8 @@ internal object ModArchives {
      * space-separated list and wraps at 72 bytes, which splits names across lines
      * in the middle of a word.
      *
-     * A name with a path separator in it is dropped. The attribute names files at
-     * the jar's root, and anything else is either malformed or an attempt to
+     * A name with a path separator in it is dropped. The attribute names files
+     * alone, see [readContained] for where they lie, and anything else is either malformed or an attempt to
      * describe somewhere the extraction does not go.
      */
     fun containedDeps(jar: Path): Set<String> =
@@ -67,13 +67,16 @@ internal object ModArchives {
         }.getOrDefault(emptySet())
 
     /**
-     * Reads the copy of [name] that [jar] carries at its root, the bytes FML writes out when it unpacks a
-     * contained dependency, through [read]. Null when the jar carries no such entry.
+     * Reads each copy of [name] that [jar] carries where FML takes a contained dependency from, the bytes it writes out
+     * as it unpacks one, through [read]. Empty when the jar carries none.
      */
-    fun <T> readContained(jar: Path, name: String, read: (InputStream) -> T): T? =
+    fun <T> readContained(jar: Path, name: String, read: (InputStream) -> T): List<T> =
         JarFile(jar.toFile()).use { archive ->
-            archive.getJarEntry(name)?.let { entry -> archive.getInputStream(entry).use(read) }
+            CONTAINED_IN.mapNotNull { archive.getJarEntry(it + name) }.map { entry -> archive.getInputStream(entry).use(read) }
         }
+
+    /** The folders of a jar its contained dependencies lie in: its root, and where later builds of Forge 1.12.2 look as well. */
+    private val CONTAINED_IN = listOf("", "META-INF/libraries/")
 
     private const val CONTAINED_DEPS = "ContainedDeps"
 }

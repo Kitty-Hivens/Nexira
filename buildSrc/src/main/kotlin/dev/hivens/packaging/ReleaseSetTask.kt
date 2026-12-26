@@ -26,7 +26,8 @@ import javax.inject.Inject
  * ```
  * <outputDir>/files/runtime/...   the runtime image
  * <outputDir>/files/lib/<jar>     the classpath, every jar on its own
- * <outputDir>/files/classpath     the jars in classpath order, one path within files/ per line
+ * <outputDir>/files/lib/classpath.jar  names the jars beside it in classpath order and holds nothing else
+ * <outputDir>/files/classpath     the class path the set is started with, that one jar
  * <outputDir>/files/launch.args   the JVM options, one per line
  * <outputDir>/layers.json         {"runtime": [...], "libraries": [...], "app": [...]}, paths within files/
  * ```
@@ -36,6 +37,10 @@ import javax.inject.Inject
  * repository published them, so the same library is the same file in every release. The classpath is written out in
  * one order, the launcher's own jar first and then resolution order, rather than left to a wildcard the system lists
  * in any order, so where two jars hold one class the same one wins on every start.
+ *
+ * That order stands in the manifest of one jar and not in `classpath`, because the installed launcher puts every line of
+ * that file on a command line by its full path, and Windows refuses one as long as some three hundred paths make. A
+ * launcher already installed cannot be changed, and what it reads out of the set can.
  *
  * The launch options are checked against the flags the runtime's class-data archive was dumped under, the way the
  * other launchers agree with it by construction: a mismatch would cost the archived module graph on every start.
@@ -93,7 +98,7 @@ abstract class ReleaseSetTask : DefaultTask() {
             into(files.resolve("runtime"))
         }
 
-        val taken = HashSet<String>()
+        val taken = hashSetOf(CLASSPATH_JAR)
         fun place(jar: File): String {
             val name = uniqueName(jar, taken)
             jar.copyTo(lib.resolve(name))
@@ -111,8 +116,10 @@ abstract class ReleaseSetTask : DefaultTask() {
             if (jar in own) app += path else libraries += path
         }
 
-        files.resolve(CLASSPATH).writeText(order.joinToString("\n", postfix = "\n"))
+        ClassPathJar.write(lib.resolve(CLASSPATH_JAR), order.map { it.removePrefix("lib/") })
+        files.resolve(CLASSPATH).writeText("lib/$CLASSPATH_JAR\n")
         files.resolve(LAUNCH_ARGS).writeText(launchArgs.get().joinToString("\n", postfix = "\n"))
+        app += "lib/$CLASSPATH_JAR"
         app += CLASSPATH
         app += LAUNCH_ARGS
 
@@ -126,7 +133,7 @@ abstract class ReleaseSetTask : DefaultTask() {
                 "  ${quote(id)}: [" + paths.joinToString(", ") { quote(it) } + "]"
             },
         )
-        logger.lifecycle("releaseSet: ${libraries.size} library jars and ${app.size - 2} of the launcher's own in $out")
+        logger.lifecycle("releaseSet: ${libraries.size} library jars and ${app.size - 3} of the launcher's own in $out")
     }
 
     private fun quote(text: String): String = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -146,5 +153,6 @@ abstract class ReleaseSetTask : DefaultTask() {
     private companion object {
         const val LAUNCH_ARGS = "launch.args"
         const val CLASSPATH = "classpath"
+        const val CLASSPATH_JAR = "classpath.jar"
     }
 }

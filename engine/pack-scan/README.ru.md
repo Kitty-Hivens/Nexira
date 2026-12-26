@@ -16,7 +16,7 @@ val scanner = InstanceContentScanner(cache)
 
 val items = scanner.scan(instanceDir)              // моды, ресурспаки и шейдеры
 val one = scanner.read(file, ContentKind.Mod)      // один архив, тот же ответ
-val missing = dependencyIssues(items, "neoforge")  // по моду, которому не хватает
+val missing = dependencyIssues(items, "neoforge", "1.21.1")  // по моду, которому не хватает
 ```
 
 ## Что важно знать

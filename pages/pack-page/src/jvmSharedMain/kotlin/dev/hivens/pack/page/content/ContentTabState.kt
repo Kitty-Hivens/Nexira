@@ -248,7 +248,7 @@ internal class ContentTabState(
      * toggle.
      */
     val dependencyProblems: Map<ContentRef, List<DependencyIssue>> by derivedStateOf {
-        dependencyIssues(items.orEmpty(), instance.cachedManifest?.loaderName)
+        dependencyIssues(items.orEmpty(), instance.cachedManifest?.loaderName, instance.cachedManifest?.minecraftVersion)
     }
 
     /** The name of whatever provides mod id [id], for a sentence about it, or the id itself. */

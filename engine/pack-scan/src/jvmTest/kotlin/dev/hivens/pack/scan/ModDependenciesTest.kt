@@ -156,6 +156,15 @@ class ModDependenciesTest {
         assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge").isNotEmpty())
     }
 
+    /** The needs of a jar made for Forge alone were asked of a NeoForge pack that no longer reads them. */
+    @Test
+    fun `neoforge reads forge manifests until it has one of its own`() {
+        val forgeOnly = mod("g.jar", emptyList(), listOf(ModRequirement("lib", emptyList(), RangeScheme.Maven, "forge")))
+        for (shared in listOf("1.20.1", "1.20.4")) assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge", shared).isNotEmpty(), shared)
+        for (own in listOf("1.20.5", "1.21.1", "26.3")) assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge", own).isEmpty(), own)
+        assertTrue(dependencyIssues(listOf(forgeOnly), "forge", "1.21.1").isNotEmpty())
+    }
+
     @Test
     fun `mixinextras is the loader's`() {
         val needs = mod("a.jar", emptyList(), listOf(ModRequirement("mixinextras", listOf(">=0.3.0"), RangeScheme.Fabric, "fabric")))

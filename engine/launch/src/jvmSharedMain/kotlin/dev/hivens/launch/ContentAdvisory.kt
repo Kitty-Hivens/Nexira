@@ -14,5 +14,6 @@ import java.nio.file.Path
  * the launch, and the caller logs it and goes on.
  */
 fun interface ContentAdvisory {
-    suspend fun warnings(clientDir: Path, loader: String): List<String>
+    /** Of the instance in [clientDir], which runs [loader] on [mcVersion]. */
+    suspend fun warnings(clientDir: Path, loader: String, mcVersion: String): List<String>
 }

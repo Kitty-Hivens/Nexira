@@ -151,7 +151,7 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
                 ?: runCatching { el.jsonObject["name"]?.jsonPrimitive?.contentOrNull }.getOrNull()
         }
         val dependsObject = root["depends"]?.let { runCatching { it.jsonObject }.getOrNull() }
-        val depends = dependsObject?.keys?.toList().orEmpty().filterNot { it in PLATFORM_DEPS }
+        val depends = dependsObject?.keys?.toList().orEmpty().filterNot { isPlatform(it) }
         return ArchiveMeta(
             name, version, description, iconPath?.let { readEntryBytes(zip, it) },
             homepageUrl = homepage, license = firstString(root["license"]), authors = authors, dependencies = depends,
@@ -194,7 +194,7 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
                 runCatching { el.jsonObject["id"]?.jsonPrimitive?.contentOrNull }.getOrNull()
                     ?: runCatching { el.jsonPrimitive.contentOrNull }.getOrNull()
             }
-            .filterNot { it in PLATFORM_DEPS }
+            .filterNot { isPlatform(it) }
         // The minecraft entry, whose range is the fact the dependency list drops.
         val minecraft = dependsArray.firstNotNullOfOrNull { el ->
             runCatching {
@@ -450,8 +450,8 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
 
         val ICON_CANDIDATES = listOf("icon.png", "pack.png", "logo.png", "icon.jpg", "logo.jpg")
 
-        // Platform and loader ids that are always present and add no signal to a "requires" list.
-        val PLATFORM_DEPS = setOf("minecraft", "java", "fabricloader", "quilt_loader", "quilted_fabric_api")
+        /** Ids that are always present and add no signal to a "requires" list: the platform's, and the API Quilt packs carry. */
+        fun isPlatform(id: String): Boolean = id.lowercase() in PLATFORM_IDS || id == "quilted_fabric_api"
 
         /** `key = "value"` / `key = 'value'`, each quote style closed by its own kind. */
         fun tomlString(prefix: String) = Regex("""$prefix\s*=\s*(?:"([^"]*)"|'([^']*)')""")

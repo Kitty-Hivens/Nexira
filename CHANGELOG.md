@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### An update starts on Windows
+
+- The class path of a set is one jar, `lib/classpath.jar`, whose manifest names the others in their order (`ReleaseSetTask`, `ClassPathJar`). The installed launcher puts every line of the set's `classpath` on a command line by its full path, some 330 of them since 2.5.0, which came to more than the 32767 characters Windows takes for a user name of three letters or more. The set did not start, was given up, and the installed version ran again. The change is in the set, so launchers already installed start it.
+
 ### A project belongs to its source
 
 - `ProjectRef(source, id)` names a project wherever one is named: `ProjectTarget.Catalogue`, `InstallSubject`, `WarmProject`, `VersionDependency`. An id alone was looked up at Modrinth, whichever source had listed it.
@@ -35,6 +39,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A project source is refused by the rules a pack source is: an id the launcher keeps, one a module compiled in declares, or one another module brought first.
 - A dependency on a build's page opens its project directly. It went through a Modrinth address made for the purpose.
 - `ModrinthClient.searchProjects` and `newestMatchingVersion` are gone, called by nobody and replaced by `chooseBuild`.
+
+### A library a mod of the pack unpacks
+
+- `ModRoster` knows a contained dependency that lies in `META-INF/libraries/` of its jar, where Forge 1.12.2 takes one from as well as from the root. It is matched by its bytes as before. Structurize carries mXparser there: each launch of RPG removed it from `mods/1.12.2/`, the loader wrote it again, and the game was ended as tampered.
+
+### Faults of the interface that were open
+
+- The needs a jar states for Forge are not asked of a NeoForge pack from 1.20.5 on, which reads no `mods.toml`. The ids a loader satisfies itself are one list in place of two of different length.
 
 ### The mirror counts downloads of its builds
 

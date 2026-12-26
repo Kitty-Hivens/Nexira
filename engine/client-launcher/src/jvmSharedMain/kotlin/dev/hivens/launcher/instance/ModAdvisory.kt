@@ -5,6 +5,7 @@ import dev.hivens.pack.scan.DependencyIssue
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.launch.ContentAdvisory
+import java.nio.file.Path
 
 /**
  * [ContentAdvisory] over what is actually in an instance's `mods/`: scans the folder, works out which requirements
@@ -16,8 +17,8 @@ import dev.hivens.launch.ContentAdvisory
  */
 class ModAdvisory(private val scanner: InstanceContentScanner = InstanceContentScanner()) : ContentAdvisory {
 
-    override suspend fun warnings(clientDir: java.nio.file.Path, loader: String): List<String> =
-        dependencyIssues(scanner.scanMods(clientDir), loader)
+    override suspend fun warnings(clientDir: Path, loader: String, mcVersion: String): List<String> =
+        dependencyIssues(scanner.scanMods(clientDir), loader, mcVersion)
             .flatMap { (ref, issues) -> issues.map { describe(ref, it) } }
 
     private fun describe(ref: ContentRef, issue: DependencyIssue): String {

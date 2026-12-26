@@ -481,15 +481,14 @@ class ModRoster(
     private fun unpackedFrom(carrier: Path, file: Path, rel: Path, name: String, loaderAtWork: Boolean): Relocation {
         val match = runCatching {
             fileOpRetry("roster unpacked $name") {
-                openForDigest(file).use { written -> ModArchives.readContained(carrier, name) { packed -> compareCopy(written, packed) } }
+                ModArchives.readContained(carrier, name) { packed -> openForDigest(file).use { written -> compareCopy(written, packed) } }
             }
         }.onFailure {
             log.warn("mods roster: {} would not open to be compared with {}, kept and left unchecked: {}", rel.joinToString("/"), carrier.fileName, it.toString())
         }.getOrElse { return Relocation.UNREADABLE }
-        return when (match) {
-            CopyMatch.SAME -> Relocation.PACK_MOD
-            CopyMatch.START -> if (loaderAtWork) Relocation.PACK_MOD else Relocation.NOT_PACK_MOD
-            CopyMatch.DIFFERENT, null -> Relocation.NOT_PACK_MOD
+        return when {
+            CopyMatch.SAME in match || (loaderAtWork && CopyMatch.START in match) -> Relocation.PACK_MOD
+            else -> Relocation.NOT_PACK_MOD
         }
     }
 
