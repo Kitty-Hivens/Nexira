@@ -79,7 +79,7 @@ So 1.5 packs run in a degraded state rather than not at all, which is why LiteLo
 2. Open it and allow installing apps from that source when Android asks
 3. Install and open Nexira
 
-It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 to 26.2, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop. From 26.3 on Minecraft opens its window through SDL, which there is no build of for a phone yet, so those versions are refused there by name.
+It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 to 26.3, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop. From 26.3 on Minecraft opens its window through SDL, and the launcher brings a build of it for the phone. A gamepad does not work in those versions yet, links in the game do not open, and the game draws through OpenGL there, not Vulkan.
 
 ## First launch
 
