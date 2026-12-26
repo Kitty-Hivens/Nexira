@@ -20,6 +20,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /** What a wallpaper file is read as, and the copy kept of a picture taller than the screen. */
 class WallpaperReaderTest {
@@ -96,6 +97,16 @@ class WallpaperReaderTest {
         assertNull(reader.read(clip, 1000))
         media = listOf(Media("broken") { error("broken") }, Media("other") { false }, video)
         assertSame(video, assertIs<WallpaperFile.Brought>(reader.read(clip, 1000)).media)
+    }
+
+    /** The failure went through the interface, which fell at every start. */
+    @Test
+    fun `a file that is there and cannot be read is nothing`() {
+        val picture = png("held.png", 40, 800)
+        assumeTrue(Files.getFileStore(picture).supportsFileAttributeView("posix"))
+        Files.setPosixFilePermissions(picture, emptySet())
+        assumeTrue(!Files.isReadable(picture), "the superuser reads everything")
+        assertNull(reader.read(picture, 1000))
     }
 
     @Test

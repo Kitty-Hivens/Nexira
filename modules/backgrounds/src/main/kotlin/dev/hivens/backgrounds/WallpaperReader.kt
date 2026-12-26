@@ -37,7 +37,15 @@ internal class WallpaperReader(
     private val media: () -> List<WallpaperMedia>,
     private val codec: Rasters? = Rasters.found,
 ) {
-    fun read(file: Path, maxHeight: Int): WallpaperFile? {
+    /** What [file] is, or null where nothing draws it or it cannot be read: a file in a cloud with no network, or one another program holds. */
+    fun read(file: Path, maxHeight: Int): WallpaperFile? = try {
+        readIt(file, maxHeight)
+    } catch (e: IOException) {
+        log.warn("The wallpaper {} could not be read", file, e)
+        null
+    }
+
+    private fun readIt(file: Path, maxHeight: Int): WallpaperFile? {
         val copy = copyOf(file, maxHeight)
         copy?.let(::decodeCopy)?.let { return WallpaperFile.Still(it) }
         val picture = pictureIn(file)

@@ -161,6 +161,9 @@ class WindowSessionTest {
         recorder.snapshot()
         state.value = WindowState(width = 2560, height = 1440, visibility = WindowVisibility.Fullscreen)
         assertEquals(normal.copy(maximized = true), recorder.snapshot(), "it filled the work area before")
+
+        state.value = WindowState(width = 2560, height = 1400, visibility = WindowVisibility.Minimized)
+        assertEquals(normal.copy(maximized = true), recorder.snapshot(), "closed from the taskbar it was maximized too")
     }
 
     /** A scale the windowing system has not answered yet counts as one, never as zero. */

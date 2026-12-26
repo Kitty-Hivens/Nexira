@@ -13,4 +13,4 @@ Add `nexira.backgrounds.skinema` beside `nexira.backgrounds`. The widget `bg.aud
 - **Its cover is the one the file carries**, or a frame of the clip that is not one colour.
 - **Unlinking gives the channel back without starting anything.**
 - **The window is drawn as often as the clip has a frame**, not as often as the screen refreshes. A clip that is not linked stands still in a window nobody sees.
-- **A video taller than the screen is made smaller once**, where the natives have an encoder. A phone plays it as it is.
+- **A video taller than the screen is made smaller once**, where the natives have an encoder, and as it is where they have none.

@@ -74,6 +74,7 @@ import kotlin.system.exitProcess
  * person is asked first, and a version that is ready is started from here. Closing the dialog leaves the update going.
  *
  * A critical or mandatory update cannot be closed from the backdrop, and a mandatory one offers to quit instead of later.
+ * A critical one holds the person until they ask for it and no longer: with no network it would hold them for good.
  * One that did not start holds nobody, and is given another start where the person asks for it.
  */
 @Composable
@@ -88,7 +89,7 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
     val phase = view.phase
     val givenUp = phase as? UpdatePhase.RolledBack
     val mandatory = (view.urgency as? UpdateUrgency.Mandatory)?.takeIf { givenUp == null }
-    val blocking = view.urgency != UpdateUrgency.Normal && givenUp == null
+    val blocking = mandatory != null || view.urgency == UpdateUrgency.Critical && phase == UpdatePhase.Available
     val ready = phase == UpdatePhase.Ready
     val working = phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.WaitingForNetwork
 

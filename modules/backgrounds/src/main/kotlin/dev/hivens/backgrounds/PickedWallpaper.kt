@@ -103,11 +103,16 @@ internal class PickedWallpaper(
         return copy
     }
 
-    /** Clears [folder] of every copy but [keep]. The scaled pictures are the reader's to replace. */
+    /**
+     * Clears [folder] of every copy but [keep]. The scaled pictures are the reader's to replace. One still held, as Windows
+     * holds the video that plays until now, stays for the next time.
+     */
     private fun sweep(keep: Path?) {
         if (!Files.isDirectory(folder)) return
         Files.newDirectoryStream(folder) { it.isRegularFile() && it.name != keep?.name && !it.name.startsWith(WallpaperReader.COPY_PREFIX) }.use { left ->
-            left.forEach { val _ = Files.deleteIfExists(it) }
+            left.forEach { copy ->
+                val _ = runCatching { Files.deleteIfExists(copy) }.onFailure { log.info("{} is held and stays for now: {}", copy.name, it.toString()) }
+            }
         }
     }
 

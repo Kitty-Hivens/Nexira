@@ -28,7 +28,9 @@ class NexiraActivity : ComponentActivity() {
         // before anything composes. The shell reads it first thing anyway, so the frame waits no longer.
         val _ = graph.get<LevelScope>()
         val metrics = resources.displayMetrics
-        Screens.publish(listOf(ScreenFacts(metrics.widthPixels, metrics.heightPixels, metrics.density, display.refreshRate)))
+        // As it is held upright, whichever way it is held now: a wallpaper is made for this height once, and the phone turns.
+        val (narrow, tall) = listOf(metrics.widthPixels, metrics.heightPixels).sorted()
+        Screens.publish(listOf(ScreenFacts(narrow, tall, metrics.density, display.refreshRate)))
         setContent { AndroidShell(graph) }
     }
 }

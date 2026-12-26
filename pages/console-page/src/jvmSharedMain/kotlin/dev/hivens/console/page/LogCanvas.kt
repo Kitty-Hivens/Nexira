@@ -82,6 +82,8 @@ internal class LogCanvasState internal constructor(val measurer: TextMeasurer) {
                       else ConstantHeightIndex(lineHeightPx).also { it.reset(count, lineHeightPx) }
         lastCount = count
         maxLineWidthPx = 0
+        // Nothing moves sideways while lines wrap, so where it stood before would cut them all.
+        if (wrap) hOffsetPx = 0f
     }
 
     /** React to a line-count change WITHOUT dropping measured heights on a pure

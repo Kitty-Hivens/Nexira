@@ -142,8 +142,8 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
     /** The record as the window is now, or null before it has had a normal frame at all. */
     fun snapshot(): SavedWindow? {
         val now = window.state.value
-        // The full screen is somewhere a window goes for a while, so how it stood before is what it is left as.
-        if (now.visibility != WindowVisibility.Fullscreen) maximized = now.maximized
+        // The full screen and the taskbar are somewhere a window goes for a while, so how it stood before is what it is left as.
+        if (now.visibility != WindowVisibility.Fullscreen && now.visibility != WindowVisibility.Minimized) maximized = now.maximized
         if (now.visibility == WindowVisibility.Normal && now.visible && now.width > 0 && now.height > 0) {
             // The size a window REPORTS is pixels, and what is recorded here is the frame it stood in on the
             // desktop, which is the desktop's own units: it is compared against work areas and handed back as the

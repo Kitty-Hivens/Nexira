@@ -251,12 +251,57 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A repair of a mirror pack put the build's worlds, server list and configs over the player's. It leaves the first two alone, and a file outside `mods/` that differs is kept beside the build's as `<name>.old`.
 - A launch that finds the mods out of line asks for `PackRepairer.repairForLaunch`: the mods and what is missing. It ran the whole repair, so configs were reset by pressing Play.
 - A file the player had before a build began to ship its like is a conflict for `UpdateReconciler`, and the build's goes beside it as `.new`. It was overwritten.
+- A snapshot links archives alone and copies the rest, and so does a restore. The game and its mods write `options.txt` and configs in place, so through a link the snapshot changed with them and a restore gave back what was played since.
 - A restore point leaves worlds as they are, and gives back a file of the player's that a later build took the place of. It put the world of the day of the update back, and removed the file.
 - `SnapshotRollback` goes through `ApplyGuard`: what stands before a restore is a restore point itself, and a restore cut short is undone at the next start.
 - A rollback of an interrupted update that fails is tried at three starts. One failure left the pack between two builds for good.
 - The pass of automatic updates reads `followLatest` again before it applies. A pack rolled back while the pass was on its way got the undone build again.
 - A file a build renamed by its letters alone is not deleted after it was placed, on Windows and macOS, where both names are one file.
 - An `.mrpack` is fetched over https alone, as the format has it. An address of any other kind had the launcher ask a host on the person's own network.
+
+### The player, the interface's sounds and what a feed tells
+
+- The volume and the repeat of a channel nobody holds are those of the player that opens files. With nothing loaded the slider moved nothing and stood at full.
+- A step off a track that cannot be played plays the next one. It was loaded and stayed silent.
+- The end of a queue gives the channel back to a linked wallpaper, as a stop does. The wallpaper stayed mute.
+- A play the system refuses without a word, as a phone does during a call, is shown as paused three seconds later. It stood as playing.
+- A wallpaper set to play once is shown so in the player. It was shown as one that repeats.
+- `SoundMixer` asks for a line again ten seconds after none could be had, and a loop goes on in the new one. One start of the sound server anew took the interface's sounds away until the launcher was started again.
+- `Media3Playback` publishes what it saw only over what it saw it on. A file loaded at that moment could be hidden by the state of the one before for good.
+- On a phone `PlaybackLink` binds `PlaybackService` once something plays. Only a probe of the debug build did, so in a release music had no notification and stopped soon after the launcher left the screen.
+- A failure of a news feed names its host alone. The whole address went into the log, and the address of a private feed is the key to it.
+- The news of the packs fail where not one source answers. It was an empty page, held for an hour.
+
+### A start with no network, and the Java of a pack
+
+- With no network the launcher is signed in as the stored account and goes on trying, and a launch looks at the session by itself. It was signed out, and Play asked for a sign-in that needs the same network. `SessionChecks.turn` keeps the start's sign-in and a launch's from being made side by side, where the second retires what the first got.
+- An account with no password kept goes on where its service could not be asked. It was signed out until the next start.
+- A licence is played as itself while Microsoft's services are down, as it is with no network. Statistics and advancements went to the uuid of the name.
+- The Java the author of a mirror pack names is taken only if the game runs on it and there is a build of it. The mirror gives a new pack Java 8 until its author picks another, and such a pack on 1.17 or later did not start.
+- A path of Java in quotes, as Windows copies it, is read without them. It failed the launch.
+- A mod switched while its pack is updated is switched under the name the new build gives it. It was off in the list and loaded all the same.
+- A resource pack that replaced one the running game holds, on Windows, is installed. It was called failed with both files there.
+- `[CRITICAL]` holds the person at the offer of an update alone. Trying one again that had not started, with no network, locked the launcher under a dialog with no way out.
+
+### What the wallpaper and the window remember
+
+- A wallpaper that is there and cannot be read, a file kept in a cloud for one, leaves the colour of the page. The failure took the interface down at every start.
+- A video a phone took upright is made smaller as it is seen. The copy lay on its side.
+- On a phone a wallpaper is made for the screen held upright, however it was held at the start.
+- On Windows a copy the player still holds no longer stops the others from being cleared, nor is the change told as failed.
+- A window closed while minimized remembers that it was maximized.
+- The log stands at its left edge when wrapping is switched on.
+
+### What a notice, a server and a narrow screen say
+
+- `NoticeCall.otherwise` is what a button runs where nothing answers its command, and `profile-page-api` 2.1 has `ProfilePage.Open`. The sign-in on a notice of a launch opens the card of accounts, and the profile in a layout that has none, as one kept from 2.5.2.
+- A server that does not answer at its name is not called silent on a phone, which has no way to ask for its record: it may stand elsewhere.
+- The tile of a server on a narrow screen has who plays under the name. The name had a few letters left.
+- The home and the library have narrow margins under 480 dp of width, so a launch has room for its words.
+- The titles of the news, the folders of worlds and the names of players are drawn with a font for their script.
+- `Nbt.read` counts what the tags take in memory. A list of millions of empty compounds is a byte each in the file, and a `level.dat` made of them took the whole heap at every start.
+- The reset of the settings in recovery drops what an earlier build kept for effects, as the reset of the appearance does.
+- `tests.yml` runs `check-android-api.py` and `android-links.py` after the APK. The second reads only the jars that go to both platforms, since a module with sources for Android is compiled against it.
 
 ### The console on a phone, the home's shelf, the right rail
 
@@ -303,14 +348,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The second factor is recorded on the account that has it. `markTwoFactor` and `clearTwoFactor` changed every account of the provider.
 - An account signed in without being kept can be played as. A pack that needs a licence was refused to one.
 - `SignInNeed` of the packs API names any provider, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
-- `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry starts with no token, where it was handed the session of whoever is shown.
+- `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry is refused with the reason, where it was handed the session of whoever is shown.
 
 ### Resource and shader packs are selected in the game
 
 - The launcher has no switch for a resource or a shader pack, in the Content tab or in a pack's settings, whatever source the pack came from. Such a file does nothing until it is selected in the game, and the switch renamed it to `.disabled`: 1.12.2 kept the selection over that, later versions drop a missing pack from it. A mod keeps its switch, since a loader runs whatever lies in `mods/`.
-- `OffPacks.putBack` gives a pack that lies under its `.disabled` name its own name back, at a launch, an update, a repair and as the Content tab opens, and takes it out of `resourcePacks` in `options.txt`, so it does not come on by itself. An update of a Modrinth pack fetched the file a second time beside such a one.
+- `OffPacks.putBack` gives a pack that lies under its `.disabled` name its own name back, at a launch, an update, a repair and as the Content tab opens, and takes it out of `resourcePacks` in `options.txt`, or out of the choice of OptiFine, Iris or Oculus, so it does not come on by itself. An update of a Modrinth pack fetched the file a second time beside such a one.
 - The `required` flag of the mirror's assets decides nothing in the launcher. `SmrtAssetEntry.toggleable` is gone.
-- The player's `resourcePacks` line stays when an update of a pack changes other lines of `options.txt`. A version that selects other packs than the one before it has its own selection. What the installed build selects is kept in `.nexira-resourcepacks` by `ResourcePackChoice`, since the game rewrites `options.txt` on every exit. An instance from before that takes the file of the pack once, as it did.
+- The player's `resourcePacks` line stays when an update of a pack changes other lines of `options.txt`. A version that selects other packs than the one before it has its own selection. What the installed build selects is kept in `.nexira-resourcepacks` by `ResourcePackChoice`, since the game rewrites `options.txt` on every exit. An instance from before that keeps the player's selection.
 
 ### A source says what its builds contain
 
@@ -486,7 +531,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `widget-api` 10. Every jar has to be built again.
 - `NoticeKeys`, `Notice`, `NoticeAction` and `NoticeSeverity` are gone. Nothing posted through them. A module posts through `notices-api`, whose buttons are data.
-- `decor-api` 1.0 carries `ScreenEffect` and `ParticleContribution` under their old names, and a jar that brings one names `nexira.decor` in its manifest and in the name of the service file. `decor` takes them, draws them and keeps what the person set in `settings/decor.json`. The host did all three, and `widget-modules.json` no longer holds the settings of effects: what was set for an effect of a jar is not carried over.
+- `decor-api` 1.0 carries `ScreenEffect` and `ParticleContribution` under their old names, and a jar that brings one names `nexira.decor` in its manifest and in the name of the service file. `decor` takes them, draws them and keeps what the person set in `settings/decor.json`. The host did all three, and `widget-modules.json` no longer holds the settings of effects: what it holds of them is carried over at the first start (`carryOver`).
 - `file-picker-api` 1.0 carries what asks the person for files: `FileRequest`, `PickedFile`, `pickFiles`, `PickedCopies`, and `FilePickerKeys.Pick`, which was `WindowKeys.PickFiles`. `file-picker` answers it on a desktop over `file-dialog-api` and `file-picker-android` on a phone with the system's picker. The host opened both dialogs itself.
 - `system-api` 2.3: `HostSystemKeys.Window`, the number of the window in the windowing system, which a dialog stands over. `background-api` 3.0: `WallpaperIntake.take` takes the picked file of the new API.
 - `DerivedWidgets` is a kind of contribution by which a module compiled in makes widgets of what a jar brings. The host made `<module>.particles.<id>` by hand and knows no particles now. A saved layout finds the same kinds.
