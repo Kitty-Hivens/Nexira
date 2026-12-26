@@ -279,6 +279,8 @@ internal class LauncherUpdate(
             delay(floorEvery)
             if (!settings().mandatory) continue
             if (state.value.urgency is UpdateUrgency.Mandatory) continue
+            // Nothing to hurry for: nothing newer can be had here, and the planned check finds it once it can.
+            if (state.value.phase == UpdatePhase.NotBuiltHere) continue
             try {
                 if (feed.floorAbove(running)) {
                     log.warn("update: the project's floor is above {}, asking now", running)

@@ -163,7 +163,7 @@ private fun Masthead(s: Strings) {
  * The version that runs and when its commit was made, on one quiet line, and the newer one where the launcher's own
  * update knows of it. The update's dialog says the rest, so this only opens it, named for where the update stands: one
  * that is ready says so, one that has to be installed is drawn as the warning it is, and one that did not start is not
- * offered.
+ * offered. One with no build for this computer is a line and no button.
  */
 @Composable
 private fun Build(s: Strings) {
@@ -186,6 +186,11 @@ private fun Build(s: Strings) {
     val target = view.target ?: return
     if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return
     val named = "v" + target.removePrefix("v")
+    if (view.phase == UpdatePhase.NotBuiltHere) {
+        Spacer(Modifier.height(12.dp))
+        NxText(s.text("aboutNewVersionNotBuilt", named), style = NxType.bodySmall, color = NxInk.quiet, textAlign = TextAlign.Center)
+        return
+    }
     val ready = view.phase == UpdatePhase.Ready
     val givenUp = view.phase is UpdatePhase.RolledBack
     val urgent = view.urgency != UpdateUrgency.Normal && !ready && !givenUp

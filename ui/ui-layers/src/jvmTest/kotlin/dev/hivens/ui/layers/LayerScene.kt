@@ -47,11 +47,11 @@ internal class LayerScene(
     }
     private var time = 0L
 
-    fun settle(frames: Int = 4) {
-        repeat(frames) {
-            time += 16_000_000L
-            scene.render(time)
-        }
+    fun settle(frames: Int = 4) = repeat(frames) { frame() }
+
+    fun frame() {
+        time += 16_000_000L
+        scene.render(time)
     }
 
     fun click(x: Float, y: Float) {

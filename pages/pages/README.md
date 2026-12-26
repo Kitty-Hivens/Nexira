@@ -18,3 +18,4 @@ The screens come from the modules. A screen somebody arranged stands in the host
 - **A screen shown over the page leaves that page drawn under it.** `PagesKeys.Shown` is the screen on top, `PagesKeys.Standing` the page under it. The host draws both, and the frame around it is arranged by the second.
 - **What an overlay rewrites is its own.** The page under it keeps the values it had.
 - **A page whose screen goes away gives way to the start**. Under an overlay it leaves nothing there.
+- **A page comes after the press was answered.** One nobody has been to is made some frames later, since making it holds the thread that draws, and of pages asked for while another arrives only the last is made.

@@ -41,7 +41,7 @@ interface DrawTargets {
     /**
      * True when this machine can draw this way. Asked before a window opens, on the platform's thread. Where the
      * question can crash the process, [attempt] names a marker file written before it and deleted after it, so the next
-     * start knows.
+     * start knows, and a provider may keep its answer in files beside it.
      */
     fun usable(attempt: Path? = null): Boolean = true
 

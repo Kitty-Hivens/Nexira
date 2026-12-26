@@ -50,6 +50,7 @@ class StartupUpdateTest {
     fun `nothing newer, no network or a failure on the way start the launcher as it is`() = runTest {
         assertEquals(StartupUpdate.Outcome.Start, StartupUpdate().await(MutableStateFlow(view(UpdatePhase.UpToDate, target = null))))
         assertEquals(StartupUpdate.Outcome.Start, StartupUpdate().await(MutableStateFlow(view(UpdatePhase.WaitingForNetwork))))
+        assertEquals(StartupUpdate.Outcome.Start, StartupUpdate().await(MutableStateFlow(view(UpdatePhase.NotBuiltHere))))
 
         val state = MutableStateFlow(view(UpdatePhase.Fetching(1, 100)))
         val gate = StartupUpdate()

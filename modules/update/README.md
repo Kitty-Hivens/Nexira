@@ -21,3 +21,4 @@ Bring `UpdateModule` in. It asks the host for nothing of its own:
 - **It never gives up.** Without a network it waits for one, after a failure it tries again later, a cut transfer resumes, and nothing of the running set is touched until the new one is whole and checked.
 - **An update that did not start is told once.** The installed launcher keeps in the set why it gave it up, and this reads it (`SetStore.givenUp`). `UpdatePhase.RolledBack` lasts until there is another version or the person asks for this one again with `UpdateKeys.Fetch`, and it is neither fetched nor switched to meanwhile.
 - **The floor is advisory** unless the person keeps to it: a release published below `meta/update-channel.json`'s floor is `Mandatory` only then.
+- **A release with no build for this computer** is `UpdatePhase.NotBuiltHere`, two days after it came out. Until then its build may still be added.

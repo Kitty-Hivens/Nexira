@@ -2,6 +2,7 @@ package dev.hivens.launcher.mrpack
 
 import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
@@ -539,7 +540,7 @@ class MrpackInstallerTest {
     }
 
     @Test
-    fun `an instance from before the selection was kept takes the options of the version that changes them`() = runTest {
+    fun `an instance from before the selection was kept keeps the player's and records the version's`() = runTest {
         val dataDir = tempDir("data")
         val installer = updatableInstaller(dataDir)
         val instance = installer.install(buildPackOfPacks(mapOf("a.zip" to "A"), "fov:0.0\n"))
@@ -549,7 +550,8 @@ class MrpackInstallerTest {
 
         installer.update(instance, buildPackOfPacks(mapOf("a.zip" to "A"), bothOn))
 
-        assertEquals(bothOn, clientDir.resolve("options.txt").readText())
+        assertEquals("fov:0.0\nresourcePacks:[]\n", clientDir.resolve("options.txt").readText())
+        assertEquals(listOf("vanilla", "a.zip", "b.zip"), ResourcePackChoice.ofBuild(clientDir))
     }
 
     /** An installer whose engine serves [archive] at [ARCHIVE_URL], beside the vanilla runtime. */

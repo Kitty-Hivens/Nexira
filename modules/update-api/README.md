@@ -32,9 +32,10 @@ change?.invoke(SettingsChange { it.copy(mode = LauncherUpdateMode.Ask) })
 
 - **Everything is at the app level**, one update for the launcher, whichever window asks.
 - **An update that did not start is `UpdatePhase.RolledBack`**, with the reason in the person's language, until there is another version. Do not offer it.
+- **A newer version that is not built for this computer is `UpdatePhase.NotBuiltHere`**, with that version as the `target`. Say so and offer nothing. Since 4.0.
 - **`ReleaseChannel.classify(version)` reads a version's channel** from its suffix, and a `git describe` that is not on a tag is `Dev`, a build from source.
 - **A missing key is an answer.** A launcher brought together without the update module has none of these, and whatever draws them draws nothing.
 
 ## What answers it
 
-[`update`](../update/README.md). A module outside this tree names the API in its manifest as `nexira.update=3.1`.
+[`update`](../update/README.md). A module outside this tree names the API in its manifest as `nexira.update=4.0`.

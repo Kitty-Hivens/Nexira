@@ -56,6 +56,7 @@ import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
 import org.junit.jupiter.api.Tag
@@ -247,12 +248,14 @@ class PagesHostTest {
 
     /**
      * Draws the composition from [start] through each of [moves], letting each swap finish, and answers what was thrown.
-     * [kept] answers the pages the history can bring back, and where it is null nothing does.
+     * [kept] answers the pages the history can bring back, and where it is null nothing does. [gap] is how many frames
+     * pass between two moves, the last one settles all the same.
      */
     private fun visit(
         start: History = History(HomePage.Screen),
         vararg moves: History.() -> History,
         kept: ((History) -> Set<String>)? = null,
+        gap: Int = SETTLED,
     ): List<String> {
         var history by mutableStateOf(start)
         // What a recomposition or an effect throws comes out of the next frame on the toolkit.
@@ -277,8 +280,8 @@ class PagesHostTest {
             }
             try {
                 var t = 0L
-                fun frames(): Boolean {
-                    repeat(40) {
+                fun frames(count: Int = SETTLED): Boolean {
+                    repeat(count) {
                         t += FRAME_NANOS
                         val thrown = runCatching { scene.render(t).close() }.exceptionOrNull()
                         if (thrown != null) {
@@ -293,8 +296,9 @@ class PagesHostTest {
                     for (move in moves) {
                         history = history.move()
                         Snapshot.sendApplyNotifications()
-                        if (!frames()) break
+                        if (!frames(gap)) break
                     }
+                    if (gap < SETTLED && errors.isEmpty()) frames()
                 }
             } finally {
                 scene.close()
@@ -377,6 +381,24 @@ class PagesHostTest {
         assertEquals(1, made["host.brought"], "$made")
     }
 
+    // Pages asked for in quick succession
+
+    @Test
+    fun `a page nobody has been to comes after the frames that answer the press`() {
+        visit(History(HomePage.Screen), { show(Show(ProfilePage.Screen)) }, gap = 2)
+        assertTrue("on-home" in settled[1].second && "on-profile" !in settled[1].second, "${settled[1]}")
+        assertTrue("on-profile" in settled.last().second, "${settled.last()}")
+    }
+
+    @Test
+    fun `a page passed on the way to another is never made`() {
+        val errors = visit(History(HomePage.Screen), { show(Show(ProfilePage.Screen)) }, { show(PackPage.show("a")) }, { show(PackVersionsPage.show("a")) }, gap = 2)
+        assertEquals(emptyList(), errors)
+        assertEquals(null, made["on-profile"], "$made")
+        assertTrue(seen.isEmpty(), "the pack's page was made")
+        assertTrue("on-versions" in settled.last().second, "${settled.last()}")
+    }
+
     // Pages of one screen
 
     // What the pages module and the history make of a page that rewrote its values: the entry shown carries them.
@@ -420,3 +442,6 @@ class PagesHostTest {
         assertEquals(1, seen.filter { it.first == noted.current }.map { it.second }.distinct().size, "no pass with the new entry read the old note")
     }
 }
+
+/** Frames that outlast the wait for a page and its swap. */
+private const val SETTLED = 40

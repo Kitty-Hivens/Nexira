@@ -28,6 +28,8 @@ object UpdateApi {
      * [LauncherUpdateMode] are this API's now.
      *
      * 3.1: [UpdateKeys.Origin], which launcher runs.
+     *
+     * 4.0: [UpdatePhase.NotBuiltHere], a newer version with no build for this computer.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 1)
+    val VERSION: ApiVersion = ApiVersion(4, 0)
 }

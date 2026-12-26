@@ -50,9 +50,15 @@ class ResourcePackChoiceTest {
         val shipped = "fov:1.0\nresourcePacks:[\"new.zip\"]\n"
         val taken = "fov:0.0\r\nresourcePacks:[\"new.zip\"]\r\nlang:ru_ru\r\n"
         assertEquals(taken, merge(players, shipped, before = listOf("old.zip"), othersArePlayers = true))
-        assertEquals(taken, merge(players, shipped, before = null, othersArePlayers = true), "with nothing to compare with it stands too")
         assertEquals(players, merge(players, shipped, before = listOf("new.zip"), othersArePlayers = true))
         assertEquals(shipped, merge(players, shipped, before = listOf("old.zip")))
+    }
+
+    @Test fun `with nothing kept of the build before, the player's selection stays`() {
+        val players = "fov:0.0\nresourcePacks:[\"mine.zip\"]\n"
+        val shipped = "fov:1.0\nresourcePacks:[\"new.zip\"]\n"
+        assertEquals(players, merge(players, shipped, before = null, othersArePlayers = true))
+        assertEquals("fov:1.0\nresourcePacks:[\"mine.zip\"]\n", merge(players, shipped, before = null))
     }
 
     @Test fun `a build that says nothing of the selection leaves the player's, whatever is known of the one before`() {

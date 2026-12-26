@@ -48,11 +48,11 @@ fun main(args: Array<String>) {
     if (!SingleInstance.acquire(paths.dataDir)) return
     val falls = Falls(CrashReports.found).apply { watch() }
     val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
+    // Before the backend, whose work may reach Dispatchers.Main: the first to read this starts the windowing system, on the thread it reads it on.
+    val platform = Platform.found
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
         modules.makeAhead(Pictures::class, SmrtPackClient::class, ModrinthClient::class)
-        // First, since it starts the windowing system as it is made and everything else stands on that.
-        val platform = Platform.found
         val targets = DrawTargets.found()
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
         val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))

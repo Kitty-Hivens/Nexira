@@ -40,12 +40,12 @@ object ResourcePackChoice {
      * The options of a pack that goes to a build which ships [shipped], over the [players] own.
      *
      * The selection is the player's, until a build selects other packs than the one before it did, [before]: then it is the
-     * build's. With null for [before] nothing tells whose the selection there is, so the build's stands too. Every other
-     * line is the player's where [othersArePlayers], and the build's where not.
+     * build's. With null for [before] nothing tells whose the selection there is, so it stays. Every other line is the
+     * player's where [othersArePlayers], and the build's where not.
      */
     fun merge(players: ByteArray, shipped: ByteArray, before: List<String>?, othersArePlayers: Boolean): ByteArray {
         val selected = selectedIn(shipped)
-        val from = if (selected == null || selected == before) players else shipped
+        val from = if (selected == null || before == null || selected == before) players else shipped
         val others = if (othersArePlayers) players else shipped
         return if (from === others) others else withSelection(others, from)
     }

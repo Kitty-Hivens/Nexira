@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
@@ -61,6 +62,7 @@ import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.WidgetSizing
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -144,14 +146,19 @@ class OffscreenPreviewHost internal constructor(
      * fourteen to draw a widget into a warm one, so [ScenePool] keeps them and
      * a tile now pays for its own composition and nothing else.
      *
-     * One at a time, by [gate]. An uncontended lock does not suspend, so the
-     * first tile draws inline and each one after it arrives on its own dispatch,
-     * which leaves the event queue a turn between them: the gallery fills in
-     * visibly rather than all at once after a freeze.
+     * One at a time, by [gate], and one to a frame. The platform's loop runs what it was handed until nothing is
+     * left, and each tile hands it the next one, so without the wait every tile in view was drawn between two frames
+     * and the interface stood still for all of them. A tile that a search took away meanwhile is not drawn at all.
      */
     override suspend fun draw(kind: WidgetKind, descriptor: WidgetDescriptor) {
         if (cache.containsKey(kind)) return
-        val outcome = gate.withLock { cache[kind] ?: render(kind, descriptor) }
+        val outcome = gate.withLock {
+            cache[kind] ?: run {
+                // No clock where nothing draws frames, a test say.
+                currentCoroutineContext()[MonotonicFrameClock]?.withFrameNanos {}
+                render(kind, descriptor)
+            }
+        }
         cache[kind] = outcome
     }
 

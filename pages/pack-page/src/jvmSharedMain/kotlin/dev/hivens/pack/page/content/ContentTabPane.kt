@@ -64,8 +64,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -251,7 +252,6 @@ internal fun ContentTabPane(
                 val settle = Motion.scroll
                 LaunchedEffect(listState, settle) { listState.settleOnRows(settle.of()) }
                 val hover = remember { MutableInteractionSource() }
-                val hovered by hover.collectIsHoveredAsState()
                 Box(Modifier.fillMaxSize().hoverable(hover)) {
                     LazyColumn(
                         state               = listState,
@@ -295,11 +295,7 @@ internal fun ContentTabPane(
                             )
                         }
                     }
-                    NxVerticalScrollbar(
-                        state    = listState,
-                        revealed = hovered || listState.isScrollInProgress,
-                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    )
+                    RowsScrollbar(listState, hover, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }
@@ -342,6 +338,13 @@ internal fun ContentTabPane(
 
     runningGuard.Dialog()
 
+}
+
+/** Reads the scroll and the pointer in a scope of its own, or each start and stop of a scroll composes the whole tab again. */
+@Composable
+private fun RowsScrollbar(state: LazyListState, hover: MutableInteractionSource, modifier: Modifier) {
+    val hovered by hover.collectIsHoveredAsState()
+    NxVerticalScrollbar(state = state, revealed = hovered || state.isScrollInProgress, modifier = modifier)
 }
 
 /**
@@ -822,7 +825,8 @@ internal fun ContentRow(
     var cardAt by remember(content.fileName) { mutableStateOf<Offset?>(null) }
     var cardFromKebab by remember(content.fileName) { mutableStateOf(false) }
     val currentLock by rememberUpdatedState(lock)
-    var rowOrigin by remember(content.fileName) { mutableStateOf(Offset.Zero) }
+    // Where the row is, asked when it is pressed. Worked out as it moved, it was a state written per row in every frame of a scroll.
+    val placed = remember(content.fileName) { arrayOfNulls<LayoutCoordinates>(1) }
     NxSurface(SurfaceKind.Card, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
         val rowFill = when {
             selected -> NxColor.wash(NxColor.lead(), 0.14f)
@@ -835,7 +839,7 @@ internal fun ContentRow(
                 modifier              = Modifier
                     .fillMaxWidth()
                     .background(rowFill)
-                    .onGloballyPositioned { rowOrigin = it.boundsInWindow().topLeft }
+                    .onPlaced { placed[0] = it }
                     .pointerInput(content.fileName) {
                         awaitPointerEventScope {
                             while (true) {
@@ -843,7 +847,8 @@ internal fun ContentRow(
                                 if (event.type != PointerEventType.Press) continue
                                 if (!event.buttons.isSecondaryPressed) continue
                                 val change = event.changes.first()
-                                val at = rowOrigin + change.position
+                                val row = placed[0]?.takeIf { it.isAttached } ?: continue
+                                val at = row.boundsInWindow().topLeft + change.position
                                 if (currentLock != null) cardAt = at else menuAt = at
                                 change.consume()
                             }

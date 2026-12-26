@@ -14,13 +14,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.CompositionData
+import androidx.compose.runtime.tooling.CompositionGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -28,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
 /**
@@ -220,6 +228,86 @@ class LayerHostTest {
         }
     }
 
+    private val beneath = object : PopupPositionProvider {
+        override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = anchorBounds.bottomLeft
+    }
+
+    @Test
+    fun `a menu takes the same place in its layout before it is opened, while it is and after`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var parts = -1
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Layout(content = { AnchoredLayer(visible = menu, position = beneath) { Box(Modifier.size(50.dp)) } }) { measurables, constraints ->
+                    parts = measurables.size
+                    measurables.forEach { val _ = it.measure(constraints) }
+                    layout(0, 0) {}
+                }
+            }
+        }.use { scene ->
+            for (open in listOf(false, true, false)) {
+                menu = open
+                scene.settle()
+                assertEquals(1, parts, "open $open")
+                assertEquals(if (open) 1 else 0, layers.residents.size)
+            }
+        }
+    }
+
+    @Test
+    fun `a menu that was never opened has no layer and follows no position`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var composition: CompositionData? = null
+        LayerScene {
+            composition = currentComposer.compositionData
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Box(Modifier.size(20.dp)) { AnchoredLayer(visible = menu, position = beneath) { Box(Modifier.size(50.dp)) } }
+            }
+        }.use { scene ->
+            fun kept(what: (Any?) -> Boolean) = scene.onScene { checkNotNull(composition).compositionGroups.sumOf { it.count(what) } }
+            fun layersMade() = kept { it is LayerResident }
+            fun positions() = kept { (it as? State<*>)?.value is IntRect }
+
+            scene.settle()
+            assertEquals(0, layersMade())
+            assertEquals(0, positions())
+            menu = true
+            scene.settle()
+            assertTrue(layersMade() > 0)
+            assertTrue(positions() > 0)
+        }
+    }
+
+    @Test
+    fun `a menu opened for the first time is placed in the frame it is composed in`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var frame = 0
+        var composed = -1
+        var placed = -1
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Box(Modifier.size(20.dp)) {
+                    AnchoredLayer(visible = menu, position = beneath) {
+                        SideEffect { if (composed < 0) composed = frame }
+                        Box(Modifier.size(50.dp).onPlaced { if (placed < 0) placed = frame })
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            menu = true
+            repeat(4) {
+                frame++
+                scene.frame()
+            }
+            assertTrue(composed > 0, "the menu was never drawn")
+            assertEquals(composed, placed, "a frame had the menu and no place for it")
+        }
+    }
+
     // A modal confirmation opened from a sheet after a menu: the confirmation is the
     // newest thing on screen, and the menu must neither draw over it nor take input.
     @Test
@@ -398,6 +486,9 @@ class LayerHostTest {
         }
     }
 }
+
+/** How much of what this group and those in it keep is [what]. */
+private fun CompositionGroup.count(what: (Any?) -> Boolean): Int = data.count(what) + compositionGroups.sumOf { it.count(what) }
 
 @Composable
 private fun Named(name: String, names: MutableMap<LayerResident, String>) {

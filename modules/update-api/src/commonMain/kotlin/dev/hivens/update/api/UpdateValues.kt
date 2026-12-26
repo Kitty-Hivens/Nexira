@@ -38,6 +38,12 @@ sealed interface UpdatePhase {
     /** The version that runs is the newest the launcher may take. */
     data object UpToDate : UpdatePhase
 
+    /**
+     * [UpdateView.target] is newer and is not built for this computer, so there is nothing to fetch or start. The update
+     * goes on asking. Say so rather than nothing: the version that runs is not the newest.
+     */
+    data object NotBuiltHere : UpdatePhase
+
     /** Asking the release sources whether there is a newer release. */
     data object Checking : UpdatePhase
 

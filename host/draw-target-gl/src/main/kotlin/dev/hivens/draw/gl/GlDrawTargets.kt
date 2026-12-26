@@ -30,6 +30,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_OPENGL
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.lang.foreign.Arena
@@ -51,6 +52,9 @@ class GlDrawTargets : DrawTargets {
 
     private val log = LoggerFactory.getLogger(GlDrawTargets::class.java)
 
+    /** What the last start found of this machine, from [usable] until the first window is drawn on. */
+    private var kept: KeptYes? = null
+
     override fun open(handle: Long, width: Int, height: Int): DrawTarget {
         // The contract carries the id the windowing system names a window by, which is what the platform marks its
         // events with, and SDL's own calls want a pointer. Each provider turns the one into the other itself: the
@@ -66,10 +70,20 @@ class GlDrawTargets : DrawTargets {
         try {
             // Skia faults over a context that is not current, which nothing can catch. See [ask].
             check(SDL_GL_MakeCurrent(pointer, context)) { "the GL context would not be made current: ${SDL_GetError()}" }
+            val driver = driverInUse()
+            kept?.let { yes ->
+                // The answer was another driver's, so Skia is not handed this context before the question is asked anew.
+                if (yes.driver != null && yes.driver != driver) {
+                    check(usable(yes.attempt)) { "this machine's OpenGL is another one than at the last start and would not do" }
+                    check(SDL_GL_MakeCurrent(pointer, context)) { "the GL context would not be made current again: ${SDL_GetError()}" }
+                }
+            }
             // No waiting for the display: the frame loop decides when to draw, and a swap that blocks would hold the
             // one thread every window shares.
             SDL_GL_SetSwapInterval(0)
             val target = GlDrawTarget(pointer, context, width, height)
+            driver?.let { kept?.write(it) }
+            kept = null
             log.info("GL context on window {}, {}x{}", handle, width, height)
             return target
         } catch (refused: Throwable) {
@@ -80,7 +94,17 @@ class GlDrawTargets : DrawTargets {
 
     override val drawsWith: DrawsWith get() = DrawsWith.OpenGL
 
-    override fun usable(attempt: Path?): Boolean = Companion.usable(attempt)
+    /**
+     * Asks once per driver and not once per start: the question takes a process of its own and half a second. A yes is
+     * kept beside [attempt] with the driver it was given on, taken away here and written back once a window is drawn on,
+     * so a start that ends in between leaves none and the next one asks.
+     */
+    override fun usable(attempt: Path?): Boolean {
+        val yes = attempt?.let { KeptYes.take(it) }
+        val usable = if (yes?.driver != null && blindDriver() == null) true else Companion.usable(attempt)
+        kept = yes?.takeIf { usable }
+        return usable
+    }
 
     companion object {
 
@@ -295,6 +319,53 @@ private class GlDrawTarget(
         ) ?: error("Skia made no surface over the window's framebuffer at ${width}x$height")
     }
 }
+
+/**
+ * A yes to whether the GPU can be drawn on, kept in a file beside [attempt] by the [driver] it was given on. Null where
+ * none was kept.
+ */
+internal class KeptYes private constructor(val attempt: Path, val driver: String?) {
+
+    fun write(driver: String) {
+        val _ = runCatching {
+            Files.createDirectories(attempt.parent)
+            Files.writeString(fileBeside(attempt), driver)
+        }
+    }
+
+    companion object {
+        /** What was kept beside [attempt], which is no longer there after this. */
+        fun take(attempt: Path): KeptYes {
+            val file = fileBeside(attempt)
+            val driver = runCatching { Files.readString(file) }.getOrNull()?.takeIf { it.isNotBlank() }
+            // One that cannot be taken away would outlive the crash it led to.
+            val gone = runCatching { Files.deleteIfExists(file) }.isSuccess
+            return KeptYes(attempt, driver.takeIf { gone })
+        }
+
+        private fun fileBeside(attempt: Path): Path = attempt.resolveSibling("gl-probe.yes")
+    }
+}
+
+/** The driver behind the current context, the windowing system and the copy of Skia, or null where it does not name itself. */
+private fun driverInUse(): String? = runCatching {
+    val getString = Linker.nativeLinker().downcallHandle(
+        MemorySegment.ofAddress(SDL_GL_GetProcAddress("glGetString")),
+        FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT),
+    )
+    val named = listOf(GL_VENDOR, GL_RENDERER, GL_VERSION).map { name ->
+        val said = getString.invokeWithArguments(name) as MemorySegment
+        check(said.address() != 0L) { "no name" }
+        said.reinterpret(MAX_DRIVER_NAME).getString(0)
+    }
+    val skia = System.getProperty("java.class.path").split(File.pathSeparator).map { it.substringAfterLast(File.separatorChar) }.filter { "skiko" in it }
+    (named + SDL_GetCurrentVideoDriver().orEmpty() + skia).joinToString("\n")
+}.getOrNull()
+
+private const val GL_VENDOR = 0x1F00
+private const val GL_RENDERER = 0x1F01
+private const val GL_VERSION = 0x1F02
+private const val MAX_DRIVER_NAME = 1024L
 
 /** How many bits of stencil Skia is given to clip with. */
 private const val STENCIL_BITS = 8

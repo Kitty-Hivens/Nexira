@@ -283,6 +283,17 @@ class UpdateRunnerTest {
     }
 
     @Test
+    fun `a newer release with no build for this computer is told as one, by a launcher started again too`() = runBlocking {
+        val location = { ReleaseLocation("2.6.0", bases = emptyList(), builtHere = false) }
+        val runner = runner("2.5.0", location, { v250 })
+        assertEquals(UpdateRunner.Outcome.Done, runner.once())
+        assertEquals(UpdatePhase.NotBuiltHere to "2.6.0", runner.state.value.let { it.phase to it.target })
+        assertEquals(UpdatePhase.NotBuiltHere to "2.6.0", runner("2.5.0", location, { v250 }).state.value.let { it.phase to it.target })
+        assertEquals(UpdatePhase.Checking, runner("2.6.0", location, { v250 }).state.value.phase, "it runs that very version now")
+        assertTrue(served.isEmpty())
+    }
+
+    @Test
     fun `no network at all is waited out rather than counted as a failure`() = runBlocking {
         val runner = runner("2.4.8", { throw UnknownHostException("api.github.com") }, { v250 })
         assertEquals(UpdateRunner.Outcome.Offline, runner.once())

@@ -71,16 +71,23 @@ fun AnchoredLayer(
         }
         return
     }
+    // The layer is made when it is first shown and kept from then on. A list has a menu on every row, and each closed one
+    // was a layer to compose as the row came and an anchor to follow in every frame of a scroll.
+    var opened by remember { mutableStateOf(visible) }
+    if (visible && !opened) opened = true
     var anchor by remember { mutableStateOf<IntRect?>(null) }
-    // Where a Compose popup finds its anchor too: the layout this call sits in.
+    // Where a Compose popup finds its anchor too: the layout this call sits in. There from the start, or a row that spaces
+    // what it holds would move over for it as the menu opens. The position is told in the frame it is first asked for, and
+    // a layer is drawn from the frame after the one that shows it.
     Layout(
         content = {},
-        modifier = Modifier.onGloballyPositioned { coordinates ->
+        modifier = if (!opened) Modifier else Modifier.onGloballyPositioned { coordinates ->
             val parent = coordinates.parentLayoutCoordinates ?: return@onGloballyPositioned
             val bounds = IntRect(parent.positionInWindow().round(), parent.size)
             if (bounds != anchor) anchor = bounds
         },
     ) { _, _ -> layout(0, 0) {} }
+    if (!opened) return
     ShowLayer(
         visible = visible,
         modal = modal,

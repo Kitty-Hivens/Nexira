@@ -36,7 +36,8 @@ fun UpdateManagerWidget() = UpdateManager()
  * Says what the update has for the person, from [UpdateKeys.State]: a newer version that waits for their word, and a
  * version made and ready for the next start, each once per version as a notification that opens the dialog or acts at
  * once. A critical or mandatory update skips the card and opens the dialog. Anything that asks for the details through
- * [UpdateKeys.ShowDetails] opens the same one.
+ * [UpdateKeys.ShowDetails] opens the same one. A version not built for this computer has neither: there is nothing in it
+ * to act on, and the about page has it.
  *
  * Draws nothing where the update module is not brought in, or the launcher takes no update of its own.
  */
@@ -100,16 +101,19 @@ fun UpdateManager() {
     LaunchedEffect(asked) {
         val before = seenAsks
         seenAsks = asked
-        if (asked != null && before != null && asked > before && current.target != null) {
+        if (asked != null && before != null && asked > before && current.actionable) {
             center?.dismiss(UPDATE_SOURCE_KEY)
             showDialog = true
         }
     }
 
-    if (showDialog && view.target != null) {
+    if (showDialog && view.actionable) {
         UpdateDialog(view = view, onDismiss = { showDialog = false })
     }
 }
+
+/** Whether there is a version the dialog can do something about. */
+private val UpdateView.actionable: Boolean get() = target != null && phase != UpdatePhase.NotBuiltHere
 
 /** When the update has something to tell: a version waiting for the word, or one ready. */
 private data class Moment(val target: String, val ready: Boolean)

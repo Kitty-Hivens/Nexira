@@ -46,7 +46,7 @@ private val log = LoggerFactory.getLogger("dev.hivens.update.module.UpdateRunner
 /**
  * Where the newest release the person's channel may take is published: its [version], the [bases] its assets are
  * fetched from, one per source and tried in order, its release [notes], how pressing it is ([urgency]) and the [page]
- * a person reads it on.
+ * a person reads it on. Where it is not [builtHere] there is no build of it for this computer and nothing to fetch.
  */
 data class ReleaseLocation(
     val version: String,
@@ -54,6 +54,7 @@ data class ReleaseLocation(
     val notes: String? = null,
     val urgency: UpdateUrgency = UpdateUrgency.Normal,
     val page: String? = null,
+    val builtHere: Boolean = true,
 )
 
 /** Waits until there is a network to try, for an update that found none rather than spending its attempts on nothing. */
@@ -172,7 +173,8 @@ class UpdateRunner(
 
     /** One pass: ask, fetch what changed, make the set, switch to it. */
     internal suspend fun once(): Outcome {
-        publish { it.copy(phase = UpdatePhase.Checking, nextAttempt = null) }
+        // A release not built here is no target meanwhile, or it reads as one that can be had for as long as this asks.
+        publish { it.copy(phase = UpdatePhase.Checking, target = it.target.takeUnless { _ -> it.phase == UpdatePhase.NotBuiltHere }, nextAttempt = null) }
         return try {
             pass()
         } catch (e: CancellationException) {
@@ -196,6 +198,13 @@ class UpdateRunner(
         if (location == null || location.version == running) {
             publish {
                 it.copy(phase = UpdatePhase.UpToDate, target = null, notes = null, urgency = UpdateUrgency.Normal, page = null, layers = emptyList(), link = null, lastChecked = checked)
+            }
+            return Outcome.Done
+        }
+        if (!location.builtHere) {
+            log.info("update: {} has no build for {}", location.version, platform)
+            publish {
+                it.copy(phase = UpdatePhase.NotBuiltHere, target = location.version, notes = null, urgency = UpdateUrgency.Normal, page = location.page, layers = emptyList(), link = null, lastChecked = checked)
             }
             return Outcome.Done
         }
@@ -390,8 +399,8 @@ class UpdateRunner(
 
     /**
      * What [kept] says, as the state a launcher starts with: a fetch cut by a restart resumes, so it reads as asking
-     * again, and a release still waiting for the person's word is shown as waiting at once. A release that was ready and
-     * given up on by the start since is known from its set, whatever was kept.
+     * again, and a release still waiting for the person's word, or not built here, is shown as that at once. A release
+     * that was ready and given up on by the start since is known from its set, whatever was kept.
      */
     private fun restored(kept: Kept?): UpdateView {
         val target = kept?.target?.takeIf { it != running }
@@ -401,6 +410,7 @@ class UpdateRunner(
             givenUp != null -> givenUp
             readyAndKept -> UpdatePhase.Ready
             kept?.phase == "Available" && target != null -> UpdatePhase.Available
+            kept?.phase == "NotBuiltHere" && target != null -> UpdatePhase.NotBuiltHere
             kept?.phase == "Failed" -> UpdatePhase.Failed(kept.reason.orEmpty(), retrying = true)
             else -> UpdatePhase.Checking
         }

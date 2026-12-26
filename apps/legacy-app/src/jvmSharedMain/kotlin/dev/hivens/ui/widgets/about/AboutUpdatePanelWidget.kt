@@ -98,6 +98,11 @@ private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
 
         val target = view.target ?: return@Column
         if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return@Column
+        if (view.phase == UpdatePhase.NotBuiltHere) {
+            Spacer(Modifier.height(16.dp))
+            NxText(s.text("updateNotBuiltHere", "v$target"), color = NxInk.quiet, style = NxType.bodyMedium)
+            return@Column
+        }
         val critical = view.urgency != UpdateUrgency.Normal
         val targetAccent = if (critical) NxColor.status(Status.Error) else launcherChannelColor(ReleaseChannel.classify(target))
 

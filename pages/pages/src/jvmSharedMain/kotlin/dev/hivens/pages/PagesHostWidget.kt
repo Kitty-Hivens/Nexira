@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -17,9 +18,11 @@ import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.levelFor
 import dev.hivens.ui.nx.NxOverlay
 import dev.hivens.ui.nx.NxSwap
+import dev.hivens.ui.theme.Motion
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.strings
 import dev.hivens.pages.api.PagesApi
+import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
@@ -68,14 +71,57 @@ fun PagesHostWidget(instance: WidgetInstance) {
     // A screen shown over the page leaves the page it was opened from drawn under it.
     val screen = screens.firstOrNull { it.id == entry.screen }
     val over = screen?.presentation == ScreenPresentation.Overlay
-    val base = if (over) rememberScopedSource(PagesKeys.Standing).valueOrNull() else entry
+    val base = followed(if (over) rememberScopedSource(PagesKeys.Standing).valueOrNull() else entry)
     if (base != null) {
         NxSwap(target = base, modifier = Modifier.fillMaxSize(), label = "page", contentKey = { it.page }) { page ->
             Page(retention, pages, page) { ScreenContent(instance, page, screens.firstOrNull { it.id == page.screen }) }
         }
     }
-    if (over) Over(instance, retention, pages, entry, screen, base)
+    val top = followed(entry.takeIf { over }) ?: return
+    val shown = screens.firstOrNull { it.id == top.screen } ?: return
+    Over(instance, retention, pages, top, shown, base)
 }
+
+/**
+ * The page to draw for the one [asked] for, which is there at once where it is drawn already.
+ *
+ * Making a page holds the thread that draws, the first time a screen is shown for a third of a second. So one nobody has
+ * been to comes once the press was answered, and none comes while another is arriving: the last one asked for in that
+ * time does, and those passed on the way are never made. Counted in frames, since a frame may take longer than the wait.
+ */
+@Composable
+private fun followed(asked: HistoryEntry?): HistoryEntry? {
+    var drawn by remember { mutableStateOf(asked) }
+    val visits = remember { Visits(asked?.screen) }
+    val arrives = Motion.pageSwap.durationMs * NANOS_PER_MILLI
+    LaunchedEffect(asked) {
+        if (asked == null || asked.page == drawn?.page) {
+            drawn = asked
+            return@LaunchedEffect
+        }
+        val pressed = withFrameNanos { it }
+        val came = visits.lastCame ?: pressed.also { visits.lastCame = it }
+        val due = maxOf(came + arrives, if (asked.screen in visits.been) pressed else pressed + ANSWERED_NANOS)
+        var now = pressed
+        while (now < due) now = withFrameNanos { it }
+        visits.been += asked.screen
+        visits.lastCame = null
+        drawn = asked
+        visits.lastCame = withFrameNanos { it }
+    }
+    return if (asked == null || asked.page == drawn?.page) asked else drawn
+}
+
+/** The screens made so far, and the first frame after the last page came, null until that frame. */
+private class Visits(first: ScreenId?) {
+    val been: MutableSet<ScreenId> = listOfNotNull(first).toMutableSet()
+    var lastCame: Long? = 0L
+}
+
+private const val NANOS_PER_MILLI = 1_000_000L
+
+/** Long enough for the rail to be seen moving. */
+private const val ANSWERED_NANOS = 80 * NANOS_PER_MILLI
 
 /**
  * [entry]'s screen over the page [under] it, in the kit's overlay: its title in the words of the module that brought
