@@ -83,7 +83,6 @@ class ConsoleShots {
                     warnColor = Color(0xFFE0B341), errorColor = Color(0xFFE5726F),
                     selectionColor = Color(0x552F6BFF),
                     startPadPx = 12f, topPadPx = 6f, gutterWidthPx = 3f,
-                    contentKey = "shots",
                 )
             }
         }

@@ -3,6 +3,10 @@ package dev.hivens.console.page
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,7 +67,6 @@ class LogCanvasRenderTest {
                     startPadPx = START_PAD,
                     topPadPx = TOP_PAD,
                     gutterWidthPx = 3f,
-                    contentKey = "static",
                 )
             }
         }
@@ -105,6 +108,53 @@ class LogCanvasRenderTest {
         assertEquals(300 - START_PAD, end)
         val bar = state.horizontalScrollbarAdapter { 300 }
         assertEquals(state.maxHOffset(300).toDouble(), bar.contentSize - bar.viewportSize)
+    }
+
+    /** The lines are built behind the drawing, so the ones before a switch are drawn for a moment after it. */
+    @Test
+    fun whatALineIsShownWithIsTakenFromTheLinesThatCarryIt() {
+        val entries = bigBuffer(10)
+        fun built(times: Boolean) = buildLineModels(
+            all = entries,
+            filterInfo = true, filterWarn = true, filterError = true,
+            searchAsFilter = false, rawQuery = "", regexMode = false, regexCompiled = null,
+            showTimestamps = times,
+        )
+        var lines by mutableStateOf(built(times = false))
+        var drawnAgain by mutableIntStateOf(0)
+        var stateRef: LogCanvasState? = null
+        val baseStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color.White)
+        val scene = TestScene(width = 900, height = HEIGHT, density = Density(1f)) {
+            val state = rememberLogCanvasState().also { stateRef = it }
+            Box(Modifier.fillMaxSize().background(if (drawnAgain % 2 == 0) Color.Black else Color.DarkGray)) {
+                LogCanvas(
+                    state = state, lines = lines, selection = LogSelection(), palette = palette, baseStyle = baseStyle,
+                    wrap = false, showGutter = true, warnColor = Color.Yellow, errorColor = Color.Red,
+                    selectionColor = Color(0x33FFFFFF), startPadPx = START_PAD, topPadPx = TOP_PAD, gutterWidthPx = 3f,
+                )
+            }
+        }
+        try {
+            var f = 0L
+            fun frames() = repeat(4) { scene.render(f).close(); f += 16_000_000L }
+            fun shown(): String {
+                val style = LineStyle(palette, baseStyle, wrap = false, widthPx = 900 - START_PAD.toInt())
+                return stateRef!!.cache.layoutFor(lines.lines.first(), style).layoutInput.text.text
+            }
+            frames()
+            assertTrue(shown().startsWith("[Render thread"), shown())
+            // The switch is pressed and everything is drawn again, the lines of before with it.
+            drawnAgain++
+            frames()
+            lines = built(times = true)
+            frames()
+            assertTrue(shown().startsWith("[12:00:00] "), "the line is drawn as '${shown()}'")
+            lines = built(times = false)
+            frames()
+            assertTrue(shown().startsWith("[Render thread"), "the line is drawn as '${shown()}'")
+        } finally {
+            scene.close()
+        }
     }
 
     private companion object {

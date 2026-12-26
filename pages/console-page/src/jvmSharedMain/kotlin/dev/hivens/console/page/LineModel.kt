@@ -38,6 +38,12 @@ internal class LineModels(
     val warnCount: Int,
     val errorCount: Int,
     val searchCapped: Boolean = false,
+    /**
+     * What these were built by besides the entries. Two builds of one key show an entry alike, so what was laid out
+     * for it holds. It comes with the lines and never beside them: they are built behind the drawing, and a key ahead
+     * of its lines had the old ones laid out under it, which then stood for the new.
+     */
+    val key: Any? = null,
 ) {
     companion object {
         val EMPTY = LineModels(emptyList(), emptyList(), 0, 0, 0, 0)
@@ -169,5 +175,6 @@ internal fun buildLineModels(
         warnCount = warnCount,
         errorCount = errorCount,
         searchCapped = searchCapped,
+        key = listOf(showTimestamps, rawQuery, regexMode, searchAsFilter, filterInfo, filterWarn, filterError, highlightRules, filterRules),
     )
 }

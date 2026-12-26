@@ -156,10 +156,6 @@ internal fun LogCanvas(
     startPadPx: Float,
     topPadPx: Float,
     gutterWidthPx: Float,
-    // Value-equal key over every render-affecting input EXCEPT the entries (timestamps,
-    // query, regex, filters, rules). A change drops the layout cache and rebuilds the
-    // height index; a pure entries append leaves it untouched (append stays O(1)).
-    contentKey: Any?,
     onInteract: () -> Unit = {},
     /** A finger picked a line, so whoever holds this canvas offers what a right click would. */
     onTouchSelection: () -> Unit = {},
@@ -178,8 +174,9 @@ internal fun LogCanvas(
     )
     // Rendering or geometry inputs changed (theme / font / wrap / width / timestamps /
     // query / rules) -> every cached layout and measured height is stale: drop the
-    // cache and rebuild the index to estimates.
-    remember(palette, baseStyle, wrap, effStyle.widthPx, contentKey) {
+    // cache and rebuild the index to estimates. A pure append has the key of the lines
+    // before it and leaves both, so it stays O(1).
+    remember(palette, baseStyle, wrap, effStyle.widthPx, lines.key) {
         state.cache.invalidate()
         state.rebuildIndex(wrap, lineHeightPx, lines.lines.size)
         0

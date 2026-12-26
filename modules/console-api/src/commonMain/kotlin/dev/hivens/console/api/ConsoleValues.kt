@@ -17,9 +17,8 @@ data class ConsoleSettings(
     /** Severity gutter strip visibility. Hide for the most minimal aesthetic. */
     val showGutterStrip: Boolean = true,
 
-    /** `[HH:MM:SS]` prefix on non-divider entries. Disabling helps when timestamps
-     *  are noise (e.g. a single short capture session). */
-    val showTimestamps: Boolean = true,
+    /** `[HH:MM:SS]` before every entry that is no divider. Off, since most games print the time themselves. */
+    val showTimestamps: Boolean = false,
 
     /**
      * In-memory sliding-window size (lines kept live for the

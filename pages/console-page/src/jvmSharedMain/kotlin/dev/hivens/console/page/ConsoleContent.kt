@@ -593,14 +593,6 @@ fun ConsoleContent(
                     startPadPx      = startPadPx,
                     topPadPx        = topPadPx,
                     gutterWidthPx   = gutterWidthPx,
-                    // Every render-affecting input except the entries: a change drops
-                    // the layout cache + rebuilds the height index, while a pure
-                    // append leaves them intact.
-                    contentKey      = listOf(
-                        showTimestamps, effectiveQuery, regexMode,
-                        filterInfo, filterWarn, filterError, searchAsFilter,
-                        settings.highlightRules, settings.filterRules,
-                    ),
                     onInteract      = { val _ = runCatching { logFocus.requestFocus() } },
                     onTouchSelection = { fingerSelected = true },
                     onViewportWidth = { hostWidthPx = it },

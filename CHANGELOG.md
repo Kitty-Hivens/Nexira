@@ -123,6 +123,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The wardrobe does not offer to put on the skin or the cape that is worn already. Its button says so and takes no press.
 - The id of a pack stands under its name in the settings of the pack, where on a phone it pushed the name out of the row.
 - A video wallpaper made smaller for the screen keeps its sound (`fittedVideo`). The copy was mute, with the switch of its sound still offered. Copies from before are made again.
+- The times in the console are shown when they are switched on. The switch did the opposite, and so could a filter of the levels or a search: the lines are built behind the drawing, and `LogCanvas` had dropped its layouts before they came (`LineModels.key`).
+- The console shows no times of its own to begin with, since the game prints them. A choice made before stays, and a saved log has them always.
 - "Reduce motion" is gone from the settings. It had changed nothing one could see.
 - The category of modded resource packs has its icon. Modrinth sends its markup with a stray backslash inside, which is taken out.
 - A skin that is too large is refused with the size it may have.
