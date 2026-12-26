@@ -2,6 +2,7 @@ package dev.hivens.launch.runtime.loader
 
 import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.runtime.MojangFlags
 import java.nio.file.Path
 
 /** Progress callback shared by the provisioner + loader downloads: (current, total, filename). */
@@ -63,6 +64,8 @@ data class ResolvedRuntime(
     val namedAssets: Path? = null,
     /** What is peculiar to starting it, as its loader answers. Nothing for vanilla. */
     val start: LoaderStart = LoaderStart(),
+    /** What Mojang starts this version of the game with where a person set no options of the JVM. Null where it names nothing for this host. */
+    val mojangFlags: MojangFlags? = null,
 )
 
 /**

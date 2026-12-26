@@ -1,5 +1,6 @@
 package dev.hivens.launch.api.loader
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -30,6 +31,12 @@ import kotlinx.serialization.json.jsonPrimitive
 data class MojangArguments(
     val jvm: List<JsonElement> = emptyList(),
     val game: List<JsonElement> = emptyList(),
+    /**
+     * What Mojang's own launcher starts the version with where a person set no options of the JVM, present from 26.1 on:
+     * a heap, a collector and its tuning. Its rules also tell systems apart by their version, which [flattenArguments]
+     * does not read.
+     */
+    @SerialName("default-user-jvm") val defaultUserJvm: List<JsonElement> = emptyList(),
 )
 
 /**

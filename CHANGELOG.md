@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The game starts with the JVM options Mojang picked for it
+
+- A pack with no JVM arguments, neither its own nor the launcher's default, starts with those of `arguments.default-user-jvm` in the version file, which Mojang ships from 26.1 on: `UseCompactObjectHeaders`, `UseStringDeduplication`, `AlwaysPreTouch`, and ZGC, or a tuned G1 on Windows before 10 1803. The block was not read, so such a pack ran on whatever the JVM picks by itself. The console names the options.
+- The heap stays the launcher's. The options are left out on a Java the person chose, on another major than they were picked for, and on a phone.
+- `HostInfo.osVersion` has the build of Windows, read with `RtlGetVersion`. The JVM says `10.0` for every Windows since 2015, 11 included, and the two sets of the file differ by the build: both at once are two collectors, and the JVM does not start. Reports name the build as well.
+
 ### Who signs a person in is brought by a module
 
 - `AccountProviderContribution` in `account-provider-api` (`nexira.accounts.provider` 1.0, one file) is how a module brings a service with accounts: its id, its place among the others, and what signs in, tells the look and dresses. The accounts module takes every one, compiled in or a jar, while the launcher runs as well. The engine made the two providers itself and handed the registry down, so a third needed changes across the engine, the APIs and the screens, and a build without the two did not compile.

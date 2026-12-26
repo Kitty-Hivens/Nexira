@@ -27,7 +27,7 @@ val launched = pack.runtime.filledFrom(defaults)
 A page that shows a pack's settings calls the same function, so it shows what the launch will use.
 
 - **Memory:** the pack's own, then the default, then a size worked out from the machine and the pack's earlier sessions. `-Xmx` typed into the arguments wins over all three.
-- **Arguments:** null in a pack takes the default, and an empty text is none at all.
+- **Arguments:** null in a pack takes the default, and an empty text is none at all. Where neither sets any, a desktop starts the game with the ones Mojang puts into the file of the version (`MojangFlags`, from 26.1 on), all but the heap. Not on a Java the person chose, nor on another major than they were picked for.
 - **Window:** one answer. A pack that sets the full screen or the size takes neither from the defaults.
 
 ## A game that outlives the launcher

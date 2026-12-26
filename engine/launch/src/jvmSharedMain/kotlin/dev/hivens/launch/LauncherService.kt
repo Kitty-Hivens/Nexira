@@ -124,7 +124,8 @@ class LauncherService(
         val javaExec = prepared.description
 
         // The arguments were written for the Java the pack had then, by hand or by the builder.
-        val typedArgs = runtime.jvmArgs?.split(WHITESPACE)?.filter { it.isNotEmpty() }.orEmpty()
+        val typedArgs = runtime.jvmArgs?.split(WHITESPACE)?.filter { it.isNotEmpty() } ?: mojangArgs(resolved, runtime, prepared.javaMajor)
+        if (runtime.jvmArgs == null && typedArgs.isNotEmpty()) onLog("JVM arguments of Mojang for $mcVersion: ${typedArgs.joinToString(" ")}", LauncherLogType.INFO)
         val refusedArgs = prepared.javaMajor?.let { JavaFlags.refusedBy(it, typedArgs) }.orEmpty()
         if (refusedArgs.isNotEmpty()) {
             val left = "Left out of the JVM arguments, Java ${prepared.javaMajor} has no such option: ${refusedArgs.joinToString(" ")}"
@@ -236,6 +237,13 @@ class LauncherService(
         log.error("Pack launch failed for {}", displayName, e)
         SpawnResult.Failed(LaunchError.Internal(e.message ?: ""))
     }
+
+    /**
+     * What Mojang starts the version with, for a pack nobody set arguments for. Only on the Java they were chosen for, and
+     * only on one of the launcher's: a Java of the person's own may be a build without the collector they name.
+     */
+    private fun mojangArgs(resolved: ResolvedRuntime, runtime: InstanceRuntime, javaMajor: Int?): List<String> =
+        resolved.mojangFlags?.takeIf { it.javaMajor == javaMajor && runtime.javaPath.isNullOrBlank() }?.args.orEmpty()
 
     /**
      * One warning line per requirement a mod in `mods/` has that nothing enabled

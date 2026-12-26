@@ -39,7 +39,7 @@ object LaunchApi {
      *    `LoaderResolver.knownJava`. A loader's `version.json` is read for the Java it names.
      * 1.6: what is peculiar to a loader is its own answer: `LoaderMods`, `LoaderStart`, `ScreenSwitch` and `LoaderLook`, with
      *    `LaunchKeys.Loaders`, the loaders brought in, for whoever names and draws one. `CurrentLaunch`, the state of the
-     *    launch for a service, which reads no key.
+     *    launch for a service, which reads no key. `MojangArguments.defaultUserJvm`.
      */
     val VERSION: ApiVersion = ApiVersion(1, 6)
 }

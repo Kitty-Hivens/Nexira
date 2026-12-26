@@ -9,6 +9,7 @@ import dev.hivens.transfer.of
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.machine.HostSystem
 import dev.hivens.machine.Libc
 import dev.hivens.machine.OS
 import dev.hivens.machine.Platform
@@ -76,7 +77,8 @@ class RuntimeProvisioner(
     osArch: String = (System.getProperty("os.arch") ?: ""),
     private val versionManifestUrl: String = VERSION_MANIFEST_URL,
     private val resourcesBaseUrl: String = RESOURCES_BASE,
-    libc: Libc = OS.libc,
+    private val libc: Libc = OS.libc,
+    private val osVersion: String = HostSystem.info.osVersion,
     /** The natives for a host whose C library cannot load Mojang's, see [HostNativeSource]. Null on a host that can. */
     private val hostNatives: HostNativeSource? = null,
     /** Where LWJGL publishes its own jars, for the ones a manifest leaves out. */
@@ -144,6 +146,8 @@ class RuntimeProvisioner(
         val javaMajor: Int? = null,
         /** See [ResolvedRuntime.namedAssets]. */
         val namedAssets: Path? = null,
+        /** See [ResolvedRuntime.mojangFlags]. */
+        val mojangFlags: MojangFlags? = null,
     )
 
     /** A single file to fetch into a shared root, verified against [sha1]. */
@@ -221,6 +225,7 @@ class RuntimeProvisioner(
                     natives = vanilla.natives.map { it.path },
                     javaMajor = vanilla.javaMajor,
                     namedAssets = vanilla.namedAssets,
+                    mojangFlags = vanilla.mojangFlags,
                 ),
                 progress,
             )
@@ -287,6 +292,7 @@ class RuntimeProvisioner(
             loaderJavaMajor = profile.javaMajor,
             loaderVersion = profile.version,
             namedAssets = vanilla.namedAssets,
+            mojangFlags = vanilla.mojangFlags,
             start = start,
         ), progress)
     }
@@ -412,7 +418,14 @@ class RuntimeProvisioner(
             natives = nativeLibraries(version),
             javaMajor = version.javaVersion?.majorVersion,
             namedAssets = if (assetIndex.virtual) layOutByName(assetIndexId, assetIndex) else null,
+            mojangFlags = flagsFor(version),
         )
+    }
+
+    /** None on a phone: Mojang chose them for desktops, and there they are "linux" ones. */
+    internal fun flagsFor(version: MojangVersion): MojangFlags? {
+        if (libc == Libc.BIONIC) return null
+        return MojangFlags.of(version.arguments ?: return null, version.javaVersion?.majorVersion ?: return null, mojangOs, osVersion)
     }
 
     /** The objects of [index] under their own names, in a folder of the index's own, which every pack on it reads. */

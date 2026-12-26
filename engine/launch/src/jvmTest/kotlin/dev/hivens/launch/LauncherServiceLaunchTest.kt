@@ -26,6 +26,7 @@ import dev.hivens.launch.GameHost
 import dev.hivens.launch.PackPrepBlocked
 import dev.hivens.launch.PreparedRuntime
 import dev.hivens.launch.RuntimeRequest
+import dev.hivens.launch.runtime.MojangFlags
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.services.LevelServices
@@ -280,6 +281,26 @@ class LauncherServiceLaunchTest {
         assertTrue("-XX:+ZGenerational" !in startedWith(25))
         assertTrue("-XX:+ZGenerational" in startedWith(21), "the Java of the instance itself has it, whatever its pack asked for")
         assertTrue("-XX:+ZGenerational" in startedWith(null), "one that cannot be told is left what was typed for it")
+    }
+
+    @Test
+    fun `a pack with no arguments of its own starts with Mojang's, on the Java they were chosen for`() = runTest {
+        val zgc = "-XX:+UseZGC"
+        val given = resolved.copy(mojangFlags = MojangFlags(21, listOf(zgc)))
+        suspend fun started(runtime: InstanceRuntime = InstanceRuntime(), runs: Int = 21, said: MutableList<String> = mutableListOf()): List<String> {
+            val host = FakeHost().apply { this.runs = { runs } }
+            service(host, given).launch(runtime = runtime, said = said)
+            return host.launches.single().jvmArgs
+        }
+
+        val said = mutableListOf<String>()
+        val plain = started(said = said)
+        assertTrue(zgc in plain && plain.any { it.startsWith("-Xmx") }, "$plain")
+        assertTrue(said.any { zgc in it }, "the console names them: $said")
+        assertTrue(zgc !in started(InstanceRuntime(jvmArgs = "-Dmine=1")), "what a person typed is all there is")
+        assertTrue(zgc !in started(InstanceRuntime(jvmArgs = "")), "and so is none on purpose")
+        assertTrue(zgc !in started(InstanceRuntime(javaPath = "/opt/java")), "a Java of the person's own may lack the collector")
+        assertTrue(zgc !in started(runs = 25))
     }
 
     @Test

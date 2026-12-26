@@ -136,6 +136,16 @@ class RuntimeProvisionerTest {
     }
 
     @Test
+    fun `what Mojang starts a desktop with is not for a phone, which goes by linux as well`() {
+        val offline = HttpClient(MockEngine { respond("", HttpStatusCode.OK) })
+        val version = json.decodeFromString<MojangVersion>(
+            """{"assetIndex":{"id":"1","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"javaVersion":{"majorVersion":25},"arguments":{"default-user-jvm":[{"value":["-Xmx4G","-XX:+UseZGC"]}]}}""",
+        )
+        assertEquals(MojangFlags(25, listOf("-XX:+UseZGC")), provisioner(offline).flagsFor(version))
+        assertEquals(null, provisioner(offline, libc = Libc.BIONIC).flagsFor(version))
+    }
+
+    @Test
     fun `planner maps libraries, client, and every asset object`() {
         val p = provisioner(HttpClient(MockEngine { respond("", HttpStatusCode.OK) }))
         val version = MojangVersion(
