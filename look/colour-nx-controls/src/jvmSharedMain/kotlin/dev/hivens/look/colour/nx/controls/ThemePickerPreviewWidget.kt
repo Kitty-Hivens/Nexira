@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +44,7 @@ import androidx.compose.ui.graphics.Color
 // result cannot differ. Under it, what the theme is made of: its steps and its
 // colours, as data rather than as names of places they were supposed to go.
 //
-// Reads only, never writes. Safe to remove from the surface: the grid still picks
+// It changes nothing outside itself. Safe to remove from the surface: the grid still picks
 // and the header button still applies. Drawn only while nx draws the colour.
 @Widget(
     id = "theme.picker.preview",
@@ -59,6 +63,9 @@ fun ThemePickerPreviewWidget() {
     val s = strings(ColourNxControls.ID)
     val theme = selection.or(active)
     val scheme = theme.scheme(dark)
+    // The sample answers a press, so the other state of each control can be seen as well.
+    var on by remember { mutableStateOf(true) }
+    var typed by remember { mutableStateOf("") }
 
     Box(Modifier.fillMaxSize().clip(NxShapes.sheet)) {
         InTheme(theme, dark) {
@@ -74,12 +81,12 @@ fun ThemePickerPreviewWidget() {
                 )
                 NxSection(title = theme.label()) {
                     NxToggle(
-                        label           = s.text("settingsDarkTheme"),
-                        description     = s.text("settingsDarkThemeDesc"),
-                        checked         = true,
-                        onCheckedChange = {},
+                        label           = s.text("themePickerSwitchSample"),
+                        description     = s.text(if (on) "themePickerSwitchOn" else "themePickerSwitchOff"),
+                        checked         = on,
+                        onCheckedChange = { on = it },
                     )
-                    NxField(value = "", onValueChange = {}, placeholder = s.text("browseSearchPlaceholder"))
+                    NxField(value = typed, onValueChange = { typed = it }, placeholder = s.text("browseSearchPlaceholder"))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxChoiceChip(label = s.text("themePickerSelected"), selected = true, onToggle = {})
                         NxChoiceChip(label = s.text("themePickerBtnOutlined"), selected = false, onToggle = {})

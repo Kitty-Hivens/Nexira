@@ -500,6 +500,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `look/sound-nx` answers the sound axis, and the default pack names it. `look.sound` 2.1: `Sounds` plays any role at any pitch and works everything out as it plays.
 - The components of `nx-ui` play the sounds, so a module that draws with them is heard with no line of its own.
 
+### The preview of a theme answers a press
+
+- The switch in the preview of the theme picker turns off and on, and its field takes text. The switch was drawn on for good, so nobody could see how a theme draws one that is off, and it was labelled as the dark theme, which it did not change.
+
 ### A linked video has a cover
 
 - A video among the music that carries no cover shows a frame of itself in the player and in the desktop's media controls (`frameCover`). It showed a note. `raster-api` has `Raster.isFlat` for the frames of one colour, which both this and the wallpaper pass over.
