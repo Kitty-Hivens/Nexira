@@ -79,6 +79,8 @@ class WidgetModules(
         val disabled: Map<String, String> = emptyMap(),
         /** Module id to the widget kinds it brought the last time it loaded. */
         val known: Map<String, List<String>> = emptyMap(),
+        /** What an earlier build set for the screen effects, left here for the module that carries it over. */
+        val settings: Map<String, Map<String, String>> = emptyMap(),
     )
 
     /** The registry and the list, together, so a reader never sees one without the other. */

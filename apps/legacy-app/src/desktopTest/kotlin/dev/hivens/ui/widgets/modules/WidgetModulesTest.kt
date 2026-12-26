@@ -122,6 +122,15 @@ class WidgetModulesTest {
     }
 
     @Test
+    fun `what an earlier build set for the effects outlives a change of the list`() {
+        install()
+        val file = tmp.resolve("widget-modules.json")
+        Files.writeString(file, """{"settings":{"fixture/fixture.effect":{"enabled":"true"}}}""")
+        modules().setEnabled("fixture", false)
+        assertTrue("fixture/fixture.effect" in Files.readString(file))
+    }
+
+    @Test
     fun `a module whose jar is gone is remembered until forgotten`() {
         install()
         val m = modules()

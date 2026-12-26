@@ -91,6 +91,7 @@ object RecoveryIo {
         stateWasReset = true
         CUSTOMIZATION_FILES.forEach { deleteQuietly(dataDir.resolve(it)) }
         CUSTOMIZATION_DOMAINS.forEach { deleteQuietly(dataDir.resolve(SettingsDomainFiles.DIRECTORY).resolve("$it.json")) }
+        forgetCarriedEffects(dataDir)
     }
 
     /**
@@ -147,6 +148,16 @@ object RecoveryIo {
     }
 
     // -- helpers ----------------------------------------------------------
+
+    /** Drops what an earlier build set for the effects from the list of modules, which a reset would bring back otherwise. */
+    private fun forgetCarriedEffects(dataDir: Path) {
+        val file = dataDir.resolve("widget-modules.json")
+        if (!Files.isRegularFile(file)) return
+        val _ = runCatching {
+            val root = Json.parseToJsonElement(readUtf8(file)).jsonObject
+            if ("settings" in root) AtomicFiles.writeString(file, pretty.encodeToString(JsonObject.serializer(), JsonObject(root - "settings")))
+        }
+    }
 
     private fun modulesArray(ids: Set<String>) = JsonArray(ids.sorted().map { JsonPrimitive(it) })
 

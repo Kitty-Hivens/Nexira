@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.slf4j.api)
     ksp(project(":kernel:widget-processor"))
 
     testImplementation(kotlin("test"))

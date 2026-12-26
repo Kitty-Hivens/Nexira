@@ -27,6 +27,8 @@ import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** What a `nav.entry` does, by the name saved documents hold. */
 @Serializable
@@ -70,6 +72,12 @@ private val NavTarget.icon: IconKey
         NavTarget.Logout -> NxIcon.ExitToApp
     }
 
+/** Whether the document names a target there is none of, the library of an earlier build say. Its props read as the default, a second Home. */
+internal fun WidgetInstance.leadsNowhere(): Boolean {
+    val named = (props["target"] as? JsonPrimitive)?.contentOrNull ?: return false
+    return NavTarget.entries.none { it.name == named }
+}
+
 /**
  * One entry of a rail: a screen, the console's window or signing out. The console and the sign-out are not needs of it,
  * since the entries that open screens stand without either.
@@ -77,6 +85,7 @@ private val NavTarget.icon: IconKey
 @Widget(id = "nav.entry", displayName = "widget.nav.entry", propsClass = NavEntryProps::class, needs = ["pages.shown", "nav.show"])
 @Composable
 fun NavEntry(instance: WidgetInstance) {
+    if (instance.leadsNowhere()) return
     val target = instance.rememberProps<NavEntryProps>().target
     val screen = target.screen
     when {
