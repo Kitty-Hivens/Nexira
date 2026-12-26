@@ -500,6 +500,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `look/sound-nx` answers the sound axis, and the default pack names it. `look.sound` 2.1: `Sounds` plays any role at any pitch and works everything out as it plays.
 - The components of `nx-ui` play the sounds, so a module that draws with them is heard with no line of its own.
 
+### Closing the settings leaves the page they were opened from
+
+- The settings, come back to from the wallpaper or the theme picker opened out of them, stand over the page they were opened from (`ShownPage.openedFrom`, read from the history). The wallpaper's page stayed under them, so closing the settings seemed to close both and went to the home.
+
 ### The preview of a theme answers a press
 
 - The switch in the preview of the theme picker turns off and on, and its field takes text. The switch was drawn on for good, so nobody could see how a theme draws one that is off, and it was labelled as the dark theme, which it did not change.

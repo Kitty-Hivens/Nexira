@@ -16,6 +16,7 @@ The screens come from the modules. A screen somebody arranged stands in the host
 
 - **It keeps no stack.** What was shown before is the history module's, which is told of every page and brings an older one back. With none only the page shown is kept.
 - **A screen shown over the page leaves that page drawn under it.** `PagesKeys.Shown` is the screen on top, `PagesKeys.Standing` the page under it. The host draws both, and the frame around it is arranged by the second.
+- **An overlay come back to stands on the page it was opened from**, not on a page opened out of it. That page is read from the history, where the build has one.
 - **What an overlay rewrites is its own.** The page under it keeps the values it had.
 - **A page whose screen goes away gives way to the start**. Under an overlay it leaves nothing there.
 - **A page comes after the press was answered.** One nobody has been to is made some frames later, since making it holds the thread that draws, and of pages asked for while another arrives only the last is made.

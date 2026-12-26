@@ -1,5 +1,7 @@
 package dev.hivens.pages
 
+import dev.hivens.history.api.History
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.PageKeys
@@ -25,6 +27,7 @@ import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.command
 import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
 import dev.hivens.scope.registerModuleKeys
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetKind
@@ -55,6 +58,9 @@ class PagesKeysTest {
     /** What [PagesKeys.Opened] was told, where the test answers it the way a history would. */
     private val heard = ArrayList<Opening>()
 
+    /** What a history says of itself, where the test keeps one. */
+    private var history: MutableStateFlow<History>? = null
+
     private fun app(listening: Boolean): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
@@ -67,6 +73,14 @@ class PagesKeysTest {
                 override fun declare(keys: ModuleKeys) = keys.command(PagesKeys.Opened) { command { heard += it } }
             }
             registerModuleKeys("test", listener, sources, commands, services)
+        }
+        history?.let { kept ->
+            val keeper = object : KeyContribution {
+                override val id = "test.kept"
+                override val label = "Test kept"
+                override fun declare(keys: ModuleKeys) = keys.source(HistoryKeys.History, sample = { kept.value }) { flowSource(kept) }
+            }
+            registerModuleKeys("test", keeper, sources, commands, services)
         }
         return LevelScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }
@@ -126,6 +140,29 @@ class PagesKeysTest {
 
         main.show(Show(pack))
         assertEquals(HistoryEntry(pack), standing())
+    }
+
+    @Test
+    fun `a screen shown over the page, come back to from a page opened out of it, stands on the page it was opened from`() {
+        val settings = ScreenId("settings")
+        taken.value = brought(listOf(home, library, pack)) +
+            TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
+        val kept = MutableStateFlow(History(home)).also { history = it }
+        val main = composition()
+        listOf(library, settings, pack).forEach { screen ->
+            main.show(Show(screen))
+            kept.value = kept.value.show(Show(screen))
+        }
+        assertEquals(HistoryEntry(pack), main.current(PagesKeys.Standing))
+
+        kept.value = kept.value.back()
+        main.findCommand(PagesKeys.Present)!!.run(kept.value.current)
+        assertEquals(settings, main.shown()?.screen)
+        assertEquals(HistoryEntry(library), main.current(PagesKeys.Standing), "and not on the page that was opened out of it")
+
+        kept.value = kept.value.back()
+        main.findCommand(PagesKeys.Present)!!.run(kept.value.current)
+        assertEquals(HistoryEntry(library), main.shown(), "so closing it changes nothing under it")
     }
 
     @Test

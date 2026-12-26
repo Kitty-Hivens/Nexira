@@ -3,6 +3,7 @@ package dev.hivens.pages
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.history.api.HistoryApi
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
@@ -159,11 +160,11 @@ internal class ShownPage(private val composition: LevelContext) {
         }
     }
 
-    /** Moves the page shown to what [next] makes of it, and the page stood on with it, that one first. */
+    /** Moves the page shown to what [next] makes of it, and the page stood on with it, that one first: [from] under a screen shown over one. */
     @Synchronized
-    private fun move(next: (HistoryEntry?) -> HistoryEntry?) {
+    private fun move(from: HistoryEntry? = null, next: (HistoryEntry?) -> HistoryEntry?) {
         val to = next(state.value)
-        under.value = if (to != null && !isOver(to)) to else under.value?.takeIf { has(it.screen) }
+        under.value = if (to != null && !isOver(to)) to else (from ?: under.value)?.takeIf { has(it.screen) }
         state.value = to
     }
 
@@ -181,8 +182,15 @@ internal class ShownPage(private val composition: LevelContext) {
 
     /** Shows [entry] as it is, where the composition has its screen. */
     fun present(entry: HistoryEntry) {
-        if (has(entry.screen)) move { entry }
+        if (has(entry.screen)) move(from = if (isOver(entry)) openedFrom() else null) { entry }
     }
+
+    /**
+     * The page the screen a history has just come back to was opened from. The one shown until now is a page opened out of
+     * that screen, and left under it closing the screen would seem to close both.
+     */
+    private fun openedFrom(): HistoryEntry? =
+        composition.find(HistoryKeys.History)?.state?.value?.entries?.dropLast(1)?.lastOrNull { has(it.screen) && !isOver(it) }
 
     /** Rewrites values of the page shown, see [HistoryEntry.rewritten]. */
     fun rewrite(values: Map<String, JsonElement?>) = move { it?.rewritten(values) }
