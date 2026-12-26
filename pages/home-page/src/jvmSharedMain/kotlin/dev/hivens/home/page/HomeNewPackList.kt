@@ -54,6 +54,7 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -205,7 +206,6 @@ internal data class PackListColumns(val runsOn: Boolean, val played: Boolean, va
 
 @Composable
 private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionState?, show: (Show) -> Unit) {
-    val s = strings(HomePageModule.ID)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val control = rememberLaunchControl(pack, appState)
@@ -256,9 +256,8 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             Box(Modifier.weight(1.2f)) {
                 PendingUpdateBadge(pack.id, tone = NxMetaChipTone.Surface)
             }
-            val hours = pack.playtimeSeconds / 3600
             NxText(
-                text     = if (hours > 0) s.text("homeFactHours", hours) else "",
+                text     = playtimeLabel(pack.playtimeSeconds).orEmpty(),
                 style    = NxType.bodyMedium,
                 color    = NxInk.quiet,
                 maxLines = 1,
@@ -300,7 +299,7 @@ private fun PackMark(pack: PackView, modifier: Modifier) {
 private val ROW_HEIGHT = 52.dp
 private val RULE = 1.dp
 private val MARK = 32.dp
-private val HOURS_WIDTH = 64.dp
+private val HOURS_WIDTH = 96.dp
 private val PLAY_WIDTH = 40.dp
 private const val HOVER_ALPHA = 0.05f
 

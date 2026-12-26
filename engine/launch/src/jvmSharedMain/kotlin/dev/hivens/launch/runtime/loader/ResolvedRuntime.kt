@@ -58,6 +58,8 @@ data class ResolvedRuntime(
     val loaderVersion: String? = null,
     /** Whether the library the game opens its window with is there. False only on a host that brings natives of its own and lacks it. */
     val hasWindow: Boolean = true,
+    /** The folder with the assets under their own names, for a version that reads them so. Null where they are read by hash. */
+    val namedAssets: Path? = null,
 )
 
 /**

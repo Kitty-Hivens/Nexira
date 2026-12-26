@@ -50,15 +50,16 @@ class JvmArgsBuilderTest {
         assertEquals(expected, args)
     }
 
+    /** It came with a dozen flags at their default values, which nobody had chosen. */
     @Test
-    fun `G1 stock differs from Aikar's at the documented knobs`() {
-        // Spot-check the differences between Stock and Aikar
-        val stock = G1Tuning.Stock.toArgs()
-        assertTrue("-XX:G1HeapRegionSize=4M" in stock)
-        assertTrue("-XX:InitiatingHeapOccupancyPercent=45" in stock)
-        // Stock disables the Aikar-only flags
-        assertFalse("-XX:+ParallelRefProcEnabled" in stock)
-        assertFalse("-XX:+PerfDisableSharedMem" in stock)
+    fun `stock G1 is G1 and no other flag`() {
+        assertEquals(listOf("-XX:+UseG1GC"), JvmArgsPresets.VanillaG1.config.toArgs())
+    }
+
+    @Test
+    fun `a config nothing was chosen in composes nothing`() {
+        assertEquals(emptyList(), JvmConfig().toArgs())
+        assertEquals(JvmConfig(), JvmConfig.fromArgs("  "))
     }
 
     @Test
@@ -192,11 +193,8 @@ class JvmArgsBuilderTest {
     }
 
     @Test
-    fun `conservative perf disables pre-touch only`() {
-        val args = PerfFlags.Conservative.toArgs()
-        assertFalse("-XX:+AlwaysPreTouch" in args)
-        // But still keeps the safety flags
-        assertTrue("-XX:+DisableExplicitGC" in args)
+    fun `a perf flag is emitted alone`() {
+        assertEquals(listOf("-XX:+DisableExplicitGC"), PerfFlags.None.copy(disableExplicitGc = true).toArgs())
     }
 
     // ─── JFR ──────────────────────────────────────────────────────────────
@@ -271,8 +269,19 @@ class JvmArgsBuilderTest {
     }
 
     @Test
+    fun `a typed flag takes the place of the one a preset sets, and no flag comes twice`() {
+        val typed = listOf("-XX:MaxGCPauseMillis=30", "-XX:-DisableExplicitGC", "-XX:+AlwaysPreTouch", "--add-opens", "a/b=ALL-UNNAMED", "--add-opens", "c/d=ALL-UNNAMED")
+        val args = JvmArgsPresets.Aikar.config.copy(custom = typed).toArgs()
+        assertEquals(listOf("-XX:MaxGCPauseMillis=30"), args.filter { "MaxGCPauseMillis" in it })
+        assertEquals(listOf("-XX:-DisableExplicitGC"), args.filter { "DisableExplicitGC" in it })
+        assertEquals(1, args.count { it == "-XX:+AlwaysPreTouch" })
+        assertEquals(typed - "-XX:+AlwaysPreTouch", args.takeLast(6), "what is no -XX option stays as it was typed")
+        assertEquals(1, JvmConfig(gc = GcChoice.Z).toArgs().count { it == "-XX:+UnlockExperimentalVMOptions" })
+    }
+
+    @Test
     fun `toArgString joins with single spaces`() {
-        val cfg = JvmConfig(gc = GcChoice.Serial, g1 = G1Tuning.Stock, perf = PerfFlags.Conservative)
+        val cfg = JvmConfig(gc = GcChoice.Serial, g1 = G1Tuning.Stock, perf = PerfFlags.None)
         val joined = cfg.toArgString()
         assertFalse("  " in joined, "no double spaces")
         assertTrue("-XX:+UseSerialGC" in joined)
@@ -304,11 +313,6 @@ class JvmArgsBuilderTest {
     }
 
     @Test
-    fun `default preset is in the all-list`() {
-        assertTrue(JvmArgsPresets.default in JvmArgsPresets.all)
-    }
-
-    @Test
     fun `no experimental G1 flag is emitted without the unlock that admits it`() {
         // Measured on JDK 25 and 26: these three are the experimental ones in the
         // Aikar set. Emitting any of them without -XX:+UnlockExperimentalVMOptions
@@ -334,7 +338,7 @@ class JvmArgsBuilderTest {
         // The path that produced the unstartable set: pick a non-G1 GC, apply (the
         // stored args now carry no unlock token), reopen, pick G1, apply.
         val noUnlock = JvmConfig.fromArgs("-XX:+UseParallelGC -Xmx4G")
-        val backToG1 = noUnlock.copy(gc = GcChoice.G1)
+        val backToG1 = noUnlock.copy(gc = GcChoice.G1, g1 = G1Tuning.AikarDefaults.copy(unlockExperimentalVMOptions = false))
 
         val args = backToG1.toArgs()
         assertTrue(args.none { it.startsWith("-XX:G1NewSizePercent=") }, "unstartable arg set: $args")
@@ -392,9 +396,28 @@ class JvmArgsBuilderTest {
         assertTrue("-XX:+ZGenerational" in out)
     }
 
+    /** Opening the builder on a few typed flags and applying it wrote the whole of a preset beside them. */
     @Test
-    fun `blank input yields the default config`() {
-        assertEquals(JvmConfig().toArgs(), JvmConfig.fromArgs("   ").toArgs())
+    fun `arguments typed by hand come back as they are`() {
+        for (typed in listOf(
+            "-Dmine=1",
+            "-XX:+UseG1GC -XX:MaxGCPauseMillis=30 -Xss2M",
+            "-XX:MaxGCPauseMillis=30 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20",
+            "-XX:+UseG1GC -XX:G1HeapRegionSize=32m -XX:-ParallelRefProcEnabled",
+            "-XX:+UseParallelGC -XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation",
+            "-XX:CompileCommand=quiet -XX:CompileCommand=exclude,a/B.c --add-opens a/b=ALL-UNNAMED",
+            "-XX:StartFlightRecording=duration=5m,settings=profile,maxsize=100m",
+        )) {
+            assertEquals(typed, JvmConfig.fromArgs(typed).toArgString())
+        }
+    }
+
+    /** The builder used to append typed flags to a preset's, and the JVM took the later one. */
+    @Test
+    fun `of an option stored twice the last one is read`() {
+        val config = JvmConfig.fromArgs("-XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+AlwaysPreTouch -XX:MaxGCPauseMillis=30")
+        assertEquals(30, config.g1.maxPauseMs)
+        assertEquals("-XX:+UseG1GC -XX:MaxGCPauseMillis=30 -XX:+AlwaysPreTouch", config.toArgString())
     }
 
     @Test

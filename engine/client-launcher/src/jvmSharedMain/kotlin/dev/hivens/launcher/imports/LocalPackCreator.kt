@@ -68,7 +68,7 @@ class LocalPackCreator(
 
         val instance = PackInstance(
             id = instanceId,
-            packRef = PackReference(origin = PackOrigin.Local, id = sanitize(displayName).lowercase(), version = null),
+            packRef = PackReference(origin = PackOrigin.Local, id = instanceId, version = null),
             displayName = displayName,
             instanceDirName = instanceDirName,
             createdAtEpoch = Instant.now().epochSecond,
@@ -90,6 +90,4 @@ class LocalPackCreator(
         log.info("create: registered instance {}", instanceId)
         instance
     }
-
-    private fun sanitize(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96)
 }

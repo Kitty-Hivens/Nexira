@@ -55,6 +55,7 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
@@ -187,8 +188,7 @@ private fun Spine(
                     modifier   = Modifier.clickable(onClick = onOpenPage),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    val hours = pack.playtimeSeconds / 3600
-                    if (hours > 0) OnArtNumeral(s.text("homeFactHours", hours), s.text("homeFactPlaytime"))
+                    playtimeLabel(pack.playtimeSeconds)?.let { OnArtNumeral(it, s.text("homeFactPlaytime")) }
                     OnArtNumeral(lastPlayedLabel(pack.lastPlayedEpochSecond), s.text("homeFactLastSession"))
                     pack.gameVersion?.let { version ->
                         OnArtNumeral(version, loaderLabel(pack.loader ?: "vanilla"))
@@ -207,7 +207,6 @@ private fun Spine(
 /** A closed spine: the name up the strip, the hours under it, a dot when a build waits. */
 @Composable
 private fun ClosedFace(pack: PackView, modifier: Modifier) {
-    val s = strings(HomePageModule.ID)
     Column(modifier.padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         NxText(
             text       = pack.name,
@@ -219,10 +218,9 @@ private fun ClosedFace(pack: PackView, modifier: Modifier) {
             overflow   = TextOverflow.Ellipsis,
             modifier   = Modifier.upTheSpine(),
         )
-        val hours = pack.playtimeSeconds / 3600
-        if (hours > 0) {
+        playtimeLabel(pack.playtimeSeconds)?.let {
             Spacer(Modifier.height(12.dp))
-            NxText(s.text("homeFactHours", hours), style = NxType.labelMedium, color = NxMedia.quiet)
+            NxText(it, style = NxType.labelMedium, color = NxMedia.quiet)
         }
         PendingDot(pack.id)
     }

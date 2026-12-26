@@ -27,8 +27,6 @@ import dev.hivens.scope.valueOrNull
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.jvm.AutomaticHeap
-import dev.hivens.jvm.JvmArgsPresets
-import dev.hivens.jvm.JvmConfig
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.JvmHeapArgs
@@ -50,7 +48,7 @@ import java.nio.file.Path
 
 /**
  * Launch preferences: heap (via the shared [RamSelector]), the Java executable
- * override + JVM-args builder, the optional game-window geometry, and the
+ * override + the JVM arguments, typed or composed in the builder, the optional game-window geometry, and the
  * loader's own loading screen where the pack's loader has one. Every knob
  * writes onto [InstanceRuntime]; the launch path already honours javaPath and
  * jvmArgs, and window geometry is wired behind [InstanceRuntime.windowSizeOverride].
@@ -83,6 +81,9 @@ internal fun PackRuntimeSection(
     // record as it is by then.
     fun commit(change: (InstanceRuntime) -> InstanceRuntime) = save { it.copy(runtime = change(it.runtime)) }
 
+    // Emptied where the launcher has arguments for every pack, the pack keeps none on purpose rather than taking those.
+    fun commitArgs(args: String) = commit { rt -> rt.copy(jvmArgs = args.ifBlank { "".takeIf { !defaults.jvmArgs.isNullOrBlank() } }) }
+
     // The window is one answer, so the first change to it takes over the rest as it is shown. With no default to
     // stand apart from, the fields speak for themselves and the record is written as it always was.
     fun commitWindow(change: (InstanceRuntime) -> InstanceRuntime) = commit { rt ->
@@ -98,13 +99,14 @@ internal fun PackRuntimeSection(
         )
     }
 
-    // Auto-heap resolution mirrors the old settings tab: the adaptive profile when
-    // enabled and present, else the physical-memory heuristic.
+    // What the next launch takes, worked out as it does it: from the sessions where the
+    // adaptive heap is on and there were any, else from the machine's memory.
     var resolvedAutoMb by remember { mutableIntStateOf(AutomaticHeap.compute(SystemMemory.heapBudgetMb())) }
     LaunchedEffect(instanceDir) {
         val adaptiveOn = settingsService.getSettings().adaptiveMemoryEnabled
-        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.readProfile(instanceDir)?.derivedHeapMb } else null
-        resolvedAutoMb = derivedMb ?: AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        val baseMb = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.nextProfile(instanceDir, baseMb).derivedHeapMb } else null
+        resolvedAutoMb = derivedMb ?: baseMb
     }
 
     // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.
@@ -179,10 +181,7 @@ internal fun PackRuntimeSection(
             }
         }
 
-        NxSettingRow(
-            title  = s.text("packSettingsJvmArgs"),
-            detail = launched.jvmArgs?.takeIf { it.isNotBlank() } ?: s.text("packSettingsJvmArgsDefault"),
-        ) {
+        NxSettingRow(s.text("packSettingsJvmArgs")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (runtime.jvmArgs != null && !defaults.jvmArgs.isNullOrBlank()) {
                     NxButton(
@@ -199,6 +198,15 @@ internal fun PackRuntimeSection(
                     compact = true,
                 )
             }
+        }
+        NxSettingBlock {
+            NxField(
+                value = launched.jvmArgs.orEmpty(),
+                onValueChange = { commitArgs(it) },
+                placeholder = s.text("packSettingsJvmArgsDefault"),
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -291,18 +299,13 @@ internal fun PackRuntimeSection(
 
     if (showJvmBuilder) {
         JvmArgsBuilderDialog(
-            // Seed from the instance's stored args (round-tripped back into the
-            // structured model, unknown flags kept in the Custom tab) so reopening
-            // the editor no longer discards them; falls back to the default preset
-            // only when the instance has none yet.
-            initial = launched.jvmArgs?.takeIf { it.isNotBlank() }?.let { JvmConfig.fromArgs(it) }
-                ?: JvmArgsPresets.default.config,
+            stored = launched.jvmArgs.orEmpty(),
             // The runtime the args will be handed to, so the builder does not
             // compose a flag this pack's JDK no longer recognises.
             javaMajor = major,
             onDismiss = { showJvmBuilder = false },
             onApply = { newArgs ->
-                commit { rt -> rt.copy(jvmArgs = newArgs.ifBlank { "".takeIf { !defaults.jvmArgs.isNullOrBlank() } }) }
+                commitArgs(newArgs)
                 showJvmBuilder = false
             },
         )

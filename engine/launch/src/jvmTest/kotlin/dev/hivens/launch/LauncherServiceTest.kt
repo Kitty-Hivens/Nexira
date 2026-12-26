@@ -69,7 +69,7 @@ class LauncherServiceTest {
 
     @Test
     fun `unpinned scales the Automatic baseline with the machine`() {
-        assertEquals(9830, baselineMemory(fixedMemory = false, profileMb = 4096, systemRamMb = 16384))
+        assertEquals(4915, baselineMemory(fixedMemory = false, profileMb = 4096, systemRamMb = 8192))
     }
 
     // ── SC-bound authlib swap (the pure half of applySmrtBinding) ─────────────

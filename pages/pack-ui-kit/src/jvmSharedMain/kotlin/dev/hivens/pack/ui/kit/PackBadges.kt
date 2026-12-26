@@ -2,6 +2,7 @@ package dev.hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
@@ -75,14 +76,16 @@ fun lastPlayedLabel(lastPlayedEpoch: Long): String {
     }
 }
 
-/** How long a pack was played, in hours, or in minutes under one, and null where it was not. */
+/** How long a pack was played, in hours and minutes, and null where it was not. */
 @Composable
-fun playtimeLabel(seconds: Long): String? {
-    val s = strings(PackUiKitModule.ID)
+fun playtimeLabel(seconds: Long): String? = strings(PackUiKitModule.ID).playtime(seconds)
+
+internal fun Strings.playtime(seconds: Long): String? {
     val minutes = seconds / 60
     return when {
-        minutes <= 0 -> null
-        minutes < 60 -> s.text("packPlaytimeMinutes", minutes)
-        else         -> s.text("packPlaytimeHours", minutes / 60)
+        minutes <= 0       -> null
+        minutes < 60       -> text("packPlaytimeMinutes", minutes)
+        minutes % 60 == 0L -> text("packPlaytimeHours", minutes / 60)
+        else               -> text("packPlaytimeHoursMinutes", minutes / 60, minutes % 60)
     }
 }

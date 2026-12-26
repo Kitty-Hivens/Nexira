@@ -84,7 +84,7 @@ private fun HomeNewQuickLaunchBody(instance: WidgetInstance) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 NxText(
-                    text  = target.source.id,
+                    text  = target.runsOn(),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )

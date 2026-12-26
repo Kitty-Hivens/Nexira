@@ -1,9 +1,11 @@
 package dev.hivens.launch
 
 import dev.hivens.files.readUtf8
+import dev.hivens.jvm.HeapDeriver
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.jvm.ProfilerMetrics
 import dev.hivens.files.AtomicFiles
+import dev.hivens.machine.SystemMemory
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
@@ -48,6 +50,24 @@ class ProfilerProfileStore(private val json: Json) {
             log.warn("Unreadable heap profile at {}; starting fresh", file, e)
             null
         }
+    }
+
+    /**
+     * The profile the next launch of [instanceDir] runs with: the kept one with the session since folded in, and the
+     * heap derived from both. Null for that heap where there is nothing to derive it from, and the launch takes
+     * [baselineMb]. Writes nothing, so whoever shows the number asks what the launch will ask.
+     */
+    fun nextProfile(instanceDir: Path, baselineMb: Int): HeapProfile {
+        val kept = readProfile(instanceDir) ?: HeapProfile()
+        // foldSample drops zero-signal records (no GC and peak 0), so a run of them can't evict good samples and
+        // collapse the heap back to the static base. Reliability is filtered per term in the deriver.
+        val samples = HeapDeriver.foldSample(kept.recentSamples, readMetrics(instanceDir), SAMPLE_WINDOW)
+        // 1024 is the modded-client floor normalizeMemory also enforces. Before anything was derived the heap the pack
+        // ran with is the baseline, and without it one light session took the heap down to its own peak.
+        val derived = HeapDeriver.derive(
+            samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = kept.derivedHeapMb ?: baselineMb,
+        )
+        return kept.copy(derivedHeapMb = derived, recentSamples = samples)
     }
 
     fun writeProfile(instanceDir: Path, profile: HeapProfile) {

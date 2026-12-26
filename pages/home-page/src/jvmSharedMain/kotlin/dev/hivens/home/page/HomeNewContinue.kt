@@ -40,6 +40,7 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -115,8 +116,7 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
                 horizontalArrangement = Arrangement.spacedBy(if (narrow) 24.dp else 44.dp),
                 verticalArrangement   = Arrangement.spacedBy(12.dp),
             ) {
-                val hours = pack.playtimeSeconds / 3600
-                if (hours > 0) Numeral(s.text("homeFactHours", hours), s.text("homeFactPlaytime"))
+                playtimeLabel(pack.playtimeSeconds)?.let { Numeral(it, s.text("homeFactPlaytime")) }
                 Numeral(lastPlayedLabel(pack.lastPlayedEpochSecond), s.text("homeFactLastSession"))
                 pack.gameVersion?.let { version -> Numeral(version, loaderLabel(pack.loader ?: "vanilla")) }
             }

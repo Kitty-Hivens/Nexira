@@ -572,9 +572,47 @@ class RuntimeProvisionerTest {
         assertTrue(requests.isEmpty(), "a warm relaunch must make ZERO network requests, got: $requests")
     }
 
-    /** The two layouts before the store by hash, neither of which is built, and each marked in the asset index alone. */
+    /** Minecraft 1.6 to 1.7.2 opens a sound by its name. With the store by hash alone it started silent and in English. */
     @Test
-    fun `a version whose assets are read by name is known to start without sounds, and once read without the network`() = runTest {
+    fun `the assets of a version that reads them by name are laid out by name, once for the index`() = runTest {
+        val clientBytes = "CLIENT-JAR".toByteArray()
+        val sound = "CLICK".toByteArray()
+        val hash = sha1(sound)
+        val indexJson = """{"virtual":true,"objects":{"sound/random/click.ogg":{"hash":"$hash","size":${sound.size}}}}"""
+        val versionJson = """
+            {
+              "assetIndex": {"id":"legacy","sha1":"${sha1(indexJson)}","size":${indexJson.length},"url":"$INDEX_URL"},
+              "downloads": {"client": {"sha1":"${sha1(clientBytes)}","size":${clientBytes.size},"url":"$CLIENT_URL"}},
+              "libraries": []
+            }
+        """.trimIndent()
+        val engine = MockEngine { req ->
+            when (req.url.toString()) {
+                MANIFEST_URL -> respond("""{"versions":[{"id":"1.6.4","url":"$VERSION_URL"}]}""", HttpStatusCode.OK, jsonHeaders)
+                VERSION_URL -> respond(versionJson, HttpStatusCode.OK, jsonHeaders)
+                INDEX_URL -> respond(indexJson, HttpStatusCode.OK, jsonHeaders)
+                CLIENT_URL -> respond(ByteReadChannel(clientBytes), HttpStatusCode.OK)
+                "$RES_BASE/${hash.take(2)}/$hash" -> respond(ByteReadChannel(sound), HttpStatusCode.OK)
+                else -> respond("missing: ${req.url}", HttpStatusCode.NotFound)
+            }
+        }
+        val p = provisioner(HttpClient(engine))
+
+        val named = p.ensureRuntime("1.6.4", null, "").namedAssets
+
+        assertEquals(assetsDir.resolve("virtual/legacy"), named)
+        val click = assetsDir.resolve("virtual/legacy/sound/random/click.ogg")
+        assertEquals("CLICK", click.readText())
+
+        Files.delete(click)
+        Files.writeString(click, "cut")
+        p.ensureRuntime("1.6.4", null, "")
+        assertEquals("CLICK", click.readText(), "a file that is not whole is laid out again")
+    }
+
+    /** The layout of 1.5.2 and older is not built, and it is marked in the asset index alone. */
+    @Test
+    fun `a version that reads its assets out of the game's folder is known to start without sounds, and once read without the network`() = runTest {
         val marks = mapOf("1.7.10" to "", "1.6.4" to ""","virtual":true""", "1.5.2" to ""","map_to_resources":true""")
         val requests = mutableListOf<String>()
         val engine = MockEngine { req ->
@@ -593,9 +631,9 @@ class RuntimeProvisionerTest {
         }
         val p = provisioner(HttpClient(engine))
 
-        assertEquals(listOf(false, true, true), listOf("1.7.10", "1.6.4", "1.5.2").map { p.startsWithoutSounds(it) })
+        assertEquals(listOf(false, false, true), listOf("1.7.10", "1.6.4", "1.5.2").map { p.startsWithoutSounds(it) })
         requests.clear()
-        assertTrue(p.startsWithoutSounds("1.6.4"))
+        assertTrue(p.startsWithoutSounds("1.5.2"))
         assertTrue(requests.isEmpty(), "got $requests")
     }
 

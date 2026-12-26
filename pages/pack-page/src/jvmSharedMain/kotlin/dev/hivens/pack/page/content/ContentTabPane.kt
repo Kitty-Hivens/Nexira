@@ -184,7 +184,7 @@ internal fun ContentTabPane(
     val picked = state.picked
     val blocked = if (state.lockedCount > 0) s.text("selectionBlockedByPack", state.lockedCount) else null
     val selection = if (picked.isEmpty()) null else Selection(
-        items = picked.map { SelectionItem(it.selectionKey(), it.displayName, state.iconFor(it)?.model()) },
+        items = picked.map { SelectionItem(it.selectionKey(), state.nameOf(it), state.iconFor(it)?.model()) },
         // A resource or shader pack is selected in the game, so there is nothing to switch among those alone.
         actions = SelectionActionKind.entries
             .filter { it == SelectionActionKind.Delete || blocked != null || picked.any { row -> state.rulesFor(row).showToggle } }
@@ -272,6 +272,7 @@ internal fun ContentTabPane(
                             val ref = ContentRef(c.kind, c.fileName)
                             ContentRow(
                                 content        = c,
+                                name           = state.nameOf(c),
                                 striped        = index % 2 == 1,
                                 selected       = c.selectionKey() in state.selectedKeys,
                                 iconState      = state.iconFor(c),
@@ -306,7 +307,7 @@ internal fun ContentTabPane(
     if (state.pendingUpdateAll > 0) {
         ConfirmDialog(
             title        = s.text("contentUpdateConfirmTitle"),
-            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll) + "\n\n" + updateLines(state.items.orEmpty(), state.liveUpdates),
+            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll) + "\n\n" + updateLines(state.items.orEmpty(), state.liveUpdates, state::nameOf),
             confirmLabel = s.text("contentUpdateConfirmAction"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = { runningGuard.run(state::updateAll) },
@@ -363,6 +364,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
     val target = state.versionsOf ?: return
     ModVersionsWindow(
         content       = target,
+        name          = state.nameOf(target),
         versions      = state.versionList,
         failed        = state.versionsFailed,
         unknown       = state.versionsUnknown,
@@ -395,6 +397,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
 @Composable
 internal fun ModVersionsWindow(
     content: InstalledContent,
+    name: String = content.displayName,
     versions: List<ProjectBuild>?,
     failed: Boolean,
     unknown: Boolean,
@@ -421,7 +424,7 @@ internal fun ModVersionsWindow(
 
     VersionPickerWindow(
         title       = s.text("contentVersionsTitle"),
-        packName    = content.displayName,
+        packName    = name,
         packIcon    = icon,
         packIconKey = iconMemoryKey(content.fileName),
         versions    = rows,
@@ -781,6 +784,8 @@ private val UPDATE_CHIP_MAX = 200.dp
 @Composable
 internal fun ContentRow(
     content: InstalledContent,
+    /** What the row is called, see [contentName]. */
+    name: String = content.displayName,
     iconState: ContentIconState?,
     rules: ContentRowRules,
     // Every row selects. A control that appears on some rows and not others
@@ -862,7 +867,7 @@ internal fun ContentRow(
                 // is what keeps every row the same shape whether or not anything is
                 // selected. Messaging apps settled on this for the same reason.
                 Box {
-                    ContentIcon(iconState, content.fileName, content.displayName, dim)
+                    ContentIcon(iconState, content.fileName, name, dim)
                     if (selected) {
                         Box(
                             Modifier.matchParentSize().clip(NxShapes.control)
@@ -875,8 +880,8 @@ internal fun ContentRow(
                 }
                 Column(Modifier.weight(1f)) {
                     NxText(
-                        text       = content.displayName,
-                        fontFamily = familyForText(content.displayName),
+                        text       = name,
+                        fontFamily = familyForText(name),
                         style      = NxType.bodyMedium,
                         color      = if (rules.effectiveEnabled) NxInk.main else NxInk.quiet,
                         fontWeight = FontWeight.SemiBold,

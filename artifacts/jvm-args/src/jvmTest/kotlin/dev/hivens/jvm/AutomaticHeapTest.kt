@@ -9,13 +9,13 @@ class AutomaticHeapTest {
     @Test
     fun `scales at 60 percent of RAM in the common range`() {
         assertEquals(4915, AutomaticHeap.compute(8192))   // 0.6 * 8192
-        assertEquals(9830, AutomaticHeap.compute(16384))  // 0.6 * 16384
+        assertEquals(5529, AutomaticHeap.compute(9216))   // 0.6 * 9216
     }
 
     @Test
     fun `caps at the upper bound on big machines`() {
-        assertEquals(10240, AutomaticHeap.compute(32768)) // 0.6*32768 = 19660 -> capped 10240
-        assertEquals(10240, AutomaticHeap.compute(65536)) // 64 GB -> still 10240
+        assertEquals(6144, AutomaticHeap.compute(16384)) // 0.6*16384 = 9830 -> capped 6144
+        assertEquals(6144, AutomaticHeap.compute(65536)) // 64 GB -> still 6144
     }
 
     @Test

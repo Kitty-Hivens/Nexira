@@ -8,7 +8,6 @@ import dev.hivens.launch.LauncherLogType
 import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.jvm.AutomaticHeap
-import dev.hivens.jvm.HeapDeriver
 import dev.hivens.jvm.JavaFlags
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.LaunchError
@@ -272,36 +271,17 @@ class LauncherService(
     private fun resolveAdaptive(enabled: Boolean, instanceDir: Path, baseMemoryMb: Int): AdaptiveLaunch {
         if (!enabled) return AdaptiveLaunch(baseMemoryMb, null, null)
 
-        val profile = profilerStore.readProfile(instanceDir) ?: HeapProfile()
+        val next = profilerStore.nextProfile(instanceDir, baseMemoryMb)
         // Consume the previous session's metrics: fold once, never re-read a stale
         // file (a session that crashed before its shutdown hook wrote leaves none).
-        val last = profilerStore.readMetrics(instanceDir)
         profilerStore.deleteMetrics(instanceDir)
-        // Roll the previous session into the rolling window. foldSample drops zero-signal
-        // records (no GC AND peak 0) so a run of them can't evict good samples and
-        // collapse the heap back to the static base; reliability is filtered per-term in
-        // the deriver.
-        val samples = HeapDeriver.foldSample(profile.recentSamples, last, ProfilerProfileStore.SAMPLE_WINDOW)
-
-        // 1024 == the modded-client floor normalizeMemory also enforces. Before anything was derived the heap the pack
-        // ran with is the baseline, and without it one light session took the heap down to its own peak.
-        val derived = HeapDeriver.derive(
-            samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = profile.derivedHeapMb ?: baseMemoryMb,
-        )
-        if (samples != profile.recentSamples || derived != profile.derivedHeapMb) {
-            profilerStore.writeProfile(
-                instanceDir,
-                profile.copy(
-                    derivedHeapMb = derived,
-                    recentSamples = samples,
-                    updatedAtEpoch = System.currentTimeMillis(),
-                ),
-            )
+        if (next != (profilerStore.readProfile(instanceDir) ?: HeapProfile())) {
+            profilerStore.writeProfile(instanceDir, next.copy(updatedAtEpoch = System.currentTimeMillis()))
         }
 
         val agentJar = agentExtractor.ensureProfilerAgent()
         val metricsOut = if (agentJar != null) profilerStore.metricsPath(instanceDir) else null
-        return AdaptiveLaunch(derived ?: baseMemoryMb, agentJar, metricsOut)
+        return AdaptiveLaunch(next.derivedHeapMb ?: baseMemoryMb, agentJar, metricsOut)
     }
 
     private data class AdaptiveLaunch(val memoryMb: Int, val agentJar: Path?, val metricsOut: Path?)

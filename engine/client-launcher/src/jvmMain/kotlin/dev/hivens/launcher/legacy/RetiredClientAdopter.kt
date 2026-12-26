@@ -134,7 +134,7 @@ class RetiredClientAdopter(
 
         val instance = PackInstance(
             id = instanceId,
-            packRef = PackReference(origin = PackOrigin.Local, id = sanitize(client.name).lowercase(), version = null),
+            packRef = PackReference(origin = PackOrigin.Local, id = instanceId, version = null),
             displayName = client.name,
             instanceDirName = instanceDirName,
             createdAtEpoch = Instant.now().epochSecond,
@@ -341,8 +341,6 @@ class RetiredClientAdopter(
             .fold({ Placement.Copied }, { Placement.Failed })
 
     private fun sizeOf(path: Path): Long = runCatching { Files.size(path) }.getOrDefault(0L)
-
-    private fun sanitize(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96)
 
     internal companion object {
         /**

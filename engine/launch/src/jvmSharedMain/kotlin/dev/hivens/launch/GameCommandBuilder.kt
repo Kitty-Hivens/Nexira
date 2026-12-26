@@ -238,7 +238,7 @@ class GameCommandBuilder {
         game.add("--username"); game.add(session.playerName)
         game.add("--version"); game.add(versionLabel)
         game.add("--gameDir"); game.add(gameDir.toAbsolutePath().toString())
-        game.add("--assetsDir"); game.add(sharedAssetsDir.toAbsolutePath().toString())
+        game.add("--assetsDir"); game.add((runtime.namedAssets ?: sharedAssetsDir).toAbsolutePath().toString())
         game.add("--assetIndex"); game.add(runtime.assetIndexId)
         addSessionAuthArgs(game, session)
         addWindowArgs(game, windowWidth, windowHeight, fullScreen)

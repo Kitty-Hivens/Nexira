@@ -35,6 +35,7 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -159,8 +160,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                     if (p.showMeta) {
                         val meta = buildList {
                             target.source.version?.let { add(it) }
-                            val hours = target.playtimeSeconds / 3600
-                            if (hours > 0) add(s.text("homeHeroPlaytime", hours))
+                            playtimeLabel(target.playtimeSeconds)?.let { add(s.text("homeHeroPlaytime", it)) }
                             if (target.lastPlayedEpochSecond > 0L) add(lastPlayedLabel(target.lastPlayedEpochSecond))
                         }
                         if (meta.isNotEmpty()) {

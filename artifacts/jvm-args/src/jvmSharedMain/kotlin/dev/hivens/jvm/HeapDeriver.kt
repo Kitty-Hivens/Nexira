@@ -9,12 +9,16 @@ package dev.hivens.jvm
  * [DEFAULT_PEAK_HEADROOM]) -- whichever is larger -- so it never lands below a
  * heap the session actually reached. Real data motivated the peak term:
  * `liveSet * 1.5` alone can fall just under the observed peak on packs whose churn
- * is heavy relative to the retained set. Result is clamped to `[floorMb, ram*0.75]`.
+ * is heavy relative to the retained set. Result is clamped to the floor, and to
+ * three quarters of the machine or [UPPER_BOUND_MB], whichever is less.
  */
 object HeapDeriver {
 
     const val DEFAULT_HEADROOM = 1.5       // multiplier over the live set
     const val DEFAULT_PEAK_HEADROOM = 1.1  // multiplier over the observed peak
+
+    /** The most an automatic heap comes to, whatever the sessions say. More is a person's own choice. */
+    const val UPPER_BOUND_MB = 8192
 
     /**
      * How long a session must last to count as a measurement. Well short of a
@@ -37,12 +41,13 @@ object HeapDeriver {
         headroom: Double = DEFAULT_HEADROOM,
         peakHeadroom: Double = DEFAULT_PEAK_HEADROOM,
     ): Int {
-        // A nonsensical machine read (e.g. a 0 fallback) must not yield a ceiling
-        // below the floor -- pull the ceiling up to the floor in that case.
-        val ceil = maxOf((machineRamMb * 0.75).toInt(), floorMb)
         val want = maxOf((liveSetMb * headroom).toInt(), (peakHeapMb * peakHeadroom).toInt())
-        return want.coerceIn(floorMb, ceil)
+        return want.coerceIn(floorMb, ceiling(machineRamMb, floorMb))
     }
+
+    /** A machine that does not tell its memory reads as 0, and the ceiling is the floor then. */
+    private fun ceiling(machineRamMb: Int, floorMb: Int): Int =
+        minOf((machineRamMb * 0.75).toInt(), UPPER_BOUND_MB).coerceAtLeast(floorMb)
 
     /**
      * Rolling derive over recent sessions: the largest RELIABLE live set and the
@@ -72,7 +77,7 @@ object HeapDeriver {
         // Without one reliable live set in the window the heap may rise, never
         // fall.
         val measured = recent.any { it.liveSetReliable && it.liveSetMb > 0 }
-        return if (measured || current == null) want else maxOf(want, current)
+        return if (measured || current == null) want else maxOf(want, current).coerceAtMost(ceiling(machineRamMb, floorMb))
     }
 
     /**

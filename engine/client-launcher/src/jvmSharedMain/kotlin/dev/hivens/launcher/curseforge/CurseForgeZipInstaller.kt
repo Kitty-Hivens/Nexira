@@ -91,7 +91,7 @@ class CurseForgeZipInstaller(
                 id = instanceId,
                 packRef = PackReference(
                     origin = PackOrigin.Local,
-                    id = sanitize(displayName).lowercase(),
+                    id = instanceId,
                     version = manifest.version.ifBlank { null },
                 ),
                 displayName = displayName,
@@ -148,8 +148,6 @@ class CurseForgeZipInstaller(
         }
         return resolved
     }
-
-    private fun sanitize(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96)
 
     private companion object {
         const val MANIFEST = "manifest.json"

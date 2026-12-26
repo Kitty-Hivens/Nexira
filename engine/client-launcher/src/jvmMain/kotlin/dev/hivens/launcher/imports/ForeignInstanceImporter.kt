@@ -93,7 +93,7 @@ class ForeignInstanceImporter(
 
         val packInstance = PackInstance(
             id = instanceId,
-            packRef = PackReference(origin = PackOrigin.Local, id = sanitize(displayName).lowercase(), version = null),
+            packRef = PackReference(origin = PackOrigin.Local, id = instanceId, version = null),
             displayName = displayName,
             instanceDirName = instanceDirName,
             createdAtEpoch = Instant.now().epochSecond,
@@ -165,6 +165,4 @@ class ForeignInstanceImporter(
         if (assets == null && libraries == null && client == null) return null
         return RuntimeSeed(librariesDir = libraries, assetsDir = assets, clientJar = client)
     }
-
-    private fun sanitize(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96)
 }

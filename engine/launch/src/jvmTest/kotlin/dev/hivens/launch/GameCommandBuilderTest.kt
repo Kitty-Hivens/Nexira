@@ -181,6 +181,12 @@ class GameCommandBuilderTest {
         assertEquals("net.minecraftforge.fml.common.launcher.FMLTweaker", cmd[cmd.indexOf("--tweakClass") + 1])
     }
 
+    @Test
+    fun `a version that reads its assets by name is pointed at the folder that has them so`() {
+        val cmd = packCommand(runtime = forgeRuntime().copy(namedAssets = Path.of("/shared/assets/virtual/legacy")))
+        assertTrue(cmd[cmd.indexOf("--assetsDir") + 1].replace('\\', '/').endsWith("shared/assets/virtual/legacy"))
+    }
+
     /**
      * The loader's declared order is what decides which of the duplicate root
      * `log4j2.xml` resources wins (the vanilla client ships one, so does the

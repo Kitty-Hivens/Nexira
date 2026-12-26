@@ -1,5 +1,6 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.EntryProblem
 import dev.hivens.launcher.instance.ModUpdate
@@ -159,6 +160,21 @@ class ContentTabRulesTest {
         // narrowing would still contain the one it was asked about.
         assertEquals(listOf("sodium.jar", "iris.jar"), filterContent(items, ".jar", ContentFilter.All).map { it.fileName })
         assertEquals(emptyList(), filterContent(items, "nothing-like-this", ContentFilter.All))
+    }
+
+    /** A pack put in from the catalogue was listed as `Better-Leaves` out of its file name, and could not be found by its own. */
+    @Test
+    fun `a resource pack is called what its project is called, and found by it, and a mod names itself`() {
+        val leaves = content("Better-Leaves-9.6.zip", kind = ContentKind.ResourcePack)
+        val project = ProjectDetails(source = "test", id = "p", slug = "", title = "Motschen's Better Leaves")
+
+        assertEquals("Motschen's Better Leaves", contentName(leaves, project))
+        assertEquals("Better-Leaves-9.6", contentName(leaves, null), "one no source knows goes by its file")
+        assertEquals("sodium", contentName(content("sodium.jar"), project))
+        assertEquals(
+            listOf("Better-Leaves-9.6.zip"),
+            filterContent(items + leaves, "motschen", ContentFilter.All, nameOf = { contentName(it, project) }).map { it.fileName }.filter { it.startsWith("Better") },
+        )
     }
 
     @Test

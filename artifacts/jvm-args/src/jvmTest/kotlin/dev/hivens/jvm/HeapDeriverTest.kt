@@ -40,6 +40,13 @@ class HeapDeriverTest {
     }
 
     @Test
+    fun `never above 8 GB, whatever the sessions or an earlier heap were`() {
+        assertEquals(8192, HeapDeriver.derive(liveSetMb = 8000, peakHeapMb = 9000, machineRamMb = 65536, floorMb = 1024))
+        val light = listOf(ProfilerMetrics(peakHeapMb = 2000, sessionMs = PLAYED))
+        assertEquals(8192, HeapDeriver.derive(light, machineRamMb = 65536, floorMb = 1024, current = 10240))
+    }
+
+    @Test
     fun `degenerate machine RAM never yields below the floor`() {
         assertEquals(1024, HeapDeriver.derive(liveSetMb = 4000, peakHeapMb = 4000, machineRamMb = 0, floorMb = 1024))
     }

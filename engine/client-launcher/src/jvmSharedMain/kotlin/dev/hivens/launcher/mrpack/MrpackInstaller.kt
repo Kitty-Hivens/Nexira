@@ -130,13 +130,13 @@ class MrpackInstaller(
 
             // Provenance: a Modrinth install stamps origin/id/version from [source]
             // so the update flow can find newer versions; a plain local import
-            // (source == null) stays Local with an id derived from the pack name.
+            // (source == null) stays Local, and has the instance's own id.
             val pinned = (source?.version ?: index.versionId).ifBlank { null }
             val instance = PackInstance(
                 id = instanceId,
                 packRef = PackReference(
                     origin = source?.origin ?: PackOrigin.Local,
-                    id = source?.id ?: sanitize(displayName).lowercase(),
+                    id = source?.id ?: instanceId,
                     version = pinned,
                 ),
                 displayName = displayName,
@@ -748,7 +748,7 @@ data class MrpackDivergence(
  * Provenance for an installed `.mrpack`: the [PackOrigin] plus a source-local id
  * and version stamped onto the resulting instance. Passed for a Modrinth install
  * (origin Modrinth, id = project id); a plain local import omits it and stays
- * Local with an id derived from the pack name.
+ * Local under the instance's own id.
  */
 data class MrpackSource(
     val origin: PackOrigin,

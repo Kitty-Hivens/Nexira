@@ -33,6 +33,9 @@ import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
+import dev.hivens.clock.SystemClock
+import dev.hivens.launcher.cache.CacheFactory
+import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
@@ -66,10 +69,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
@@ -127,9 +134,9 @@ class PackUpdateServiceTest {
 
     /**
      * Per-test wiring: a mock mirror whose served manifest/summary can be flipped v1 -> v2.
-     * [auth] is the server binding every build declares, as the mirror writes it.
+     * [auth] is the server binding every build declares, as the mirror writes it, and [caches] what is read through.
      */
-    private inner class Harness(auth: String? = null) {
+    private inner class Harness(auth: String? = null, caches: SmrtPackCaches = SmrtPackCaches.passthrough()) {
         val dataDir = tempDir("data")
 
         /** More addresses the mock mirror answers, for a test that needs a build or a file of its own. */
@@ -194,7 +201,7 @@ class PackUpdateServiceTest {
             }
         }
         private val provider = HttpClientProvider { HttpClient(engine) }
-        val client = SmrtPackClient(provider, MIRROR, json)
+        val client = SmrtPackClient(provider, MIRROR, json, caches)
         val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider))
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
@@ -388,6 +395,30 @@ class PackUpdateServiceTest {
         val check = h.service.checkForUpdate(instance)
         assertTrue(check is UpdateCheck.Available)
         assertEquals(UpdateDirection.Newer, check.direction)
+    }
+
+    /** The versions screen went on listing what was read minutes before, short of the build the check beside it offered. */
+    @Test
+    fun `a check that finds a build brings the listing kept from before it up to it`(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val h = Harness(caches = SmrtPackCaches.from(CacheFactory(rootDir = tempDir("cache"), json = json, scope = scope, clock = SystemClock)))
+            val instance = h.installV1()
+            val whole = h.versionsBody
+            h.versionsBody = """{"schema_version":2,"pack_id":"test","latest":"$V1","builds":[
+                {"version_number":"$V1","version_type":"release","date_published":"2026-01-01T00:00:00Z","fingerprint":"aa","mods_count":3,"assets_count":1}
+            ]}"""
+            assertEquals(listOf(V1), h.service.availableBuilds(instance).map { it.versionNumber })
+
+            h.versionsBody = whole
+            h.serveV2()
+            val check = h.service.checkForUpdate(instance, forceRefresh = true)
+
+            assertEquals(UpdateDirection.Newer, (check as UpdateCheck.Available).direction)
+            assertEquals(listOf(V2, V1), h.service.availableBuildsStream(instance).first().map { it.versionNumber })
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

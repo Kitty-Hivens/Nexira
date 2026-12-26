@@ -241,7 +241,7 @@ class PackUpdateService(
      */
     private suspend fun directionOf(packId: String, from: String?, to: String): UpdateDirection {
         if (from == null) return UpdateDirection.Unknown
-        val order = runCatching { client.listBuilds(packId).builds.map { it.versionNumber } }
+        val order = runCatching { listingWith(packId, to) }
             .onFailure { log.warn("update: build listing unavailable for {}; direction unranked: {}", packId, it.toString()) }
             .getOrNull()
             ?: return UpdateDirection.Unknown
@@ -253,6 +253,15 @@ class PackUpdateService(
             toIndex > fromIndex -> UpdateDirection.Older
             else -> UpdateDirection.Unknown
         }
+    }
+
+    /**
+     * The builds of [packId] in the mirror's order, asked for again where the kept listing does not name [version]: it is
+     * older than the build the check has just found, and every screen that lists the builds reads the same one.
+     */
+    private suspend fun listingWith(packId: String, version: String): List<String> {
+        val kept = client.listBuilds(packId).builds.map { it.versionNumber }
+        return if (version in kept) kept else client.listBuilds(packId, forceRefresh = true).builds.map { it.versionNumber }
     }
 
     /**

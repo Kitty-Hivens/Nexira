@@ -68,6 +68,14 @@ class LocalPackCreatorTest {
         coVerify(exactly = 1) { provisioner.ensureRuntime("1.20.1", "fabric", "0.16.0", any()) }
     }
 
+    /** The id was the name with every letter that is not Latin made an underscore, one id for all names of a length. */
+    @Test
+    fun `two packs are never one pack by their reference, whatever they are called`() = runTest {
+        val creator = creator(tmp("data-ids"), FakeRepo())
+        val ids = listOf("Мой пак", "Ещё пак", "Ещё пак").map { creator.create(name = it, mcVersion = "1.20.1", loader = null).packRef.id }
+        assertEquals(3, ids.toSet().size, "$ids")
+    }
+
     @Test
     fun `vanilla passes a null loader to the provisioner`() = runTest {
         val dataDir = tmp("data2")

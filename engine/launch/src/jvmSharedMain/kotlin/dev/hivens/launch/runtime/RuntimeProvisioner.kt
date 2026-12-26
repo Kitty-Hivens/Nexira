@@ -63,6 +63,7 @@ import java.nio.file.StandardCopyOption
  * - `<librariesDir>/net/minecraft/minecraft/<mc>/minecraft-<mc>.jar`  client
  * - `<assetsDir>/indexes/<assetIndexId>.json`   asset index
  * - `<assetsDir>/objects/<2>/<hash>`            content-addressed objects
+ * - `<assetsDir>/virtual/<assetIndexId>/<name>` the same objects by name, for Minecraft 1.6 to 1.7.2
  */
 class RuntimeProvisioner(
     private val librariesDir: Path,
@@ -138,6 +139,8 @@ class RuntimeProvisioner(
         /** Mojang's declared Java major (1.17+ vanilla json carries
          *  `javaVersion.majorVersion`); null on legacy / when absent. */
         val javaMajor: Int? = null,
+        /** See [ResolvedRuntime.namedAssets]. */
+        val namedAssets: Path? = null,
     )
 
     /** A single file to fetch into a shared root, verified against [sha1]. */
@@ -164,12 +167,12 @@ class RuntimeProvisioner(
     }
 
     /**
-     * Whether [mcVersion] starts with no sounds and languages: it reads them by name, and only the store by hash that came
-     * with 1.7.3 is laid out here. Asks the network for a version that was never read.
+     * Whether [mcVersion] starts with no sounds and languages: 1.5.2 and older reads them out of the game's own folder,
+     * and nothing puts them there. Asks the network for a version that was never read.
      */
     suspend fun startsWithoutSounds(mcVersion: String): Boolean = withContext(Dispatchers.IO) {
         val ref = loadOrFetchVersion(mcVersion).assetIndex
-        ensureAssetIndex(ref.id, ref.url, ref.sha1).let { it.virtual || it.mapToResources }
+        ensureAssetIndex(ref.id, ref.url, ref.sha1).mapToResources
     }
 
     /**
@@ -214,6 +217,7 @@ class RuntimeProvisioner(
                     assetIndexId = vanilla.assetIndexId,
                     natives = vanilla.natives.map { it.path },
                     javaMajor = vanilla.javaMajor,
+                    namedAssets = vanilla.namedAssets,
                 ),
                 progress,
             )
@@ -285,6 +289,7 @@ class RuntimeProvisioner(
             javaMajor = profile.javaMajor ?: vanilla.javaMajor,
             loaderJavaMajor = profile.javaMajor,
             loaderVersion = profile.version,
+            namedAssets = vanilla.namedAssets,
         ), progress)
     }
 
@@ -408,7 +413,19 @@ class RuntimeProvisioner(
             gameArgs = version.arguments?.let { flattenArguments(it.game, mojangOs) } ?: emptyList(),
             natives = nativeLibraries(version),
             javaMajor = version.javaVersion?.majorVersion,
+            namedAssets = if (assetIndex.virtual) layOutByName(assetIndexId, assetIndex) else null,
         )
+    }
+
+    /** The objects of [index] under their own names, in a folder of the index's own, which every pack on it reads. */
+    private fun layOutByName(id: String, index: MojangAssetIndex): Path {
+        val root = resolveWithinRoot(assetsDir, "virtual/$id", id)
+        for ((name, obj) in index.objects) {
+            val dest = resolveWithinRoot(root, name, name)
+            if (Files.isRegularFile(dest) && Files.size(dest) == obj.size) continue
+            linkOrCopy(resolveWithinRoot(assetsDir, assetObjectRelPath(obj.hash), obj.hash), dest)
+        }
+        return root
     }
 
     /**
@@ -675,21 +692,25 @@ class RuntimeProvisioner(
             return false
         }
         return runCatching {
-            Files.createDirectories(task.dest.parent)
-            try {
-                // A hard link costs no space and the bytes were just checked.
-                Files.createLink(task.dest, candidate)
-            } catch (_: Exception) {
-                val tmp = Files.createTempFile(task.dest.parent, "${task.dest.fileName}.", ".tmp")
-                try {
-                    Files.copy(candidate, tmp, StandardCopyOption.REPLACE_EXISTING)
-                    moveAtomic(tmp, task.dest)
-                } finally {
-                    val _ = runCatching { Files.deleteIfExists(tmp) }
-                }
-            }
+            linkOrCopy(candidate, task.dest)
             true
         }.onFailure { log.warn("could not place {} from the offered tree", task.dest, it) }.getOrDefault(false)
+    }
+
+    /** The bytes of [source] at [dest] as well, by a hard link where the disk takes one, which costs no space. */
+    private fun linkOrCopy(source: Path, dest: Path) {
+        Files.createDirectories(dest.parent)
+        try {
+            Files.createLink(dest, source)
+        } catch (_: Exception) {
+            val tmp = Files.createTempFile(dest.parent, "${dest.fileName}.", ".tmp")
+            try {
+                Files.copy(source, tmp, StandardCopyOption.REPLACE_EXISTING)
+                moveAtomic(tmp, dest)
+            } finally {
+                val _ = runCatching { Files.deleteIfExists(tmp) }
+            }
+        }
     }
 
     /** Where [seed] would keep the file the shared roots keep at [dest]. */

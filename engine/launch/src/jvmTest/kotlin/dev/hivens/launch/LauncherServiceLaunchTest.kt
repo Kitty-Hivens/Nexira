@@ -254,6 +254,24 @@ class LauncherServiceLaunchTest {
         assertEquals(base, profiles.readProfile(clientRoot)?.derivedHeapMb)
     }
 
+    /** The settings read the heap kept by the launch before, and the session since then changed it at the next one. */
+    @Test
+    fun `the heap shown before a launch is the one the launch passes`() = runTest {
+        val profiles = ProfilerProfileStore(Json { ignoreUnknownKeys = true })
+        val base = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        Files.writeString(
+            profiles.metricsPath(clientRoot),
+            Json.encodeToString(ProfilerMetrics(liveSetMb = 800, liveSetReliable = true, peakHeapMb = 900, sessionMs = 600_000)),
+        )
+
+        val shown = profiles.nextProfile(clientRoot, base).derivedHeapMb
+        val host = FakeHost()
+        service(host, profiles = profiles).launch(adaptive = true)
+
+        assertEquals(1200, shown, "800 MB live and half as much again")
+        assertTrue("-Xmx${shown}M" in host.launches.single().jvmArgs, "${host.launches.single().jvmArgs}")
+    }
+
     // -- refusals ---------------------------------------------------------------
 
     @Test

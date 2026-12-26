@@ -23,15 +23,16 @@ private val cdsLog = LoggerFactory.getLogger("dev.hivens.jvm.CdsConfig")
  */
 @Serializable
 data class JvmConfig(
-    val gc: GcChoice = GcChoice.G1,
-    val g1: G1Tuning = G1Tuning.AikarDefaults,
+    /** Null leaves the collector to the JVM. */
+    val gc: GcChoice? = null,
+    val g1: G1Tuning = G1Tuning.Stock,
     val zgc: ZgcTuning = ZgcTuning.Defaults,
     val shenandoah: ShenandoahTuning = ShenandoahTuning.Defaults,
     val cds: CdsConfig = CdsConfig.Disabled,
     val jit: JitConfig = JitConfig.Defaults,
-    val perf: PerfFlags = PerfFlags.AikarDefaults,
+    val perf: PerfFlags = PerfFlags.None,
     val jfr: JfrConfig = JfrConfig.Disabled,
-    /** Power-user passthrough -- extra flags appended verbatim. */
+    /** Flags typed by hand, appended as they are. One that names an option the rest sets takes its place. */
     val custom: List<String> = emptyList(),
 ) {
     /**
@@ -39,20 +40,27 @@ data class JvmConfig(
      * availability depends on it (see [ZgcTuning.toArgs]). Null when the caller does
      * not know the target -- the SmartyCraft server path has no declared Java major.
      */
-    fun toArgs(javaMajor: Int? = null): List<String> = buildList {
-        addAll(gc.toArgs())
+    fun toArgs(javaMajor: Int? = null): List<String> {
+        val composed = composed(javaMajor)
+        val typed = custom.filterNot { it in composed }
+        val named = typed.mapNotNullTo(HashSet()) { optionName(it) }
+        return composed.filterNot { optionName(it) in named } + typed
+    }
+
+    /** What the choices alone come to, each flag once. */
+    private fun composed(javaMajor: Int?): List<String> = buildList {
+        gc?.let { addAll(it.toArgs()) }
         when (gc) {
             GcChoice.G1 -> addAll(g1.toArgs())
             GcChoice.Z -> addAll(zgc.toArgs(javaMajor))
             GcChoice.Shenandoah -> addAll(shenandoah.toArgs())
-            GcChoice.Parallel, GcChoice.Serial -> Unit
+            GcChoice.Parallel, GcChoice.Serial, null -> Unit
         }
         addAll(cds.toArgs())
         addAll(jit.toArgs())
         addAll(perf.toArgs())
         addAll(jfr.toArgs())
-        addAll(custom)
-    }
+    }.distinct()
 
     fun toArgString(javaMajor: Int? = null): String = toArgs(javaMajor).joinToString(" ")
 
@@ -60,57 +68,26 @@ data class JvmConfig(
         /** Written by the builder once and an option of no Java, so it is dropped where it is read. */
         private const val NO_SUCH_OPTION = "-XX:+AutoSharedArchiveAtExit"
 
-        // Flags the builder emits regardless of GC -- recognized under any choice.
-        private val GENERAL_BOOLEANS = setOf(
-            "-XX:+UseG1GC", "-XX:+UseParallelGC", "-XX:+UseZGC", "-XX:+UseShenandoahGC", "-XX:+UseSerialGC",
-            "-XX:-TieredCompilation",
-            "-XX:+AlwaysPreTouch", "-XX:+DisableExplicitGC", "-XX:+UseLargePages",
-            "-XX:+UnlockDiagnosticVMOptions", "-XX:+UseTransparentHugePages", "-XX:+UseNUMA",
-            "-XX:+HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError",
-        )
-        private val GENERAL_PREFIXES = listOf(
-            "-XX:ArchiveClassesAtExit=", "-XX:SharedArchiveFile=",
-            "-XX:ReservedCodeCacheSize=", "-XX:InitialCodeCacheSize=", "-XX:CompileThreshold=",
-            "-XX:StartFlightRecording=",
-        )
-        private val G1_BOOLEANS = setOf("-XX:+ParallelRefProcEnabled", "-XX:+PerfDisableSharedMem")
-        private val G1_PREFIXES = listOf(
-            "-XX:MaxGCPauseMillis=", "-XX:G1HeapRegionSize=", "-XX:G1NewSizePercent=", "-XX:G1MaxNewSizePercent=",
-            "-XX:G1ReservePercent=", "-XX:G1HeapWastePercent=", "-XX:G1MixedGCCountTarget=",
-            "-XX:InitiatingHeapOccupancyPercent=", "-XX:G1MixedGCLiveThresholdPercent=",
-            "-XX:G1RSetUpdatingPauseTimePercent=", "-XX:SurvivorRatio=", "-XX:MaxTenuringThreshold=",
-        )
+        /** The option an `-XX:` flag sets, however it sets it, and null for any other argument. */
+        private fun optionName(arg: String): String? =
+            if (arg.startsWith("-XX:")) arg.removePrefix("-XX:").trimStart('+', '-').substringBefore('=') else null
+
         private const val UNLOCK_EXPERIMENTAL = "-XX:+UnlockExperimentalVMOptions"
 
         /**
-         * Reconstruct a [JvmConfig] from a space-joined args string so the visual
-         * builder can be seeded with an instance's STORED jvmArgs rather than
-         * always the default preset. Without this the editor discards whatever the
-         * user typed on every open, and Apply overwrites their args with the
-         * preset -- which is how a passthrough flag like
-         * `-Dcustomskinloader.ignorePatchFailure=true` kept vanishing.
+         * The configuration a pack's stored arguments come to, for the builder to start from.
          *
-         * Recognized `-XX` flags map back onto the structured fields; every token
-         * the builder does NOT model (a `-D...`, `-X...`, a `-javaagent`, any JVM
-         * option outside this catalog) is preserved verbatim in [custom], in its
-         * original order. A GC-specific flag under the wrong GC (e.g. a `G1*` knob
-         * with ZGC selected) is also treated as passthrough so it round-trips
-         * rather than being silently dropped by the non-matching GC.
-         *
-         * A preset plus a few passthrough flags -- the realistic stored value --
-         * round-trips exactly ([toArgs] reproduces every original token). A sparse
-         * hand-written set with no recognized GC tuning is normalized UP to the
-         * matched GC's baseline: the builder composes a full flag set, it does not
-         * diff, so opening it fills in the defaults. The passthrough flags survive
-         * regardless, which is the property that matters.
+         * What it composes again is those arguments, with no more beside them than a collector cannot do without: an
+         * option they do not set stays unset, and a token no field stands for, or one a field cannot hold as it is
+         * written, is kept in [custom]. Of an option set twice the last one is taken, as the JVM does.
          */
         fun fromArgs(raw: String): JvmConfig {
             val toks = raw.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
             if (toks.isEmpty()) return JvmConfig()
 
             fun has(f: String) = f in toks
-            fun value(prefix: String): String? = toks.firstOrNull { it.startsWith(prefix) }?.substring(prefix.length)
-            fun intv(prefix: String, def: Int): Int = value(prefix)?.toIntOrNull() ?: def
+            fun value(prefix: String): String? = toks.lastOrNull { it.startsWith(prefix) }?.substring(prefix.length)
+            fun intv(prefix: String): Int? = value(prefix)?.toIntOrNull()
             fun mb(prefix: String): Int? = value(prefix)?.removeSuffix("M")?.toIntOrNull()
 
             val gc = when {
@@ -118,23 +95,23 @@ data class JvmConfig(
                 has("-XX:+UseZGC") -> GcChoice.Z
                 has("-XX:+UseShenandoahGC") -> GcChoice.Shenandoah
                 has("-XX:+UseSerialGC") -> GcChoice.Serial
-                else -> GcChoice.G1
+                has("-XX:+UseG1GC") -> GcChoice.G1
+                else -> null
             }
             val unlock = has(UNLOCK_EXPERIMENTAL)
-            val d = G1Tuning.AikarDefaults
             val g1 = G1Tuning(
-                maxPauseMs = intv("-XX:MaxGCPauseMillis=", d.maxPauseMs),
-                regionSizeMb = mb("-XX:G1HeapRegionSize=") ?: d.regionSizeMb,
-                newSizePercent = intv("-XX:G1NewSizePercent=", d.newSizePercent),
-                maxNewSizePercent = intv("-XX:G1MaxNewSizePercent=", d.maxNewSizePercent),
-                reservePercent = intv("-XX:G1ReservePercent=", d.reservePercent),
-                heapWastePercent = intv("-XX:G1HeapWastePercent=", d.heapWastePercent),
-                mixedGCCountTarget = intv("-XX:G1MixedGCCountTarget=", d.mixedGCCountTarget),
-                initiatingHeapOccupancyPercent = intv("-XX:InitiatingHeapOccupancyPercent=", d.initiatingHeapOccupancyPercent),
-                mixedGCLiveThresholdPercent = intv("-XX:G1MixedGCLiveThresholdPercent=", d.mixedGCLiveThresholdPercent),
-                rsetUpdatingPauseTimePercent = intv("-XX:G1RSetUpdatingPauseTimePercent=", d.rsetUpdatingPauseTimePercent),
-                survivorRatio = intv("-XX:SurvivorRatio=", d.survivorRatio),
-                maxTenuringThreshold = intv("-XX:MaxTenuringThreshold=", d.maxTenuringThreshold),
+                maxPauseMs = intv("-XX:MaxGCPauseMillis="),
+                regionSizeMb = mb("-XX:G1HeapRegionSize="),
+                newSizePercent = intv("-XX:G1NewSizePercent="),
+                maxNewSizePercent = intv("-XX:G1MaxNewSizePercent="),
+                reservePercent = intv("-XX:G1ReservePercent="),
+                heapWastePercent = intv("-XX:G1HeapWastePercent="),
+                mixedGCCountTarget = intv("-XX:G1MixedGCCountTarget="),
+                initiatingHeapOccupancyPercent = intv("-XX:InitiatingHeapOccupancyPercent="),
+                mixedGCLiveThresholdPercent = intv("-XX:G1MixedGCLiveThresholdPercent="),
+                rsetUpdatingPauseTimePercent = intv("-XX:G1RSetUpdatingPauseTimePercent="),
+                survivorRatio = intv("-XX:SurvivorRatio="),
+                maxTenuringThreshold = intv("-XX:MaxTenuringThreshold="),
                 unlockExperimentalVMOptions = gc == GcChoice.G1 && unlock,
                 parallelRefProcEnabled = has("-XX:+ParallelRefProcEnabled"),
                 perfDisableSharedMem = has("-XX:+PerfDisableSharedMem"),
@@ -183,21 +160,13 @@ data class JvmConfig(
                 )
             } ?: JfrConfig.Disabled
 
-            val custom = toks.filterNot { it == NO_SUCH_OPTION || isModelled(it, gc) }
-            return JvmConfig(gc, g1, zgc, shenandoah, cds, jit, perf, jfr, custom)
-        }
-
-        /** Whether the builder emits [tok] for [gc] -- if so it round-trips through a
-         *  structured field and must NOT be duplicated into [custom]. */
-        private fun isModelled(tok: String, gc: GcChoice): Boolean {
-            if (tok in GENERAL_BOOLEANS || GENERAL_PREFIXES.any { tok.startsWith(it) }) return true
-            if (tok == UNLOCK_EXPERIMENTAL) return gc == GcChoice.G1 || gc == GcChoice.Z || gc == GcChoice.Shenandoah
-            return when (gc) {
-                GcChoice.G1 -> tok in G1_BOOLEANS || G1_PREFIXES.any { tok.startsWith(it) }
-                GcChoice.Z -> tok == "-XX:+ZGenerational"
-                GcChoice.Shenandoah -> tok.startsWith("-XX:ShenandoahGCHeuristics=")
-                GcChoice.Parallel, GcChoice.Serial -> false
-            }
+            val config = JvmConfig(gc, g1, zgc, shenandoah, cds, jit, perf, jfr)
+            // Java 21 has every option composed here, so none is missed for the Java it would be left out for.
+            val composed = config.composed(javaMajor = 21)
+            val held = composed.mapNotNullTo(HashSet()) { optionName(it) }
+            val last = toks.associateBy { optionName(it) }
+            val custom = toks.filter { it != NO_SUCH_OPTION && it !in composed && (optionName(it) !in held || last[optionName(it)] == it) }
+            return config.copy(custom = custom)
         }
     }
 }
@@ -239,7 +208,7 @@ enum class GcChoice {
 // ─── G1GC tuning ─────────────────────────────────────────────────────────
 
 /**
- * G1GC tuning knobs. Defaults match Aikar's flags -- the canonical
+ * G1GC tuning knobs, null for one the JVM sets itself. Defaults match Aikar's flags -- the canonical
  * Paper / Forge server tuning that has also been the de-facto modded
  * MC client recipe for years.
  *
@@ -247,18 +216,18 @@ enum class GcChoice {
  */
 @Serializable
 data class G1Tuning(
-    val maxPauseMs: Int = 200,
-    val regionSizeMb: Int = 8,
-    val newSizePercent: Int = 30,
-    val maxNewSizePercent: Int = 40,
-    val reservePercent: Int = 20,
-    val heapWastePercent: Int = 5,
-    val mixedGCCountTarget: Int = 4,
-    val initiatingHeapOccupancyPercent: Int = 15,
-    val mixedGCLiveThresholdPercent: Int = 90,
-    val rsetUpdatingPauseTimePercent: Int = 5,
-    val survivorRatio: Int = 32,
-    val maxTenuringThreshold: Int = 1,
+    val maxPauseMs: Int? = 200,
+    val regionSizeMb: Int? = 8,
+    val newSizePercent: Int? = 30,
+    val maxNewSizePercent: Int? = 40,
+    val reservePercent: Int? = 20,
+    val heapWastePercent: Int? = 5,
+    val mixedGCCountTarget: Int? = 4,
+    val initiatingHeapOccupancyPercent: Int? = 15,
+    val mixedGCLiveThresholdPercent: Int? = 90,
+    val rsetUpdatingPauseTimePercent: Int? = 5,
+    val survivorRatio: Int? = 32,
+    val maxTenuringThreshold: Int? = 1,
     val unlockExperimentalVMOptions: Boolean = true,
     val parallelRefProcEnabled: Boolean = true,
     val perfDisableSharedMem: Boolean = true,
@@ -266,8 +235,8 @@ data class G1Tuning(
     fun toArgs(): List<String> = buildList {
         if (unlockExperimentalVMOptions) add("-XX:+UnlockExperimentalVMOptions")
         if (parallelRefProcEnabled) add("-XX:+ParallelRefProcEnabled")
-        add("-XX:MaxGCPauseMillis=$maxPauseMs")
-        add("-XX:G1HeapRegionSize=${regionSizeMb}M")
+        maxPauseMs?.let { add("-XX:MaxGCPauseMillis=$it") }
+        regionSizeMb?.let { add("-XX:G1HeapRegionSize=${it}M") }
         // G1NewSizePercent, G1MaxNewSizePercent and G1MixedGCLiveThresholdPercent
         // are experimental options (measured on JDK 25 and 26; the rest of this
         // set is not). Emitting one without the unlock above does not degrade --
@@ -275,19 +244,19 @@ data class G1Tuning(
         // code 1. Skipping them leaves the JVM's own defaults for three knobs
         // while every other flag here still applies.
         if (unlockExperimentalVMOptions) {
-            add("-XX:G1NewSizePercent=$newSizePercent")
-            add("-XX:G1MaxNewSizePercent=$maxNewSizePercent")
+            newSizePercent?.let { add("-XX:G1NewSizePercent=$it") }
+            maxNewSizePercent?.let { add("-XX:G1MaxNewSizePercent=$it") }
         }
-        add("-XX:G1ReservePercent=$reservePercent")
-        add("-XX:G1HeapWastePercent=$heapWastePercent")
-        add("-XX:G1MixedGCCountTarget=$mixedGCCountTarget")
-        add("-XX:InitiatingHeapOccupancyPercent=$initiatingHeapOccupancyPercent")
+        reservePercent?.let { add("-XX:G1ReservePercent=$it") }
+        heapWastePercent?.let { add("-XX:G1HeapWastePercent=$it") }
+        mixedGCCountTarget?.let { add("-XX:G1MixedGCCountTarget=$it") }
+        initiatingHeapOccupancyPercent?.let { add("-XX:InitiatingHeapOccupancyPercent=$it") }
         if (unlockExperimentalVMOptions) {
-            add("-XX:G1MixedGCLiveThresholdPercent=$mixedGCLiveThresholdPercent")
+            mixedGCLiveThresholdPercent?.let { add("-XX:G1MixedGCLiveThresholdPercent=$it") }
         }
-        add("-XX:G1RSetUpdatingPauseTimePercent=$rsetUpdatingPauseTimePercent")
-        add("-XX:SurvivorRatio=$survivorRatio")
-        add("-XX:MaxTenuringThreshold=$maxTenuringThreshold")
+        rsetUpdatingPauseTimePercent?.let { add("-XX:G1RSetUpdatingPauseTimePercent=$it") }
+        survivorRatio?.let { add("-XX:SurvivorRatio=$it") }
+        maxTenuringThreshold?.let { add("-XX:MaxTenuringThreshold=$it") }
         if (perfDisableSharedMem) add("-XX:+PerfDisableSharedMem")
     }
 
@@ -295,18 +264,21 @@ data class G1Tuning(
         /** Aikar's flags -- the canonical modded-MC G1 recipe. */
         val AikarDefaults = G1Tuning()
 
-        /** Stock G1 -- JVM defaults with no overrides; A/B baseline against Aikar's. */
+        /** G1 as the JVM has it, with nothing set. */
         val Stock = G1Tuning(
-            regionSizeMb = 4,
-            newSizePercent = 20,
-            maxNewSizePercent = 40,
-            reservePercent = 10,
-            mixedGCCountTarget = 8,
-            initiatingHeapOccupancyPercent = 45,
-            mixedGCLiveThresholdPercent = 65,
-            rsetUpdatingPauseTimePercent = 10,
-            survivorRatio = 8,
-            maxTenuringThreshold = 15,
+            maxPauseMs = null,
+            regionSizeMb = null,
+            newSizePercent = null,
+            maxNewSizePercent = null,
+            reservePercent = null,
+            heapWastePercent = null,
+            mixedGCCountTarget = null,
+            initiatingHeapOccupancyPercent = null,
+            mixedGCLiveThresholdPercent = null,
+            rsetUpdatingPauseTimePercent = null,
+            survivorRatio = null,
+            maxTenuringThreshold = null,
+            unlockExperimentalVMOptions = false,
             parallelRefProcEnabled = false,
             perfDisableSharedMem = false,
         )
@@ -469,7 +441,7 @@ data class PerfFlags(
 
     companion object {
         val AikarDefaults = PerfFlags()
-        val Conservative = PerfFlags(alwaysPreTouch = false)
+        val None = PerfFlags(alwaysPreTouch = false, disableExplicitGc = false, heapDumpOnOom = false, exitOnOom = false)
     }
 }
 

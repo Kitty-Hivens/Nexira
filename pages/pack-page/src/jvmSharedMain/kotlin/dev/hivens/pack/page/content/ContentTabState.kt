@@ -375,6 +375,7 @@ internal class ContentTabState(
             optionalNames  = optionalNames,
             packKeys       = packContentKeys,
             effectiveOn    = { rulesFor(it).effectiveEnabled },
+            nameOf         = ::nameOf,
         )
     }
 
@@ -396,6 +397,9 @@ internal class ContentTabState(
     // Cancelled and replaced whenever the list changes, so a rescan does not
     // leave a previous prefetch racing the new one over the same keys.
     private var iconJob: Job? = null
+
+    /** The names being asked for, replaced with every scan like [iconJob]. */
+    private var namesJob: Job? = null
 
     /** The open row's version lookup, for the same reason [iconJob] exists. */
     private var versionsJob: Job? = null
@@ -483,8 +487,33 @@ internal class ContentTabState(
             placed = placedKeys
             items = scanned
             prefetchIcons(scanned)
+            prefetchNames(scanned)
         }
     }
+
+    /**
+     * Asks the source what the resource and shader packs the player added are called. Only for the rows an update is
+     * asked for, whose digests that question sends as well. One that could not be asked about is asked again after the
+     * next scan.
+     */
+    private fun prefetchNames(list: List<InstalledContent>) {
+        namesJob?.cancel()
+        namesJob = scope.launch {
+            for (c in list) {
+                if (c.kind == ContentKind.Mod || !rulesFor(c).canDelete) continue
+                try {
+                    val _ = resolveProject(c)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    continue
+                }
+            }
+        }
+    }
+
+    /** What the row of [content] is called, see [contentName]. */
+    fun nameOf(content: InstalledContent): String = contentName(content, projectCache[content.selectionKey()])
 
     /**
      * Embedded icon first (free), then a source by file hash, then a probe of the
@@ -1068,6 +1097,7 @@ internal fun filterContent(
     optionalNames: Set<String> = emptySet(),
     packKeys: Set<String> = emptySet(),
     effectiveOn: (InstalledContent) -> Boolean = { it.enabled },
+    nameOf: (InstalledContent) -> String = { it.displayName },
 ): List<InstalledContent> = items.filter { c ->
     (filter.kind == null || c.kind == filter.kind) &&
         (!filters.optionalOnly || c.fileName in optionalNames) &&
@@ -1086,7 +1116,7 @@ internal fun filterContent(
         } &&
         (
             query.isBlank() ||
-                c.displayName.contains(query, ignoreCase = true) ||
+                nameOf(c).contains(query, ignoreCase = true) ||
                 c.fileName.contains(query, ignoreCase = true)
             )
 }
@@ -1107,11 +1137,18 @@ internal fun lockedCount(
     !freeEdit && entry?.switchable != true
 }
 
-/** A line for each of [updates] with the version it goes from and to, in the order of the names. */
-internal fun updateLines(items: List<InstalledContent>, updates: Map<ContentRef, ModUpdate>): String =
-    items.sortedBy { it.displayName.lowercase() }.mapNotNull { row ->
-        updates[ContentRef(row.kind, row.fileName)]?.let { "${row.displayName}: " + listOfNotNull(it.installedVersion, it.versionNumber).joinToString(" → ") }
+/** A line for each of [updates] with the version it goes from and to, called and ordered as [nameOf] has the rows. */
+internal fun updateLines(items: List<InstalledContent>, updates: Map<ContentRef, ModUpdate>, nameOf: (InstalledContent) -> String = { it.displayName }): String =
+    items.sortedBy { nameOf(it).lowercase() }.mapNotNull { row ->
+        updates[ContentRef(row.kind, row.fileName)]?.let { "${nameOf(row)}: " + listOfNotNull(it.installedVersion, it.versionNumber).joinToString(" → ") }
     }.joinToString("\n")
+
+/**
+ * What a row is called. A mod names itself. A resource or shader pack has no field for a name, and is called what
+ * [project], the one its source knows the file as, is called, or by its file where there is none.
+ */
+internal fun contentName(content: InstalledContent, project: ProjectDetails?): String =
+    project?.title?.takeIf { content.kind != ContentKind.Mod && it.isNotBlank() } ?: content.displayName
 
 /** Stable across a rescan: kind plus filename is what the row is keyed on too. */
 internal fun InstalledContent.selectionKey(): String = contentKey(kind, fileName)

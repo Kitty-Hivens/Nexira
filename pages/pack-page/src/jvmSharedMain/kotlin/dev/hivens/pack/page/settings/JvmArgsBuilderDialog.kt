@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hivens.jvm.*
 import dev.hivens.ui.icons.NxIcon
@@ -37,6 +38,7 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.OnFill
+import dev.hivens.ui.theme.Status
 
 /**
  * Visual builder for an instance's own jvmArgs string.
@@ -44,7 +46,7 @@ import dev.hivens.ui.theme.OnFill
  * Opens as a modal dialog. User picks a preset (Aikar's flags / Heavy
  * modded / ZGC / etc.), then optionally fine-tunes individual knobs in
  * categorized tabs. A live preview at the bottom shows the resulting
- * arg string. [onApply] receives the composed args when the user clicks
+ * arg string and what it adds to [stored] and drops from it. [onApply] receives the composed args when the user clicks
  * Apply; [onDismiss] when they Cancel or click outside.
  *
  * The dialog is stateful -- it holds a [JvmConfig] in remember and the
@@ -53,7 +55,8 @@ import dev.hivens.ui.theme.OnFill
  */
 @Composable
 fun JvmArgsBuilderDialog(
-    initial: JvmConfig = JvmArgsPresets.default.config,
+    /** The arguments the pack has now, which the builder starts from. Blank starts with nothing chosen. */
+    stored: String,
     /**
      * Java major the composed args will run under, when the caller knows it.
      * Some flags exist only on a range of runtimes -- see [JvmConfig.toArgs].
@@ -63,7 +66,7 @@ fun JvmArgsBuilderDialog(
     onApply: (String) -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    var config by remember { mutableStateOf(initial) }
+    var config by remember { mutableStateOf(JvmConfig.fromArgs(stored)) }
     var selectedPresetId by remember { mutableStateOf<String?>(null) }
     var selectedTabIdx by remember { mutableIntStateOf(0) }
 
@@ -124,7 +127,7 @@ fun JvmArgsBuilderDialog(
                     selectedId = selectedPresetId,
                     onSelected = { preset ->
                         selectedPresetId = preset.id
-                        config = preset.config
+                        config = preset.config.copy(custom = config.custom)
                     },
                 )
 
@@ -158,7 +161,7 @@ fun JvmArgsBuilderDialog(
                 }
 
                 // ── Live preview ───────────────────────────────────────
-                ArgsPreviewBox(config, javaMajor)
+                ArgsPreviewBox(config, javaMajor, stored)
 
                 // ── Footer ─────────────────────────────────────────────
                 Row(
@@ -293,8 +296,8 @@ private fun GcTuningTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit)
         GcChoice.G1 -> G1TuningPanel(config.g1) { onChange(config.copy(g1 = it)) }
         GcChoice.Z -> ZgcTuningPanel(config.zgc) { onChange(config.copy(zgc = it)) }
         GcChoice.Shenandoah -> ShenandoahTuningPanel(config.shenandoah) { onChange(config.copy(shenandoah = it)) }
-        GcChoice.Parallel, GcChoice.Serial -> NxText(
-            s.text("jvmTuningNotApplicable", "${config.gc.name}GC"),
+        GcChoice.Parallel, GcChoice.Serial, null -> NxText(
+            config.gc?.let { s.text("jvmTuningNotApplicable", "${it.name}GC") } ?: s.text("jvmTuningNoGc"),
             color = NxInk.quiet,
             style = NxType.bodyMedium,
         )
@@ -308,29 +311,29 @@ private fun G1TuningPanel(g1: G1Tuning, onChange: (G1Tuning) -> Unit) {
         NxSectionHeader(s.text("jvmG1Header"))
         SliderField(
             label = "MaxGCPauseMillis", hint = s.text("jvmG1MaxPauseMillisHint"),
-            value = g1.maxPauseMs.toFloat(), valueRange = 50f..500f, steps = 8,
-            display = "${g1.maxPauseMs} ms",
+            value = g1.maxPauseMs, unset = 200, valueRange = 50f..500f, steps = 8,
+            display = { "$it ms" },
         ) { onChange(g1.copy(maxPauseMs = it.toInt())) }
         SliderField(
             label = "G1HeapRegionSize", hint = s.text("jvmG1RegionSizeHint"),
-            value = g1.regionSizeMb.toFloat(), valueRange = 1f..32f, steps = 4,
-            display = "${g1.regionSizeMb} MB",
+            value = g1.regionSizeMb, unset = 1, valueRange = 1f..32f, steps = 4,
+            display = { "$it MB" },
         ) { onChange(g1.copy(regionSizeMb = it.toInt())) }
         SliderField(
             label = "G1NewSizePercent", hint = s.text("jvmG1NewSizePercentHint"),
-            value = g1.newSizePercent.toFloat(), valueRange = 5f..80f, steps = 14,
-            display = "${g1.newSizePercent}%",
-        ) { onChange(g1.copy(newSizePercent = it.toInt())) }
+            value = g1.newSizePercent, unset = 5, valueRange = 5f..80f, steps = 14,
+            display = { "$it%" },
+        ) { onChange(g1.copy(newSizePercent = it.toInt(), unlockExperimentalVMOptions = true)) }
         SliderField(
             label = "G1MaxNewSizePercent", hint = s.text("jvmG1MaxNewSizePercentHint"),
-            value = g1.maxNewSizePercent.toFloat(), valueRange = 5f..90f, steps = 16,
-            display = "${g1.maxNewSizePercent}%",
-        ) { onChange(g1.copy(maxNewSizePercent = it.toInt())) }
+            value = g1.maxNewSizePercent, unset = 60, valueRange = 5f..90f, steps = 16,
+            display = { "$it%" },
+        ) { onChange(g1.copy(maxNewSizePercent = it.toInt(), unlockExperimentalVMOptions = true)) }
         SliderField(
             label = "InitiatingHeapOccupancyPercent",
             hint = s.text("jvmG1IhopHint"),
-            value = g1.initiatingHeapOccupancyPercent.toFloat(), valueRange = 5f..90f, steps = 16,
-            display = "${g1.initiatingHeapOccupancyPercent}%",
+            value = g1.initiatingHeapOccupancyPercent, unset = 45, valueRange = 5f..90f, steps = 16,
+            display = { "$it%" },
         ) { onChange(g1.copy(initiatingHeapOccupancyPercent = it.toInt())) }
         ToggleField(
             label = "ParallelRefProcEnabled",
@@ -557,9 +560,10 @@ private fun CustomTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
 // ─── Live preview ─────────────────────────────────────────────────────────
 
 @Composable
-private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
+private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?, stored: String) {
     val s = strings(PackPageModule.ID)
     val args = remember(config, javaMajor) { config.toArgs(javaMajor) }
+    val change = remember(args, stored) { argsChange(stored, args) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -595,7 +599,30 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
                 )
             }
         }
+        // A line each in a height that does not change, so choosing a flag moves nothing under the pointer.
+        Spacer(Modifier.height(4.dp))
+        ChangeLine("+", change.added, NxColor.status(Status.Success))
+        ChangeLine("-", change.dropped, NxColor.status(Status.Error))
     }
+}
+
+/** The flags the pack gets or loses with what is composed, blank where there are none. */
+@Composable
+private fun ChangeLine(sign: String, flags: List<String>, color: Color) = NxText(
+    if (flags.isEmpty()) "" else "$sign ${flags.joinToString(" ")}",
+    color = color,
+    fontFamily = NxType.mono,
+    style = NxType.bodySmall,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
+
+/** What a set of arguments changes in the ones a pack has. */
+internal class ArgsChange(val added: List<String>, val dropped: List<String>)
+
+internal fun argsChange(stored: String, composed: List<String>): ArgsChange {
+    val before = stored.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return ArgsChange(added = composed - before.toSet(), dropped = before - composed.toSet())
 }
 
 // ─── Reusable widgets ─────────────────────────────────────────────────────
@@ -604,20 +631,23 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
 private fun SliderField(
     label: String,
     hint: String,
-    value: Float,
+    /** Null while the JVM sets it, and the slider stands at [unset]. */
+    value: Int?,
+    unset: Int,
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
-    display: String,
+    display: (Int) -> String,
     onChange: (Float) -> Unit,
 ) {
+    val s = strings(PackPageModule.ID)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            NxText(display, color = NxColor.lead(), fontFamily = NxType.mono)
+            NxText(value?.let(display) ?: s.text("packSettingsJvmArgsDefault"), color = NxColor.lead(), fontFamily = NxType.mono)
         }
         NxSliderTrack(
-            value = value,
+            value = (value ?: unset).toFloat(),
             range = valueRange,
             onValueChange = { onChange(snapToSteps(it, valueRange, steps)) },
             modifier = Modifier.fillMaxWidth(),
