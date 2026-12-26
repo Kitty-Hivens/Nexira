@@ -600,6 +600,21 @@ class TransferEngineTest {
         assertContentEquals(payload, Files.readAllBytes(dest), "bytes from two versions were mixed")
     }
 
+    /** The blocks before the cut were called done and stood in the file as zeros. */
+    @Test
+    fun `a journal whose partial is gone is not taken up from, where no digest would notice`() = runTest {
+        val dest = tempDir("xfer-lonely-journal").resolve("jdk.tar.gz")
+        val transfer = Transfer(URL, dest, expect = null, size = payload.size.toLong())
+        val dying = Host(payload).apply { cutRangeAt = 48L }
+        assertTrue(runCatching { engine(mapOf(URL to dying), blocksInFlight = 1).fetch(transfer) }.isFailure)
+        assertTrue(Files.exists(journalOf(dest)))
+        Files.delete(partialOf(dest))
+
+        engine(mapOf(URL to Host(payload)), blocksInFlight = 1).fetch(transfer)
+
+        assertContentEquals(payload, Files.readAllBytes(dest))
+    }
+
     @Test
     fun `an unpinned object republished under the same name is not resumed into`() = runTest {
         val dir = tempDir("xfer-revalidate")

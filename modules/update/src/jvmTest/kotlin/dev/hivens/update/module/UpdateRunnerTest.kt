@@ -39,8 +39,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.net.NoRouteToHostException
+import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 
 /** The update finds a release, makes its set from what changed, switches to it, and says what it does at every step. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateRunnerTest {
 
     private val dir: Path = createTempDirectory("update-runner")
@@ -298,6 +305,17 @@ class UpdateRunnerTest {
         val runner = runner("2.4.8", { throw UnknownHostException("api.github.com") }, { v250 })
         assertEquals(UpdateRunner.Outcome.Offline, runner.once())
         assertEquals(UpdatePhase.WaitingForNetwork, runner.state.value.phase)
+    }
+
+    /** Where a name resolves and nothing can be reached, it asked again with no pause at all. */
+    @Test
+    fun `a network that reaches nothing is asked again ever later`() = runTest {
+        var asked = 0
+        val runner = runner("2.5.0", { asked++; throw NoRouteToHostException("blocked") }, { emptyMap() })
+        val running = launch { runner.run() }
+        advanceTimeBy(1.hours)
+        running.cancel()
+        assertTrue(asked in 3..7, "asked $asked times in an hour")
     }
 
     @Test

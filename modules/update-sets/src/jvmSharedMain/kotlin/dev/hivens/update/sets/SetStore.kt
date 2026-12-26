@@ -166,10 +166,11 @@ class SetStore(val root: Path) {
 
     /**
      * Drops every set but the current and the previous one, what was being made for any other release than [keeping],
-     * and archives in [downloads] none of [keeping]'s layers name.
+     * and archives in [downloads] none of [keeping]'s layers name. The sets of the version [running] stay as well: a
+     * launcher left open over two updates runs from a set neither pointer names, and still opens files of it.
      */
-    fun prune(keeping: ReleaseIndex? = null) {
-        val keep = setOfNotNull(current()?.name, previous()?.name)
+    fun prune(keeping: ReleaseIndex? = null, running: String? = null) {
+        val keep = setOfNotNull(current()?.name, previous()?.name) + running?.let { setsOf(it).map(InstalledSet::name) }.orEmpty()
         if (sets.isDirectory()) sets.listDirectoryEntries().filter { it.name !in keep }.forEach(::drop)
         val making = keeping?.let { k -> k.layers.map { it.sha256 }.toSet() }.orEmpty()
         if (staging.isDirectory()) staging.listDirectoryEntries().filter { keeping == null || !it.name.startsWith("${keeping.version}-") }.forEach(::drop)

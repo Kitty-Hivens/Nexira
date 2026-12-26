@@ -128,6 +128,16 @@ class SetStoreTest {
         assertNotNull(store.set(sets[2].name))
     }
 
+    /** The second update since a launcher was opened took the files it was running from. */
+    @Test
+    fun `pruning leaves the set a launcher still runs from, though two were made since`() {
+        val sets = listOf("2.5.0", "2.5.1", "2.5.2").map { v -> assemble(release(v, runtime, layer("app", mapOf("lib/nexira.jar" to v)))).also { store.switchTo(it.name) } }
+        store.prune(running = "2.5.0")
+        sets.forEach { assertNotNull(store.set(it.name), it.name) }
+        store.prune(running = "2.5.2")
+        assertNull(store.set(sets[0].name), "and once it runs no more it goes")
+    }
+
     @Test
     fun `the files a set holds of another release's layer are found by content, wherever they are in it`() {
         val before = layer("app", mapOf("lib/a.jar" to "same", "lib/b.jar" to "old", "lib/z.jar" to "moved"))

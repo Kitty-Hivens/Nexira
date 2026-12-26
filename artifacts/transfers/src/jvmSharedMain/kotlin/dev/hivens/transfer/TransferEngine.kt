@@ -693,7 +693,9 @@ class TransferEngine(
      *
      * A journal that does not apply takes the partial with it. Keeping bytes whose
      * provenance we cannot state is how a file ends up committed as a mixture of
-     * two versions at exactly the right length.
+     * two versions at exactly the right length. Nor does one apply whose partial is
+     * gone: the blocks it calls done are nowhere, and with no digest the holes would
+     * be committed.
      *
      * With a digest pinned, [appliesTo] is the whole test: a mixture fails
      * verification at the end and the transfer starts over, so the journal is
@@ -705,7 +707,7 @@ class TransferEngine(
      */
     private suspend fun openJournal(t: Transfer, url: String, partial: Path, onFresh: () -> Unit = {}): TransferJournal {
         val stored = journals.read(partial)
-        val applies = stored != null && appliesTo(stored, t)
+        val applies = stored != null && appliesTo(stored, t) && Files.isRegularFile(partial)
         if (applies && t.expect != null) return stored
 
         // With every part on disk there is nothing to ask the host for, its length included.

@@ -67,8 +67,9 @@ fun interface NetworkWatch {
  * that changed, and switches the pointer so it runs from the next start, all the while publishing what it does as
  * [state], which it also keeps in [stateFile] so a launcher started in the middle of one says where it is.
  *
- * It does not give up. Without a network it waits for one ([network]), after a failure it tries again later, sooner at
- * first and then less often ([retryAfter]), and between releases it asks every [checkEvery]. A cut transfer resumes
+ * It does not give up. Without a network it waits for one ([network]), after a failure, or where the network that came
+ * reaches nothing either, it tries again later, sooner at first and then less often ([retryAfter]), and between releases it
+ * asks every [checkEvery]. A cut transfer resumes
  * where it stopped and a set half made is finished from the layers it had, so a line that is bad but alive gets the
  * update in the end. Nothing of the running set is touched until the new one is whole and checked.
  *
@@ -150,15 +151,19 @@ class UpdateRunner(
     suspend fun run() {
         tellOfGivenUp()
         var failures = 0
+        var offline = 0
         while (true) {
-            val wait = when (once()) {
+            val outcome = once()
+            if (outcome != Outcome.Offline) offline = 0
+            val wait = when (outcome) {
                 Outcome.Done -> {
                     failures = 0
                     checkEvery
                 }
                 Outcome.Offline -> {
                     network.awaitOnline()
-                    Duration.ZERO
+                    // A name may resolve where nothing can be reached, and asked at once each time that is a loop with no end.
+                    if (offline++ == 0) Duration.ZERO else retryAfter[(offline - 2).coerceAtMost(retryAfter.lastIndex)]
                 }
                 Outcome.Failed -> retryAfter[failures.coerceAtMost(retryAfter.lastIndex)].also { failures++ }
             }
@@ -287,7 +292,7 @@ class UpdateRunner(
         )
         publish { it.copy(phase = UpdatePhase.Assembling, link = null) }
         store.switchTo(made.name)
-        store.prune(index)
+        store.prune(index, running)
         publish { it.copy(phase = UpdatePhase.Ready) }
         log.info("update: {} is made and runs from the next start", index.version)
         return Outcome.Done
