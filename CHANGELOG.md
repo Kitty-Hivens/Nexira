@@ -108,6 +108,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A build with the number of the installed one is called neither newer nor older, and which way another build lies is told from the installed one. It could be told from its namesake.
 - Builds are ordered by the moment they were published, for packs and for mods. By the text of the date, one from half a second later was the older.
 - A build published for several loaders or versions of Minecraft is read as made for the ones the pack has where it lists them. The first of the list was taken, so an ordinary update asked for care as a change of the loader and was not installed by itself. A Modrinth pack without a loader read as one that brings a loader.
+- An update to another loader is refused where nothing says which mods the pack had installed. Every one of them stayed beside the new ones.
 - A tag of the launcher with a very long number no longer ends the check for updates, and `2.5.1+x` is newer than 2.5.0. What follows the plus was read into the version.
 
 ### What a press, a page and a window do

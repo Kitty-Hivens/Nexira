@@ -25,7 +25,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.IOException
@@ -312,6 +314,27 @@ class ArchivePackUpdaterTest {
         assertEquals(CompatChange.LoaderSwap, assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(elsewhere)).compat)
         val older = pack.copy(cachedManifest = pack.cachedManifest?.copy(minecraftVersion = "1.19.2"))
         assertEquals(CompatChange.McBump, assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(older)).compat)
+    }
+
+    // The installer's own refusal
+
+    @Test
+    fun `a change of the loader with no baseline is refused before anything is written`() = runTest {
+        val fabric = build("fabric", on = "2026-02-01T00:00:00Z")
+        val w = World(fabric, build("forge", on = "2026-01-01T00:00:00Z", loaders = listOf("forge")))
+        val pack = w.installedLongAgo("forge")
+        clearMocks(w.runtimes, answers = false)
+        val broken = Files.writeString(tempDir("broken").resolve("installed.mrpack"), "no archive")
+
+        assertFailsWith<IOException> { w.installer.update(pack, w.archive(fabric)) }
+        assertFailsWith<IOException>("one that cannot be read is none") { w.installer.update(pack, w.archive(fabric), installedArchive = broken) }
+
+        coVerify(exactly = 0) { w.runtimes.ensureRuntime(any(), any(), any(), any(), any()) }
+        assertEquals(setOf("forge.jar"), w.mods(pack))
+        assertEquals("forge", w.now(pack).cachedManifest?.loaderName)
+
+        w.installer.update(pack, w.archive(fabric), strictMods = true)
+        assertEquals("fabric", w.now(pack).cachedManifest?.loaderName, "whoever holds mods/ to the build takes the old ones out")
     }
 
     private companion object {

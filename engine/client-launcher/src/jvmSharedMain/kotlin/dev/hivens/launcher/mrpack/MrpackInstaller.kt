@@ -188,7 +188,9 @@ class MrpackInstaller(
      *
      * An instance with no record (installed before records existed) updates as a
      * full write of the pack's content and deletes nothing at all: not knowing
-     * what was ours, the safe reading is that none of it was.
+     * what was ours, the safe reading is that none of it was. Onto another loader it
+     * is refused before anything is written, since every mod of the old one would
+     * stay beside those of the new.
      *
      * [strictMods] holds `mods/` to the version: a file the version ships there is
      * measured against the disk rather than the record and written unless it holds
@@ -219,20 +221,27 @@ class MrpackInstaller(
                 ?: throw IOException("mrpack has no '$DEP_MINECRAFT' dependency")
             val (loaderName, loaderVersion) = resolveLoader(index.dependencies)
 
-            // First, before anything is written into the instance. It fills only the
+            // Without a baseline an update cannot retire what the previous
+            // version shipped, and a pack that renames its jars per version, which
+            // is every pack, ends up with both copies installed and a
+            // game that will not start. Reading the old archive costs one small
+            // download and only happens until a record exists.
+            val baseline = PackFileRecord.read(clientDir).ifEmpty { null } ?: installedArchive?.let { baselineFrom(it) }
+            val loaderBefore = instance.cachedManifest?.loaderName
+            if (baseline == null && !strictMods && loaderBefore != null && !loaderBefore.equals(loaderName ?: NO_LOADER, ignoreCase = true)) {
+                throw IOException(
+                    "cannot move ${instance.instanceDirName} from $loaderBefore to ${loaderName ?: NO_LOADER}: nothing says which mods " +
+                        "its pack installed, and they would stay beside the new ones. Reinstall the pack to update it.",
+                )
+            }
+            val old = baseline.orEmpty()
+
+            // Before anything is written into the instance. It fills only the
             // shared roots, so a failure here leaves the instance on the version it
             // was on. Run last, as it was, a failure left the directory on the new
             // version under a record still naming the old Minecraft and loader.
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
 
-            // Without a baseline an update cannot retire what the previous
-            // version shipped, and a pack that renames its jars per version --
-            // which is every pack -- ends up with both copies installed and a
-            // game that will not start. Reading the old archive costs one small
-            // download and only happens until a record exists.
-            val old = PackFileRecord.read(clientDir).ifEmpty {
-                installedArchive?.let { baselineFrom(it) }.orEmpty()
-            }
             val files = index.files.filter { it.env?.client != ENV_UNSUPPORTED }
             // client-overrides wins on a clash, so it is read second.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
@@ -317,11 +326,11 @@ class MrpackInstaller(
      * what is on anyone's disk, so the hashes are the ones the index publishes
      * and the sizes and times are unknown. That is enough for the only question
      * asked of a baseline -- which paths were the pack's -- and enough for the
-     * hash comparison that decides whether a file needs fetching again.
+     * hash comparison that decides whether a file needs fetching again. Null where the archive could not be read.
      */
-    private fun baselineFrom(archive: Path): Map<String, PackFileEntry> = runCatching {
+    private fun baselineFrom(archive: Path): Map<String, PackFileEntry>? = runCatching {
         ZipFile(archive.toFile()).use { zip ->
-            if (zip.getEntry(INDEX_NAME) == null) return@use emptyMap()
+            if (zip.getEntry(INDEX_NAME) == null) return@use null
             val index = readIndex(zip)
             val out = HashMap<String, PackFileEntry>()
             index.files.filter { it.env?.client != ENV_UNSUPPORTED }.forEach { file ->
@@ -335,7 +344,7 @@ class MrpackInstaller(
         }
     }.getOrElse {
         log.warn("mrpack update: could not read the installed version's archive; nothing will be retired", it)
-        emptyMap()
+        null
     }
 
     /**
@@ -737,6 +746,7 @@ class MrpackInstaller(
         const val DOWNLOADS_DIR = "downloads"
         const val STAGING_SUFFIX = ".nexira-staged"
         const val MODS_DIR = "mods/"
+        const val NO_LOADER = "vanilla"
     }
 }
 
