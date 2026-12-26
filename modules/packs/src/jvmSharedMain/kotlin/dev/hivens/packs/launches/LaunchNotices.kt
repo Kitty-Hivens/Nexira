@@ -32,8 +32,16 @@ internal class LaunchNotices(
 
     private val missing = ConcurrentHashMap.newKeySet<String>()
 
+    /** The notices that say how the last launch of a pack went ahead, by their source key. */
+    private val ofLastLaunch = ConcurrentHashMap.newKeySet<String>()
+
     fun postOn(board: Notices) {
         this.board = board
+    }
+
+    /** A launch of [pack] was taken: what the one before went ahead without is no longer so. */
+    fun began(pack: PackInstance) {
+        for (key in listOf(contentOf(pack), sessionOf(pack))) if (ofLastLaunch.remove(key)) board?.dismiss(key)
     }
 
     fun running(pack: PackInstance) = pack.say(launchOf(pack), Severity.Success, Kind.OneShot, strings().text("notifPackRunning", pack.displayName))
@@ -57,10 +65,14 @@ internal class LaunchNotices(
     fun warned(pack: PackInstance, event: LaunchLogEvent) {
         val s = strings()
         when (event) {
-            is LaunchLogEvent.ForeignContentRemoved ->
-                pack.say("content:${pack.id}", Severity.Warn, Kind.Sticky, s.text("notifForeignContentRemovedTitle", event.paths.size), event.paths.joinToString(", "))
-            is LaunchLogEvent.InstanceUnverified ->
-                pack.say("content:${pack.id}", Severity.Critical, Kind.Sticky, s.text("notifInstanceUnverifiedTitle"), s.text("notifInstanceUnverifiedBody"))
+            is LaunchLogEvent.ForeignContentRemoved -> {
+                ofLastLaunch -= contentOf(pack)
+                pack.say(contentOf(pack), Severity.Warn, Kind.Sticky, s.text("notifForeignContentRemovedTitle", event.paths.size), event.paths.joinToString(", "))
+            }
+            is LaunchLogEvent.InstanceUnverified -> {
+                ofLastLaunch += contentOf(pack)
+                pack.say(contentOf(pack), Severity.Critical, Kind.Sticky, s.text("notifInstanceUnverifiedTitle"), s.text("notifInstanceUnverifiedBody"))
+            }
             is LaunchLogEvent.AuthFailed -> {
                 // The game starts with no token whatever the cause. A refusal lasts until the person signs in again,
                 // and an unreached server only until it answers.
@@ -69,7 +81,8 @@ internal class LaunchNotices(
                     SignInFailure.Unreachable -> Severity.Warn to "notifSessionStaleUnreachable"
                     SignInFailure.Unknown -> Severity.Warn to "notifSessionStaleUnknown"
                 }
-                pack.say("auth:${pack.id}", severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
+                ofLastLaunch += sessionOf(pack)
+                pack.say(sessionOf(pack), severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
             }
             is LaunchLogEvent.NoSounds ->
                 pack.say("sounds:${pack.id}", Severity.Warn, Kind.Sticky, s.text("notifNoSoundsTitle"), s.text("notifNoSoundsBody", event.version))
@@ -122,6 +135,10 @@ internal class LaunchNotices(
     }
 
     private fun launchOf(pack: PackInstance): String = "pack:${pack.id}:launch"
+
+    private fun contentOf(pack: PackInstance): String = "content:${pack.id}"
+
+    private fun sessionOf(pack: PackInstance): String = "auth:${pack.id}"
 
     private fun missingOf(packId: String): String = "pack:$packId:missing"
 

@@ -40,6 +40,7 @@ interface AssemblyExtension {
  */
 private fun profile(system: String): List<String> = buildList {
     add("--add-opens=java.base/sun.nio.ch=ALL-UNNAMED")
+    add("--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED")
     add("--enable-native-access=ALL-UNNAMED")
     add("-Djava.awt.headless=true")
     addAll(listOf("-XX:+UseG1GC", "-XX:+UseStringDeduplication", "-XX:MinHeapFreeRatio=10", "-XX:MaxMetaspaceSize=256m", "-XX:ReservedCodeCacheSize=128m"))

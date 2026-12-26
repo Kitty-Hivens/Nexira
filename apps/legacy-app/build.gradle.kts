@@ -539,6 +539,9 @@ val launcherJvmBase = listOf(
     // coroutine). Without this it falls back to interruptible channels, where an
     // interrupt mid-write can corrupt the environment.
     "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+    // LWJGL reaches memory through this where it may. Where it may not it takes sun.misc.Unsafe, which the JDK warns
+    // of at every start and is taking out. Its third way, the foreign memory API, draws a frame for half as much again.
+    "--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED",
     // libtray's Panama bindings, the macOS keyring and Linux libsecret.
     "--enable-native-access=ALL-UNNAMED",
 

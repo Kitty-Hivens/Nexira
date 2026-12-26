@@ -1,0 +1,224 @@
+public final class dev/hivens/accounts/provider/api/AccountProvider {
+	public fun <init> (Ldev/hivens/accounts/provider/api/AuthProvider;Ldev/hivens/accounts/api/AccountAppearances;Ldev/hivens/accounts/provider/api/SkinUploader;)V
+	public synthetic fun <init> (Ldev/hivens/accounts/provider/api/AuthProvider;Ldev/hivens/accounts/api/AccountAppearances;Ldev/hivens/accounts/provider/api/SkinUploader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAppearances ()Ldev/hivens/accounts/api/AccountAppearances;
+	public final fun getAuth ()Ldev/hivens/accounts/provider/api/AuthProvider;
+	public final fun getSkins ()Ldev/hivens/accounts/provider/api/SkinUploader;
+}
+
+public final class dev/hivens/accounts/provider/api/AccountProviderApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/accounts/provider/api/AccountProviderApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/AccountProviderContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun getProvider ()Ljava/lang/String;
+	public fun getRank ()I
+	public abstract fun open (Ldev/hivens/services/LevelServices;Ldev/hivens/accounts/provider/api/KeptSessions;)Ldev/hivens/accounts/provider/api/AccountProvider;
+}
+
+public final class dev/hivens/accounts/provider/api/AccountProviderContribution$DefaultImpls {
+	public static fun getRank (Ldev/hivens/accounts/provider/api/AccountProviderContribution;)I
+	public static fun getSettings (Ldev/hivens/accounts/provider/api/AccountProviderContribution;)Ljava/util/List;
+}
+
+public final class dev/hivens/accounts/provider/api/AuthCapabilities {
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/hivens/accounts/provider/api/AuthCapabilities;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/provider/api/AuthCapabilities;ZZILjava/lang/Object;)Ldev/hivens/accounts/provider/api/AuthCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSupports2FA ()Z
+	public final fun getSupportsDeviceCode ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class dev/hivens/accounts/provider/api/AuthException : java/lang/Exception {
+	public fun <init> (Ldev/hivens/accounts/provider/api/AuthStatus;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/hivens/accounts/provider/api/AuthStatus;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPage ()Ljava/lang/String;
+	public final fun getStatus ()Ldev/hivens/accounts/provider/api/AuthStatus;
+	public final fun isNetworkError ()Z
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/AuthProvider {
+	public fun check (Ldev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun completeTwoFactor (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun gameTerms ()Ldev/hivens/accounts/provider/api/GameTerms;
+	public abstract fun getCapabilities ()Ldev/hivens/accounts/provider/api/AuthCapabilities;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public fun getGameUserType ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getLicensed ()Z
+	public fun getRegisterUrl ()Ljava/lang/String;
+	public abstract fun login (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/AuthProvider$DefaultImpls {
+	public static fun check (Ldev/hivens/accounts/provider/api/AuthProvider;Ldev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun completeTwoFactor (Ldev/hivens/accounts/provider/api/AuthProvider;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun gameTerms (Ldev/hivens/accounts/provider/api/AuthProvider;)Ldev/hivens/accounts/provider/api/GameTerms;
+	public static fun getGameUserType (Ldev/hivens/accounts/provider/api/AuthProvider;)Ljava/lang/String;
+	public static fun getLicensed (Ldev/hivens/accounts/provider/api/AuthProvider;)Z
+	public static fun getRegisterUrl (Ldev/hivens/accounts/provider/api/AuthProvider;)Ljava/lang/String;
+}
+
+public final class dev/hivens/accounts/provider/api/AuthStatus : java/lang/Enum {
+	public static final field CHILD_ACCOUNT Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field DECLINED Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field DEVICE_CODE_EXPIRED Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field NOT_ACTIVATED Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field NO_GAME Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field NO_PROFILE Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field OTHER Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field REGION Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field RENEWAL_REFUSED Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field SECOND_FACTOR Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field TWO_FACTOR_EXPIRED Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field UNKNOWN_LOGIN Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field WRONG_CODE Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static final field WRONG_PASSWORD Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/accounts/provider/api/AuthStatus;
+	public static fun values ()[Ldev/hivens/accounts/provider/api/AuthStatus;
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/DeviceCodeAuthProvider {
+	public abstract fun awaitToken (Ldev/hivens/accounts/provider/api/DeviceCodeChallenge;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun requestDeviceCode (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/DeviceCodeChallenge {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ldev/hivens/accounts/provider/api/DeviceCodeChallenge;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/provider/api/DeviceCodeChallenge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Ldev/hivens/accounts/provider/api/DeviceCodeChallenge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeviceCode ()Ljava/lang/String;
+	public final fun getExpiresInSeconds ()I
+	public final fun getIntervalSeconds ()I
+	public final fun getUserCode ()Ljava/lang/String;
+	public final fun getVerificationUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/accounts/provider/api/GameAgent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOpen ()Lkotlin/jvm/functions/Function0;
+	public final fun getOptions ()Ljava/lang/String;
+}
+
+public final class dev/hivens/accounts/provider/api/GameTerms {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ldev/hivens/accounts/provider/api/GameTerms;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/provider/api/GameTerms;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/accounts/provider/api/GameTerms;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAgents ()Ljava/util/List;
+	public final fun getJvmArgs ()Ljava/util/List;
+	public final fun getLauncherName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/KeptSessions {
+	public abstract fun of (Ljava/lang/String;)Ldev/hivens/accounts/provider/api/SessionData;
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/NameAuthProvider : dev/hivens/accounts/provider/api/AuthProvider {
+	public fun login (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun named (Ljava/lang/String;)Ldev/hivens/accounts/provider/api/SessionData;
+}
+
+public final class dev/hivens/accounts/provider/api/NameAuthProvider$DefaultImpls {
+	public static fun check (Ldev/hivens/accounts/provider/api/NameAuthProvider;Ldev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun completeTwoFactor (Ldev/hivens/accounts/provider/api/NameAuthProvider;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun gameTerms (Ldev/hivens/accounts/provider/api/NameAuthProvider;)Ldev/hivens/accounts/provider/api/GameTerms;
+	public static fun getGameUserType (Ldev/hivens/accounts/provider/api/NameAuthProvider;)Ljava/lang/String;
+	public static fun getLicensed (Ldev/hivens/accounts/provider/api/NameAuthProvider;)Z
+	public static fun getRegisterUrl (Ldev/hivens/accounts/provider/api/NameAuthProvider;)Ljava/lang/String;
+	public static fun login (Ldev/hivens/accounts/provider/api/NameAuthProvider;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/NameUuid {
+	public static final field INSTANCE Ldev/hivens/accounts/provider/api/NameUuid;
+	public final fun dashlessUuidFor (Ljava/lang/String;)Ljava/lang/String;
+	public final fun uuidFor (Ljava/lang/String;)Ljava/util/UUID;
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/RefreshableAuthProvider {
+	public abstract fun expiresAt (Ldev/hivens/accounts/provider/api/SessionData;)Ljava/lang/Long;
+	public abstract fun refresh (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/SessionCheck : java/lang/Enum {
+	public static final field CANNOT_TELL Ldev/hivens/accounts/provider/api/SessionCheck;
+	public static final field IS_OVER Ldev/hivens/accounts/provider/api/SessionCheck;
+	public static final field STANDS Ldev/hivens/accounts/provider/api/SessionCheck;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/accounts/provider/api/SessionCheck;
+	public static fun values ()[Ldev/hivens/accounts/provider/api/SessionCheck;
+}
+
+public final class dev/hivens/accounts/provider/api/SessionData {
+	public static final field Companion Ldev/hivens/accounts/provider/api/SessionData$Companion;
+	public static final field MOJANG_USER Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;)Ldev/hivens/accounts/provider/api/SessionData;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/provider/api/SessionData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/accounts/provider/api/SessionData;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessToken ()Ljava/lang/String;
+	public final fun getCachedPassword ()Ljava/lang/String;
+	public final fun getGameUserType ()Ljava/lang/String;
+	public final fun getOffline ()Z
+	public final fun getPlayerName ()Ljava/lang/String;
+	public final fun getRefreshToken ()Ljava/lang/String;
+	public final fun getTwoFactor ()Z
+	public final fun getUid ()Ljava/lang/String;
+	public final fun getUuid ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/accounts/provider/api/SessionData$Companion {
+}
+
+public abstract interface class dev/hivens/accounts/provider/api/SkinUploader {
+	public fun chooseCape (Ljava/lang/String;Ldev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun upload (Ljava/lang/String;ZZLdev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/SkinUploader$DefaultImpls {
+	public static fun chooseCape (Ldev/hivens/accounts/provider/api/SkinUploader;Ljava/lang/String;Ldev/hivens/accounts/provider/api/SessionData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/accounts/provider/api/TwoFactorRequiredException : dev/hivens/accounts/provider/api/AuthException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getContinuation ()Ljava/lang/String;
+}
+

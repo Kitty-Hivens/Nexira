@@ -221,6 +221,13 @@ public final class dev/hivens/update/api/UpdatePhase$Fetching : dev/hivens/updat
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/update/api/UpdatePhase$NotBuiltHere : dev/hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Ldev/hivens/update/api/UpdatePhase$NotBuiltHere;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/update/api/UpdatePhase$Ready : dev/hivens/update/api/UpdatePhase {
 	public static final field INSTANCE Ldev/hivens/update/api/UpdatePhase$Ready;
 	public fun equals (Ljava/lang/Object;)Z

@@ -75,7 +75,8 @@ class ModRoster(
      * a directory its subject can write, so overwriting a named jar, or adding a line to the roster, both
      * pass it. Null falls back to that file, for an instance installed before a baseline was recorded.
      * That is the weaker answer, and deliberate: the alternative is refusing a token to every instance
-     * that predates the field.
+     * that predates the field. Empty is a build with no mods, and whatever a loader would read is then
+     * not of the pack.
      *
      * A file whose name is expected and whose content is not is not deleted, the verdict fails. Removing
      * it mid-launch would leave the pack incomplete, and the repair path is what puts it right.
@@ -89,7 +90,7 @@ class ModRoster(
         // which bytes", and only one of them lives somewhere its subject cannot
         // simply edit.
         val roster = expected?.keys ?: read(clientDir)
-        if (roster.isEmpty()) {
+        if (expected == null && roster.isEmpty()) {
             log.warn("mods enforce: no roster for {}, mods/ left alone and the launch stays unverified", clientDir.fileName)
             return@withContext RosterVerdict(verified = false)
         }
@@ -143,7 +144,7 @@ class ModRoster(
     suspend fun inspect(clientDir: Path, expected: Map<String, String>?, carried: CarriedLibraries?): RosterInspection =
         withContext(Dispatchers.IO) {
             val roster = expected?.keys ?: read(clientDir)
-            if (roster.isEmpty()) {
+            if (expected == null && roster.isEmpty()) {
                 log.warn("mods inspect: no roster for {}, nothing to hold it to", clientDir.fileName)
                 return@withContext RosterInspection(checkable = false)
             }

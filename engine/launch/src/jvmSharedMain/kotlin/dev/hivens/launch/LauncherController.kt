@@ -201,14 +201,14 @@ class LauncherController(
      * it is the same bytes under another name, so both map to the same digest and
      * a toggle does not read as tampering.
      *
-     * Null when the instance predates the baseline. The caller then falls back to
-     * the roster file, which is weaker, see [ModRoster.enforce].
+     * Empty for a build that brings no mods, which is as much of an answer. Null when the
+     * instance predates the baseline. The caller then falls back to the roster file, which
+     * is weaker, see [ModRoster.enforce].
      */
     private fun modBaseline(instance: PackInstance): Map<String, String>? {
         val flattened = instance.installedManifest?.flatten() ?: return null
         val mods = flattened.entries
             .filter { it.key.startsWith("mods/") && it.key.count { c -> c == '/' } == 1 }
-        if (mods.isEmpty()) return null
         return buildMap {
             for ((path, data) in mods) {
                 val name = path.removePrefix("mods/")

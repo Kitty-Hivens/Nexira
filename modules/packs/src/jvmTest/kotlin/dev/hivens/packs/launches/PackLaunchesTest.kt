@@ -179,6 +179,25 @@ class PackLaunchesTest {
     }
 
     @Test
+    fun `what one launch went ahead without is taken back by the next, and what was removed stays told`() = test {
+        val launches = launches()
+        states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
+        launches.follow(pack("a"))
+        events.emit(LaunchLogEvent.InstanceUnverified)
+        events.emit(LaunchLogEvent.AuthFailed("boom", SignInFailure.Unreachable))
+        assertEquals(emptyList(), board.dismissed)
+
+        launches.follow(pack("b"))
+        assertEquals(emptyList(), board.dismissed, "another pack's launch says nothing of this one")
+        launches.follow(pack("a"))
+        assertEquals(listOf("content:a", "auth:a"), board.dismissed)
+
+        events.emit(LaunchLogEvent.ForeignContentRemoved(listOf("mods/added.jar")))
+        launches.follow(pack("a"))
+        assertEquals(listOf("content:a", "auth:a"), board.dismissed)
+    }
+
+    @Test
     fun `a pack that is not installed is said at each press and taken back once it launches`() = test {
         val installed = MutableStateFlow(emptyList<PackInstance>())
         val packs = mockk<PackRepository>().also { every { it.observe() } returns installed }

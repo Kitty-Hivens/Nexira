@@ -1,6 +1,7 @@
 public abstract interface class dev/hivens/system/api/HostActions {
 	public fun getDataDirMoveSupported ()Z
 	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntryInstalled ()Z
 	public fun getMenuEntrySupported ()Z
 	public fun getRestartSupported ()Z
 	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;
@@ -12,6 +13,7 @@ public abstract interface class dev/hivens/system/api/HostActions {
 public final class dev/hivens/system/api/HostActions$DefaultImpls {
 	public static fun getDataDirMoveSupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getHideAfterLaunchSupported (Ldev/hivens/system/api/HostActions;)Z
+	public static fun getMenuEntryInstalled (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getMenuEntrySupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getRestartSupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun installMenuEntry-d1pmJ48 (Ldev/hivens/system/api/HostActions;)Ljava/lang/Object;
@@ -64,6 +66,7 @@ public final class dev/hivens/system/api/NoHostActions : dev/hivens/system/api/H
 	public static final field INSTANCE Ldev/hivens/system/api/NoHostActions;
 	public fun getDataDirMoveSupported ()Z
 	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntryInstalled ()Z
 	public fun getMenuEntrySupported ()Z
 	public fun getRestartSupported ()Z
 	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;

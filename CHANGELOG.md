@@ -96,6 +96,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A resource or shader pack from the catalogue is listed and searched by the name of its project. It stood under its file name.
 - A pack, or a retired SmartyCraft client, that holds a read-only file is deleted whole on Windows.
 - An update of a mirror pack no longer guesses that a file it knows nothing of is on.
+- A pack that names a sign-in and brings no mods gets its session. Its empty list of mods read as a pack nothing is known of, so the game started signed out and no repair could help. Whatever a loader would read from `mods/` of such a pack is not of the pack, as with any other.
+- The notice that a pack could not be checked, or that a session was not renewed, is taken back by the next launch of that pack. It stood beside a game that had neither fault.
 - Updating the content of a pack names every file with its versions before it starts.
 
 ### What a press, a page and a window do
@@ -115,6 +117,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The settings of pack updates, of the console and of the diagnostics say what they do now.
 - The line of an empty folder in Files takes no press.
 - The eras of old game versions are named in the language of the interface.
+- On a slim cover of the home the name of a pack stands under its icon. Beside it a word as long as "SkyBlock" broke in two.
 
 ### The start, the update and the system around the launcher
 
@@ -124,6 +127,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The wardrobe does not decode and hash every stored skin again at each start.
 - The interface's sounds and those of the notices are heard on a phone: `audio-android` answers `audio-api` over `AudioTrack`, and the ringer on silent keeps them silent.
 - On Linux the process is listed as the application and not as java.
+- LWJGL reaches memory through `jdk.internal.misc`, which the launcher's JVM opens to it. It took `sun.misc.Unsafe`, which the JDK warned of at every start and is taking out.
 - A linked badge that cannot be drawn on a phone shows the site it leads to.
 - Mottie starts the windowing system on its first thread.
 - 453 keys nothing read are gone from the launcher's own table of strings.

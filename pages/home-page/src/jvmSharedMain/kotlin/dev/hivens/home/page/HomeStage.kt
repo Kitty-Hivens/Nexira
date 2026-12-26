@@ -292,15 +292,25 @@ private fun Cover(pack: PackView, tall: Dp, width: () -> Dp, picked: Boolean, on
         if (!picked) {
             if (pack.bannerUrl != null) {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to NxMedia.scrim.copy(alpha = 0.85f))))
-                Row(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (pack.iconUrl != null) Picture(pack.iconUrl, pack.name, Modifier.size(34.dp).clip(NxShapes.mark))
-                    // A low cover is too narrow for a name beside the icon.
-                    if (pack.iconUrl == null || tall >= 160.dp) NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val foot = Modifier.align(Alignment.BottomStart).padding(12.dp)
+                val icon = @Composable { if (pack.iconUrl != null) Picture(pack.iconUrl, pack.name, Modifier.size(34.dp).clip(NxShapes.mark)) }
+                val name = @Composable {
+                    NxText(pack.name, fontFamily = familyForText(pack.name), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                // A slim cover has no room for a word beside the icon, and a low one none for a name under it.
+                when {
+                    tall >= NAME_BESIDE_ICON -> Row(foot, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { icon(); name() }
+                    tall >= NAME_UNDER_ICON || pack.iconUrl == null -> Column(foot, verticalArrangement = Arrangement.spacedBy(8.dp)) { icon(); name() }
+                    else -> Box(foot) { icon() }
                 }
             }
         }
     }
 }
+
+/** From how tall a cover on its name stands beside the pack's icon, and from how tall under it. */
+private val NAME_BESIDE_ICON = 260.dp
+private val NAME_UNDER_ICON = 160.dp
 
 /** How wide a cover is that is not picked, of its height. */
 private const val SLIM = 0.68f

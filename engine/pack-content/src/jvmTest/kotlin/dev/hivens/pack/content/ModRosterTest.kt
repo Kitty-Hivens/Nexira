@@ -656,6 +656,21 @@ class ModRosterTest {
         assertTrue(verdict.removed.isEmpty())
     }
 
+    /** A server's pack may bring settings alone. It was taken for one nothing is known of, and its game never got a session. */
+    @Test
+    fun `a build with no mods is verified while nothing is added to it`() = runTest {
+        val dir = tempDir("no-mods")
+
+        assertTrue(roster.enforce(dir, emptyMap()).verified, "no mods folder at all")
+        assertTrue(roster.inspect(dir, emptyMap()).isClean)
+
+        Files.createDirectories(dir.resolve("mods"))
+        Files.write(dir.resolve("mods/added.jar"), "BYTES".toByteArray())
+
+        assertEquals(listOf("added.jar"), roster.inspect(dir, emptyMap()).foreign)
+        assertEquals(listOf("added.jar"), roster.enforce(dir, emptyMap()).removed)
+    }
+
     /**
      * Carpenter's Blocks writes a generated texture cache into its own directory
      * while the game runs. It is a zip, which the 1.7.10 discovery would read as

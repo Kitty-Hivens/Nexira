@@ -39,6 +39,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launcher.sources.EngineSources
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.FileManifest
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
@@ -1197,6 +1199,25 @@ class LauncherControllerTest {
         )
 
         assertEquals(listOf("settle"), steps)
+    }
+
+    @Test
+    fun `a pack is held to the mods of its build, none of them included`() = runTest {
+        val asked = mutableListOf<Map<String, String>?>()
+        coEvery { roster.enforce(any(), captureNullable(asked), any()) } returns RosterVerdict(verified = true)
+        val settingsAlone = FileManifest(files = mapOf("options.txt" to FileData(sha1 = "0a")))
+
+        capturePackSession(
+            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
+            packInstance = scBoundPackInstance().copy(installedManifest = settingsAlone),
+        )
+        capturePackSession(
+            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
+            packInstance = scBoundPackInstance(),
+        )
+
+        assertEquals(emptyMap<String, String>(), asked.first(), "a build with no mods")
+        assertNull(asked.last(), "a record from before the baseline")
     }
 
     @Test

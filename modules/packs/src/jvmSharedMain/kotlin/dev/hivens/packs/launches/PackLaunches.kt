@@ -41,6 +41,7 @@ internal class PackLaunches(
      * conflated, and is let go of here.
      */
     fun follow(pack: PackInstance) {
+        notices.began(pack)
         val job = scope.launch(start = CoroutineStart.LAZY) { watch(pack) }
         val before = synchronized(this) { following.also { following = Following(pack.id, job) } }
         before?.job?.cancel()

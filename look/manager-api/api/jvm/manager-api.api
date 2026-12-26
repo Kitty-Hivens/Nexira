@@ -48,14 +48,17 @@ public final class dev/hivens/look/manager/api/LookAxisState {
 public final class dev/hivens/look/manager/api/LookChoice {
 	public static final field $stable I
 	public static final field Companion Ldev/hivens/look/manager/api/LookChoice$Companion;
+	public static final field USUAL_SCALE I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getOverrides ()Ljava/util/Map;
 	public final fun getPack ()Ljava/lang/String;
+	public final fun getScale ()I
 	public fun hashCode ()I
 	public final fun overlaidWith (Ldev/hivens/look/manager/api/LookChoice;)Ldev/hivens/look/manager/api/LookChoice;
 	public fun toString ()Ljava/lang/String;
 	public final fun withOverride (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/look/manager/api/LookChoice;
 	public final fun withPack (Ljava/lang/String;)Ldev/hivens/look/manager/api/LookChoice;
+	public final fun withScale (I)Ldev/hivens/look/manager/api/LookChoice;
 }
 
 public final synthetic class dev/hivens/look/manager/api/LookChoice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -73,13 +76,16 @@ public final synthetic class dev/hivens/look/manager/api/LookChoice$$serializer 
 public final class dev/hivens/look/manager/api/LookChoice$Builder {
 	public static final field $stable I
 	public final fun getPack ()Ljava/lang/String;
+	public final fun getScale ()I
 	public final fun override (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun setPack (Ljava/lang/String;)V
+	public final fun setScale (I)V
 }
 
 public final class dev/hivens/look/manager/api/LookChoice$Companion {
 	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/manager/api/LookChoice;
 	public final fun getDEFAULT ()Ldev/hivens/look/manager/api/LookChoice;
+	public final fun getSCALES ()Ljava/util/List;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
