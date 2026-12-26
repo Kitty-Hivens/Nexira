@@ -170,7 +170,7 @@ class SourceRefusalsTest {
         Files.writeString(clientDir.resolve("mods/a.jar"), "NEW")
         packs.put(missing.copy(pinnedPackVersion = "6", packRef = missing.packRef.copy(version = "6")))
 
-        val updater = RoutingPackUpdater(sources, SnapshotRollback(snapshots, packs, dir))
+        val updater = RoutingPackUpdater(sources, SnapshotRollback(snapshots, packs, ApplyJournal(dir, Json), dir))
         assertEquals(listOf(snap.id), updater.listSnapshots(missing).map { it.id })
         val back = updater.rollback(missing, snap.id)
 
@@ -178,6 +178,13 @@ class SourceRefusalsTest {
         assertEquals("5", back.pinnedPackVersion)
         assertEquals(false, packs.get(missing.id)?.followLatest, "pinned, as every rollback pins")
         assertEquals(emptyList(), updater.listSnapshots(pack(PackOrigin.Local)), "a pack of the player's own has no snapshots from a source")
+
+        val undone = updater.listSnapshots(missing).first()
+        assertEquals("6", undone.fromVersion, "what stood before the rollback can be returned to")
+        updater.rollback(missing, undone.id)
+        assertEquals("NEW", Files.readString(clientDir.resolve("mods/a.jar")))
+        assertEquals("6", packs.get(missing.id)?.pinnedPackVersion)
+        assertTrue(ApplyJournal(dir, Json).listPending().isEmpty())
     }
 
     /** A source's code that cannot be linked takes itself out, and never the engine with it. */

@@ -791,4 +791,66 @@ class SmrtSyncServiceTest {
         assertTrue(Files.exists(dir.resolve("mods/opt.jar")), "the older choice must not come back and switch it off")
         assertFalse(Files.exists(dir.resolve(PendingVariants.FILE_NAME)))
     }
+
+    // -- what is the player's ------------------------------------------------
+
+    private fun assetsManifest(vararg assets: Pair<String, String>) = parsed(
+        """
+        {"schema_version":2,"pack_id":"test","pack_version":"1","generated_at":"now",
+         "minecraft":{"version":"1.20.1"},"loader":{"name":"fabric","version":"0.19.2"},"java":{"major":17},"mods":[],
+         "assets":[${assets.joinToString(",") { (dest, text) ->
+            """{"dest":"$dest","sha1":"${sha1(text.toByteArray())}","size_bytes":${text.length},"required":true,"source":{"type":"smrt_static","url":"https://mirror.test/$text"}}"""
+        }}]}
+        """.trimIndent(),
+    )
+
+    /** Serves each asset of [assetsManifest] by the last part of its address, which is its content. */
+    private fun echoing() = serviceWith(MockEngine { req -> respond(ByteReadChannel(req.url.encodedPath.removePrefix("/").toByteArray()), HttpStatusCode.OK) })
+
+    @Test
+    fun `a repair leaves servers and worlds to the player and keeps an edited file beside the build's`() = runTest {
+        val dir = tempDir("repair-own")
+        val manifest = assetsManifest("servers.dat" to "SERVERS", "saves/Hub/level.dat" to "WORLD", "config/a.txt" to "CONFIG")
+        val service = echoing()
+        service.sync(manifest, dir)
+        Files.writeString(dir.resolve("servers.dat"), "mine")
+        Files.writeString(dir.resolve("saves/Hub/level.dat"), "played")
+        Files.writeString(dir.resolve("config/a.txt"), "tuned")
+
+        service.verifyAndRepair(dir, manifest)
+
+        assertEquals("mine", Files.readString(dir.resolve("servers.dat")))
+        assertEquals("played", Files.readString(dir.resolve("saves/Hub/level.dat")))
+        assertEquals("CONFIG", Files.readString(dir.resolve("config/a.txt")))
+        assertEquals("tuned", Files.readString(dir.resolve("config/a.txt.old")))
+    }
+
+    @Test
+    fun `the repair of a launch brings what is missing and leaves what differs`() = runTest {
+        val dir = tempDir("repair-launch")
+        val manifest = assetsManifest("config/a.txt" to "CONFIG", "config/b.txt" to "OTHER")
+        val service = echoing()
+        service.sync(manifest, dir)
+        Files.writeString(dir.resolve("config/a.txt"), "tuned")
+        Files.delete(dir.resolve("config/b.txt"))
+
+        service.verifyAndRepair(dir, manifest, modsAlone = true)
+
+        assertEquals("tuned", Files.readString(dir.resolve("config/a.txt")))
+        assertFalse(Files.exists(dir.resolve("config/a.txt.old")))
+        assertEquals("OTHER", Files.readString(dir.resolve("config/b.txt")))
+    }
+
+    /** A link stands in for a disk that takes two spellings of a name for one file. */
+    @Test
+    fun `a file renamed by its letters alone is not deleted after it was placed`() = runTest {
+        val dir = tempDir("renamed")
+        Files.createDirectories(dir.resolve("config"))
+        Files.writeString(dir.resolve("config/a.txt"), "OLD")
+        Files.createSymbolicLink(dir.resolve("Config"), dir.resolve("config"))
+
+        echoing().applyUpdate(dir, assetsManifest("Config/a.txt" to "NEW"), UpdatePlan(toAdd = listOf("Config/a.txt"), toDelete = listOf("config/a.txt")))
+
+        assertEquals("NEW", Files.readString(dir.resolve("Config/a.txt")))
+    }
 }

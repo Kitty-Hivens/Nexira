@@ -3,6 +3,7 @@ package dev.hivens.core.update
 import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.manifest.FileManifest
 import dev.hivens.manifest.flatten
+import dev.hivens.pack.content.PlayersOwn
 
 /**
  * Set-diffs a pack update. The hash-triple (BASE = [baseline], THEIRS = [target],
@@ -13,6 +14,9 @@ import dev.hivens.manifest.flatten
  *  - target != disk, mine!=base AND theirs!=base -> conflict (keep mine, pack's as .new)
  *  - baseline-only, mine==base -> delete (safe); mine!=base -> keep (user edit survives)
  *  - protected path -> skipped, never written or deleted
+ *  - a path the baseline does not name, on disk with other bytes -> conflict, since a build that begins to ship it finds
+ *    a file of the player's. With no baseline at all nothing is known of any, and it is an update
+ *  - a world the player has -> skipped whole, whatever the build ships of it
  *
  * This reconciles ASSETS -- configs, resource packs, the server list. Mod jars go
  * through [reconcileMods], which deliberately answers the mine!=base/theirs==base
@@ -35,10 +39,12 @@ object UpdateReconciler {
         val toDelete = ArrayList<String>()
         val conflicts = ArrayList<String>()
         val skippedProtected = ArrayList<String>()
+        val worlds = cur.keys.mapNotNullTo(HashSet(), PlayersOwn::worldOf)
+        fun leftAlone(path: String) = isProtected(path) || PlayersOwn.worldOf(path)?.let { it in worlds } == true
 
         // Forward pass: everything the target version wants on disk.
         for ((path, want) in tgt) {
-            if (isProtected(path)) { skippedProtected += path; continue }
+            if (leftAlone(path)) { skippedProtected += path; continue }
             val onDisk = cur[path]
             when {
                 onDisk == null -> toAdd += path
@@ -55,7 +61,7 @@ object UpdateReconciler {
                         // touch, which is what made the protected-path list look load
                         // bearing.
                         userEdited && !packChanged -> Unit
-                        userEdited -> conflicts += path
+                        userEdited || (baseline != null && baseHash == null && !path.startsWith("mods/")) -> conflicts += path
                         else -> toUpdate += path
                     }
                 }
@@ -65,7 +71,7 @@ object UpdateReconciler {
         // Reverse pass: files the baseline shipped that the target dropped.
         for ((path, baseData) in base) {
             if (path in tgt) continue
-            if (isProtected(path)) { skippedProtected += path; continue }
+            if (leftAlone(path)) { skippedProtected += path; continue }
             val onDisk = cur[path] ?: continue          // already gone
             if (hashEq(onDisk.sha1, baseData.sha1)) toDelete += path
             // else: the user modified a now-removed file -> keep it.

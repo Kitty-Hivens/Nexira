@@ -8,12 +8,14 @@ import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.OffPacks
+import dev.hivens.pack.content.PlayersOwn
 import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.actions.ActionRing
+import dev.hivens.files.isSameFile
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.fileOpRetry
@@ -168,13 +170,18 @@ class SmrtSyncService(
      * locate. For a repair the user asked for, that is the right trade -- the
      * alternative is an API round trip per entry every time.
      *
-     * The game's options are not measured while they are there: the game rewrites them
-     * at every exit, so they differ from the build's in every pack that was played.
+     * The game's options, its list of servers and the worlds that stand are not measured
+     * while they are there: the game rewrites them, so they differ from the build's in
+     * every pack that was played. Any other file outside `mods/` may differ by the player's
+     * hand as well as by damage, and nothing tells the two apart, so what stood there is kept
+     * beside the build's as `<name>.old`. With [modsAlone] such a file is left as it is and
+     * only one that is missing is fetched: a launch asks that way, which nobody pressed.
      */
     suspend fun verifyAndRepair(
         clientDir: Path,
         manifest: SmrtPackManifest,
         switches: Map<String, Boolean> = emptyMap(),
+        modsAlone: Boolean = false,
         progress: ((current: Int, total: Int, path: String) -> Unit)? = null,
     ): RepairReport = withContext(Dispatchers.IO) {
         DirectoryLock.withLock(clientDir) {
@@ -192,9 +199,14 @@ class SmrtSyncService(
                 val name = if (enabled) mod.filename else OffName.of(mod.filename)
                 sink.accept(name, planMod(mod, clientDir, enabled, stuck))
             }
+            val worlds = PlayersOwn.worldsIn(clientDir, manifest.assets.map { it.dest })
             for (asset in manifest.assets) {
-                if (asset.dest == ResourcePackChoice.OPTIONS && Files.exists(clientDir.resolve(asset.dest))) continue
-                sink.accept(asset.dest.substringAfterLast('/'), planAsset(asset, clientDir))
+                val there = Files.exists(clientDir.resolve(asset.dest))
+                if (there && (modsAlone || asset.dest == ResourcePackChoice.OPTIONS || asset.dest == PlayersOwn.SERVERS)) continue
+                if (PlayersOwn.worldOf(asset.dest) in worlds) continue
+                val planned = planAsset(asset, clientDir)
+                if (planned is Planned.Fetch && there) keepBeside(planned.transfer.dest)
+                sink.accept(asset.dest.substringAfterLast('/'), planned)
             }
             val suspect = sink.transfers
             log.info("repair: pack={}, {} of {} entries need a closer look", manifest.packId, suspect.size, total)
@@ -317,10 +329,13 @@ class SmrtSyncService(
         if (ResourcePackChoice.OPTIONS in plan.conflicts) mergeOptions(clientDir, manifest)
         recordSelection(clientDir, manifest)
 
+        val placed = (plan.toAdd + plan.toUpdate).associateBy { it.lowercase() }
         for (path in plan.toDelete) {
             current++
             progress?.invoke(current, total, path)
             val target = resolveSafe(clientDir, path, "prune $path")
+            // Renamed by the case of its letters alone, which on Windows and macOS is the file just placed.
+            if (placed[path.lowercase()]?.let { isSameFile(target, resolveSafe(clientDir, it, "asset $it")) } == true) continue
             val _ = runCatching { fileOpRetry("update prune $path") { Files.deleteIfExists(target) } }
             // A retired mod may be sitting under its off name.
             if (OffName.appliesTo(path)) {
@@ -335,6 +350,13 @@ class SmrtSyncService(
         val _ = Switched(clientDir).apply(on)
 
         roster.write(clientDir, digestsOf(manifest).keys)
+    }
+
+    /** Keeps the file at [path] beside itself as `<name>.old`, for one the build's is about to take the place of. An archive is no work of a hand. */
+    private fun keepBeside(path: Path) {
+        if (path.fileName.toString().substringAfterLast('.').lowercase() in ARCHIVES) return
+        runCatching { Files.copy(path, path.resolveSibling("${path.fileName}.old"), StandardCopyOption.REPLACE_EXISTING) }
+            .onFailure { log.warn("repair: could not keep {} beside the build's", path.fileName, it) }
     }
 
     /** Puts the selection of the build's options, which lie beside the player's now, into theirs where [ResourcePackChoice.merge] has it so. */
@@ -707,5 +729,8 @@ class SmrtSyncService(
 
         private const val SOURCE_MIRROR = "mirror"
         private const val MODS_PREFIX = "mods/"
+
+        /** What [keepBeside] does not copy, by the ending of the name. */
+        private val ARCHIVES = setOf("jar", "zip")
     }
 }

@@ -124,10 +124,11 @@ class PackAutoUpdateService(
         val status = try {
             // Read again under the mark, which a detach also takes. A detach that
             // landed while the check was out turned the pack into its player's own,
-            // and the build applied over it bound it to its server again.
+            // and the build applied over it bound it to its server again. A pack pinned or
+            // rolled back meanwhile follows no more, and the pass had it in its list.
             val instance = repository.get(id)
-            if (instance == null || instance.packRef.origin != seen.packRef.origin || instance.forkedFrom != seen.forkedFrom) {
-                log.info("auto-update: {} changed hands during the check, left alone", id)
+            if (instance == null || !instance.followLatest || instance.packRef.origin != seen.packRef.origin || instance.forkedFrom != seen.forkedFrom) {
+                log.info("auto-update: {} changed hands or stopped following during the check, left alone", id)
                 state.update { it - id }
                 return
             }

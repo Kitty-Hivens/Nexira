@@ -82,7 +82,8 @@ class ApplyRecovery(
             val rolledBack = try {
                 // Pin: a recovered instance stops following latest so a reproducible
                 // bad build is not re-applied (and re-crashed) on the next pass.
-                rollback.putBack(clientDir, entry.instanceId, entry.instanceDirName, entry.snapshotId, entry.managedPaths.toSet(), pin = true)
+                // A later attempt comes after starts in which the pack may have been played, so it spares its worlds.
+                rollback.putBack(clientDir, entry.instanceId, entry.instanceDirName, entry.snapshotId, entry.managedPaths.toSet(), pin = true, chosen = entry.tries > 0)
                 snapshotService.delete(entry.instanceDirName, entry.snapshotId)
                 log.warn(
                     "apply-recovery: instance {} had an update to {} interrupted; rolled back to {}",
@@ -97,14 +98,24 @@ class ApplyRecovery(
                 // version, and nothing would ever look at it again.
                 throw e
             } catch (e: Throwable) {
-                // Keep the snapshot for the Version screen's manual restore, but the
-                // marker is cleared below so a corrupt / unrecoverable apply does not
-                // re-run every boot.
-                log.error("apply-recovery: could not roll back {}; snapshot left for a manual restore", entry.instanceDirName, e)
+                // The next start tries again: what stood in the way may be a game that
+                // held the files. Not for ever, and not at all where the snapshot cannot
+                // be read. One that can stays for a restore by hand.
+                log.error("apply-recovery: could not roll back {}, attempt {}", entry.instanceDirName, entry.tries + 1, e)
+                val readable = snapshotService.list(entry.instanceDirName).any { it.id == entry.snapshotId }
+                if (readable && entry.tries + 1 < ATTEMPTS) {
+                    journal.begin(entry.copy(tries = entry.tries + 1))
+                    return@withLock null
+                }
                 null
             }
             journal.complete(entry.instanceDirName)
             rolledBack
         }
+    }
+
+    private companion object {
+        /** How many starts try to roll one apply back. */
+        const val ATTEMPTS = 3
     }
 }

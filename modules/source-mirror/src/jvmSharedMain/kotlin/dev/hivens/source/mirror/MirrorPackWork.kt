@@ -2,6 +2,7 @@ package dev.hivens.source.mirror
 
 import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.BuildChanges
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.BuildReader
@@ -43,9 +44,15 @@ class MirrorPackWork(
 
     override val reattacher: PackReattacher = updates
 
-    override val repairer: PackRepairer = PackRepairer { instance, progress ->
-        val report = updates.verifyAndRepair(instance, progress)
-        PackRepair(report.checked, report.repaired.size, report.failed.keys.toList())
+    override val repairer: PackRepairer = object : PackRepairer {
+        override suspend fun repair(instance: PackInstance, progress: ((Int, Int, String) -> Unit)?) = put(instance, modsAlone = false, progress)
+
+        override suspend fun repairForLaunch(instance: PackInstance, progress: ((Int, Int, String) -> Unit)?) = put(instance, modsAlone = true, progress)
+
+        private suspend fun put(instance: PackInstance, modsAlone: Boolean, progress: ((Int, Int, String) -> Unit)?): PackRepair {
+            val report = updates.verifyAndRepair(instance, modsAlone, progress)
+            return PackRepair(report.checked, report.repaired.size, report.failed.keys.toList())
+        }
     }
 
     override val keepsModsToTheBuild: Boolean = true

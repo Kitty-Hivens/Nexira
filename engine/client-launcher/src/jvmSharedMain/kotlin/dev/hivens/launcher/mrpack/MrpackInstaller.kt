@@ -1,5 +1,7 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.pack.content.PlayersOwn
+import dev.hivens.files.isSameFile
 import dev.hivens.launcher.readingArchive
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.pack.content.PackFileRecord
@@ -177,6 +179,9 @@ class MrpackInstaller(
      * way makes the launcher answerable for someone else's pack, and a merge in
      * a directory nobody controls is worse than a plain rule loudly stated.
      *
+     * A world that stands and a list of servers the game has written since are the
+     * player's, whoever brought them: neither is written nor retired, see [PlayersOwn].
+     *
      * The resource packs the player selected in the game's options stay selected,
      * until a version selects other packs than the one before it did: then its
      * selection stands.
@@ -232,6 +237,7 @@ class MrpackInstaller(
             // client-overrides wins on a clash, so it is read second.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
             val ours = files.map { it.path }.toSet() + overrides.keys
+            val theirs = playersOf(clientDir, ours + old.keys, old)
 
             val selected = selectionOf(zip, overrides)
             val selectedBefore = ResourcePackChoice.ofBuild(clientDir) ?: installedArchive?.let(::selectionOf)
@@ -250,7 +256,7 @@ class MrpackInstaller(
                     Files.move(off, safeResolve(clientDir, file.path))
                 }
             }
-            val wanted = files.filter { file -> fetches(clientDir, file, old, strictMods) }
+            val wanted = files.filter { file -> file.path !in theirs && fetches(clientDir, file, old, strictMods) }
             log.info(
                 "mrpack update: {} of {} indexed file(s) need fetching for {}",
                 wanted.size, files.size, instance.instanceDirName,
@@ -261,7 +267,7 @@ class MrpackInstaller(
                 }
             }
 
-            applyOverrides(zip, clientDir, overrides, old, budgetFor(mrpack), strictMods, selectedBefore, progress)
+            applyOverrides(zip, clientDir, overrides.filterKeys { it !in theirs }, old, budgetFor(mrpack), strictMods, selectedBefore, progress)
 
             // Retiring last, not first. A file this version drops is one the old
             // version was still using, so removing it before the replacements are
@@ -269,7 +275,7 @@ class MrpackInstaller(
             // version. The launcher that defines the format deletes first and has
             // no filesystem rollback, and an interrupted update there empties the
             // instance.
-            retire(clientDir, retiredBy(old.keys, ours))
+            retire(clientDir, retiredBy(old.keys, ours) - theirs, ours)
 
             val pinned = (source?.version ?: index.versionId).ifBlank { null }
             val updated = instance.copy(
@@ -289,7 +295,8 @@ class MrpackInstaller(
                 clientDir,
                 PackFileRecord.captureOf(
                     clientDir = clientDir,
-                    paths = ours,
+                    // What is the player's is not recorded as placed, or the next version would find it untouched.
+                    paths = ours - theirs,
                     publishedSha1 = files.mapNotNull { f -> f.hashes[HASH_SHA1]?.let { f.path to it } }.toMap(),
                     archiveCrc32 = overrides.mapNotNull { (path, e) -> e.crc?.let { path to it } }.toMap(),
                 ),
@@ -483,6 +490,7 @@ class MrpackInstaller(
         val changed = ArrayList<String>()
         val turnedOn = ArrayList<String>()
         val ours = files.map { it.path }.toSet() + overrides.keys
+        val theirs = playersOf(clientDir, ours + old.keys, old)
         fun sort(path: String, state: OnDisk) {
             when (state) {
                 OnDisk.Missing -> missing += path
@@ -492,7 +500,7 @@ class MrpackInstaller(
         }
         // client-overrides wins on a clash, so an override path is judged once,
         // against the entry that would be written, as [update] writes it.
-        files.filter { it.path !in overrides }.forEach { file ->
+        files.filter { it.path !in overrides && it.path !in theirs }.forEach { file ->
             when {
                 file.path.startsWith(MODS_DIR) && Files.isSymbolicLink(safeResolve(clientDir, file.path)) -> changed += file.path
                 switchedBackOn(clientDir, file) != null -> turnedOn += file.path
@@ -500,9 +508,9 @@ class MrpackInstaller(
             }
         }
         overrides.forEach { (path, entry) ->
-            if (writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
+            if (path !in theirs && writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
         }
-        val retired = retiredBy(old.keys, ours).filter { relative ->
+        val retired = (retiredBy(old.keys, ours) - theirs).filter { relative ->
             runCatching { Files.isRegularFile(safeResolve(clientDir, relative)) }.getOrDefault(false)
         }
         val mods = LinkedHashMap<String, String>()
@@ -593,12 +601,22 @@ class MrpackInstaller(
      */
     private fun retiredBy(placed: Set<String>, ours: Set<String>): Set<String> = placed - ours - ResourcePackChoice.OPTIONS
 
-    /** Drops files this version no longer ships, and any directory they emptied. */
-    private fun retire(clientDir: Path, gone: Set<String>) {
+    /** Those of [paths] in [clientDir] that are the player's by now, see [PlayersOwn]. [old] is what the version before placed. */
+    private fun playersOf(clientDir: Path, paths: Set<String>, old: Map<String, PackFileEntry>): Set<String> {
+        val worlds = PlayersOwn.worldsIn(clientDir, paths)
+        val servers = safeResolve(clientDir, PlayersOwn.SERVERS)
+        val keepsServers = Files.isRegularFile(servers) && old[PlayersOwn.SERVERS]?.let { !touchedSince(servers, it) } != true
+        return paths.filterTo(HashSet()) { PlayersOwn.worldOf(it) in worlds || (keepsServers && it == PlayersOwn.SERVERS) }
+    }
+
+    /** Drops files this version no longer ships, and any directory they emptied. One that [ours] names in other letters may be the very file it placed. */
+    private fun retire(clientDir: Path, gone: Set<String>, ours: Set<String>) {
         if (gone.isEmpty()) return
+        val placed = ours.associateBy { it.lowercase() }
         var removed = 0
         for (relative in gone) {
             val target = runCatching { safeResolve(clientDir, relative) }.getOrElse { continue }
+            if (placed[relative.lowercase()]?.let { isSameFile(target, safeResolve(clientDir, it)) } == true) continue
             runCatching { if (Files.deleteIfExists(target)) removed++ }
                 .onFailure { log.warn("mrpack update: could not retire {}", relative, it) }
             // Only ever succeeds on a directory nothing else is using, so a
@@ -667,20 +685,23 @@ class MrpackInstaller(
      * fetched unverified: a hostile index can simply omit sha1, so treating a
      * missing hash as "skip the check" is a content-substitution hole.
      *
-     * Every url the entry lists is kept as a mirror, in the index's own order.
+     * Every url the entry lists is kept as a mirror, in the index's own order. The
+     * format asks for https, and an address of any other kind is none: a pack made to
+     * would have the launcher ask whatever answers on the person's own network.
      */
     private fun transferFor(file: MrpackFile, clientDir: Path): Transfer {
         val dest = safeResolve(clientDir, file.path)
-        if (file.downloads.isEmpty()) throw IOException("mrpack file ${file.path} has no download URL")
+        val downloads = file.downloads.filter { it.startsWith("https://", ignoreCase = true) }
+        if (downloads.isEmpty()) throw IOException("mrpack file ${file.path} has no https download URL")
         val expect = file.hashes[HASH_SHA512]?.let { Digest(DigestAlgorithm.SHA512, it) }
             ?: file.hashes[HASH_SHA1]?.let { Digest(DigestAlgorithm.SHA1, it) }
             ?: throw IOException("mrpack file ${file.path} pins no sha1/sha512; refusing unverifiable download")
         return Transfer(
-            url = file.downloads.first(),
+            url = downloads.first(),
             dest = dest,
             expect = expect,
             size = file.fileSize,
-            mirrors = file.downloads.drop(1),
+            mirrors = downloads.drop(1),
         )
     }
 

@@ -332,7 +332,7 @@ class ThirdSourceWorkTest {
         /** Handed over as the host hands it: the work the catalogue holds for the id, if any. */
         val works = SourceWorks.listedBy { shelf }
         val installs = PackInstallCoordinator(works)
-        val updater = RoutingPackUpdater(works, SnapshotRollback(snapshots, repo, dataDir))
+        val updater = RoutingPackUpdater(works, SnapshotRollback(snapshots, repo, journal, dataDir))
         val art = PackArtResolver(works)
         val instances = PackInstanceService(
             repository = repo,

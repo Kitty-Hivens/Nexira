@@ -304,4 +304,23 @@ class PackAutoUpdateServiceTest {
 
         assertTrue(updater.applied.isEmpty())
     }
+
+    /** A rollback pins the pack, and one made while the pass was on its way had the build it undid applied again. */
+    @Test
+    fun `a pack pinned while the check is out is left alone`() = runTest {
+        val repo = FakeRepo(listOf(instance("pinned")))
+        val fake = FakeUpdater(mapOf("pinned" to available(CompatChange.Same)))
+        val updater = object : PackUpdater by fake {
+            override suspend fun checkForUpdate(instance: PackInstance, forceRefresh: Boolean): UpdateCheck {
+                repo.put(instance.copy(followLatest = false))
+                return fake.checkForUpdate(instance, forceRefresh)
+            }
+        }
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+
+        service.runOnce()
+
+        assertTrue(fake.applied.isEmpty(), "applied ${fake.applied}")
+        assertEquals(null, service.statuses.value["pinned"])
+    }
 }

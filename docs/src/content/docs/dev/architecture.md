@@ -474,6 +474,8 @@ With every artifact already present, a relaunch needs no network at all: the ver
 
 An update is a transaction. Before the first byte is written, the pack-managed files are snapshotted (hardlinked, so it is cheap) and a journal entry records the in-flight apply. The plan is then applied, the new baseline committed, and the journal closed. A failure restores the snapshot; a hard crash is rolled back from the journal on the next start.
 
+What the player made theirs is outside of it. A world that stands and the list of servers are never written or removed, whichever build shipped them (`PlayersOwn` of `pack-content`). A config the player changed is kept, and a build's version of it that changed too goes beside it as `.new`.
+
 Every file lands atomically: written to a temporary sibling, then moved with an atomic move, with documented fallbacks for filesystems that refuse it.
 
 Structural mutations of an instance serialise on a per-directory lock, so a sync, a content relabel and an update apply can never interleave.

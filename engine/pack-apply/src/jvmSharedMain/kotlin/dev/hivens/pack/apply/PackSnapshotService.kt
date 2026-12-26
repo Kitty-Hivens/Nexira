@@ -2,6 +2,9 @@ package dev.hivens.pack.apply
 
 import dev.hivens.files.readUtf8
 import dev.hivens.pack.content.InstanceState
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.PlayersOwn
+import dev.hivens.pack.content.managedRealPaths
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.files.deleteTree
 import dev.hivens.files.AtomicFiles
@@ -31,7 +34,8 @@ import java.util.stream.Collectors
  * otherwise. Hardlinks are cheap AND correct here: the apply replaces a file via
  * atomic move (a new inode) and removes one via unlink, so a link taken before
  * the apply keeps pointing at the pre-update bytes. Only manifest-declared files
- * are ever touched. Worlds and user-added content are out of scope by construction.
+ * are ever touched. User-added content is out of scope by construction. A world a build
+ * shipped is held too, and [restore] leaves it alone where a person asked for one.
  */
 class PackSnapshotService(
     private val dataDir: Path,
@@ -102,17 +106,25 @@ class PackSnapshotService(
      * pre-update [PackInstance] for the caller to re-persist. [managedRealPaths]
      * is the current (post-update) managed set whose non-captured members are the
      * files to remove.
+     *
+     * [chosen] is a restore a person asked for, long after the update perhaps, and not
+     * the undoing of one that did not finish. Then a world that stands is left as it is,
+     * and a file the player had before a later build began to ship its like is given back
+     * from the snapshot that build's update took, where it would have been removed.
      */
     fun restore(
         clientDir: Path,
         instanceDirName: String,
         id: String,
         managedRealPaths: Set<String>,
+        chosen: Boolean = false,
     ): PackInstance {
         val root = clientDir.normalize()
         val dir = rootFor(instanceDirName).resolve(id)
         val record = readRecord(dir)
         val capturedSet = record.files.toSet() + record.folders + record.links.keys
+        val worlds = if (chosen) PlayersOwn.worldsIn(root, managedRealPaths + record.files) else emptySet()
+        val later = if (chosen) recordsAfter(instanceDirName, record) else emptyList()
 
         // Track every path the restore could not reconcile: a failed rollback that
         // silently reported success left the instance half-updated with the registry
@@ -125,10 +137,15 @@ class PackSnapshotService(
         // place, the roster written for the build being undone becomes the next
         // launch's delete list over the build that was just put back.
         for (rel in managedRealPaths + InstanceState.FILES) {
-            if (rel in capturedSet) continue
+            if (rel in capturedSet || PlayersOwn.worldOf(rel) in worlds) continue
             val live = root.resolve(rel).normalize()
             if (live.startsWith(root)) {
-                runCatching { Files.deleteIfExists(live) }.onFailure { failures += "delete $rel" }
+                val players = later.firstOrNull { rel in it.second.files }?.takeIf { (at, taken) -> rel !in taken.placed(at) }
+                if (players == null) {
+                    runCatching { Files.deleteIfExists(live) }.onFailure { failures += "delete $rel" }
+                } else {
+                    runCatching { linkOrCopy(players.first.resolve("files").resolve(rel), live, replace = true) }.onFailure { failures += "restore $rel" }
+                }
             }
         }
         for (rel in record.folders) {
@@ -149,6 +166,7 @@ class PackSnapshotService(
             }.onFailure { failures += "restore link $rel" }
         }
         for (rel in record.files) {
+            if (PlayersOwn.worldOf(rel) in worlds) continue
             val src = dir.resolve("files").resolve(rel)
             val dst = root.resolve(rel).normalize()
             if (!dst.startsWith(root)) continue
@@ -168,6 +186,24 @@ class PackSnapshotService(
         return record.instance
     }
 
+    /** The snapshots of [instanceDirName] taken after [record], the oldest first, each with its folder. */
+    private fun recordsAfter(instanceDirName: String, record: SnapshotRecord): List<Pair<Path, SnapshotRecord>> =
+        list(instanceDirName).filter { it.createdAtEpoch > record.createdAtEpoch }.reversed().mapNotNull { taken ->
+            val dir = rootFor(instanceDirName).resolve(taken.id)
+            runCatching { dir to readRecord(dir) }.getOrNull()
+        }
+
+    /**
+     * What the build this snapshot in [dir] was taken on had placed, under every name it may lie by, and the instance's own
+     * files. Everything it captured where nothing says, since then no file can be told to be the player's.
+     */
+    private fun SnapshotRecord.placed(dir: Path): Set<String> {
+        val listed = instance.installedManifest?.let { managedRealPaths(null, it) }
+        val recorded = PackFileRecord.placedIn(dir.resolve("files"))
+        if (listed == null && recorded == null) return files.toSet()
+        return listed.orEmpty() + recorded.orEmpty() + InstanceState.FILES
+    }
+
     /**
      * Whether snapshot [id] was taken by a reattach. Its record then names where the
      * pack came from as well as which build it was on, and a rollback to it puts
@@ -176,6 +212,10 @@ class PackSnapshotService(
      */
     fun takenByReattach(instanceDirName: String, id: String): Boolean =
         runCatching { readRecord(rootFor(instanceDirName).resolve(id)).reattach }.getOrDefault(false)
+
+    /** Every path snapshot [id] puts back. Empty for a snapshot that cannot be read. */
+    fun pathsOf(instanceDirName: String, id: String): Set<String> =
+        runCatching { readRecord(rootFor(instanceDirName).resolve(id)).let { it.files.toSet() + it.folders + it.links.keys } }.getOrDefault(emptySet())
 
     /** Snapshots for an instance, newest first. */
     fun list(instanceDirName: String): List<PackSnapshot> {

@@ -1,5 +1,8 @@
 package dev.hivens.pack.apply
 
+import java.nio.file.Path
+import dev.hivens.manifest.FileManifest
+import dev.hivens.manifest.FileData
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -253,5 +256,59 @@ class PackSnapshotServiceTest {
             svc.restore(clientDir, dir, snap.id, setOf("mods/a.jar"))
         }
         assertTrue(ex.failures.any { it.contains("mods/a.jar") }, "names the unresolved path")
+    }
+
+    private fun Path.put(relative: String, text: String) = apply {
+        val file = resolve(relative)
+        Files.createDirectories(file.parent)
+        AtomicFiles.writeString(file, text)
+    }
+
+    private fun placedBy(vararg paths: String) = FileManifest(files = paths.associateWith { FileData(sha1 = "h") })
+
+    /** The restore ran over the world a build shipped, and hours played in it went back to the day of the update. */
+    @Test
+    fun `a chosen restore leaves a world that stands and an undone update puts it back`() {
+        val dataDir = Files.createTempDirectory("snap-world")
+        val clientDir = dataDir.resolve("instances/inst")
+        val svc = PackSnapshotService(dataDir, json)
+        val managed = setOf("mods/a.jar", "saves/Hub/level.dat", "saves/New/level.dat")
+        clientDir.put("mods/a.jar", "old").put("saves/Hub/level.dat", "day 1")
+        svc.capture(clientDir, instance("inst"), managed, "s1", 1L)
+        clientDir.put("mods/a.jar", "new").put("saves/Hub/level.dat", "day 90").put("saves/New/level.dat", "played")
+
+        svc.restore(clientDir, "inst", "s1", managed, chosen = true)
+        assertEquals("old", Files.readString(clientDir.resolve("mods/a.jar")))
+        assertEquals("day 90", Files.readString(clientDir.resolve("saves/Hub/level.dat")))
+        assertEquals("played", Files.readString(clientDir.resolve("saves/New/level.dat")), "a world a later build brought is played too")
+
+        svc.restore(clientDir, "inst", "s1", managed)
+        assertEquals("day 1", Files.readString(clientDir.resolve("saves/Hub/level.dat")))
+        assertFalse(Files.exists(clientDir.resolve("saves/New/level.dat")))
+    }
+
+    /**
+     * Two builds later the pack ships a file the player had put there. The snapshot of
+     * the first build does not hold it, so a restore took it for the pack's and removed it.
+     */
+    @Test
+    fun `a chosen restore gives back the file a player had before a later build shipped its like`() {
+        val dataDir = Files.createTempDirectory("snap-players")
+        val clientDir = dataDir.resolve("instances/inst")
+        val svc = PackSnapshotService(dataDir, json)
+        val first = instance("inst").copy(installedManifest = placedBy("mods/a.jar"))
+        clientDir.put("mods/a.jar", "1")
+        svc.capture(clientDir, first, setOf("mods/a.jar"), "s1", 1L)
+        clientDir.put("mods/a.jar", "2").put("config/mine.txt", "the player's")
+        val all = setOf("mods/a.jar", "mods/b.jar", "config/mine.txt")
+        svc.capture(clientDir, first, all, "s2", 2L)
+        clientDir.put("config/mine.txt", "the pack's").put("mods/b.jar", "b")
+        svc.capture(clientDir, first.copy(installedManifest = placedBy(*all.toTypedArray())), all, "s3", 3L)
+
+        svc.restore(clientDir, "inst", "s1", all, chosen = true)
+
+        assertEquals("1", Files.readString(clientDir.resolve("mods/a.jar")))
+        assertEquals("the player's", Files.readString(clientDir.resolve("config/mine.txt")))
+        assertFalse(Files.exists(clientDir.resolve("mods/b.jar")), "what the later build placed goes with it")
     }
 }

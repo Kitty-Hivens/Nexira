@@ -100,6 +100,13 @@ fun interface SourceInstaller {
 fun interface PackRepairer {
     /** Measures [instance] against its build and puts right whatever does not match. */
     suspend fun repair(instance: PackInstance, progress: ((current: Int, total: Int, path: String) -> Unit)?): PackRepair
+
+    /**
+     * Puts right what a launch needs and nobody asked for: the mods, and files that are missing. A file outside `mods/` that
+     * differs is left as it is, since it may be the player's edit. The whole [repair], where a source has nothing finer.
+     */
+    suspend fun repairForLaunch(instance: PackInstance, progress: ((current: Int, total: Int, path: String) -> Unit)?): PackRepair =
+        repair(instance, progress)
 }
 
 /** What a repair looked at, how many files it put right, and the paths of the ones it could not. */

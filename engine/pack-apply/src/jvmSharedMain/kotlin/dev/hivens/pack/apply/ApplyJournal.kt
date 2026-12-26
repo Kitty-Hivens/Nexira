@@ -74,4 +74,6 @@ data class PendingApply(
     val toVersion: String,
     val managedPaths: List<String>,
     val startedAtEpoch: Long,
+    /** How many starts have tried to roll it back and could not. */
+    val tries: Int = 0,
 )

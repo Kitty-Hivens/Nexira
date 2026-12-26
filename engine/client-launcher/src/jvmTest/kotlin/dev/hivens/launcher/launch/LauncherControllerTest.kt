@@ -765,7 +765,7 @@ class LauncherControllerTest {
             RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
             RosterVerdict(verified = true),
         )
-        coEvery { repairer.repair(any(), any()) } returns PackRepair(checked = 1, repaired = 1)
+        coEvery { repairer.repairForLaunch(any(), any()) } returns PackRepair(checked = 1, repaired = 1)
 
         val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
@@ -791,7 +791,7 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { repairer.repair(match { it.packRef.id == "test-sc" }, any()) }
+        coVerify(exactly = 1) { repairer.repairForLaunch(match { it.packRef.id == "test-sc" }, any()) }
         coVerify(exactly = 2) { roster.enforce(any(), any(), any()) }
         assertEquals(
             "fresh-token",
@@ -807,7 +807,7 @@ class LauncherControllerTest {
         every { settingsService.getSettings() } returns SettingsData()
         coEvery { roster.enforce(any(), any(), any()) } returns
             RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
-        coEvery { repairer.repair(any(), any()) } throws IOException("offline")
+        coEvery { repairer.repairForLaunch(any(), any()) } throws IOException("offline")
 
         val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
@@ -1141,7 +1141,7 @@ class LauncherControllerTest {
     private suspend fun TestScope.refusalOf(need: SignInNeed?, offlineMode: Boolean, askedOffline: Boolean = false): LaunchError? {
         every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
         coJustRun { packRepository.put(any()) }
-        coEvery { repairer.repair(any(), any()) } throws IOException("nothing to repair with")
+        coEvery { repairer.repairForLaunch(any(), any()) } throws IOException("nothing to repair with")
         val controller = newController(this)
         controller.launchPackInstance(scBoundPackInstance(authRequirement = need), askedOffline)
         advanceUntilIdle()

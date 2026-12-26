@@ -125,7 +125,7 @@ class ArchivePackUpdater(
 
     private val log = LoggerFactory.getLogger(ArchivePackUpdater::class.java)
     private val guard = ApplyGuard(snapshotService, journal, repository)
-    private val snapshots = SnapshotRollback(snapshotService, repository, dataDir)
+    private val snapshots = SnapshotRollback(snapshotService, repository, journal, dataDir)
 
     override fun handles(instance: PackInstance): Boolean = true
 

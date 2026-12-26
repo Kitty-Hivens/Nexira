@@ -25,9 +25,11 @@ import kotlinx.coroutines.withContext
 class SnapshotRollback(
     private val snapshots: PackSnapshotService,
     private val repository: PackRepository,
+    journal: ApplyJournal,
     private val dataDir: Path,
 ) {
     private val rollback = PackRollback(snapshots, repository)
+    private val guard = ApplyGuard(snapshots, journal, repository)
 
     /** Snapshots [instance] can be rolled back to, newest first. */
     fun list(instance: PackInstance): List<PackSnapshot> = snapshots.list(instance.instanceDirName)
@@ -39,6 +41,9 @@ class SnapshotRollback(
      * Every update path's manual rollback is this one: the restore may remove what the
      * record says a build placed, from a manifest or from an archive, so it holds for a
      * pack of any source.
+     *
+     * It is an apply like any other: a snapshot of what stands now is taken first, so a
+     * rollback can be taken back, and one cut short is undone at the next start.
      */
     suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
         val clientDir = instance.folderIn(dataDir)
@@ -47,8 +52,18 @@ class SnapshotRollback(
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 val managed = managedRealPaths(null, current.installedManifest ?: FileManifest()) +
                     PackFileRecord.read(clientDir).keys + PackFileRecord.FILE_NAME
-                rollback.putBack(clientDir, current.id, current.instanceDirName, snapshotId, managed, pin = true)
-                    ?: throw InstanceRemovedException(instance)
+                val target = snapshots.list(current.instanceDirName).firstOrNull { it.id == snapshotId }
+                guard.apply(
+                    clientDir = clientDir,
+                    instance = current,
+                    managed = managed + snapshots.pathsOf(current.instanceDirName, snapshotId),
+                    fromVersion = current.installedVersion,
+                    toVersion = target?.fromVersion ?: snapshotId,
+                    reattach = snapshots.takenByReattach(current.instanceDirName, snapshotId),
+                ) {
+                    rollback.putBack(clientDir, current.id, current.instanceDirName, snapshotId, managed, pin = true, chosen = true)
+                        ?: throw InstanceRemovedException(instance)
+                }
             }
         }
     }

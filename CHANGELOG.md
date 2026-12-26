@@ -245,6 +245,19 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The Content tab lists a pack while an update or a repair holds its lock (`OffPacks.putBackIfFree`). A switch that could not be written goes back and says so.
 - Resource and shader packs are installed while the pack's game runs, and a refused install is no failure with a retry. A restore point asks before it rewrites the pack. The arrow over the catalogue goes back to the pack instead of opening it again.
 
+### An update, a repair and a restore leave the player's files
+
+- `PlayersOwn` of `pack-content` names what a build may bring and never takes back: a world that stands and `servers.dat`. An update of a Modrinth pack wrote its own `servers.dat` over the player's and removed a world the new version no longer shipped, with everything built in it.
+- A repair of a mirror pack put the build's worlds, server list and configs over the player's. It leaves the first two alone, and a file outside `mods/` that differs is kept beside the build's as `<name>.old`.
+- A launch that finds the mods out of line asks for `PackRepairer.repairForLaunch`: the mods and what is missing. It ran the whole repair, so configs were reset by pressing Play.
+- A file the player had before a build began to ship its like is a conflict for `UpdateReconciler`, and the build's goes beside it as `.new`. It was overwritten.
+- A restore point leaves worlds as they are, and gives back a file of the player's that a later build took the place of. It put the world of the day of the update back, and removed the file.
+- `SnapshotRollback` goes through `ApplyGuard`: what stands before a restore is a restore point itself, and a restore cut short is undone at the next start.
+- A rollback of an interrupted update that fails is tried at three starts. One failure left the pack between two builds for good.
+- The pass of automatic updates reads `followLatest` again before it applies. A pack rolled back while the pass was on its way got the undone build again.
+- A file a build renamed by its letters alone is not deleted after it was placed, on Windows and macOS, where both names are one file.
+- An `.mrpack` is fetched over https alone, as the format has it. An address of any other kind had the launcher ask a host on the person's own network.
+
 ### The console on a phone, the home's shelf, the right rail
 
 - The picker, the levels and the tools of `ConsoleHead` wrap apart, and the line of the search gives its signs a line of their own where the field would get under 220 dp. On an upright phone the levels were squeezed to nothing. The count of lines is taken from one `LineModels`, the console's own window has room at its sides, and closing the search clears it.

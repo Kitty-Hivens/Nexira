@@ -123,7 +123,7 @@ internal fun declareServices(keys: ModuleKeys) {
         val services = context.services
         RoutingPackUpdater(
             sources = services.get<SourceWorks>(),
-            snapshots = SnapshotRollback(services.get<PackSnapshotService>(), services.get<PackRepository>(), services.dataDir),
+            snapshots = SnapshotRollback(services.get<PackSnapshotService>(), services.get<PackRepository>(), services.get<ApplyJournal>(), services.dataDir),
         )
     }
     keys.service(ScopeLevel.App) { context ->

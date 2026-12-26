@@ -979,7 +979,7 @@ class LauncherController(
         val repaired = runCatchingUnlessStopped {
             val repairer = works.work(instance.packRef.origin)?.repairer
                 ?: throw IOException("the source '${instance.packRef.origin}' is not here to repair it")
-            repairer.repair(instance) { current, total, _ ->
+            repairer.repairForLaunch(instance) { current, total, _ ->
                 // The SYNC stage's own sub-range, so the bar moves during what is
                 // otherwise a silent wait on a hundred-file walk.
                 attempt.setStage(PrepareStage.SYNC, 0.25f + 0.25f * (if (total > 0) current.toFloat() / total else 0f))

@@ -216,4 +216,35 @@ class ApplyRecoveryTest {
         assertTrue(recovered.isEmpty())
         assertTrue(journal.listPending().isEmpty(), "unrecoverable marker cleared so it does not loop every boot")
     }
+
+    /** The marker used to go after one failure, and a game that held a file at that start left the pack between two builds for good. */
+    @Test
+    fun `a rollback that fails is tried at three starts and then left to a restore by hand`() = runTest {
+        val dataDir = Files.createTempDirectory("rec6")
+        val dir = "industrial"
+        val clientDir = dataDir.resolve("instances").resolve(dir)
+        Files.createDirectories(clientDir.resolve("mods"))
+        Files.writeString(clientDir.resolve("mods/a.jar"), "old-a")
+        val snapshots = PackSnapshotService(dataDir, json)
+        val journal = ApplyJournal(dataDir, json)
+        val repo = FakeRepo().also { it.put(instance("1", dir)) }
+        val snap = snapshots.capture(clientDir, instance("1", dir), setOf("mods/a.jar"), "snap-1", 100L)
+        val held = dataDir.resolve("snapshots").resolve(dir).resolve("snap-1/files/mods/a.jar")
+        val aside = Files.move(held, dataDir.resolve("aside.jar"))
+        journal.begin(PendingApply("1", dir, snap.id, "5", "6", listOf("mods/a.jar"), 100L))
+        suspend fun start() = ApplyRecovery(snapshots, repo, journal, dataDir, InstanceWorkRegistry()).recoverInterrupted()
+
+        assertTrue(start().isEmpty())
+        assertEquals(listOf(1), journal.listPending().map { it.tries })
+        assertTrue(start().isEmpty())
+        assertEquals(listOf(2), journal.listPending().map { it.tries })
+        assertTrue(start().isEmpty())
+        assertTrue(journal.listPending().isEmpty(), "not for ever")
+        assertEquals(listOf("snap-1"), snapshots.list(dir).map { it.id }, "the snapshot stays")
+
+        journal.begin(PendingApply("1", dir, snap.id, "5", "6", listOf("mods/a.jar"), 100L, tries = 2))
+        Files.move(aside, held)
+        assertEquals(listOf(dir), start(), "what stood in the way is gone")
+        assertEquals("old-a", Files.readString(clientDir.resolve("mods/a.jar")))
+    }
 }

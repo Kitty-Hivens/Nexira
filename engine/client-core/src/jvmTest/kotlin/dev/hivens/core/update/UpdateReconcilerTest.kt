@@ -165,4 +165,26 @@ class UpdateReconcilerTest {
         assertTrue(CompatChange.Same.isSafe && CompatChange.LoaderBump.isSafe)
         assertTrue(!CompatChange.McBump.isSafe && !CompatChange.LoaderSwap.isSafe)
     }
+
+    @Test
+    fun aFileThePlayerHadBeforeThePackShippedItIsKept() {
+        val plan = UpdateReconciler.reconcile(
+            baseline = mf("mods/a.jar" to "h1"),
+            target = mf("mods/a.jar" to "h1", "config/x.cfg" to "theirs", "config/same.cfg" to "same", "mods/b.jar" to "pack"),
+            current = mf("mods/a.jar" to "h1", "config/x.cfg" to "mine", "config/same.cfg" to "same", "mods/b.jar" to "other"),
+        )
+        assertEquals(listOf("config/x.cfg"), plan.conflicts)
+        assertEquals(listOf("mods/b.jar"), plan.toUpdate, "a mod by that name is the pack's to choose")
+    }
+
+    @Test
+    fun aWorldThatStandsIsLeftWhole() {
+        val plan = UpdateReconciler.reconcile(
+            baseline = mf("saves/Hub/level.dat" to "1", "saves/Hub/data/old.dat" to "1"),
+            target = mf("saves/Hub/level.dat" to "2", "saves/Hub/region/r.0.0.mca" to "2", "saves/New/level.dat" to "2"),
+            current = mf("saves/Hub/level.dat" to "1", "saves/Hub/data/old.dat" to "1"),
+        )
+        assertEquals(listOf("saves/New/level.dat"), plan.toAdd)
+        assertTrue(plan.toUpdate.isEmpty() && plan.toDelete.isEmpty() && plan.conflicts.isEmpty(), "$plan")
+    }
 }

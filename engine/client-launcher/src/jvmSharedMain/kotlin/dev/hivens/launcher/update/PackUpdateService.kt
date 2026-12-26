@@ -91,7 +91,7 @@ class PackUpdateService(
 ) : PackUpdater, PackReattacher {
     private val log = LoggerFactory.getLogger(PackUpdateService::class.java)
     private val guard = ApplyGuard(snapshotService, journal, repository)
-    private val snapshots = SnapshotRollback(snapshotService, repository, dataDir)
+    private val snapshots = SnapshotRollback(snapshotService, repository, journal, dataDir)
 
     /**
      * Read-only preview: is a different build current on the mirror, and what
@@ -195,10 +195,11 @@ class PackUpdateService(
      * The manifest comes from the PINNED version, not the mirror's latest: a repair
      * restores the pack the user has, and measuring it against a newer build would
      * report every changed file as damage and then "fix" it into an update nobody
-     * asked for.
+     * asked for. [modsAlone] is as [SmrtSyncService.verifyAndRepair] has it.
      */
     suspend fun verifyAndRepair(
         instance: PackInstance,
+        modsAlone: Boolean = false,
         progress: ((current: Int, total: Int, path: String) -> Unit)? = null,
     ): RepairReport = withContext(Dispatchers.IO) {
         val packId = instance.packRef.id
@@ -210,7 +211,7 @@ class PackUpdateService(
         }
         val clientDir = instance.folderIn(dataDir)
         val switches = manifest.contents().switches(instance.optionalContent)
-        val report = syncService.verifyAndRepair(clientDir, manifest, switches, progress)
+        val report = syncService.verifyAndRepair(clientDir, manifest, switches, modsAlone, progress)
         log.info(
             "repair: pack={} version={} checked={} intact={} repaired={} fetched={}B failed={}",
             packId, version, report.checked, report.intact, report.repaired.size, report.bytesFetched, report.failed.size,

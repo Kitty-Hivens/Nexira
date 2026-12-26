@@ -1,5 +1,6 @@
 package dev.hivens.launcher.mrpack
 
+import java.io.IOException
 import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.runtime.loader.LoadersBrought
@@ -635,6 +636,78 @@ class MrpackInstallerTest {
             bareInstaller().archivePaths(buildMrpack()),
             "not the client-unsupported file and not the server override",
         )
+    }
+
+    // -- what is the player's ------------------------------------------------
+
+    /** An archive of overrides alone. */
+    private fun overridesPack(version: String, vararg entries: Pair<String, String>, files: String = ""): Path {
+        val file = Files.createTempFile("test-o", ".mrpack").also { tempDirs.add(it) }
+        ZipOutputStream(Files.newOutputStream(file)).use { zos ->
+            zos.putNextEntry(ZipEntry("modrinth.index.json"))
+            zos.write("""{"formatVersion":1,"game":"minecraft","versionId":"$version","name":"Test Pack","dependencies":{"minecraft":"1.20.1"},"files":[$files]}""".toByteArray())
+            zos.closeEntry()
+            entries.forEach { (path, text) ->
+                zos.putNextEntry(ZipEntry("overrides/$path")); zos.write(text.toByteArray()); zos.closeEntry()
+            }
+        }
+        return file
+    }
+
+    @Test
+    fun `an update leaves the worlds and the servers of the player`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "saves/Hub/level.dat" to "WORLD", "saves/Old/level.dat" to "OLD", "servers.dat" to "S1"))
+        val clientDir = dataDir.resolve("instances").resolve(installed.instanceDirName)
+        Files.writeString(clientDir.resolve("saves/Hub/level.dat"), "played a while")
+        Files.writeString(clientDir.resolve("servers.dat"), "mine and theirs")
+
+        val second = installer.update(installed, overridesPack("2", "saves/Hub/level.dat" to "WORLD 2", "saves/New/level.dat" to "NEW", "servers.dat" to "S2"))
+
+        assertEquals("played a while", clientDir.resolve("saves/Hub/level.dat").readText())
+        assertEquals("OLD", clientDir.resolve("saves/Old/level.dat").readText(), "a world the pack stopped shipping stays")
+        assertEquals("NEW", clientDir.resolve("saves/New/level.dat").readText())
+        assertEquals("mine and theirs", clientDir.resolve("servers.dat").readText())
+        assertEquals(setOf("saves/New/level.dat"), PackFileRecord.read(clientDir).keys, "what is the player's is not on record as placed")
+
+        installer.update(second, overridesPack("3", "config/a.txt" to "A"))
+        assertEquals("mine and theirs", clientDir.resolve("servers.dat").readText())
+        assertEquals("NEW", clientDir.resolve("saves/New/level.dat").readText())
+    }
+
+    @Test
+    fun `a list of servers nobody touched is brought up to date`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "servers.dat" to "S1"))
+
+        installer.update(installed, overridesPack("2", "servers.dat" to "S2"))
+
+        assertEquals("S2", dataDir.resolve("instances").resolve(installed.instanceDirName).resolve("servers.dat").readText())
+    }
+
+    /** A link stands in for a disk that takes two spellings of a name for one file. */
+    @Test
+    fun `a file renamed by its letters alone is not retired after it was placed`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "config/a.txt" to "OLD"))
+        val clientDir = dataDir.resolve("instances").resolve(installed.instanceDirName)
+        Files.createSymbolicLink(clientDir.resolve("Config"), clientDir.resolve("config"))
+
+        installer.update(installed, overridesPack("2", "Config/a.txt" to "NEW"))
+
+        assertEquals("NEW", clientDir.resolve("Config/a.txt").readText())
+    }
+
+    @Test
+    fun `an address that is not https is never asked`() = runTest {
+        val entry = """{"path":"mods/cool.jar","hashes":{"sha1":"${sha1(modBytes)}"},"downloads":["http://192.168.0.1/cool.jar"],"fileSize":${modBytes.size}}"""
+        served.clear()
+        val refused = assertFailsWith<IOException> { updatableInstaller(tempDir("data")).install(overridesPack("1", files = entry)) }
+        assertTrue("https" in refused.message.orEmpty(), refused.message)
+        assertTrue(served.none { it.startsWith("http://") }, "$served")
     }
 
     private companion object {
