@@ -81,7 +81,8 @@ fun updateFrom(
 
 /**
  * The channel a check should ask about for a file, given what the instance
- * prefers and what the file actually IS.
+ * prefers and what the file actually IS. A whole pack goes by it too, with the
+ * build it is on in the place of the file.
  *
  * A player on a beta gets asked about betas. The preference is a floor, not a
  * ceiling: someone who installed a prerelease build by hand has already said

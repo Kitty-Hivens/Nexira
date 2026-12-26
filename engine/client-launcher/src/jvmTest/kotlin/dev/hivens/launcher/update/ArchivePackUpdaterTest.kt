@@ -16,10 +16,12 @@ import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.latest
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -255,6 +257,7 @@ class ArchivePackUpdaterTest {
         assertEquals(UpdateOutcome.AlreadyCurrent, w.updater.applyUpdate(pack, null))
         assertEquals(UpdateCheck.UpToDate, w.updater.previewSwitch(pack, "1.0.0"))
         assertEquals(UpdateOutcome.AlreadyCurrent, w.updater.applyUpdate(pack, "1.0.0"))
+        assertEquals("forge", w.updater.availableBuilds(pack).latest()?.id, "the pack has nowhere to go")
     }
 
     @Test
@@ -314,6 +317,85 @@ class ArchivePackUpdaterTest {
         assertEquals(CompatChange.LoaderSwap, assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(elsewhere)).compat)
         val older = pack.copy(cachedManifest = pack.cachedManifest?.copy(minecraftVersion = "1.19.2"))
         assertEquals(CompatChange.McBump, assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(older)).compat)
+    }
+
+    // The channel
+
+    private fun channels() = World(
+        build("alpha2", on = "2026-05-01T00:00:00Z", type = "alpha"),
+        build("beta2", on = "2026-04-01T00:00:00Z", type = "beta"),
+        build("release2", on = "2026-03-01T00:00:00Z"),
+        build("alpha1", on = "2026-01-03T00:00:00Z", type = "alpha"),
+        build("beta1", on = "2026-01-02T00:00:00Z", type = "beta"),
+        build("release1", on = "2026-01-01T00:00:00Z"),
+    )
+
+    @Test
+    fun `a pack is offered builds no less stable than its own`() = runTest {
+        val w = channels()
+        suspend fun offered(id: String) = (w.updater.checkForUpdate(w.installed(id)) as? UpdateCheck.Available)?.targetKey
+
+        assertEquals("release2", offered("release1"))
+        assertEquals(null, offered("release2"), "a newer alpha is no update of a release")
+        assertEquals("beta2", offered("beta1"))
+        assertEquals("alpha2", offered("alpha1"))
+    }
+
+    @Test
+    fun `an update with no build named goes where the check says, and the listing marks it as the latest`() = runTest {
+        val w = channels()
+        val pack = w.installed("release1")
+
+        assertEquals("release2", w.updater.availableBuilds(pack).latest()?.id)
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, null))
+        assertEquals(setOf("release2.jar"), w.mods(pack))
+        assertEquals(UpdateOutcome.AlreadyCurrent, w.updater.applyUpdate(w.now(pack), null))
+    }
+
+    @Test
+    fun `a less stable build is offered where the pack has none more stable`() = runTest {
+        val w = channels()
+        val pack = w.installed("release1")
+        w.builds = w.builds.filter { it.versionType != "release" }
+
+        assertEquals("beta2", assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(pack)).targetKey)
+    }
+
+    @Test
+    fun `a build picked by hand may be of any channel`() = runTest {
+        val w = channels()
+        val pack = w.installed("release1")
+
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, "alpha2"))
+
+        assertEquals("alpha2", w.now(pack).installedBuildKey)
+    }
+
+    @Test
+    fun `the channel is that of the installed build and not of another with its number`() = runTest {
+        val w = World(
+            build("alpha", "3.0.0", "2026-03-01T00:00:00Z", type = "alpha"),
+            build("forge", "1.0.0", "2026-02-01T00:00:00Z", loaders = listOf("forge"), type = "alpha"),
+            build("fabric", "1.0.0", "2026-01-01T00:00:00Z"),
+        )
+
+        assertEquals(UpdateCheck.UpToDate, w.updater.checkForUpdate(w.installed("fabric", key = false)))
+    }
+
+    private fun PackInstance.detached() = copy(packRef = PackReference(PackOrigin.Local, id), forkedFrom = packRef)
+
+    @Test
+    fun `a pack put back on its source goes by the channel, and a pinned one to the build for its loader`() = runTest {
+        val source = PackReference(SHELF, PACK)
+        val w = channels()
+        assertEquals("release2", w.updater.previewReattach(w.installed("release1").detached(), source).build)
+
+        val siblings = World(
+            build("fabric", "1.0.0", "2026-02-01T00:00:00Z"),
+            build("forge", "1.0.0", "2026-01-01T00:00:00Z", loaders = listOf("forge")),
+        )
+        val pinned = siblings.installed("forge", key = false).detached().copy(followLatest = false)
+        assertEquals("forge", siblings.updater.previewReattach(pinned, source).build)
     }
 
     // The installer's own refusal

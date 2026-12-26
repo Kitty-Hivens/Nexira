@@ -135,9 +135,16 @@ class ArchivePackUpdater(
      * Newest first by publish date, ranked here rather than trusted from the
      * response: the order is not part of the contract, and a listing that
      * arrives the other way round would silently make "the newest" the oldest.
+     *
+     * The latest among them is the build an update goes to, which is not the first
+     * where that one is of a less stable channel, and the installed one where the
+     * pack has nowhere to go.
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
-        buildsNewestFirst(instance.packRef).map { it.toPackBuild(instance) }
+        val ordered = buildsNewestFirst(instance.packRef)
+        val followed = ordered.followedBy(instance)
+        val latest = if (followed?.versionNumber == instance.installedVersion) ordered.installedOn(instance) ?: followed else followed
+        ordered.map { it.toPackBuild(instance, servedAsLatest = it == latest) }
     }
 
     /**
@@ -151,7 +158,7 @@ class ArchivePackUpdater(
     override suspend fun checkForUpdate(instance: PackInstance, forceRefresh: Boolean): UpdateCheck =
         withContext(Dispatchers.IO) {
             val ordered = buildsNewestFirst(instance.packRef)
-            val newest = ordered.firstOrNull() ?: return@withContext UpdateCheck.UpToDate
+            val newest = ordered.followedBy(instance) ?: return@withContext UpdateCheck.UpToDate
             // By number: the same version for another loader is no update of this one.
             if (instance.installedVersion == newest.versionNumber) UpdateCheck.UpToDate
             else available(instance, newest, directionOf(ordered, instance, newest))
@@ -201,7 +208,7 @@ class ArchivePackUpdater(
             ordered.picked(targetVersion, instance)
                 ?: throw IOException("${feed.sourceName} has no version '$targetVersion' of pack ${instance.packRef.id}")
         } else {
-            ordered.firstOrNull() ?: throw IOException("${feed.sourceName} lists no versions of pack ${instance.packRef.id}")
+            ordered.followedBy(instance) ?: throw IOException("${feed.sourceName} lists no versions of pack ${instance.packRef.id}")
         }
         val already = if (targetVersion != null) isOn(ordered, instance, target, targetVersion) else instance.installedVersion == target.versionNumber
         if (already) return UpdateOutcome.AlreadyCurrent
@@ -423,13 +430,13 @@ class ArchivePackUpdater(
 
     /**
      * The version a reattach would land on: the pinned build where the pack is
-     * pinned and the source still lists it, and the newest where it is not.
+     * pinned and the source still lists it, and the one an update would go to where it is not.
      */
     private suspend fun reattachTarget(instance: PackInstance, source: PackReference): ArchiveBuild {
         val ordered = buildsNewestFirst(source)
         val pin = instance.reattachPin { pin -> ordered.picked(pin, instance) != null }
         return pin?.let { ordered.picked(it, instance) }
-            ?: ordered.firstOrNull()
+            ?: ordered.followedBy(instance)
             ?: throw IOException("${feed.sourceName} lists no versions of pack ${source.id}")
     }
 
@@ -528,7 +535,7 @@ class ArchivePackUpdater(
         )
     }
 
-    private fun ArchiveBuild.toPackBuild(instance: PackInstance) = PackBuild(
+    private fun ArchiveBuild.toPackBuild(instance: PackInstance, servedAsLatest: Boolean) = PackBuild(
         versionNumber = versionNumber,
         id = id,
         versionType = versionType,
@@ -542,6 +549,7 @@ class ArchivePackUpdater(
         assetsCount = null,
         minecraftVersion = minecraftFor(instance.cachedManifest),
         loaderName = loaderFor(instance.cachedManifest),
+        servedAsLatest = servedAsLatest,
     )
 }
 

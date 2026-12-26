@@ -3,7 +3,8 @@ package dev.hivens.launcher.content
 import dev.hivens.catalogue.api.VersionChannel
 
 /**
- * The release channels an update may be drawn from, widest-first as a ladder.
+ * The release channels an update may be drawn from, widest-first as a ladder. The one rule for a mod and for a whole
+ * pack of a source that publishes archives.
  *
  * A mod that publishes releases must not be handed an alpha merely because the
  * alpha is newer, so the check asks for releases first and only widens for the

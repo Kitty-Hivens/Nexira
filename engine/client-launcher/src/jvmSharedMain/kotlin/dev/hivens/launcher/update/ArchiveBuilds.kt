@@ -1,6 +1,9 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.catalogue.api.VersionChannel
+import dev.hivens.launcher.content.ModUpdateChannel
 import dev.hivens.launcher.content.publishedAt
+import dev.hivens.launcher.instance.effectiveChannel
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 
@@ -31,6 +34,12 @@ internal fun List<ArchiveBuild>.picked(target: String, instance: PackInstance): 
     return numbered.firstOrNull { it == installed } ?: numbered.firstOrNull { it.fits(instance.cachedManifest) } ?: numbered.firstOrNull()
 }
 
+/** The build [instance] moves to when nobody picks one: the newest its channel offers, by the rule its mods are updated by. */
+internal fun List<ArchiveBuild>.followedBy(instance: PackInstance): ArchiveBuild? {
+    val installed = maybeInstalledOn(instance).maxOfOrNull { it.channel }
+    return effectiveChannel(ModUpdateChannel.Release, installed?.wire).newestOf(this, { it.channel }, { it.datePublished })
+}
+
 /** The Minecraft version the build has for a pack on [installed]: that pack's own where the build lists it. */
 internal fun ArchiveBuild.minecraftFor(installed: CachedManifestSnapshot?): String? =
     gameVersions.firstOrNull { it == installed?.minecraftVersion } ?: gameVersions.firstOrNull()
@@ -40,6 +49,8 @@ internal fun ArchiveBuild.loaderFor(installed: CachedManifestSnapshot?): String?
     loaders.firstOrNull { it.equals(installed?.loaderName, ignoreCase = true) } ?: loaders.firstOrNull()
 
 internal const val NO_LOADER = "vanilla"
+
+private val ArchiveBuild.channel: VersionChannel get() = VersionChannel.of(versionType, versionNumber)
 
 private fun List<ArchiveBuild>.numberedAs(number: String?): List<ArchiveBuild> = filter { it.versionNumber == number }
 
