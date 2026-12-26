@@ -1,5 +1,6 @@
 package dev.hivens.rails
 
+import androidx.compose.runtime.collectAsState
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.ui.theme.NxShapes
@@ -151,7 +152,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
     val windowWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     val autoCollapsed = windowWidthDp < AUTO_COLLAPSE_BELOW
     // A phone has no chord to bring a folded rail back with, so there it opens over the content.
-    val onPhone = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome == WindowChrome.Absent
+    val onPhone = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value?.chrome == WindowChrome.Absent
     val overlayHost = autoCollapsed && onPhone
     var overlayOpen by remember { mutableStateOf(false) }
     // Asked of the rail by whatever in the composition asks, the input widget or the top bar's toggle. Over the content

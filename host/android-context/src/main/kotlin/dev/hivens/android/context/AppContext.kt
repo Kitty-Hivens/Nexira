@@ -1,5 +1,6 @@
 package dev.hivens.android.context
 
+import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -12,7 +13,7 @@ import android.net.Uri
  */
 class AppContext : ContentProvider() {
     override fun onCreate(): Boolean {
-        held = context?.applicationContext
+        held = context?.applicationContext as Application?
         return true
     }
 
@@ -24,7 +25,7 @@ class AppContext : ContentProvider() {
 
     companion object {
         @Volatile
-        private var held: Context? = null
+        private var held: Application? = null
 
         /** The application's context. Throws in a process the system made no provider in. */
         val application: Context get() = checkNotNull(held) { "the application's context is asked before its process has started" }

@@ -193,7 +193,7 @@ fun EditorWidget() {
     var resetMenuOpen by remember { mutableStateOf(false) }
     var windowMenuOpen by remember { mutableStateOf(false) }
     // Only a window that can wear a frame of its own has one to choose.
-    val framesWindows = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.let { it.chrome != WindowChrome.Absent } == true
+    val framesWindows = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value?.let { it.chrome != WindowChrome.Absent } == true
 
     val selectedSlotState = remember { mutableStateOf<NodePath?>(null) }
     var selectedSlotRect by remember { mutableStateOf<Rect?>(null) }
@@ -789,7 +789,7 @@ private class WindowFrameChoice(
 private fun WindowFrameMenu(choice: WindowFrameChoice) {
     val s = editorStrings()
     // No window level above, a preview say: a frame of its own is taken to be allowed.
-    val allowed = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome != WindowChrome.Absent
+    val allowed = rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value?.chrome != WindowChrome.Absent
     if (allowed) {
         NxMenuItem(label = s.text("editorOwnTitleBar"), icon = NxIcon.Computer, selected = choice.ownTitleBar) {
             choice.onMenu(false)

@@ -39,6 +39,6 @@ fun rememberWindowEdges(): WindowEdges {
  * back say, a swipe that starts there is its. It honours a limited height per edge, so this belongs on a catch and not
  * on a whole edge.
  */
-fun Modifier.keepsEdgeSwipes(): Modifier = systemGestureExcluded()
+fun Modifier.keepsEdgeSwipes(): Modifier = this.systemGestureExcluded()
 
 internal expect fun Modifier.systemGestureExcluded(): Modifier

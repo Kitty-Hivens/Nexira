@@ -39,6 +39,8 @@ private fun sizedAt(scale: Int): List<ProvidedValue<*>> {
     val around = LocalWindowDensity.current
     if (scale == LookChoice.USUAL_SCALE && around == null) return emptyList()
     val own = around ?: LocalDensity.current
+    // Lint looks past the public Density to where Compose's own build declares the scale.
+    @Suppress("RestrictedApi")
     return remember(own, scale) { listOf(LocalWindowDensity provides own, LocalDensity provides Density(own.density * scale / 100f, own.fontScale)) }
 }
 

@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import androidx.compose.runtime.collectAsState
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
@@ -231,7 +232,7 @@ private fun SoundRows(modifier: Modifier) {
 private fun InterfaceSizeRow(modifier: Modifier) {
     val look = rememberScopedSource(LookKeys.Settings).valueOrNull() ?: return
     val update = rememberScopedCommand(LookKeys.UpdateSettings) ?: return
-    if (rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome == WindowChrome.Absent) return
+    if (rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.collectAsState()?.value?.chrome == WindowChrome.Absent) return
     val s = strings(SettingsPageModule.ID)
     ChoiceRow(s.text("settingsInterfaceSize"), s.text("settingsInterfaceSizeSub"), NxIcon.OpenInFull, "${look.scale}%", modifier) { close ->
         LookChoice.SCALES.forEach { percent ->
