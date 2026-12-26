@@ -1078,6 +1078,11 @@ public final class dev/hivens/packs/api/PackRepair {
 
 public abstract interface class dev/hivens/packs/api/PackRepairer {
 	public abstract fun repair (Ldev/hivens/packs/api/PackInstance;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun repairForLaunch (Ldev/hivens/packs/api/PackInstance;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/PackRepairer$DefaultImpls {
+	public static fun repairForLaunch (Ldev/hivens/packs/api/PackRepairer;Ldev/hivens/packs/api/PackInstance;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/hivens/packs/api/PackRepository {

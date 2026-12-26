@@ -433,6 +433,7 @@ class LauncherControllerTest {
         )
         val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coEvery { packRepository.get("i-toggle") } returns applied
+        coEvery { contents.read(any(), "2026.06.01.1") } returns BuildContents(emptyList())
         coJustRun { packRepository.put(capture(puts)) }
 
         val controller = newController(this)
@@ -452,6 +453,25 @@ class LauncherControllerTest {
             "and the field the toggle does own is the one that changed",
         )
         assertEquals("2026.06.01.1", returned.pinnedPackVersion, "the caller adopts the record as written")
+    }
+
+    /** The names the choice was made on are gone with the build, so nothing was renamed and the mod loaded though it was off. */
+    @Test
+    fun `a mod switched while its pack was updated is switched under the name the new build gives it`() = runTest {
+        fun build(file: String) = BuildContents(listOf(BuildEntry("mods/$file", key = "modrinth:a", sha1 = file, size = 1, optional = true)))
+        val seen = packInstance("i-moved")
+        val updated = seen.copy(packRef = seen.packRef.copy(version = "2"), pinnedPackVersion = "2")
+        val puts = mutableListOf<PackInstance>()
+        coEvery { packRepository.get(seen.id) } answers { puts.lastOrNull() ?: updated }
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { contents.read(any(), "2") } returns build("a-2.jar")
+        val mods = Files.createDirectories(sandbox.resolve("instances").resolve(seen.instanceDirName).resolve("mods"))
+        Files.writeString(mods.resolve("a-2.jar"), "a-2.jar")
+
+        newController(this).setOptionalMods(seen, build("a-1.jar"), listOf(ContentToggle("modrinth:a", enabled = false)))
+
+        assertTrue(Files.exists(mods.resolve("a-2.jar.disabled")))
+        assertFalse(Files.exists(mods.resolve("a-2.jar")))
     }
 
     /** The switch stayed where the player put it and the record kept a choice no file had taken. */

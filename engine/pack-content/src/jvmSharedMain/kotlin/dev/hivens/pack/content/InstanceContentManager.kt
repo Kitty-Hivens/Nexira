@@ -101,13 +101,7 @@ class InstanceContentManager {
                 fileOpRetry("install $newFileName") {
                     Files.move(source, target, StandardCopyOption.REPLACE_EXISTING)
                 }
-                if (newFileName != oldFileName) {
-                    fileOpRetry("retire $oldFileName") {
-                        Files.deleteIfExists(dir.resolve(oldFileName))
-                        Files.deleteIfExists(dir.resolve(OffName.of(oldFileName)))
-                    }
-                }
-                true
+                newFileName == oldFileName || retired(dir, kind, oldFileName, target)
             }.getOrElse {
                 log.warn("Replacing {} with {} failed: {}", oldFileName, newFileName, it.message)
                 // The replacement never landed anywhere the game would load it,
@@ -116,6 +110,24 @@ class InstanceContentManager {
                 false
             }
         }
+    }
+
+    /**
+     * Whether [oldFileName] gave its place to [placed]. A game that runs holds the file on Windows. An old pack may then
+     * stay beside the new one, which does nothing until it is selected, while two of one mod do not start, so there the
+     * new one goes.
+     */
+    private fun retired(dir: Path, kind: ContentKind, oldFileName: String, placed: Path): Boolean = runCatching {
+        val _ = fileOpRetry("retire $oldFileName") {
+            Files.deleteIfExists(dir.resolve(oldFileName))
+            Files.deleteIfExists(dir.resolve(OffName.of(oldFileName)))
+        }
+    }.fold({ true }) {
+        log.warn("{} is in place and {} could not be removed: {}", placed.fileName, oldFileName, it.toString())
+        if (kind == ContentKind.Mod) {
+            val _ = runCatching { Files.deleteIfExists(placed) }
+        }
+        kind != ContentKind.Mod
     }
 
     /**

@@ -30,5 +30,5 @@ DirectoryLock.withLock(clientDir) {
 - **A failed or cancelled apply is rolled back** to the snapshot before the failure goes on. A rollback that fails keeps the marker, and the next starts try again, three in all.
 - **A rollback writes the build, not the whole record.** `withBuildOf` takes the version, the manifests and the server binding from the snapshot. Playtime, notes, the name and runtime settings stay as the record has them. A snapshot a reattach took puts back where the pack came from as well.
 - **A restore a person asked for** is `PackRollback.putBack` with `chosen`: worlds that stand are left as they are, and a file the player had before a later build shipped its like comes back from the snapshot that holds it.
-- **Snapshots hardlink** where the filesystem allows. A file the apply changes has to be replaced (a new inode), never written in place.
+- **Snapshots hardlink archives** where the filesystem allows and copy the rest, since the game writes its options and configs in place. An archive the apply changes has to be replaced (a new inode), never written in place.
 - **Nothing here knows a source.** Which files a build placed is the caller's to say.

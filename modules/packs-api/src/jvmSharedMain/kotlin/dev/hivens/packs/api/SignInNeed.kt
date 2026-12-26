@@ -14,7 +14,7 @@ import kotlinx.serialization.encoding.Encoder
  * with [provider], by its id in the launcher's registry.
  *
  * A pack that names nobody needs a licence of the game, whatever source it came from and whoever it is with. A build that
- * signs nobody in with the provider starts the pack with no token.
+ * signs nobody in with the provider does not start the pack.
  */
 @Serializable(with = SignInNeedSerializer::class)
 data class SignInNeed(val provider: String)

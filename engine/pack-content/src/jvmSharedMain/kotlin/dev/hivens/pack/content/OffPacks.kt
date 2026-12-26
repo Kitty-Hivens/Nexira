@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Properties
 
 /**
  * The resource and shader packs an earlier launcher kept switched off under their [OffName].
@@ -21,8 +22,8 @@ object OffPacks {
     private val DIRS = listOf(ContentKind.ResourcePack, ContentKind.ShaderPack).map { it.folderName() }
 
     /**
-     * Gives each its own name back and takes the resource packs among them out of the game's selection, which keeps the name
-     * of a missing one in some versions and would switch it on. One whose own name is taken stays as it lies.
+     * Gives each its own name back and takes it out of what is selected in the game, which keeps the name of a missing one
+     * in some versions and would switch it on: resource packs in the options, shaders with the mod that draws them. One whose own name is taken stays as it lies.
      *
      * Callers hold [DirectoryLock] for the pack.
      *
@@ -32,6 +33,7 @@ object OffPacks {
         val off = DIRS.flatMap { dir -> offIn(clientDir, dir) }
         if (off.isEmpty()) return emptyList()
         deselect(clientDir, off.filter(OffName::isResourcePack).mapTo(HashSet()) { it.substringAfterLast('/') })
+        deselectShaders(clientDir, off.filterNot(OffName::isResourcePack).mapTo(HashSet()) { it.substringAfterLast('/') })
         return off.filter { path ->
             runCatching { fileOpRetry("put back $path") { Files.move(clientDir.resolve(OffName.of(path)), clientDir.resolve(path)) } }
                 .onFailure { log.warn("{} could not be given its own name back", path, it) }
@@ -59,6 +61,29 @@ object OffPacks {
             .filter { OffName.isPackArchive(it) && !Files.exists(clientDir.resolve(it)) }
             .sorted()
     }
+
+    /** The mods that draw shaders keep the pack they draw in a file of their own, and draw it again as soon as it is there. */
+    private fun deselectShaders(clientDir: Path, names: Set<String>) {
+        if (names.isEmpty()) return
+        for ((path, off) in SHADER_CHOICES) {
+            val file = clientDir.resolve(path)
+            if (!Files.isRegularFile(file)) continue
+            runCatching {
+                val kept = Properties().apply { Files.newBufferedReader(file).use(::load) }
+                if (kept.getProperty("shaderPack") !in names) return@runCatching
+                val (key, value) = off
+                val lines = Files.readAllLines(file).filterNot { it.trimStart().substringBefore('=').trim() == key }
+                AtomicFiles.writeString(file, (lines + "$key=$value").joinToString("\n", postfix = "\n"))
+            }.onFailure { log.warn("{} could not be read or written, so shaders given back may come on", file, it) }
+        }
+    }
+
+    /** Where each keeps its choice, and what it says when it draws none. OptiFine, Iris and Oculus. */
+    private val SHADER_CHOICES = mapOf(
+        "optionsshaders.txt" to ("shaderPack" to "OFF"),
+        "config/iris.properties" to ("enableShaders" to "false"),
+        "config/oculus.properties" to ("enableShaders" to "false"),
+    )
 
     private fun deselect(clientDir: Path, names: Set<String>) {
         val options = clientDir.resolve(ResourcePackChoice.OPTIONS)

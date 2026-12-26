@@ -311,4 +311,22 @@ class PackSnapshotServiceTest {
         assertEquals("the player's", Files.readString(clientDir.resolve("config/mine.txt")))
         assertFalse(Files.exists(clientDir.resolve("mods/b.jar")), "what the later build placed goes with it")
     }
+
+    /** The game truncates its options and its mods their configs, and a snapshot that held the same file changed with them. */
+    @Test
+    fun `what the game writes in place after a snapshot and after a restore does not reach the snapshot`() {
+        val dataDir = Files.createTempDirectory("snap-in-place")
+        val clientDir = dataDir.resolve("instances/inst")
+        val svc = PackSnapshotService(dataDir, json)
+        val config = clientDir.resolve("config/a.toml")
+        val managed = setOf("config/a.toml")
+        clientDir.put("config/a.toml", "as it was")
+        svc.capture(clientDir, instance("inst"), managed, "s1", 1L)
+
+        repeat(2) {
+            Files.writeString(config, "played")
+            svc.restore(clientDir, "inst", "s1", managed)
+            assertEquals("as it was", Files.readString(config))
+        }
+    }
 }

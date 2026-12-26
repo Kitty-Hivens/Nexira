@@ -2,6 +2,7 @@ package dev.hivens.pack.apply
 
 import dev.hivens.files.readUtf8
 import dev.hivens.pack.content.InstanceState
+import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.PlayersOwn
 import dev.hivens.pack.content.managedRealPaths
@@ -31,9 +32,10 @@ import java.util.stream.Collectors
  * removes one the snapshot did not hold, see [capture].
  *
  * Capture hardlinks each managed file where the filesystem allows and copies
- * otherwise. Hardlinks are cheap AND correct here: the apply replaces a file via
+ * otherwise. A hardlink is cheap, and correct for an archive: the apply replaces a file via
  * atomic move (a new inode) and removes one via unlink, so a link taken before
- * the apply keeps pointing at the pre-update bytes. Only manifest-declared files
+ * the apply keeps pointing at the pre-update bytes. Everything else is copied, there and back: the game
+ * and its mods write their options and configs in place, and through a link into the snapshot too. Only manifest-declared files
  * are ever touched. User-added content is out of scope by construction. A world a build
  * shipped is held too, and [restore] leaves it alone where a person asked for one.
  */
@@ -90,7 +92,7 @@ class PackSnapshotService(
             if (!Files.isRegularFile(src)) continue
             val dst = filesDir.resolve(rel)
             Files.createDirectories(dst.parent)
-            linkOrCopy(src, dst, replace = false)
+            place(rel, src, dst, replace = false)
             captured += rel
         }
         val record = SnapshotRecord.of(id, createdAtEpoch, instance.pinnedPackVersion, instance, captured, folders, links, reattach)
@@ -144,7 +146,7 @@ class PackSnapshotService(
                 if (players == null) {
                     runCatching { Files.deleteIfExists(live) }.onFailure { failures += "delete $rel" }
                 } else {
-                    runCatching { linkOrCopy(players.first.resolve("files").resolve(rel), live, replace = true) }.onFailure { failures += "restore $rel" }
+                    runCatching { place(rel, players.first.resolve("files").resolve(rel), live, replace = true) }.onFailure { failures += "restore $rel" }
                 }
             }
         }
@@ -175,7 +177,7 @@ class PackSnapshotService(
                 continue
             }
             Files.createDirectories(dst.parent)
-            runCatching { linkOrCopy(src, dst, replace = true) }.onFailure { failures += "restore $rel" }
+            runCatching { place(rel, src, dst, replace = true) }.onFailure { failures += "restore $rel" }
         }
 
         if (failures.isNotEmpty()) {
@@ -267,6 +269,16 @@ class PackSnapshotService(
         return record
     }
 
+    /** Puts [src] at [dst], by a link where [rel] is an archive, which nobody writes in place, and as a copy of its own otherwise. */
+    private fun place(rel: String, src: Path, dst: Path, replace: Boolean) {
+        if (OffName.own(rel).substringAfterLast('.').lowercase() in ARCHIVES) return linkOrCopy(src, dst, replace)
+        if (replace) {
+            val _ = runCatching { Files.deleteIfExists(dst) }
+        }
+        val _ = if (replace) Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES)
+        else Files.copy(src, dst, StandardCopyOption.COPY_ATTRIBUTES)
+    }
+
     private fun linkOrCopy(src: Path, dst: Path, replace: Boolean) {
         if (replace) {
             val _ = runCatching { Files.deleteIfExists(dst) }
@@ -280,6 +292,10 @@ class PackSnapshotService(
                 }
             }
             .getOrThrow()
+    }
+
+    private companion object {
+        val ARCHIVES = setOf("jar", "zip")
     }
 
     /**

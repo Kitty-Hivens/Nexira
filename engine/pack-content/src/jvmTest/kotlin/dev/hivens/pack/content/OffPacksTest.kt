@@ -39,6 +39,19 @@ class OffPacksTest {
         assertEquals(emptyList(), OffPacks.putBack(dir), "once")
     }
 
+    @Test fun `shaders given back stay off with the mod that draws them, and other shaders stay on`() {
+        listOf("one.zip", "Two words.zip").forEach { file("shaderpacks/$it.disabled") }
+        file("optionsshaders.txt", "antialiasingLevel=0\nshaderPack=one.zip\n")
+        file("config/iris.properties", "#a comment\nenableShaders=true\nshaderPack=Two words.zip\n")
+        file("config/oculus.properties", "enableShaders=true\nshaderPack=mine.zip\n")
+
+        assertEquals(2, OffPacks.putBack(dir).size)
+
+        assertEquals("antialiasingLevel=0\nshaderPack=OFF\n", dir.resolve("optionsshaders.txt").readText())
+        assertEquals("#a comment\nshaderPack=Two words.zip\nenableShaders=false\n", dir.resolve("config/iris.properties").readText())
+        assertEquals("enableShaders=true\nshaderPack=mine.zip\n", dir.resolve("config/oculus.properties").readText())
+    }
+
     @Test fun `a mod, a pack whose name is taken and a file that is no pack stay as they lie`() {
         listOf("mods/m.jar.disabled", "resourcepacks/a.zip", "resourcepacks/a.zip.disabled", "shaderpacks/s.zip.txt.disabled").forEach { file(it) }
         val options = "resourcePacks:[\"a.zip\"]\n"

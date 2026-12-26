@@ -3,6 +3,7 @@ package dev.hivens.launch
 import dev.hivens.pack.content.CarriedLibraries
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.carried
 import dev.hivens.packs.api.runsOnBy
 import dev.hivens.packs.api.switches
 import dev.hivens.pack.content.Switched
@@ -126,7 +127,9 @@ class LauncherController(
             DirectoryLock.withLock(clientDir) {
                 try {
                     val _ = OffPacks.putBack(clientDir)
-                    Switched(clientDir).apply(contents.switches(toggles))
+                    // An update that held the lock until now may have brought another build, whose files have other names.
+                    val build = buildSince(instance)
+                    Switched(clientDir).apply(if (build == null) contents.switches(toggles) else build.switches(build.carried(toggles)))
                 } catch (e: Exception) {
                     before?.let { kept ->
                         val _ = runCatching { Switched(clientDir).apply(contents.switches(kept)) }
@@ -145,6 +148,12 @@ class LauncherController(
             ActionRing.record("${instance.displayName}: ${deferred.size} content change(s) apply after the game restarts")
         }
         return updated
+    }
+
+    /** What the build [seen] is on by now holds, or null where it is the one it was seen on. */
+    private suspend fun buildSince(seen: PackInstance): BuildContents? {
+        val now = packRepository.get(seen.id)?.takeIf { it.installedVersion != seen.installedVersion } ?: return null
+        return works.work(now.packRef.origin)?.contents?.read(now.packRef.id, now.installedVersion)
     }
 
     /**
