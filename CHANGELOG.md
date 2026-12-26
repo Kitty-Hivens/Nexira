@@ -227,6 +227,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### A video under a finger, and what the cache of videos keeps
 
+- The pictures over the timeline of a video come at once. The first waited for the graphics card to be opened for it, a second and more (`SkinemaStills`), and a pointer that did not rest saw none. A video on a page has them too, where it is large enough.
+- The pause of a video stands in the middle between its two neighbours, and its plate keeps clear of the timeline.
+- "Repeat" and the statistics in the menu of a video leave it open, so their marks are seen to turn.
+- A press on a video makes no sound of the interface.
 - A video in a description plays where it stands, an embedded frame and a still of YouTube's linked to its page alike. A press took it over the whole window, with nothing to see until it was there. `markup-compose` draws the video widget for it.
 - A finger pauses a video on a page: the sign in its middle is there with the controls while it plays. Nothing among them paused it.
 - `FullScreen.entered` is whether the player brought the window to the full screen. Where the window was there before, Escape took the launcher out of it and the closing sign was missing. Now both close the video and the window stays.

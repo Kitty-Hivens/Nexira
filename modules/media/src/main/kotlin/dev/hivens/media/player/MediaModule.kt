@@ -13,6 +13,7 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.playback.api.PlaybackApi
+import dev.hivens.sound.api.SoundApi
 import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
@@ -47,6 +48,7 @@ object MediaModule : CompiledModule {
         SurfaceApi.ID to SurfaceApi.VERSION,
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
+        SoundApi.ID to SoundApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(MediaKeysContribution, widgetsOf(MediaWidgetRegistry))
 }

@@ -260,7 +260,7 @@ class PlayerSceneTest {
      * the foot. At the right there are three of them, spaced as the five there. The pause stands on the line with the rest, which it does not there.
      */
     @Test
-    fun `the row stands where its model's does`() {
+    fun `the row stands on its line, the pause in the middle of its two`() {
         val engine = PretendedEngine(durationMs = 250_000)
         Stand(2558, 1438, engine) { }.use { stand ->
             stand.playlist.value = listOf("a", "b", "c").map { VideoShow("https://example.com/$it.mp4", title = "Foreground Eclipse - You May Not Want To Hear This But", by = "Anime Token Music") }.let { listOf(it[1], it[0].copy(url = Stand.URL), it[2]) }
@@ -271,7 +271,7 @@ class PlayerSceneTest {
             stand.playback.seek(11_000)
             stand.settle()
             stand.save("player-window-model")
-            for ((name, x) in mapOf("Previous video" to 34.5f, "Play" to 108.5f, "Next video" to 170.5f, "Mute" to 2374.5f, "Repeat" to 2442.5f, "Exit fullscreen" to 2510.5f)) {
+            for ((name, x) in mapOf("Previous video" to 34.5f, "Play" to 93f, "Next video" to 151.5f, "Mute" to 2374.5f, "Repeat" to 2442.5f, "Exit fullscreen" to 2510.5f)) {
                 val at = stand.middleOf(name)
                 assertEquals(x, at.x, 3f, "$name stands at $at")
                 assertEquals(1438 - 43f, at.y, 2f, "$name stands at $at")
@@ -406,10 +406,13 @@ class PlayerSceneTest {
             stand.pick("Copy link")
             assertEquals(listOf(Stand.URL), stand.copied)
             stand.more()
+            stand.pick("Repeat")
             stand.pick("Stats for nerds")
             stand.save("player-window-facts")
+            assertTrue("Copy link" in stand.texts(), "a switch closed the menu")
+            assertTrue(stand.playback.told.last().startsWith("loop"), "${stand.playback.told}")
             assertTrue(listOf("1920×1080", "1280×720", "1080p / 2160p", "Hardware").all { it in stand.texts() }, "${stand.texts()}")
-            assertEquals(listOf("rate 1.5"), stand.playback.told, "none of it is a press on the picture")
+            assertTrue(stand.playback.told.none { it == "play" || it == "pause" }, "none of it is a press on the picture: ${stand.playback.told}")
         }
     }
 

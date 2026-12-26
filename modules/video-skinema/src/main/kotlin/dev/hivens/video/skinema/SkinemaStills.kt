@@ -4,6 +4,7 @@ import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.playback.api.PlaybackSource
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.turned
+import dev.hivens.skinema.libav.HwAccel
 import dev.hivens.skinema.libav.VideoDecoder
 import dev.hivens.video.api.VideoStills
 import kotlinx.coroutines.CancellationException
@@ -49,7 +50,8 @@ internal class SkinemaStills(private val source: PlaybackSource) : VideoStills {
         if (refused || !SkinemaGate.enabled) return null
         return try {
             when (source) {
-                is PlaybackSource.File -> VideoDecoder.open(source.path)
+                // One key frame at a time is as quick without the graphics card, and asking for the card is what takes a second.
+                is PlaybackSource.File -> VideoDecoder.open(source.path, HwAccel.OFF)
             }.also { decoder = it }
         } catch (e: Exception) {
             refuse(e)

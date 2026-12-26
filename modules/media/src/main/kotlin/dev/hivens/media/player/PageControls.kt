@@ -33,15 +33,16 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxMenuAlign
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxMedia
+import dev.hivens.video.api.Video
 
 /**
  * What a video on a page shows over its picture: its signs at the top right on a shade that hangs from the top, and at the
  * foot the line with the time and no row. The picture itself is pressed to play and to pause, and one that stands has the
  * sign of that in its middle. A finger presses the picture for the controls, so for [touch] the sign is there while it plays
- * as well. While it plays and nobody is at it there is the picture alone.
+ * as well. While it plays and nobody is at it there is the picture alone. Without [previews] the line has the times alone.
  */
 @Composable
-internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, controls: Controls, sound: Sound?, changeSound: ChangeSound, touch: Boolean, onHeld: (Boolean) -> Unit) {
+internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, video: Video?, previews: Previews?, controls: Controls, sound: Sound?, changeSound: ChangeSound, touch: Boolean, onHeld: (Boolean) -> Unit) {
     val s = strings(MediaApi.ID)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -77,7 +78,7 @@ internal fun BoxScope.PageControls(shown: Boolean, state: PlaybackState, control
             Shade(dark = 46.dp, fade = 40.dp)
             Column(Modifier.fillMaxWidth().hoverable(hover).padding(horizontal = 14.dp).padding(bottom = 4.dp)) {
                 Time(state, strength = 0.9f)
-                Timeline(state, loaded = 1f, video = null, previews = null, thumbAtRest = false, onSeek = controls.seek, onDragged = { dragged = it })
+                Timeline(state, loaded = 1f, video, previews, thumbAtRest = false, onSeek = controls.seek, onDragged = { dragged = it })
             }
         }
     }

@@ -24,6 +24,8 @@ dependencies {
     // The window it fills the screen with, and the browser an address it cannot play is opened in.
     implementation(project(":modules:system-api"))
     implementation(project(":ui:nx-ui"))
+    // The presses on a video are silent.
+    implementation(project(":modules:sound-api"))
     // The window's layer the video opens in over everything.
     implementation(project(":ui:ui-layers"))
     implementation(libs.compose.foundation)

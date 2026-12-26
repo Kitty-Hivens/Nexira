@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -105,8 +103,7 @@ internal fun WindowBar(
     LaunchedEffect(hovered, dragged, asked) { tell(hovered || dragged || asked) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         val wide = maxWidth
-        val narrow = wide < 520.dp
-        val leading = ROOM_LEADING + (if (narrow) 0.dp else GAP_LEADING) + BEFORE_TIME + widestTime(state)
+        val leading = ROOM_LEADING + BEFORE_TIME + widestTime(state)
         // Between the two groups, which it never pushes: it gives up its picture, and then all of itself.
         val room = wide - maxOf(SIDES, leading + AFTER_TIME) * 2
         val told = room >= 200.dp
@@ -116,7 +113,7 @@ internal fun WindowBar(
         if (state != null && !inRow) Time(state, Modifier.align(Alignment.BottomStart).padding(start = SIDE, bottom = ROW + 12.dp), strength = 0.9f)
         Box(Modifier.fillMaxWidth().height(ROW + 12.dp).hoverable(hover)) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(ROW)) {
-                Leading(state, controls, compact = narrow, timed = inRow, Modifier.align(Alignment.CenterStart))
+                Leading(state, controls, timed = inRow, Modifier.align(Alignment.CenterStart))
                 val more: @Composable () -> Unit = { More(controls.settings, THIN, room = SIGN_TRAILING, align = if (told) NxMenuAlign.Start else NxMenuAlign.End) { asked = it } }
                 if (told) About(caption, status, previews, state?.durationMs, pictured = room >= 340.dp, more, Modifier.align(Alignment.Center).widthIn(max = room))
                 Trailing(controls, sound, changeSound, compact = wide < 640.dp, onDragged = { dragged = it }, more = more.takeUnless { told }, Modifier.align(Alignment.CenterEnd))
@@ -129,9 +126,11 @@ internal fun WindowBar(
 /** How much of the width each group keeps to itself beside the middle, and more of it where the time needs more. */
 private val SIDES = 292.dp
 
-/** What the signs at the left take from the edge on, the gap before the pause in a wide row, and the gaps round the time. */
-private val ROOM_LEADING = 8.dp + 53.dp + 74.dp + 53.dp
-private val GAP_LEADING = 10.dp
+/** The plate of the pause, which stays clear of the timeline over the row. */
+private val ROOM_PAUSE = 64.dp
+
+/** What the signs at the left take from the edge on, and the gaps round the time. */
+private val ROOM_LEADING = 8.dp + 53.dp + ROOM_PAUSE + 53.dp
 private val BEFORE_TIME = 14.dp
 private val AFTER_TIME = 8.dp
 
@@ -149,21 +148,20 @@ private val END_TRAILING = 21.dp
 private fun gapTrailing(compact: Boolean): Dp = if (compact) 0.dp else 16.dp
 
 @Composable
-private fun Leading(state: PlaybackState?, controls: Controls, compact: Boolean, timed: Boolean, modifier: Modifier) {
+private fun Leading(state: PlaybackState?, controls: Controls, timed: Boolean, modifier: Modifier) {
     val s = strings(MediaApi.ID)
     val playing = state == null || state.phase == PlaybackPhase.Playing || state.phase == PlaybackPhase.Opening
     Row(modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val among = controls.among
         if (among != null) Glyph(NxIcon.SkipPrevious, s.text("videoPrevious"), SMALL, onClick = among.previous)
         else Glyph(NxIcon.Replay10, s.text("videoSkipBack"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(-SKIP_MS) } })
-        Spacer(Modifier.width(if (compact) 0.dp else GAP_LEADING))
         when {
             controls.toggle != null -> Glyph(
                 if (playing) NxIcon.Pause else NxIcon.PlayArrow,
                 s.text(if (playing) "audioPause" else if (state.phase == PlaybackPhase.Ended) "videoReplay" else "audioPlay"),
-                LARGE, room = 74.dp, onClick = controls.toggle,
+                LARGE, room = ROOM_PAUSE, onClick = controls.toggle,
             )
-            else -> Glyph(NxIcon.Stop, s.text("videoCancelDownload"), LARGE, room = 74.dp, onClick = controls.stop)
+            else -> Glyph(NxIcon.Stop, s.text("videoCancelDownload"), LARGE, room = ROOM_PAUSE, onClick = controls.stop)
         }
         if (among != null) Glyph(NxIcon.SkipNext, s.text("videoNext"), SMALL, onClick = among.next)
         else Glyph(NxIcon.Forward10, s.text("videoSkipForward"), THIN, room = 53.dp, onClick = controls.toggle?.let { { controls.skip(SKIP_MS) } })

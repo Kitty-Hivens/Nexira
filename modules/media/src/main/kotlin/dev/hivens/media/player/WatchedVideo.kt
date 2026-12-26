@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,8 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -46,6 +49,8 @@ import dev.hivens.playback.api.PlaybackState
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.sound.api.LocalSoundOut
+import dev.hivens.sound.api.SoundOut
 import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.layers.layerTrigger
@@ -168,7 +173,8 @@ internal fun WatchedVideo(
     val shown = !away && (stands || attention.given || attention.held)
     var room by remember { mutableStateOf(IntSize.Zero) }
 
-    Box(
+    // The video is what is heard here, and not the presses on it.
+    CompositionLocalProvider(LocalSoundOut provides SoundOut.Silent) { Box(
         modifier
             .background(Color.Black)
             .onSizeChanged { room = it }
@@ -209,7 +215,7 @@ internal fun WatchedVideo(
             state?.phase == PlaybackPhase.Opening -> LateRing(Modifier.align(Alignment.Center))
         }
         when (place) {
-            Place.Page -> if (state != null && !broken) PageControls(shown, state, controls, sound.takeIf { showing.sound }, changeSound, attention.touch) { attention.held = it }
+            Place.Page -> if (state != null && !broken) PageControls(shown, state, video, viewing.previews.takeIf { room.takesPreviews(LocalDensity.current) }, controls, sound.takeIf { showing.sound }, changeSound, attention.touch) { attention.held = it }
             Place.Window -> {
                 val caption = remember(showing.show, about, state?.tags) { captionOf(showing.show, about, state?.tags.orEmpty()) }
                 // While it is on its way there is nothing under the bar to look at, so it stays.
@@ -229,7 +235,7 @@ internal fun WatchedVideo(
                 }
             }
         }
-    }
+    } }
 }
 
 /** Both ends fade: a bar that appears in one frame over a moving picture reads as a fault of the video. */
@@ -349,6 +355,9 @@ private fun pressed(key: Key, controls: Controls, changeSound: ChangeSound): Boo
     }
     return true
 }
+
+/** Whether a picture over the timeline leaves anything of the video to see. */
+private fun IntSize.takesPreviews(density: Density): Boolean = with(density) { width.toDp() >= 360.dp && height.toDp() >= 200.dp }
 
 /** The time that is left until the controls go, once nobody moves. */
 private const val IDLE_MS = 2_500L

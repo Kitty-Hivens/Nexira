@@ -73,13 +73,14 @@ private fun Everything(settings: Settings, onLeaf: (Leaf) -> Unit, done: (() -> 
         NxMenuItem(s.text("videoQuality"), icon = NxIcon.Tune, hint = qualityName(settings.quality)) { onLeaf(Leaf.Quality) }
     }
     if (settings.setRate != null) NxMenuItem(s.text("videoSpeed"), icon = NxIcon.Speed, hint = rateName(settings.rate)) { onLeaf(Leaf.Speed) }
-    settings.setLoop?.let { set -> NxMenuItem(s.text("videoRepeat"), icon = NxIcon.Repeat, selected = settings.loop) { done { set(!settings.loop) } } }
+    // A switch leaves the menu open, so its mark is seen to come and go.
+    settings.setLoop?.let { set -> NxMenuItem(s.text("videoRepeat"), icon = NxIcon.Repeat, selected = settings.loop) { set(!settings.loop) } }
     if (settings.browse != null || settings.copyLink != null) NxMenuDivider()
     settings.browse?.let { NxMenuItem(s.text("videoOpenInBrowser"), icon = NxIcon.OpenInNew) { done(it) } }
     settings.copyLink?.let { NxMenuItem(s.text("videoCopyLink"), icon = NxIcon.ContentCopy) { done(it) } }
     settings.setFacts?.let { set ->
         NxMenuDivider()
-        NxMenuItem(s.text("videoFacts"), icon = FACTS, selected = settings.facts) { done { set(!settings.facts) } }
+        NxMenuItem(s.text("videoFacts"), icon = FACTS, selected = settings.facts) { set(!settings.facts) }
     }
 }
 
