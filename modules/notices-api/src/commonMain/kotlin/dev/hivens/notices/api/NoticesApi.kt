@@ -16,7 +16,7 @@ object NoticesApi {
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
      *
-     * 3.0: a button is data, a label and a [NoticeCall]. Muting the popups is out of the API: it belongs to what draws
+     * 3.0: a button is data, a label and a [NoticeCall], which may name another for where nothing answers it. Muting the popups is out of the API: it belongs to what draws
      * them.
      */
     val VERSION: ApiVersion = ApiVersion(3, 0)

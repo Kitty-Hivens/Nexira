@@ -56,8 +56,12 @@ internal class ServerStatuses(
         }
     }
 
-    private fun put(address: String): ServerStatus = try {
+    /** Null where nothing can be said of it: a server that plays is not to be called silent. */
+    private fun put(address: String): ServerStatus? = try {
         question(address)
+    } catch (e: ServerPing.ElsewherePerhaps) {
+        log.debug("Whether {} answers is not known ({})", address, e.message)
+        null
     } catch (e: IOException) {
         log.debug("{} did not answer ({})", address, e.message)
         ServerStatus.Silent

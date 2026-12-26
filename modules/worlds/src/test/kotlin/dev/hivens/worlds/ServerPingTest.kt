@@ -10,6 +10,7 @@ import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -129,5 +130,13 @@ class ServerPingTest {
         assertEquals(ServerAddress("node.example.org", 25571), ServerRecord.parse("0 5 25571 node.example.org."))
         assertNull(ServerRecord.parse("0 5 0 node.example.org."))
         assertNull(ServerRecord.parse("nonsense"))
+    }
+
+    /** A phone cannot ask for the record, and a server that plays behind one was called silent there. */
+    @Test
+    fun `where records cannot be asked for, a name that does not answer says nothing of the server`() {
+        val phone = ServerPing(200, recordsAsked = { false }) { null }
+        assertFailsWith<ServerPing.ElsewherePerhaps> { phone.ask("nowhere.invalid") }
+        for (typed in listOf("127.0.0.1:1", "localhost:1")) assertFalse(assertFailsWith<IOException> { phone.ask(typed) } is ServerPing.ElsewherePerhaps, typed)
     }
 }

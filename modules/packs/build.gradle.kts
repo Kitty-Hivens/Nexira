@@ -62,6 +62,7 @@ kotlin {
                 implementation(project(":modules:notices-api"))
                 // The builds page, which the button of a waiting update opens.
                 implementation(project(":pages:pack-versions-page-api"))
+                implementation(project(":pages:profile-page-api"))
                 // The console, which the button of a failed launch shows.
                 implementation(project(":modules:console-api"))
                 implementation(project(":modules:i18n-api"))

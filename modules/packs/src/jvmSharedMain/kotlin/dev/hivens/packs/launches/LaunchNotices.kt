@@ -13,6 +13,7 @@ import dev.hivens.notices.api.Notices
 import dev.hivens.notices.api.Severity
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
+import dev.hivens.profile.page.api.ProfilePage
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -97,7 +98,8 @@ internal class LaunchNotices(
         )
     }
 
-    private fun Strings.signIn() = NotifAction(text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID))
+    /** The accounts are shown by the part of the window that draws them, and a layout may have none. */
+    private fun Strings.signIn() = NotifAction(text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID, otherwise = NoticeCall(ProfilePage.OPEN_ID)))
 
     /** The pack [packId] was asked for and is not installed. Said at each press, since the last may be put away by then. */
     fun missing(packId: String) {

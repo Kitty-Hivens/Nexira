@@ -9,8 +9,11 @@ data class NotifAction(val label: String, val call: NoticeCall? = null)
 /**
  * A command as data: its id, and the string it is run with, or null for one that takes nothing. Whatever draws the
  * notice runs it from where it stands, so a command of its composition or its window is reached as one of the app is.
+ *
+ * [otherwise] is run where nothing there answers [command]. Some are answered only while a widget that a person may have
+ * taken out is drawn, and a button must not do nothing.
  */
-data class NoticeCall(val command: String, val argument: String? = null)
+data class NoticeCall(val command: String, val argument: String? = null, val otherwise: NoticeCall? = null)
 
 /** One notice. [progress] is null for no bar, 0 to 1 for a share done, NaN for a bar with no end known. */
 data class NotificationEvent(

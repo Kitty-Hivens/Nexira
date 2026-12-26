@@ -25,11 +25,26 @@ import java.net.SocketTimeoutException
  * from the first attempt to reach it, however slowly it sends. The lookup of its name comes before that and has the
  * system's own patience.
  */
-internal class ServerPing(private val patience: Int = 6_000, private val record: (String) -> ServerAddress? = ServerRecord::of) {
+internal class ServerPing(
+    private val patience: Int = 6_000,
+    private val recordsAsked: () -> Boolean = { ServerRecord.canBeAsked },
+    private val record: (String) -> ServerAddress? = ServerRecord::of,
+) {
 
-    /** What the server at [typed] answers. Throws where it does not, or answers something else. */
+    /**
+     * What the server at [typed] answers. Throws where it does not, or answers something else, and [ElsewherePerhaps]
+     * where it may stand somewhere this system cannot learn of.
+     */
     fun ask(typed: String): ServerStatus.Online {
         val address = ServerAddress.of(typed) ?: throw IOException("$typed is no address")
+        return try {
+            ask(address)
+        } catch (e: IOException) {
+            throw if (address.port == null && address.isNamed && !recordsAsked()) ElsewherePerhaps(e) else e
+        }
+    }
+
+    private fun ask(address: ServerAddress): ServerStatus.Online {
         val real = if (address.port == null && address.isNamed) record(address.host) ?: address else address
         val there = InetSocketAddress(real.host, real.port ?: ServerAddress.DEFAULT_PORT)
         Socket().use { socket ->
@@ -91,6 +106,9 @@ internal class ServerPing(private val patience: Int = 6_000, private val record:
             throw IOException("a number longer than any")
         }
     }
+
+    /** Nothing answered at the name as it is typed, and the record of where its server really is could not be asked for. */
+    class ElsewherePerhaps(cause: IOException) : IOException("no answer at the name itself, and its record cannot be asked for here", cause)
 
     internal companion object {
         const val LARGEST = 1 shl 20

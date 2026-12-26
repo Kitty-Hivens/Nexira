@@ -47,14 +47,18 @@ internal object NoticesNxKeys : KeyContribution {
 
 private val log = LoggerFactory.getLogger(NoticesNxModule::class.java)
 
-/** Runs [call] from this level. One nothing answers here is logged, since the button was pressed and did nothing. */
+/** Runs [call] from this level, or what it names for where nothing answers it. A button that did nothing after all is logged. */
 internal fun LevelScope.runCall(call: NoticeCall) {
+    val ran = generateSequence(call) { it.otherwise }.any(::ranHere)
+    if (!ran) log.warn("A notice's button is '{}', which nothing answers here", call.command)
+}
+
+private fun LevelScope.ranHere(call: NoticeCall): Boolean {
     val level = declarationOf(call.command)?.level
     val argument = call.argument
-    val ran = when {
+    return when {
         level == null -> null
         argument == null -> findCommand(CommandKey<Unit>(call.command, level))?.run(Unit)
         else -> findCommand(CommandKey<String>(call.command, level))?.run(argument)
-    }
-    if (ran == null) log.warn("A notice's button is '{}', which nothing answers here", call.command)
+    } != null
 }

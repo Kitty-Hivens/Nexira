@@ -2,6 +2,9 @@ package dev.hivens.profile.page
 
 import androidx.compose.runtime.Composable
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.Show
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.services.get
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
@@ -9,6 +12,7 @@ import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.scope.SourceKey
+import dev.hivens.scope.command
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Path
@@ -42,5 +46,6 @@ internal object ProfilePageKeys : KeyContribution {
             flowSource(MutableStateFlow(ProfileSkins(services.get<PlatformPaths>().dataDir, app.coroutineScope)))
         }
         keys.source(ProfileSelectionSource, sample = ::ProfileSelection) { flowSource(MutableStateFlow(ProfileSelection())) }
+        keys.command(ProfilePage.Open) { composition -> command { composition.findCommand(PagesKeys.Show)?.run(Show(ProfilePage.Screen)) } }
     }
 }

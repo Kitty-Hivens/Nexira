@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import dev.hivens.pack.ui.kit.StageEdge
+import dev.hivens.pack.ui.kit.stageEdge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxText
@@ -72,7 +72,7 @@ internal fun lowScreen(): Boolean = LocalViewportExtent.current.height.let { it.
 @Composable
 internal fun BandTitle(text: String, count: Int? = null, shelf: ScrollableState? = null, ink: Color = NxInk.main) {
     val scope = rememberCoroutineScope()
-    Row(Modifier.fillMaxWidth().padding(horizontal = StageEdge), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = stageEdge()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NxText(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink)
         if (count != null) NxText(count.toString(), fontSize = 18.sp, color = NxInk.quiet)
         Box(Modifier.weight(1f))
@@ -94,12 +94,13 @@ internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp
     var moved by remember { mutableStateOf(false) }
     LaunchedEffect(shelf.isScrollInProgress) { if (shelf.isScrollInProgress) moved = true }
     LaunchedEffect(first) { if (!moved) shelf.requestScrollToItem(0) }
+    val edge = stageEdge()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val whole = maxWidth - StageEdge * 2
+        val whole = maxWidth - edge * 2
         Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // Beside a heading the arrows have no room on a phone held upright, where a finger moves the shelf.
             BandTitle(title, count, shelf.takeIf { whole >= 400.dp })
-            LazyRow(Modifier.draggedByMouse(shelf), state = shelf, contentPadding = PaddingValues(horizontal = StageEdge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
+            LazyRow(Modifier.draggedByMouse(shelf), state = shelf, contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
         }
     }
 }
@@ -147,9 +148,9 @@ internal fun PictureCard(picture: String?, title: String, whole: Dp, text: Strin
             if (picture == null) stand() else AsyncImage(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Column(Modifier.fillMaxWidth().height(148.dp).background(NxColor.wash(NxInk.main, if (hovered && onClick != null) 0.16f else 0.11f)).padding(16.dp)) {
-            NxText(title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = NxInk.main, maxLines = if (text == null) 3 else 1, overflow = TextOverflow.Ellipsis)
+            NxText(title, fontFamily = familyForText(title), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = NxInk.main, maxLines = if (text == null) 3 else 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.weight(1f).padding(top = 6.dp)) {
-                if (text != null) NxText(text, fontSize = 15.sp, lineHeight = 20.sp, color = NxInk.quiet, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (text != null) NxText(text, fontFamily = familyForText(text), fontSize = 15.sp, lineHeight = 20.sp, color = NxInk.quiet, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             NxText(foot, fontSize = 14.sp, color = NxInk.quiet, maxLines = 1)
         }

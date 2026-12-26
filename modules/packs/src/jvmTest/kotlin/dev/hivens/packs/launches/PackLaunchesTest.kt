@@ -21,6 +21,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.launchPack
 import dev.hivens.packs.notices.PostedNotices
 import dev.hivens.packs.notices.packStrings
+import dev.hivens.profile.page.api.ProfilePage
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
@@ -79,12 +80,14 @@ class PackLaunchesTest {
         assertEquals(emptyList(), board.posted.map { it.title })
     }
 
+    private val signIn = NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID, otherwise = NoticeCall(ProfilePage.OPEN_ID))
+
     @Test
     fun `Play with nobody signed in leads to the sign-in`() = test {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack("a"))) }
         val actions = mockk<PackActions>()
         launchPack("a", LaunchIdentity.Nobody, packs, actions, notices)
-        assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID)), board.posted.single().actions.map { it.call })
+        assertEquals(listOf(signIn), board.posted.single().actions.map { it.call })
         assertEquals(s.text("notifReasonNobody"), board.posted.single().body)
     }
 
@@ -125,12 +128,12 @@ class PackLaunchesTest {
 
         states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft"))
         launches.follow(pack("a"))
-        assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
+        assertEquals(listOf(signIn, NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
 
         states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft", signedInBefore = true))
         launches.follow(pack("a"))
         assertEquals(
-            listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
+            listOf(signIn, NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
             board.posted.last().actions.map { it.call },
         )
         assertEquals(Severity.Critical, board.posted.last().severity)

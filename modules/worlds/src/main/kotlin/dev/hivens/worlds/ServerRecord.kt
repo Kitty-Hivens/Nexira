@@ -9,6 +9,17 @@ import javax.naming.directory.InitialDirContext
 internal object ServerRecord {
     private val log = LoggerFactory.getLogger(ServerRecord::class.java)
 
+    /** Whether the system has a way to ask. A phone has none. */
+    val canBeAsked: Boolean by lazy {
+        try {
+            Class.forName("javax.naming.directory.InitialDirContext") != null
+        } catch (_: ClassNotFoundException) {
+            false
+        } catch (_: LinkageError) {
+            false
+        }
+    }
+
     /** Where [host] says its server is, or null where it says nothing or the system has no way to ask. */
     fun of(host: String): ServerAddress? = try {
         val directory = InitialDirContext(

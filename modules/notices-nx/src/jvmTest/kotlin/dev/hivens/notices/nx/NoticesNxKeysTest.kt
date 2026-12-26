@@ -48,6 +48,12 @@ class NoticesNxKeysTest {
         app.runCall(NoticeCall("page.open", "b"))
 
         assertEquals(listOf("page a", "console"), ran, "one nothing answers there runs nothing and throws nothing")
+
+        ran.clear()
+        val either = NoticeCall("nobody.answers", otherwise = NoticeCall("page.open", "c"))
+        composition.runCall(either)
+        composition.runCall(NoticeCall("console.show", otherwise = either))
+        assertEquals(listOf("page c", "console"), ran, "the second is for where the first is not answered")
         app.close()
     }
 

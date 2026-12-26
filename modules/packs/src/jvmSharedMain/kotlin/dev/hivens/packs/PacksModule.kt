@@ -51,6 +51,7 @@ import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.packs.update.PackSettingsDomain
 import dev.hivens.packs.update.PackStartup
 import dev.hivens.packs.update.PackUpdateStatusHub
+import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.scope.DataSource
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
@@ -108,6 +109,8 @@ object PacksModule : CompiledModule {
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
         // Where the button of a failed launch leads.
         ConsoleApi.ID to ConsoleApi.VERSION,
+        // Where a sign-in is offered in a layout that shows no accounts.
+        ProfilePageApi.ID to ProfilePageApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
     )

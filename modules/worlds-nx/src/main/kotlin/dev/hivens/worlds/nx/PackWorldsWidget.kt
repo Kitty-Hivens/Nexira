@@ -211,7 +211,7 @@ private fun ServerTile(server: Server, status: ServerStatus?) {
     val s = strings(WorldsNxModule.ID)
     // The MIME decoder, since old versions of the game broke the picture into lines.
     val picture = remember(server.icon) { server.icon?.let { runCatching { Base64.getMimeDecoder().decode(it) }.getOrNull() } }
-    Tile(picture, NxIcon.Computer, server.name, serverLines(server, status, s)) { status?.let { Playing(it) } }
+    Tile(picture, NxIcon.Computer, server.name, serverLines(server, status, s)) { tight -> status?.let { if (tight) PlayingLine(it) else Playing(it) } }
 }
 
 /** How many play on the server, as the largest thing on its tile after the name. */
@@ -235,13 +235,31 @@ private fun Playing(status: ServerStatus) {
     }
 }
 
+/** [Playing] as one line under the name, for a tile that has no room beside it. */
+@Composable
+private fun PlayingLine(status: ServerStatus) {
+    val s = strings(WorldsNxModule.ID)
+    when (status) {
+        ServerStatus.Asking -> Box(Modifier.size(width = 64.dp, height = 12.dp).clip(NxShapes.tooltip).background(NxColor.wash(NxInk.main, 0.08f)))
+        ServerStatus.Silent -> NxText(s.text("worldsServerSilent"), style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1)
+        is ServerStatus.Online -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(7.dp).clip(NxShapes.capsule).background(NxColor.status(Status.Success)))
+            val said = status.players?.let { NumberFormat.getIntegerInstance(s.locale).format(it) + " " + s.text(if (status.isFull) "worldsServerFull" else "worldsServerPlaying") }
+            NxText(said ?: s.text("worldsServerUp"), style = NxType.labelMedium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /** Some servers say they take none, which says nothing. */
 private val ServerStatus.Online.isFull: Boolean get() = players?.let { most in 1..it } == true
 
-/** An entry with its [picture] to the edge, and carried on faintly under the text where [spread]. [aside] stands at the far end. */
+/**
+ * An entry with its [picture] to the edge, and carried on faintly under the text where [spread]. [aside] stands at the far
+ * end, and in a tile too narrow for that, as on a phone held upright, it is told so and is a line under the name.
+ */
 @Composable
-private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String>, spread: Boolean = false, aside: @Composable () -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().height(TILE_HEIGHT).clip(NxShapes.card).background(NxColor.wash(NxInk.main, 0.05f))) {
+private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String>, spread: Boolean = false, aside: (@Composable (Boolean) -> Unit)? = null) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(TILE_HEIGHT).clip(NxShapes.card).background(NxColor.wash(NxInk.main, 0.05f))) {
         if (picture != null && spread) {
             AsyncImage(
                 model = picture,
@@ -253,8 +271,9 @@ private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String
                 },
             )
         }
+        val tight = aside != null && maxWidth < TIGHT
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(TILE_HEIGHT).background(NxColor.wash(NxInk.main, 0.08f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = if (tight) TIGHT_PICTURE else TILE_HEIGHT, height = TILE_HEIGHT).background(NxColor.wash(NxInk.main, 0.08f)), contentAlignment = Alignment.Center) {
                 if (picture == null) {
                     Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 28.dp)
                 } else {
@@ -271,9 +290,11 @@ private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                lines.forEach { NxText(it, style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                if (tight) aside(true)
+                // As many as fit under the name with the line above.
+                lines.take(if (tight) 1 else lines.size).forEach { NxText(it, fontFamily = familyForText(it), style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            aside()
+            if (!tight) aside?.invoke(false)
         }
     }
 }
@@ -313,6 +334,10 @@ private val EDGE = 16.dp
 private val GAP = 12.dp
 private val TILE_WIDTH = 350.dp
 private val TILE_HEIGHT = 96.dp
+
+/** Under this width a tile has no room for how many play beside its name. */
+private val TIGHT = 340.dp
+private val TIGHT_PICTURE = 64.dp
 
 /** A server's place in the list, by which a tile in view is told from a heading or a world. */
 private data class ServerKey(val at: Int) : Serializable
