@@ -338,6 +338,12 @@ sealed interface InstallOffer {
 data class LeftOut(val title: String, val reason: SkipReason)
 
 /**
+ * What a search listed a project or a pack as: its name, its line and its picture. A page opened from a card has these
+ * from the first frame, and its source's own answer replaces them.
+ */
+data class ListedAs(val title: String, val tagline: String = "", val iconUrl: String? = null)
+
+/**
  * Everything one project page has found out, and what its install came to.
  *
  * A page belongs to one visit, [visit], which the page names as it is shown: a page
@@ -351,6 +357,8 @@ data class ProjectPageView(
     val failed: Boolean = false,
     /** The project as the source that knows it describes it, null until one answers and for a file none of them knows. */
     val project: ProjectDetails? = null,
+    /** What a search listed it as, for the page to stand on until [project] is read. Null where none did. */
+    val listed: ListedAs? = null,
     /** The archive on disk, for a page opened on an installed file. */
     val file: InstalledFile? = null,
     val install: InstallOffer = InstallOffer.None,
@@ -381,13 +389,16 @@ data class ProjectPageView(
     /** The title the header shows, from whichever side can answer. */
     val title: String
         get() = project?.title
+            ?: listed?.title
             ?: file?.displayName
             ?: when (target) {
                 is ProjectTarget.Catalogue -> target.project.id
                 is ProjectTarget.Installed -> target.fileName
             }
 
-    val description: String? get() = project?.description?.takeIf { it.isNotBlank() } ?: file?.description
+    val description: String? get() = (project?.description ?: listed?.tagline)?.takeIf { it.isNotBlank() } ?: file?.description
+
+    val iconUrl: String? get() = if (project != null) project.iconUrl else listed?.iconUrl
 
     val body: String? get() = project?.body?.takeIf { it.isNotBlank() }
 
@@ -460,6 +471,8 @@ data class PackPageView(
     val packId: String,
     val visit: String,
     val status: PackPageStatus = PackPageStatus.Loading,
+    /** What a search listed it as, for the page to stand on until it is read. Null where none did. */
+    val listed: ListedAs? = null,
 ) {
     val details: PackDetails? get() = (status as? PackPageStatus.Loaded)?.details
 }

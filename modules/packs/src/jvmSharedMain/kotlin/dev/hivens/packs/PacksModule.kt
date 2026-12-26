@@ -28,6 +28,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.notices.api.NoticesApi
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.notices.api.NoticesKeys
+import dev.hivens.packs.notices.LookedAt
 import dev.hivens.packs.api.BuildDownload
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.InstanceFolders
@@ -265,6 +266,7 @@ object PackKeysContribution : KeyContribution {
                 runOn(id, PackOperationKind.Check, packs, outcomes, app.coroutineScope) { actions.check(it); OperationStatus.Done() }
             }
         }
+        keys.command(PackKeys.LookAtBuilds) { app -> command(app.packs.get<LookedAt>()::note) }
         keys.command(PackKeys.DismissOperation) { app ->
             val actions = app.packs.get<PackActions>()
             val outcomes = app.packs.get<PackOutcomes>()

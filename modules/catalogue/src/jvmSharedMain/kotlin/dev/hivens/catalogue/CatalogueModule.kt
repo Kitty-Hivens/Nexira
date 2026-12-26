@@ -119,6 +119,7 @@ object CatalogueKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { _ -> PackSnapshots() }
         keys.service(ScopeLevel.App) { _ -> ProjectSnapshots() }
         keys.service(ScopeLevel.App) { _ -> PageNames() }
+        keys.service(ScopeLevel.App) { _ -> Listed() }
         keys.service(ScopeLevel.App) { context ->
             val shelf = context.services.get<SourceShelf>()
             PageWarming(
@@ -151,6 +152,7 @@ object CatalogueKeysContribution : KeyContribution {
                 scope = context.coroutineScope,
                 work = context.services.get<CatalogueWork>().scope,
                 sourceGeneration = shelf.generation,
+                listed = context.services.get<Listed>(),
             )
         }
         keys.service(ScopeLevel.Window) { context -> OpenProjects(context.services.get<PageNames>()) }
@@ -172,6 +174,7 @@ object CatalogueKeysContribution : KeyContribution {
                 scope = context.coroutineScope,
                 work = context.services.get<CatalogueWork>().scope,
                 pageInstall = host.find<ModInstaller>()?.let(::InstallerPageInstall),
+                listedAs = context.services.get<Listed>().let { listed -> { ref -> listed.of(ref.source, ref.id) } },
             )
         }
         keys.service(ScopeLevel.Page) { context ->
@@ -188,6 +191,7 @@ object CatalogueKeysContribution : KeyContribution {
                 ensureTags = tags::ensure,
                 scope = context.coroutineScope,
                 sourceGeneration = shelf.generation,
+                listedAs = context.services.get<Listed>()::of,
             )
         }
 

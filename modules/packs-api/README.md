@@ -55,15 +55,16 @@ when (val at = installs[key]?.status) { /* running, succeeded, failed, cancelled
 
 The rest act on a pack that is there, and are followed in `Operations`:
 
-| Command                      | What it does to a pack                                         |
-|------------------------------|----------------------------------------------------------------|
-| `UpdatePack`, `SwitchPack`   | Moves it to the latest build or to the one asked for.          |
-| `RollbackPack`               | Puts it back as a snapshot has it.                             |
-| `RepairPack`                 | Puts right the files that do not match its build.              |
-| `DetachPack`, `ReattachPack` | Takes it off its source, and puts it back.                     |
-| `CheckPack`                  | Asks its source for another build. The answer is in `Updates`. |
-| `DeletePack`                 | Deletes it with its files.                                     |
-| `DismissOperation`           | Forgets how the last of these ended, once it was shown.        |
+| Command                      | What it does to a pack                                                              |
+|------------------------------|-------------------------------------------------------------------------------------|
+| `UpdatePack`, `SwitchPack`   | Moves it to the latest build or to the one asked for.                               |
+| `RollbackPack`               | Puts it back as a snapshot has it.                                                  |
+| `RepairPack`                 | Puts right the files that do not match its build.                                   |
+| `DetachPack`, `ReattachPack` | Takes it off its source, and puts it back.                                          |
+| `CheckPack`                  | Asks its source for another build. The answer is in `Updates`.                      |
+| `LookAtBuilds`               | A page with the builds of a pack is on screen. No notice says there is a newer one. |
+| `DeletePack`                 | Deletes it with its files.                                                          |
+| `DismissOperation`           | Forgets how the last of these ended, once it was shown.                             |
 
 `UpdateSettings` changes what `Settings` carries: `update(SettingsChange { it.copy(auto = false) })`.
 

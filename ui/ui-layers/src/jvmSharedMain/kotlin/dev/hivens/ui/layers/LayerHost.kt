@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
@@ -162,7 +163,7 @@ private fun BoxScope.Residents(layers: WindowLayers, owner: OwnerLocals, redirec
     plan.order.forEachIndexed { rank, resident ->
         if (rank == plan.gate) key(InputGateElement) { InputGate() }
         key(resident) {
-            if (resident == plan.modal) resident.onOutsidePress?.let { OutsidePress(it) }
+            if (resident == plan.modal) resident.onOutsidePress?.let { OutsidePress(it, resident.holdsFrame) }
             ResidentFrame(resident, owner, layers, redirect)
         }
     }
@@ -324,9 +325,15 @@ private fun BoxScope.InputGate() {
     Box(Modifier.matchParentSize().then(InputGateElement))
 }
 
+/**
+ * Asks for [onPress] on a press nothing else took. With [holdsFrame] it says in its semantics that it can be dismissed,
+ * which the window reads as a thing that takes a press: the system asks what is at a point of the bar before it hands the
+ * press over, and otherwise moves the window by it and tells nobody.
+ */
 @Composable
-internal fun BoxScope.OutsidePress(onPress: () -> Unit) {
-    Box(Modifier.matchParentSize().then(OutsidePressElement(onPress)))
+internal fun BoxScope.OutsidePress(onPress: () -> Unit, holdsFrame: Boolean = false) {
+    val frame = if (holdsFrame) Modifier.semantics { dismiss { onPress(); true } } else Modifier
+    Box(Modifier.matchParentSize().then(frame).then(OutsidePressElement(onPress)))
 }
 
 /**

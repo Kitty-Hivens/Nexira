@@ -13,7 +13,10 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,8 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -108,29 +113,44 @@ fun CardInstall(phase: CardPhase, onInstall: () -> Unit) {
     val s = strings(CatalogueKitModule.ID)
     // Resolved here: a role is read in composition, and the transition is built outside it.
     val tap = Motion.tap
-    AnimatedContent(
-        targetState    = phase,
-        transitionSpec = {
-            (fadeIn(tap.of()) + scaleIn(tap.of(), initialScale = 0.9f)) togetherWith
-                fadeOut(tap.of()) using SizeTransform(clip = false) { _, _ -> tap.of() }
-        },
-        contentAlignment = Alignment.CenterEnd,
-        label          = "cardInstall",
-    ) { p ->
-        when (p) {
-            CardPhase.Offered -> OutlinedAction(s.text("browseDetailInstallButton"), NxColor.lead(), NxColor.lead(), onClick = onInstall) {
-                Symbol(NxIcon.Download, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
-            }
-            CardPhase.Working -> OutlinedAction(s.text("modPageInstalling"), NxInk.line, NxInk.quiet, onClick = null) {
-                NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(ACTION_ICON - 2.dp))
-            }
-            CardPhase.Installed -> OutlinedAction(s.text("installInstalled"), NxInk.line, NxInk.quiet, onClick = null) {
-                Symbol(NxIcon.Check, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
-            }
-            CardPhase.Failed -> OutlinedAction(s.text("contentInstallRetry"), NxColor.status(Status.Error), NxColor.status(Status.Error), onClick = onInstall) {
-                Symbol(NxIcon.Refresh, contentDescription = null, tint = NxColor.status(Status.Error), size = ACTION_ICON)
+    // As wide as the widest of what it can say, so its edge stays where the reader pressed.
+    val said = listOf("browseDetailInstallButton", "modPageInstalling", "installInstalled", "contentInstallRetry").map { s.text(it) }
+    Box(contentAlignment = Alignment.CenterEnd) {
+        said.forEach { RoomFor(it) }
+        AnimatedContent(
+            targetState    = phase,
+            modifier       = Modifier.matchParentSize(),
+            transitionSpec = {
+                (fadeIn(tap.of()) + scaleIn(tap.of(), initialScale = 0.9f)) togetherWith
+                    fadeOut(tap.of()) using SizeTransform(clip = false) { _, _ -> tap.of() }
+            },
+            contentAlignment = Alignment.CenterEnd,
+            label          = "cardInstall",
+        ) { p ->
+            when (p) {
+                CardPhase.Offered -> OutlinedAction(s.text("browseDetailInstallButton"), NxColor.lead(), NxColor.lead(), onClick = onInstall) {
+                    Symbol(NxIcon.Download, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
+                }
+                CardPhase.Working -> OutlinedAction(s.text("modPageInstalling"), NxInk.line, NxInk.quiet, onClick = null) {
+                    NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(ACTION_ICON - 2.dp))
+                }
+                CardPhase.Installed -> OutlinedAction(s.text("installInstalled"), NxInk.line, NxInk.quiet, onClick = null) {
+                    Symbol(NxIcon.Check, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
+                }
+                CardPhase.Failed -> OutlinedAction(s.text("contentInstallRetry"), NxColor.status(Status.Error), NxColor.status(Status.Error), onClick = onInstall) {
+                    Symbol(NxIcon.Refresh, contentDescription = null, tint = NxColor.status(Status.Error), size = ACTION_ICON)
+                }
             }
         }
+    }
+}
+
+/** Holds the room an [OutlinedAction] saying [label] takes, and draws nothing. */
+@Composable
+private fun RoomFor(label: String) {
+    Row(Modifier.alpha(0f).clearAndSetSemantics {}.padding(horizontal = 12.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.size(ACTION_ICON))
+        NxText(label, style = NxType.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -157,6 +177,7 @@ private fun OutlinedAction(
     )
     Row(
         modifier = Modifier
+            .fillMaxSize()
             .clip(shape)
             .background(fill)
             .border(1.dp, edge.copy(alpha = if (onClick != null) 0.85f else 0.5f), shape)
@@ -164,7 +185,7 @@ private fun OutlinedAction(
             .then(if (onClick != null) Modifier.layerTrigger().clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment     = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         leading()
         NxText(label, style = NxType.labelLarge, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)

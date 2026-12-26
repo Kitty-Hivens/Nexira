@@ -46,6 +46,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Faults of the interface that were open
 
+- The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
+- A press on the title bar closes an open menu. The system moves the window by the bar and tells the content nothing, so while a menu is open the bar gives the press to the content. Under a dialog the window is still moved by it.
+- The install on a card keeps one width through what it says. Its left edge jumped twice within a second.
+- A newer build of a pack is not announced while the page with its builds is open, and one announced before is taken off the board there (`PackKeys.LookAtBuilds`).
 - The needs a jar states for Forge are not asked of a NeoForge pack from 1.20.5 on, which reads no `mods.toml`. The ids a loader satisfies itself are one list in place of two of different length.
 
 ### The mirror counts downloads of its builds

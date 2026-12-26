@@ -37,6 +37,7 @@ class PacksApiTest {
             PackKeys.CANCEL_INSTALL_ID to PackKeys.CancelInstall,
             PackKeys.UPDATE_PACK_ID to PackKeys.UpdatePack,
             PackKeys.CHECK_PACK_ID to PackKeys.CheckPack,
+            PackKeys.LOOK_AT_BUILDS_ID to PackKeys.LookAtBuilds,
             PackKeys.SWITCH_PACK_ID to PackKeys.SwitchPack,
             PackKeys.ROLLBACK_PACK_ID to PackKeys.RollbackPack,
             PackKeys.REPAIR_PACK_ID to PackKeys.RepairPack,

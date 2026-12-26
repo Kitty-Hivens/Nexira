@@ -1,5 +1,11 @@
 package dev.hivens.ui.layers
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -160,6 +166,30 @@ class LayerHostTest {
 
             scene.click(250f, 250f)
             assertEquals(1, dismissed, "a press on nothing outside the modal closes it")
+        }
+    }
+
+    /** The system asks what is at a point of the bar before a press, and semantics is what the window answers it from. */
+    @Test
+    fun `under a menu the whole window says it can be dismissed, and under a dialog it does not`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var dismissed = 0
+        val beside = object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset(100, 100)
+        }
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Layer(visible = !menu, modal = true, onDismissRequest = { dismissed++ }) { Target(x = 0, y = 200) {} }
+                AnchoredLayer(visible = menu, position = beside, modal = true, onDismissRequest = { dismissed++ }) { Box(Modifier.size(50.dp)) }
+            }
+        }.use { scene ->
+            scene.settle()
+            assertEquals(emptyList(), scene.dismissable())
+            menu = true
+            scene.settle()
+            assertEquals(listOf(Rect(0f, 0f, 300f, 300f)), scene.dismissable(dismiss = true))
+            assertEquals(1, dismissed)
         }
     }
 

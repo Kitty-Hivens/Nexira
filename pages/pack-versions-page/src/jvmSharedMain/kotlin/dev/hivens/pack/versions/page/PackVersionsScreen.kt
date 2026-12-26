@@ -6,6 +6,7 @@ import dev.hivens.packs.api.BuildReader
 import dev.hivens.packs.api.EntryChange
 import androidx.compose.runtime.rememberUpdatedState
 import dev.hivens.pack.ui.kit.PackOperationLine
+import dev.hivens.packs.api.BuildsLook
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackOperationView
@@ -134,6 +135,12 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     val rollBack = rememberScopedCommand(PackKeys.RollbackPack)
     val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
     val pack = instances.firstOrNull { it.id == instanceId }
+
+    val look = rememberScopedCommand(PackKeys.LookAtBuilds)
+    DisposableEffect(look, instanceId) {
+        look?.invoke(BuildsLook(instanceId, looking = true))
+        onDispose { look?.invoke(BuildsLook(instanceId, looking = false)) }
+    }
 
     // A finished outcome is read here and nowhere else once the screen goes; a
     // running operation is left alone, since leaving is not what ends it.

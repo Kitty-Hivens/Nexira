@@ -14,14 +14,18 @@ import dev.hivens.packs.api.PackUpdateView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Posts on [board] what [statuses] say of each pack's update: one that landed or failed each time it does, a waiting
- * build once per version, since a pass finds the same one again, and a held one never. The person chose to stay on the
+ * build once per version, since a pass finds the same one again, and never while its builds are on screen ([lookedAt]),
+ * where the one posted before is taken back. A held one never: the person chose to stay on the
  * build they have, and the card and the builds page still show the newer one.
  */
 internal class UpdateNotices(
     private val statuses: StateFlow<Map<String, PackUpdateView>>,
+    private val lookedAt: StateFlow<Map<String, Int>>,
     private val packs: PackRepository,
     private val board: Notices,
     /** The picture of a pack, where it has one. */
@@ -32,12 +36,27 @@ internal class UpdateNotices(
     private val lastStatus = HashMap<String, PackUpdateView>()
     private val announced = HashMap<String, String>()
 
+    /** A page that opens while a build is being announced takes it back after it is posted and not before. */
+    private val oneAtATime = Mutex()
+
     fun start(scope: CoroutineScope) {
         scope.launch {
             statuses.collect { all ->
-                all.forEach { (id, status) -> if (lastStatus.put(id, status) != status) post(id, status) }
-                lastStatus.keys.retainAll(all.keys)
-                announced.keys.retainAll(all.keys)
+                oneAtATime.withLock {
+                    all.forEach { (id, status) -> if (lastStatus.put(id, status) != status) post(id, status) }
+                    lastStatus.keys.retainAll(all.keys)
+                    announced.keys.retainAll(all.keys)
+                }
+            }
+        }
+        scope.launch {
+            var before = emptySet<String>()
+            lookedAt.collect { now ->
+                // Where a build waits. A failure that is the last word on a pack is not seen by looking at the builds.
+                oneAtATime.withLock {
+                    (now.keys - before).filter { statuses.value[it] is PackUpdateView.Pending }.forEach { board.dismiss(groupOf(it)) }
+                }
+                before = now.keys
             }
         }
     }
@@ -48,7 +67,7 @@ internal class UpdateNotices(
         val name = pack?.displayName ?: id
         fun push(severity: Severity, kind: Kind, title: String, body: String? = null, actions: List<NotifAction> = emptyList()) {
             val _ = board.push(
-                sourceKey = "pack-update:$id",
+                sourceKey = groupOf(id),
                 sender = name,
                 iconUrl = pack?.let(iconOf),
                 severity = severity,
@@ -68,11 +87,13 @@ internal class UpdateNotices(
                 push(Severity.Success, Kind.OneShot, s.text("notifPackUpdated", name, status.toVersion))
             }
             is PackUpdateView.Pending -> {
-                if (status.held || announced.put(id, status.toVersion) == status.toVersion) return
+                if (status.held || announced.put(id, status.toVersion) == status.toVersion || id in lookedAt.value) return
                 push(Severity.Info, Kind.ActionRequired, s.text("notifPackUpdatePending", name, status.toVersion), actions = listOf(builds))
             }
             is PackUpdateView.Failed ->
                 push(Severity.Critical, Kind.Sticky, s.text("notifPackUpdateFailed", name), status.reason.ifBlank { null }, listOf(builds))
         }
     }
+
+    private fun groupOf(id: String) = "pack-update:$id"
 }

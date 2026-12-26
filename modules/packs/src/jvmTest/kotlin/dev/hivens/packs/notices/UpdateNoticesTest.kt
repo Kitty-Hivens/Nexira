@@ -4,6 +4,7 @@ import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NoticeCall
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.BuildsLook
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
@@ -67,9 +68,9 @@ class UpdateNoticesTest {
      * not it -- its collector never advances here, so every assertion would pass
      * vacuously against notices that did nothing at all.
      */
-    private fun TestScope.start(hub: FakeHub, board: PostedNotices): CoroutineScope {
+    private fun TestScope.start(hub: FakeHub, board: PostedNotices, looked: LookedAt = LookedAt()): CoroutineScope {
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
-        UpdateNotices(hub.statuses, FakeRepo(instance), board, { it.iconUrl }) { packStrings("en") }.start(scope)
+        UpdateNotices(hub.statuses, looked.packs, FakeRepo(instance), board, { it.iconUrl }) { packStrings("en") }.start(scope)
         advanceUntilIdle()
         return scope
     }
@@ -135,6 +136,35 @@ class UpdateNoticesTest {
         advanceUntilIdle()
 
         assertEquals(1, board.posted.size, "one announcement per version")
+        scope.cancel()
+    }
+
+    @Test
+    fun `a build is no news while its pack's builds are on screen, and is taken back once they are`() = runTest {
+        val hub = FakeHub()
+        val board = PostedNotices()
+        val looked = LookedAt()
+        val scope = start(hub, board, looked)
+
+        looked.note(BuildsLook(instance.id, looking = true))
+        advanceUntilIdle()
+        hub.report(instance.id, pending(held = false))
+        advanceUntilIdle()
+        assertTrue(board.posted.isEmpty(), "the screen says it already")
+
+        looked.note(BuildsLook(instance.id, looking = false))
+        hub.report(instance.id, PackUpdateView.Checking)
+        advanceUntilIdle()
+        hub.report(instance.id, pending(held = false))
+        advanceUntilIdle()
+        assertTrue(board.posted.isEmpty(), "and it was seen there")
+
+        hub.report(instance.id, PackUpdateView.Pending("2026.03.03", UpdateDirection.Newer, CompatChange.McBump))
+        advanceUntilIdle()
+        assertEquals(1, board.posted.size, "the build after it is news")
+        looked.note(BuildsLook(instance.id, looking = true))
+        advanceUntilIdle()
+        assertEquals(listOf("pack-update:industrial"), board.dismissed)
         scope.cancel()
     }
 }

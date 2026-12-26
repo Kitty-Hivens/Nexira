@@ -138,6 +138,7 @@ class SearchServiceTest {
         packs: PackListing? = null,
         projects: ProjectCatalogue = Projects(),
         packSnapshots: PackSnapshots = PackSnapshots(),
+        listed: Listed = Listed(),
     ): SearchService {
         val steps = StandardTestDispatcher(testScheduler)
         val window = window()
@@ -151,7 +152,19 @@ class SearchServiceTest {
             work = window,
             serial = steps,
             io = steps,
+            listed = listed,
         )
+    }
+
+    @Test
+    fun `what a search lists is told of under the source that listed it`() = runTest {
+        val browse = browse(pack("p"))
+        browse.setKind(ProjectKind.Mod)
+        val listed = Listed()
+        service(browse, listed = listed).show("browse")
+        advanceUntilIdle()
+        assertEquals("sodium", listed.of("Searched", "sodium")?.title)
+        assertEquals(null, listed.of(SHELF.id, "sodium"))
     }
 
     // ── Showing ──────────────────────────────────────────────────────

@@ -293,7 +293,7 @@ internal fun Header(state: ProjectPageView) {
     ProjectHeader(
         title = state.title,
         description = state.description,
-        iconUrl = project?.iconUrl,
+        iconUrl = state.iconUrl,
         facts = {
             val downloads = project?.downloads
             if (project != null && downloads != null) {
@@ -322,10 +322,13 @@ internal fun Header(state: ProjectPageView) {
                 // Not every source counts, and a file found on disk has no counts at
                 // all. Inventing a zero would read as an answer, so the place says who
                 // publishes it instead, or which source knows it.
-                NxMetaChip(
-                    if (project != null) project.publishedOn ?: sourceName(project.source) else s.text("modPageLocalFile"),
-                    tone = NxMetaChipTone.Surface,
-                )
+                // A project of the catalogue its source has not described yet is neither.
+                val publisher = when {
+                    project != null -> project.publishedOn ?: sourceName(project.source)
+                    state.target is ProjectTarget.Installed -> s.text("modPageLocalFile")
+                    else -> null
+                }
+                publisher?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
                 installed?.version?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
             }
         },

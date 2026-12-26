@@ -25,7 +25,7 @@ class PackNoticesTest {
         val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
         val updates = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
         val board = PostedNotices()
-        val notices = PackNotices(installs, updates, mockk(relaxed = true), { null }, { packStrings("en") }, scope)
+        val notices = PackNotices(installs, updates, MutableStateFlow(emptyMap()), mockk(relaxed = true), { null }, { packStrings("en") }, scope)
         notices.postOn(board)
         notices.postOn(board)
         advanceUntilIdle()

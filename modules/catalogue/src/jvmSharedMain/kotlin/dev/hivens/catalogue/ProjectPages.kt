@@ -9,6 +9,7 @@ import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstalledFile
 import dev.hivens.catalogue.api.LeftOut
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.BuildDependency
 import dev.hivens.catalogue.api.ProjectBuild
@@ -114,6 +115,8 @@ class ProjectPageModel(
     work: CoroutineScope,
     /** How the page installs and asks what a pack holds. Null offers no install. */
     private val pageInstall: PageInstall? = null,
+    /** What a search listed a project as. */
+    private val listedAs: (ProjectRef) -> ListedAs? = { null },
 ) {
     private val serial = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(scope.coroutineContext + serial)
@@ -165,6 +168,7 @@ class ProjectPageModel(
                 _view.value = ProjectPageView(
                     target = target,
                     visit = visit,
+                    listed = (target as? ProjectTarget.Catalogue)?.let { listedAs(it.project) },
                     installPossible = target is ProjectTarget.Catalogue && pageInstall != null,
                 )
             }

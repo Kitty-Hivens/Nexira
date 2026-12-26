@@ -92,6 +92,8 @@ fun AnchoredLayer(
         returnFocus = returnFocus,
         yieldsToField = yieldsToField,
         liftsOverKeyboard = false,
+        // A menu is closed by a press on the title bar too. Under a dialog the window is still moved by its bar.
+        holdsFrame = true,
     ) {
         Anchored({ anchor }, position, body = modal, content)
     }

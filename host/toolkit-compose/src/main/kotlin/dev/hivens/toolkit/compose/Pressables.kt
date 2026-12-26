@@ -71,6 +71,8 @@ internal class Pressables {
             SemanticsActions.OnLongClick,
             SemanticsActions.SetText,
             SemanticsActions.SetProgress,
+            // A menu under which any press closes it, the bar of the window included.
+            SemanticsActions.Dismiss,
         )
     }
 }

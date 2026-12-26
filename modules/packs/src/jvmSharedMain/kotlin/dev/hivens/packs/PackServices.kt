@@ -26,6 +26,7 @@ import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.packs.launches.LaunchNotices
 import dev.hivens.packs.launches.PackLaunches
+import dev.hivens.packs.notices.LookedAt
 import dev.hivens.packs.notices.PackNotices
 import dev.hivens.packs.sources.FilePackArtMemory
 import dev.hivens.packs.sources.PackArtResolver
@@ -202,12 +203,14 @@ internal fun declareServices(keys: ModuleKeys) {
             discard = instances::discardReattachPreview,
         )
     }
+    keys.service(ScopeLevel.App) { _ -> LookedAt() }
     keys.service(ScopeLevel.App) { context ->
         val services = context.services
         val art = services.get<PackArtResolver>()
         PackNotices(
             installs = services.get<PackInstallService>().installs,
             updates = services.get<PackUpdateStatusHub>().statuses,
+            lookedAt = services.get<LookedAt>().packs,
             packs = services.get<PackRepository>(),
             iconOf = { pack -> art.published(pack)?.iconUrl },
             strings = { services.packStrings() },

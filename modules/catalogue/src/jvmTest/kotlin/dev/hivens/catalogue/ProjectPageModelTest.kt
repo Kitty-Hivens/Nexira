@@ -2,6 +2,7 @@ package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstallRefusal
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectDetails
@@ -219,6 +220,30 @@ class ProjectPageModelTest {
         assertNotEquals<InstallOffer>(InstallOffer.Present("Industrial"), shown.install)
         assertFalse(shown.installing)
         assertEquals(emptyList(), shown.installMissing)
+    }
+
+    /** Named by its id and drawn with its initials until the answer came, though the card pressed a moment earlier had both. */
+    @Test
+    fun `a page opened from a card stands on what the card said until its source answers`() {
+        fun opened(scope: CoroutineScope) = ProjectPageModel(
+            sources = Sources(listOf(listed())),
+            packOf = { null },
+            instancesDir = Path.of("/tmp/nexira-page-state/instances"),
+            scanner = null,
+            open = OpenProjects(),
+            versionTags = GameVersionList { emptyList() },
+            scope = scope,
+            work = work,
+            listedAs = { ListedAs("Sodium as listed", "A line", "https://cdn.test/icon.png").takeIf { _ -> it == project.ref } },
+        ).also { it.show(ProjectTarget.Catalogue(project.ref), "visit") }
+
+        val waiting = checkNotNull(opened(CoroutineScope(Job().apply { cancel() })).view.value)
+        assertTrue(waiting.loading)
+        assertEquals(listOf("Sodium as listed", "A line", "https://cdn.test/icon.png"), listOf(waiting.title, waiting.description, waiting.iconUrl))
+
+        val read = opened(work).await("the page read") { !it.loading }
+        assertEquals("Sodium", read.title)
+        assertEquals(null, read.iconUrl, "a project without a picture is not given the card's")
     }
 
     // ── A file in a pack ────────────────────────────────────────────

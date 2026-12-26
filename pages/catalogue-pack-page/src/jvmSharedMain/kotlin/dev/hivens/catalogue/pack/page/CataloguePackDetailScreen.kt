@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.GameVersionTag
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.api.PackVisit
@@ -159,12 +160,13 @@ fun CataloguePackDetailScreen(
     // Until the page is read, what it was called on a visit before, and the id where there was none.
     val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
     val setName = rememberScopedCommand(PageKeys.SetName)
-    val name = loaded?.title ?: names[packTargetKey(origin, packId)] ?: packId
+    val name = loaded?.title ?: page?.listed?.title ?: names[packTargetKey(origin, packId)] ?: packId
     LaunchedEffect(setName, name) { setName?.invoke(name) }
     val tabs = remember(loaded) { loaded?.let(::tabsOf) ?: listOf(PackTab.Description) }
     LaunchedEffect(tabs) { if (tab !in tabs) tab = PackTab.Description }
     val pagePart = CataloguePackPage(
         packId = packId,
+        listed = page?.listed,
         detail = status,
         tab = tabState,
         tabs = tabs,
@@ -209,6 +211,8 @@ fun CataloguePackDetailScreen(
  */
 internal class CataloguePackPage(
     val packId: String,
+    /** What a search listed the pack as, which the header shows until the page is read. */
+    val listed: ListedAs?,
     val detail: PackPageStatus,
     tab: MutableState<PackTab>,
     /** The tabs the pack has something behind. */
@@ -253,6 +257,7 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
     )
     return CataloguePackPage(
         packId = details.id,
+        listed = null,
         detail = PackPageStatus.Loaded(details),
         tab = mutableStateOf(PackTab.Description),
         tabs = listOf(PackTab.Description, PackTab.Versions),
@@ -269,6 +274,7 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
 internal fun CataloguePackPageHeader(page: CataloguePackPage) {
     PackHeader(
         packId = page.packId,
+        listed = page.listed,
         details = page.details,
         installingVersion = page.installingVersion,
         installError = page.installError,
@@ -332,6 +338,7 @@ private fun tabsOf(d: PackDetails): List<PackTab> = buildList {
 @Composable
 private fun PackHeader(
     packId: String,
+    listed: ListedAs?,
     details: PackDetails?,
     installingVersion: String?,
     installError: String?,
@@ -342,10 +349,10 @@ private fun PackHeader(
     val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     ProjectHeader(
-        title = details?.title ?: packId,
+        title = details?.title ?: listed?.title ?: packId,
         // Mirror summaries sometimes ship a tagline that is the name again.
-        description = details?.tagline?.takeIf { it.isNotBlank() && !it.equals(details.title, ignoreCase = true) },
-        iconUrl = details?.iconUrl,
+        description = (details?.tagline ?: listed?.tagline)?.takeIf { it.isNotBlank() && !it.equals(details?.title ?: listed?.title, ignoreCase = true) },
+        iconUrl = if (details != null) details.iconUrl else listed?.iconUrl,
         facts = {
             if (details != null) {
                 details.downloads?.let { HeaderStat(NxIcon.Download, compactCount(it, s), s.text("modPageStatDownloads")) }

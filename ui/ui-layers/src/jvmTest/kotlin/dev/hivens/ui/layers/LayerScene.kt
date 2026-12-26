@@ -6,12 +6,15 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -105,6 +108,15 @@ internal class LayerScene(
     fun pressEscape(ctrl: Boolean = false) {
         escape(KeyEventType.KeyDown, ctrl)
         escape(KeyEventType.KeyUp, ctrl)
+    }
+
+    /** Where something says it can be dismissed. With [dismiss] each of them is. */
+    fun dismissable(dismiss: Boolean = false): List<Rect> = scene.semantics { owners ->
+        fun of(node: SemanticsNode): List<SemanticsNode> = listOf(node).filter { SemanticsActions.Dismiss in it.config } + node.children.flatMap(::of)
+        owners.flatMap { of(it.unmergedRootSemanticsNode) }.map { node ->
+            if (dismiss) { val _ = node.config[SemanticsActions.Dismiss].action?.invoke() }
+            node.boundsInWindow
+        }
     }
 
     override fun close() = scene.close()

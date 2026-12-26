@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 internal class PackNotices(
     private val installs: StateFlow<Map<String, InstallSnapshot>>,
     private val updates: StateFlow<Map<String, PackUpdateView>>,
+    /** The packs whose builds are on screen. */
+    private val lookedAt: StateFlow<Map<String, Int>>,
     private val packs: PackRepository,
     private val iconOf: (PackInstance) -> String?,
     private val strings: () -> Strings,
@@ -27,6 +29,6 @@ internal class PackNotices(
     fun postOn(board: Notices) {
         if (!started.compareAndSet(false, true)) return
         InstallNotices(installs, board, strings).start(scope)
-        UpdateNotices(updates, packs, board, iconOf, strings).start(scope)
+        UpdateNotices(updates, lookedAt, packs, board, iconOf, strings).start(scope)
     }
 }

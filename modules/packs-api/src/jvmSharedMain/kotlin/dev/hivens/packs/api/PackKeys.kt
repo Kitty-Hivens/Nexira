@@ -38,6 +38,7 @@ object PackKeys {
     const val CANCEL_INSTALL_ID: String = "pack.install.cancel"
     const val UPDATE_PACK_ID: String = "pack.update"
     const val CHECK_PACK_ID: String = "pack.check"
+    const val LOOK_AT_BUILDS_ID: String = "pack.builds.look"
     const val SWITCH_PACK_ID: String = "pack.switch"
     const val ROLLBACK_PACK_ID: String = "pack.rollback"
     const val REPAIR_PACK_ID: String = "pack.repair"
@@ -148,6 +149,12 @@ object PackKeys {
     /** Asks the source of the pack with this id for another build. What it learns is in [Updates], a failure in [Operations]. */
     val CheckPack: CommandKey<String> = CommandKey(CHECK_PACK_ID)
 
+    /**
+     * A page that says which builds of a pack there are is on screen, or left it. While one is, a newer build is no news
+     * to the person, so none is announced and one announced before is taken back.
+     */
+    val LookAtBuilds: CommandKey<BuildsLook> = CommandKey(LOOK_AT_BUILDS_ID)
+
     /** Moves a pack to the build asked for, forward or back. The outcome is in [Operations]. */
     val SwitchPack: CommandKey<SwitchRequest> = CommandKey(SWITCH_PACK_ID)
 
@@ -206,3 +213,6 @@ object PackKeys {
     /** Changes [Settings]: `update { it.copy(auto = false) }`. The next pass reads the change. */
     val UpdateSettings: CommandKey<SettingsChange<PackUpdateSettings>> = CommandKey(UPDATE_SETTINGS_ID)
 }
+
+/** Whether a page that names the builds of the pack [packId] is on screen, see [PackKeys.LookAtBuilds]. */
+data class BuildsLook(val packId: String, val looking: Boolean)
