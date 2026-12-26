@@ -10,6 +10,8 @@ import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launch.LauncherController
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.find
 import dev.hivens.services.get
@@ -44,7 +46,8 @@ object ConsoleModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ConsoleModule::class.java, ConsoleApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ConsoleApi.ID to ConsoleApi.VERSION)
 
-    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
+    // A launch that was refused can name loaders, each by the name it writes itself.
+    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ConsoleKeysContribution)
 
     private const val NAME = "console.name"
@@ -85,9 +88,13 @@ private fun GameConsoleService.startWith(app: LevelContext) {
     if (!started.compareAndSet(false, true)) return
     LogRetention(app.services.get<PlatformPaths>().logsDir).start(app.coroutineScope)
     val controller = app.services.get<LauncherController>()
-    val words = { (app.find(I18nKeys.Words)?.state?.value ?: Translator.KEYS).strings(ConsoleApi.ID) }
+    fun wordsOf(module: String) = (app.find(I18nKeys.Words)?.state?.value ?: Translator.KEYS).strings(module)
+    val words = { wordsOf(ConsoleApi.ID) }
     installBuiltIns(words, app)
-    LaunchLogCollector(controller.events, this, words).start(app.coroutineScope)
+    val loaderName = { id: String ->
+        app.find(LaunchKeys.Loaders)?.state?.value?.firstOrNull { it.loader == id }?.let { wordsOf(it.brought).text(it.label) } ?: id
+    }
+    LaunchLogCollector(controller.events, this, loaderName, words).start(app.coroutineScope)
     followLaunches(controller, app)
     app.find(ConsoleKeys.Settings)?.let { settings ->
         app.coroutineScope.launch {

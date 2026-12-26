@@ -1,6 +1,8 @@
 package dev.hivens.packs.place
 
 import dev.hivens.background.api.BackgroundApi
+import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.places.api.PlaceContribution
 import dev.hivens.places.api.PlaceGroups
@@ -28,7 +30,12 @@ object PacksPlaceModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PacksPlaceModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, PlacesApi.ID to PlacesApi.VERSION)
     // The book's top is a ledge for the background's snow where the background is there.
-    override val uses: Map<String, ApiVersion> = mapOf(BackgroundApi.ID to BackgroundApi.VERSION)
+    // A loader is written by its own name, in the words of the module that brought it.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        BackgroundApi.ID to BackgroundApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+    )
     override val contributions: List<ModuleContribution> = listOf(
         PlaceContribution(PLACE, PacksPlaceWords.LABEL, WidgetKind(BOOK), PlaceGroups.PLAY, PlaceHints.COTTAGES, order = 0),
         widgetsOf(packsPlaceWidgets),

@@ -114,7 +114,7 @@ class PackInstallerTest {
     }
 
     private fun installer(dataDir: Path, repository: PackRepository): PackInstaller {
-        val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider))
+        val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider), { _, _ -> null })
         // The runtime is Mojang's CDN and a shared directory, neither of which this
         // is about. Stubbed so the test stays about which build reached the instance.
         val provisioner = mockk<RuntimeProvisioner>()

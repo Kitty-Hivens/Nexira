@@ -40,38 +40,21 @@ sealed interface Placement {
 }
 
 /**
- * The catalogue loader names whose mods a pack running [packLoader] on
- * [mcVersion] loads, the pack's own first.
+ * Where this build goes in a pack that [runs] the builds made for those loaders, none for a pack
+ * that runs no mods.
  *
- * Quilt loads Fabric mods. NeoForge on 1.20.1 is the fork point and still reads
- * Forge mods there, which it stopped doing from 1.20.2. Cleanroom and lwjgl3ify run
- * Forge 1.12.2 and are not catalogue loaders at all. A blank or `vanilla` loader
- * runs no mods, so it accepts none.
- */
-fun acceptedLoaders(packLoader: String, mcVersion: String): List<String> =
-    when (packLoader.trim().lowercase()) {
-        "", "vanilla" -> emptyList()
-        "quilt" -> listOf("quilt", "fabric")
-        "neoforge" -> if (mcVersion.trim() == NEOFORGE_FORK_VERSION) listOf("neoforge", "forge") else listOf("neoforge")
-        "cleanroom", "lwjgl3ify" -> listOf("forge")
-        else -> listOf(packLoader.trim().lowercase())
-    }
-
-/**
- * Where this build goes in a pack running [packLoader] on [mcVersion].
- *
- * A mod for the pack's loader wins over everything else the build also is, so
+ * A mod for one of them wins over everything else the build also is, so
  * a hybrid lands in `mods/` where the loader reads it. A shader for Iris or
  * OptiFine goes to `shaderpacks/` whether or not the pack carries either: no
  * source checks that, and the folder is where the player would put it by hand.
  * A modpack comes before all of it, since a source may list one under the loaders
  * its pack runs, and read by loaders alone a Fabric modpack is a Fabric mod.
  */
-fun ProjectBuild.placementIn(packLoader: String, mcVersion: String): Placement {
+fun ProjectBuild.placementIn(runs: List<String>): Placement {
     val named = loaders.map { it.lowercase() }
     return when {
         BuildContent.Modpack in content -> Placement.Refused(PlacementRefusal.Modpack)
-        acceptedLoaders(packLoader, mcVersion).any { it in named } -> Placement.Into(ContentKind.Mod)
+        runs.any { it in named } -> Placement.Into(ContentKind.Mod)
         BuildContent.ResourcePack in content -> Placement.Into(ContentKind.ResourcePack)
         BuildContent.ShaderPack in content -> Placement.Into(ContentKind.ShaderPack)
         BuildContent.Mod in content -> Placement.Refused(PlacementRefusal.WrongLoader)
@@ -97,7 +80,7 @@ private val BuildFile.installable: InstallableFile?
  * runs there.
  *
  * A build fits when it names [mcVersion] (a blank one is not a constraint) and has
- * a place in the pack. Of those, the newest by publish date on the stablest
+ * a place in a pack that [runs] the builds of those loaders. Of those, the newest by publish date on the stablest
  * channel that has any: a project publishing releases is not handed an alpha
  * because the alpha is newer, and one that only ever published betas still gets
  * its newest beta. The listing's own order is not trusted, since no source
@@ -106,13 +89,13 @@ private val BuildFile.installable: InstallableFile?
 fun chooseBuild(
     listing: List<ProjectBuild>,
     mcVersion: String,
-    packLoader: String,
+    runs: List<String>,
     channel: ModUpdateChannel = ModUpdateChannel.Release,
 ): ProjectBuild? {
     val fitting = listing.filter { v ->
         v.installable != null &&
             (mcVersion.isBlank() || mcVersion in v.gameVersions) &&
-            v.placementIn(packLoader, mcVersion) is Placement.Into
+            v.placementIn(runs) is Placement.Into
     }
     for (channels in channel.rungs) {
         fitting.filter { v -> channels.any { it.wire.equals(v.versionType, ignoreCase = true) } }
@@ -121,5 +104,3 @@ fun chooseBuild(
     }
     return null
 }
-
-private const val NEOFORGE_FORK_VERSION = "1.20.1"

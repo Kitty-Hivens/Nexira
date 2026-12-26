@@ -41,6 +41,8 @@ sealed interface ContentDestination {
         val mcVersion: String,
         /** The pack's loader as the catalogue names loaders, blank for none. */
         val loader: String,
+        /** The loaders whose builds of a mod the pack runs, its own first. Empty for a pack that runs none. */
+        val runs: List<String>,
         /**
          * The files the pack itself placed, by path, where the pack's record says so:
          * a mirror pack's installed build. Null where the instance keeps a record of
@@ -49,18 +51,26 @@ sealed interface ContentDestination {
         val packFiles: Set<String>? = null,
     ) : ContentDestination {
         companion object {
-            /** The pack [instance] as a destination, its files under [instancesDir]. */
-            fun of(instance: PackInstance, instancesDir: Path) = Pack(
-                instanceId = instance.id,
-                dir = instancesDir.resolve(instance.instanceDirName),
-                origin = instance.packRef.origin,
-                mcVersion = instance.cachedManifest?.minecraftVersion.orEmpty(),
-                loader = instance.cachedManifest?.loaderName
+            /**
+             * The pack [instance] as a destination, its files under [instancesDir]. [buildsFor] answers the loaders whose
+             * builds a loader runs on a Minecraft version, which is the loader's to state.
+             */
+            fun of(instance: PackInstance, instancesDir: Path, buildsFor: (loader: String, mcVersion: String) -> List<String>): Pack {
+                val mcVersion = instance.cachedManifest?.minecraftVersion.orEmpty()
+                val loader = instance.cachedManifest?.loaderName
                     ?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
                     ?.lowercase()
-                    .orEmpty(),
-                packFiles = if (instance.packRef.origin == EngineSources.Mirror) instance.installedManifest?.flatten()?.keys else null,
-            )
+                    .orEmpty()
+                return Pack(
+                    instanceId = instance.id,
+                    dir = instancesDir.resolve(instance.instanceDirName),
+                    origin = instance.packRef.origin,
+                    mcVersion = mcVersion,
+                    loader = loader,
+                    runs = buildsFor(loader, mcVersion),
+                    packFiles = if (instance.packRef.origin == EngineSources.Mirror) instance.installedManifest?.flatten()?.keys else null,
+                )
+            }
         }
     }
 }
@@ -226,7 +236,7 @@ class ContentInstaller(
     suspend fun install(destination: ContentDestination.Pack, source: ProjectBuilds, head: ProjectBuild, depth: Int = MAX_DEPTH): Result {
         val id = destination.instanceId
         fun playing() = running.runningPackInstanceId.value == id
-        val placed = head.placementIn(destination.loader, destination.mcVersion)
+        val placed = head.placementIn(destination.runs)
         if (placed is Placement.Into && placed.kind == ContentKind.Mod && playing()) return Result.Refused(Refusal.GameRunning)
         val mark = when (val c = work.claim(id, InstanceWork.ContentInstall, alongside = setOf(InstanceWork.ContentInstall))) {
             is InstanceWorkRegistry.Claim.Held -> c.mark
@@ -288,7 +298,7 @@ class ContentInstaller(
                     skipped += Skip.Present(v.projectId)
                     continue
                 }
-                val placement = v.placementIn(destination.loader, destination.mcVersion)
+                val placement = v.placementIn(destination.runs)
                 if (placement is Placement.Refused) {
                     skipped += Skip.NotPlaceable(v.projectId, placement.reason)
                     continue
@@ -372,7 +382,7 @@ class ContentInstaller(
     private suspend fun resolveDependency(source: ProjectBuilds, buildId: String?, projectId: String?, destination: ContentDestination.Pack): Resolved = try {
         val v = when {
             buildId != null && projectId != null -> source.build(projectId, buildId)
-            projectId != null -> chooseBuild(source.of(projectId), destination.mcVersion, destination.loader)
+            projectId != null -> chooseBuild(source.of(projectId), destination.mcVersion, destination.runs)
             else -> null
         }
         if (v == null) Resolved.None else Resolved.Build(v)

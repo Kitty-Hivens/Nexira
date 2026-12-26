@@ -1,5 +1,6 @@
 package dev.hivens.launch.api
 
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.scope.CommandKey
 import dev.hivens.scope.SourceKey
 import dev.hivens.services.ScopeLevel
@@ -20,6 +21,14 @@ object LaunchKeys {
 
     /** What the one launch the launcher runs at a time is doing, from preparing to the game's exit. */
     val Launch: SourceKey<LaunchView> = SourceKey(LAUNCH_ID)
+
+    const val LOADERS_ID: String = "launch.loaders"
+
+    /**
+     * Every mod loader the modules brought in, whatever Minecraft it is for, in the order they are offered: its name, its
+     * mark and its colour. One that is not among them is shown by the id a record names it by.
+     */
+    val Loaders: SourceKey<List<LoaderChoice>> = SourceKey(LOADERS_ID, ScopeLevel.App)
 
     const val DEFAULTS_ID: String = "launch.defaults"
     const val UPDATE_DEFAULTS_ID: String = "launch.defaults.update"

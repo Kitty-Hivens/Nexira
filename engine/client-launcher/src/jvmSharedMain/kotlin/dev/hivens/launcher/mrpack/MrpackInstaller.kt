@@ -645,16 +645,15 @@ class MrpackInstaller(
     }
 
     /**
-     * Maps the index `dependencies` to (registry loader id, version). Modrinth
-     * names the loader entry `forge` / `neoforge` / `fabric-loader` /
-     * `quilt-loader`; this project's registry uses `forge` / `neoforge` /
-     * `fabric` / `quilt`. Returns (null, "") for a vanilla pack (no loader dep).
+     * Maps the index `dependencies` to (loader id, version). Beside the game the format names the loader there, by a
+     * name of its own (`fabric-loader`), and which loader that is is asked of the ones brought in. One nobody brought keeps
+     * the name the index gives it, so the runtime refuses the pack by that name rather than start it as vanilla.
+     * Returns (null, "") for a vanilla pack (no loader dep).
      */
     internal fun resolveLoader(dependencies: Map<String, String>): Pair<String?, String> {
-        for ((depKey, loaderId) in LOADER_KEYS) {
-            dependencies[depKey]?.let { return loaderId to it }
-        }
-        return null to ""
+        val named = dependencies.filterKeys { it != DEP_MINECRAFT }
+        for ((key, version) in named) runtimeProvisioner.loaders.called(key)?.let { return it.loader to version }
+        return named.entries.firstOrNull()?.toPair() ?: (null to "")
     }
 
     /**
@@ -714,14 +713,6 @@ class MrpackInstaller(
         const val DOWNLOADS_DIR = "downloads"
         const val STAGING_SUFFIX = ".nexira-staged"
         const val MODS_DIR = "mods/"
-
-        /** Modrinth dependency key -> LoaderRegistry id, checked in this order. */
-        val LOADER_KEYS = linkedMapOf(
-            "neoforge" to "neoforge",
-            "forge" to "forge",
-            "fabric-loader" to "fabric",
-            "quilt-loader" to "quilt",
-        )
     }
 }
 

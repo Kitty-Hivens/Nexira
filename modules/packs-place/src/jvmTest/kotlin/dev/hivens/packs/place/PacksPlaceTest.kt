@@ -39,8 +39,10 @@ class PacksPlaceTest {
 
     @Test
     fun `a pack's game is its Minecraft version and loader, and its tint is its own`() {
-        val pack = PackView(id = "p", name = "P", source = PackSource("mirror", "p"), gameVersion = "1.20.1", loader = "forge", folder = "p", createdAtEpochSecond = 0)
-        assertEquals("1.20.1 Forge", gameOf(pack))
+        val pack = PackView(id = "p", name = "P", source = PackSource("mirror", "p"), gameVersion = "1.20.1", loader = "neoforge", folder = "p", createdAtEpochSecond = 0)
+        assertEquals("1.20.1 NeoForge", gameOf(pack, mapOf("neoforge" to "NeoForge")))
+        assertEquals("1.20.1 neoforge", gameOf(pack, emptyMap()), "one that is not brought in goes by its id")
+        assertEquals("1.20.1", gameOf(pack.copy(loader = "vanilla"), emptyMap()))
         assertEquals(tintOf("p"), tintOf("p"))
     }
 }

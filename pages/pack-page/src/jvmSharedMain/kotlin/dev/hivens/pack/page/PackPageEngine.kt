@@ -10,6 +10,7 @@ import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.api.runsOnBy
 import androidx.compose.runtime.Composable
 import dev.hivens.launch.api.RuntimeChoices
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.smrt.ModIconResolver
@@ -18,6 +19,7 @@ import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.page.content.ContentIconStore
 import dev.hivens.pack.page.content.toProjectKind
@@ -51,6 +53,10 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }
     val settings: ISettingsService by lazy { services.get<ISettingsService>() }
     val runtimes: RuntimeChoices? by lazy { services.find<RuntimeChoices>() }
+
+    /** What [loader] makes of mods on [mcVersion], as it answers now. A build with no launch brings no loader in. */
+    fun modsOf(loader: String?, mcVersion: String): LoaderMods = runtimes?.mods(loader, mcVersion) ?: LoaderRegistry().modsFor(loader, mcVersion)
+
     val scanner: InstanceContentScanner by lazy { services.get<InstanceContentScanner>() }
     val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
     /** Where a file of [kind] is looked up and updated from: the source Browse finds that kind in, null where none is brought in. */

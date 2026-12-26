@@ -137,7 +137,7 @@ class SmrtSyncServiceTest {
     ): SmrtSyncService {
         val provider = HttpClientProvider { HttpClient(engine) }
         val modrinth = ModrinthClient(provider, testTransferEngine(provider), json)
-        return SmrtSyncService(modrinth, testTransferEngine(provider, kept))
+        return SmrtSyncService(modrinth, testTransferEngine(provider, kept), { _, _ -> null })
     }
 
     /** Asked after the address, each mod an earlier attempt had would cost the request that finds its address. */

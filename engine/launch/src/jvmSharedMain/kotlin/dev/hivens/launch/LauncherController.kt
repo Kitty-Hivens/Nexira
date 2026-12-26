@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.pack.content.CarriedLibraries
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.runsOnBy
@@ -77,6 +78,8 @@ class LauncherController(
     private val works: PackWorks,
     /** What `mods/` of a bound pack is held to, whichever source it came from. */
     private val roster: ModRoster,
+    /** How a loader unpacks the libraries its mods carry, null for one that unpacks none. */
+    private val carriedBy: (loader: String?, mcVersion: String) -> CarriedLibraries?,
     private val dataDirectory: Path,
     private val appScope: CoroutineScope,
     private val work: InstanceWorkRegistry,
@@ -215,6 +218,10 @@ class LauncherController(
             }
         }
     }
+
+    /** How the loader of [instance] unpacks what its mods carry. */
+    private fun carriedIn(instance: PackInstance): CarriedLibraries? =
+        instance.cachedManifest?.let { carriedBy(it.loaderName, it.minecraftVersion) }
 
     private val _state = MutableStateFlow<LaunchState>(LaunchState.Idle)
     val state: StateFlow<LaunchState> = _state.asStateFlow()
@@ -769,7 +776,7 @@ class LauncherController(
         // A pack that names nobody needs a licence, which is not under the strict rule.
         val serverBound = manifestSnapshot.authRequirement != null
         val firstLook = if (serverBound) {
-            roster.enforce(clientDir, modBaseline(refreshedInstance))
+            roster.enforce(clientDir, modBaseline(refreshedInstance), carriedIn(refreshedInstance))
         } else {
             RosterVerdict(verified = true)
         }
@@ -873,7 +880,7 @@ class LauncherController(
                     // thing it removed is precisely what arrived after the gate.
                     seal = if (!serverBound || !verdict.verified) null else {
                         {
-                            val again = roster.enforce(clientDir, modBaseline(refreshedInstance))
+                            val again = roster.enforce(clientDir, modBaseline(refreshedInstance), carriedIn(refreshedInstance))
                             val agrees = again.verified && again.removed.isEmpty() && again.blocked.isEmpty()
                             if (!agrees) {
                                 ActionRing.record(
@@ -994,7 +1001,7 @@ class LauncherController(
                 "Pack launch ${instance.displayName}: ${repaired.failed.size} file(s) still missing after fetching (${repaired.failed.joinToString()})",
             )
         }
-        val second = roster.enforce(clientDir, modBaseline(instance))
+        val second = roster.enforce(clientDir, modBaseline(instance), carriedIn(instance))
         if (second.verified) {
             ActionRing.record(
                 "Pack launch ${instance.displayName}: brought in line with the pack, ${repaired.repaired} file(s) restored",
@@ -1029,10 +1036,11 @@ class LauncherController(
         guardFailed: AtomicBoolean,
     ): Job = appScope.launch {
         val baseline = modBaseline(instance)
+        val carried = carriedIn(instance)
         val findings = try {
             LaunchContentWatchdog(
                 clientDir = clientDir,
-                read = { roster.inspect(clientDir, baseline) },
+                read = { roster.inspect(clientDir, baseline, carried) },
             ).run()
         } catch (e: CancellationException) {
             throw e

@@ -27,7 +27,9 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,7 +54,7 @@ class PackLaunchesTest {
     private val board = PostedNotices()
     private var offline = false
     private val s = packStrings("en")
-    private val notices = LaunchNotices(iconOf = { null }, canPlayOffline = { offline }, strings = { s }).also { it.postOn(board) }
+    private val notices = LaunchNotices(iconOf = { null }, canPlayOffline = { offline }, strings = { s }, loaderName = { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(board) }
 
     private fun TestScope.launches() = PackLaunches(states, events, notices, backgroundScope)
 
@@ -105,6 +107,22 @@ class PackLaunchesTest {
         states.value = LaunchState.GameRunning(mockk(relaxed = true))
         assertEquals(mapOf<String, PackLaunch>("b" to PackLaunch.Running), launches.all.value)
         assertEquals(listOf("pack:b:launch"), board.posted.map { it.sourceKey })
+    }
+
+    @Test
+    fun `a game with no natives here names the loaders that help by their own names, in every shipped language`() {
+        for (language in listOf("en", "ru", "de", "ja")) {
+            val said = packStrings(language)
+            val posted = PostedNotices()
+            val notices = LaunchNotices({ null }, { false }, { said }, { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(posted) }
+            notices.failed(pack("a"), LaunchError.NoNatives(listOf("unheard", "other")))
+            notices.failed(pack("a"), LaunchError.NoNatives())
+
+            val (named, none) = posted.posted.map { it.body.orEmpty() }
+            assertTrue("UnHeard Of, other" in named, "$language: $named")
+            assertEquals(said.text("notifReasonNoNativesNoLoader"), none, language)
+            assertFalse("{0}" in named || "{0}" in none || none == "notifReasonNoNativesNoLoader", "$language: $named / $none")
+        }
     }
 
     @Test

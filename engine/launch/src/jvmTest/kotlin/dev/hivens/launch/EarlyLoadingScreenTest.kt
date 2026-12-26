@@ -1,8 +1,7 @@
 package dev.hivens.launch
 
-import dev.hivens.launch.api.loader.MavenCoord
-import dev.hivens.launch.runtime.loader.ResolvedLibrary
-import dev.hivens.launch.runtime.loader.ResolvedRuntime
+import dev.hivens.launch.api.loader.ScreenSwitch
+import java.io.IOException
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
@@ -45,54 +44,19 @@ class EarlyLoadingScreenTest {
 
     @Test
     fun `the pack's value is read from the top level only`() {
-        assertNull(EarlyLoadingScreen.readConfig(dir))
+        assertNull(EarlyLoadingScreen.readConfig(dir, FML))
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("#Should we control the window.", "earlyWindowControl = false # shipped off"))
-        assertEquals(false, EarlyLoadingScreen.readConfig(dir))
+        assertEquals(false, EarlyLoadingScreen.readConfig(dir, FML))
         Files.write(fmlToml, listOf("maxThreads = -1", "[dependencyOverrides]", "earlyWindowControl = true"))
-        assertNull(EarlyLoadingScreen.readConfig(dir))
-    }
-
-    // ─── which packs have a screen at all ───────────────────────────────────
-
-    @Test
-    fun `neoforge and forge where it has a screen, not legacy forge or other loaders`() {
-        assertTrue(EarlyLoadingScreen.appliesTo("neoforge", "1.21.1"))
-        assertTrue(EarlyLoadingScreen.appliesTo("NeoForge", "26.1"))
-        assertTrue(EarlyLoadingScreen.appliesTo("forge", "1.20.1"))
-        assertTrue(EarlyLoadingScreen.appliesTo("forge", "1.13.2"))
-        assertTrue(EarlyLoadingScreen.appliesTo("forge", "1.16.5"))
-        assertTrue(EarlyLoadingScreen.appliesTo("forge", "26.1"))
-        // 1.17 to 1.19 drew their progress inside the game window.
-        assertFalse(EarlyLoadingScreen.appliesTo("forge", "1.18.2"))
-        assertFalse(EarlyLoadingScreen.appliesTo("forge", "1.19.4"))
-        assertFalse(EarlyLoadingScreen.appliesTo("forge", "1.12.2"))
-        assertFalse(EarlyLoadingScreen.appliesTo("forge", "1.7.10"))
-        assertFalse(EarlyLoadingScreen.appliesTo("forge", null))
-        assertFalse(EarlyLoadingScreen.appliesTo("fabric", "1.21.1"))
-        assertFalse(EarlyLoadingScreen.appliesTo("cleanroom", "1.12.2"))
-        assertFalse(EarlyLoadingScreen.appliesTo(null, "1.21.1"))
-    }
-
-    private fun runtimeWith(vararg coords: String) = ResolvedRuntime(
-        libraries = coords.map { ResolvedLibrary(MavenCoord.parse(it), Path.of("/libs/${it.replace(':', '/')}.jar")) },
-        clientJar = Path.of("/libs/client.jar"),
-        mainClass = "cpw.mods.bootstraplauncher.BootstrapLauncher",
-        assetIndexId = "17",
-    )
-
-    @Test
-    fun `the config is only touched where the runtime carries the screen library`() {
-        assertTrue(EarlyLoadingScreen.configurableIn(runtimeWith("net.neoforged.fancymodloader:earlydisplay:4.0.44")))
-        assertTrue(EarlyLoadingScreen.configurableIn(runtimeWith("net.minecraftforge:fmlearlydisplay:1.20.1-47.4.20")))
-        assertFalse(EarlyLoadingScreen.configurableIn(runtimeWith("net.minecraftforge:forge:1.16.5-36.2.39")))
+        assertNull(EarlyLoadingScreen.readConfig(dir, FML))
     }
 
     // ─── writing fml.toml ───────────────────────────────────────────────────
 
     @Test
     fun `a missing file is created holding the one key`() {
-        assertTrue(EarlyLoadingScreen.writeConfig(dir, enabled = false))
+        assertTrue(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false))
         assertEquals(listOf("earlyWindowControl = false"), Files.readAllLines(fmlToml))
     }
 
@@ -108,7 +72,7 @@ class EarlyLoadingScreenTest {
         )
         Files.write(fmlToml, before)
 
-        assertTrue(EarlyLoadingScreen.writeConfig(dir, enabled = false))
+        assertTrue(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false))
         assertEquals(before.map { if (it.startsWith("earlyWindowControl")) "earlyWindowControl = false" else it }, Files.readAllLines(fmlToml))
     }
 
@@ -118,7 +82,7 @@ class EarlyLoadingScreenTest {
         Files.write(fmlToml, listOf("versionCheck = false", "earlyWindowControl = false"))
         val mtime = Files.getLastModifiedTime(fmlToml)
 
-        assertFalse(EarlyLoadingScreen.writeConfig(dir, enabled = false))
+        assertFalse(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false))
         assertEquals(mtime, Files.getLastModifiedTime(fmlToml))
     }
 
@@ -132,7 +96,7 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("maxThreads = -1", "[dependencyOverrides]", "targetMod = [\"-dep1\"]"))
 
-        EarlyLoadingScreen.writeConfig(dir, enabled = false)
+        EarlyLoadingScreen.writeConfig(dir, FML, enabled = false)
         val lines = Files.readAllLines(fmlToml)
         assertEquals("earlyWindowControl = false", lines.first())
         assertEquals(1, lines.count { it.startsWith("earlyWindowControl") })
@@ -143,7 +107,7 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("[dependencyOverrides]", "earlyWindowControl = [\"+x\"]"))
 
-        EarlyLoadingScreen.writeConfig(dir, enabled = true)
+        EarlyLoadingScreen.writeConfig(dir, FML, enabled = true)
         assertEquals(
             listOf("earlyWindowControl = true", "[dependencyOverrides]", "earlyWindowControl = [\"+x\"]"),
             Files.readAllLines(fmlToml),
@@ -156,9 +120,9 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("\"earlyWindowControl\" = true", "maxThreads = -1"))
 
-        assertTrue(EarlyLoadingScreen.writeConfig(dir, enabled = false))
+        assertTrue(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false))
         assertEquals(listOf("\"earlyWindowControl\" = false", "maxThreads = -1"), Files.readAllLines(fmlToml))
-        assertEquals(false, EarlyLoadingScreen.readConfig(dir))
+        assertEquals(false, EarlyLoadingScreen.readConfig(dir, FML))
     }
 
     /** A pack written on Windows. One changed value must stay one changed value. */
@@ -167,12 +131,12 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.writeString(fmlToml, "﻿#Early window\r\n  earlyWindowControl = true # shipped on\r\nmaxThreads = -1\r\n")
 
-        assertTrue(EarlyLoadingScreen.writeConfig(dir, enabled = false))
+        assertTrue(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false))
         assertEquals(
             "﻿#Early window\r\n  earlyWindowControl = false # shipped on\r\nmaxThreads = -1\r\n",
             Files.readString(fmlToml),
         )
-        assertFalse(EarlyLoadingScreen.writeConfig(dir, enabled = false), "an unchanged value is not a change")
+        assertFalse(EarlyLoadingScreen.writeConfig(dir, FML, enabled = false), "an unchanged value is not a change")
     }
 
     @Test
@@ -180,7 +144,7 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.writeString(fmlToml, "﻿maxThreads = -1\n")
 
-        EarlyLoadingScreen.writeConfig(dir, enabled = false)
+        EarlyLoadingScreen.writeConfig(dir, FML, enabled = false)
         assertEquals("﻿earlyWindowControl = false\nmaxThreads = -1\n", Files.readString(fmlToml))
     }
 
@@ -193,7 +157,7 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.createSymbolicLink(fmlToml, shared)
 
-        EarlyLoadingScreen.writeConfig(dir, enabled = false)
+        EarlyLoadingScreen.writeConfig(dir, FML, enabled = false)
         assertTrue(Files.isSymbolicLink(fmlToml), "the link was replaced by a file")
         assertEquals(listOf("earlyWindowControl = false"), Files.readAllLines(shared))
     }
@@ -207,8 +171,8 @@ class EarlyLoadingScreenTest {
         val shipped = "#Should we control the window.\r\nearlyWindowControl = true\r\nmaxThreads = -1\r\n"
         Files.writeString(fmlToml, shipped)
 
-        assertTrue(EarlyLoadingScreen.prepare(dir, enabled = false))
-        assertEquals(false, EarlyLoadingScreen.readConfig(dir))
+        assertTrue(EarlyLoadingScreen.prepare(dir, FML, enabled = false))
+        assertEquals(false, EarlyLoadingScreen.readConfig(dir, FML))
 
         assertTrue(EarlyLoadingScreen.restore(dir))
         assertEquals(shipped, Files.readString(fmlToml))
@@ -217,7 +181,7 @@ class EarlyLoadingScreenTest {
 
     @Test
     fun `a file the pack never shipped is gone again after the game`() {
-        EarlyLoadingScreen.prepare(dir, enabled = false)
+        EarlyLoadingScreen.prepare(dir, FML, enabled = false)
         assertTrue(Files.exists(fmlToml))
 
         EarlyLoadingScreen.restore(dir)
@@ -229,7 +193,7 @@ class EarlyLoadingScreenTest {
     fun `a value changed during the session is left as it is`() {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("earlyWindowControl = true"))
-        EarlyLoadingScreen.prepare(dir, enabled = false)
+        EarlyLoadingScreen.prepare(dir, FML, enabled = false)
         Files.write(fmlToml, listOf("earlyWindowControl = true", "maxThreads = 4"))
 
         assertFalse(EarlyLoadingScreen.restore(dir))
@@ -241,9 +205,9 @@ class EarlyLoadingScreenTest {
     fun `a session that never restored is put back before the next one`() {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("earlyWindowControl = true"))
-        EarlyLoadingScreen.prepare(dir, enabled = false)
+        EarlyLoadingScreen.prepare(dir, FML, enabled = false)
 
-        EarlyLoadingScreen.prepare(dir, enabled = false)
+        EarlyLoadingScreen.prepare(dir, FML, enabled = false)
         EarlyLoadingScreen.restore(dir)
 
         assertEquals(listOf("earlyWindowControl = true"), Files.readAllLines(fmlToml))
@@ -255,11 +219,11 @@ class EarlyLoadingScreenTest {
         val b = dir.resolve("b").also { Files.createDirectories(it.resolve("config")) }
         Files.write(a.resolve("config/fml.toml"), listOf("earlyWindowControl = true"))
         Files.write(b.resolve("config/fml.toml"), listOf("earlyWindowControl = true"))
-        EarlyLoadingScreen.prepare(a, enabled = false)
+        EarlyLoadingScreen.prepare(a, FML, enabled = false)
 
         assertEquals(1, EarlyLoadingScreen.restoreAll(dir))
-        assertEquals(true, EarlyLoadingScreen.readConfig(a))
-        assertEquals(true, EarlyLoadingScreen.readConfig(b))
+        assertEquals(true, EarlyLoadingScreen.readConfig(a, FML))
+        assertEquals(true, EarlyLoadingScreen.readConfig(b, FML))
     }
 
     @Test
@@ -267,14 +231,60 @@ class EarlyLoadingScreenTest {
         Files.createDirectories(fmlToml.parent)
         Files.write(fmlToml, listOf("earlyWindowControl = false"))
 
-        assertFalse(EarlyLoadingScreen.prepare(dir, enabled = false))
+        assertFalse(EarlyLoadingScreen.prepare(dir, FML, enabled = false))
         assertFalse(EarlyLoadingScreen.restore(dir))
     }
 
     @Test
     fun `turning it back on undoes an earlier off`() {
-        EarlyLoadingScreen.writeConfig(dir, enabled = false)
-        assertTrue(EarlyLoadingScreen.writeConfig(dir, enabled = true))
+        EarlyLoadingScreen.writeConfig(dir, FML, enabled = false)
+        assertTrue(EarlyLoadingScreen.writeConfig(dir, FML, enabled = true))
         assertEquals(listOf("earlyWindowControl = true"), Files.readAllLines(fmlToml))
+    }
+
+    // ─── any loader's screen ────────────────────────────────────────────────
+
+    /** Which file and key it is comes with the loader, and the record keeps both, so putting back asks no loader. */
+    @Test
+    fun `the screen of a loader nobody here has heard of is set in its own file and put back`() {
+        val unheard = ScreenSwitch.PropertiesKey("config/unheard/screen.properties", "show.window")
+        val file = dir.resolve("config/unheard/screen.properties")
+        Files.createDirectories(file.parent)
+        val shipped = "# shown while it loads\nshowXwindow=true\nshow.window = true\ncolour=red\n"
+        Files.writeString(file, shipped)
+
+        assertTrue(EarlyLoadingScreen.prepare(dir, unheard, enabled = false))
+        assertEquals("# shown while it loads\nshowXwindow=true\nshow.window = false\ncolour=red\n", Files.readString(file))
+        assertTrue(EarlyLoadingScreen.restore(dir))
+        assertEquals(shipped, Files.readString(file))
+    }
+
+    @Test
+    fun `a screen a JVM argument switches touches no file`() {
+        val argument = ScreenSwitch.JvmArgument("-Dunheard.window=false")
+        assertFalse(EarlyLoadingScreen.prepare(dir, argument, enabled = false))
+        assertNull(EarlyLoadingScreen.readConfig(dir, argument))
+        Files.list(dir).use { assertEquals(0L, it.count()) }
+    }
+
+    /** What a launcher up to 2.5.2 left behind names no file, and is FML's. */
+    @Test
+    fun `a record left by an earlier launcher is put back`() {
+        Files.createDirectories(fmlToml.parent)
+        Files.writeString(fmlToml, "earlyWindowControl = false\n")
+        Files.writeString(dir.resolve(".nexira-fml-toml"), "wrote=false\nexisted=true\n--- original ---\nearlyWindowControl = true\n")
+
+        assertTrue(EarlyLoadingScreen.restore(dir))
+        assertEquals("earlyWindowControl = true\n", Files.readString(fmlToml))
+        assertFalse(Files.exists(dir.resolve(".nexira-fml-toml")))
+    }
+
+    @Test
+    fun `a file outside the game's folder is refused`() {
+        assertFailsWith<IOException> { EarlyLoadingScreen.prepare(dir, ScreenSwitch.TomlKey("../other.toml", "key"), enabled = false) }
+    }
+
+    private companion object {
+        val FML = ScreenSwitch.TomlKey("config/fml.toml", "earlyWindowControl")
     }
 }

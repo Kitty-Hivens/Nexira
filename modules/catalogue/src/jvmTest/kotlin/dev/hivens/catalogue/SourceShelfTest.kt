@@ -252,7 +252,7 @@ class SourceShelfTest {
     private val pack = ContentDestination.Pack.of(
         PackInstance("p", PackReference(PackOrigin.Local, "p"), "P", "p", 0),
         Path.of("/nonexistent"),
-    )
+    ) { _, _ -> emptyList() }
 
     @Test
     fun `a project of a source that gives no builds is not installed, and says why`() = runBlocking {
@@ -289,7 +289,7 @@ class SourceShelfTest {
         override suspend fun candidates(projectId: String, listing: List<ProjectBuild>): List<InstallTargets.Candidate> = emptyList()
         override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome = error("not installed here")
         override suspend fun packOf(id: String): PackInstance? = null
-        override val instancesDir: Path = Path.of("/nonexistent")
+        override fun destinationOf(pack: PackInstance): ContentDestination.Pack = error("no pack is made here")
     }
 
     @Test

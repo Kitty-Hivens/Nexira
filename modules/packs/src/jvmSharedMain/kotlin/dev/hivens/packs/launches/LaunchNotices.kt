@@ -25,6 +25,8 @@ internal class LaunchNotices(
     private val canPlayOffline: () -> Boolean,
     /** The module's own strings, asked for at each notice, so it is in the language of that moment. */
     private val strings: () -> Strings,
+    /** How a loader writes its name, by the id a refusal carries. */
+    private val loaderName: (String) -> String,
 ) {
     @Volatile private var board: Notices? = null
 
@@ -132,7 +134,8 @@ internal class LaunchNotices(
         is LaunchError.InstanceBusy -> text("notifReasonInstanceBusy")
         LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
         LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")
-        LaunchError.NoNatives -> text("notifReasonNoNatives")
+        is LaunchError.NoNatives ->
+            if (reason.loaders.isEmpty()) text("notifReasonNoNativesNoLoader") else text("notifReasonNoNatives", reason.loaders.joinToString(", ", transform = loaderName))
         LaunchError.NoWindow -> text("notifReasonNoWindow")
     }
 }

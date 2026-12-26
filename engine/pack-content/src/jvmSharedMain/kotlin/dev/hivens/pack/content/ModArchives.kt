@@ -33,15 +33,14 @@ internal object ModArchives {
     }
 
     /**
-     * The jar names [jar] declares it carries inside itself, from the
-     * `ContainedDeps` manifest attribute. Empty for the overwhelming majority of
-     * mods, which declare nothing.
+     * The jar names [jar] declares it carries inside itself, in the manifest attribute [carried] names. Empty for the
+     * overwhelming majority of mods, which declare nothing.
      *
-     * FML unpacks these into `mods/<mcversion>/` the first time it loads the jar,
+     * A loader that does this unpacks them into `mods/<mcversion>/` the first time it loads the jar,
      * so they appear on disk after the game starts and are nobody's doing but the
      * loader's. Scalar is the case that matters here: its whole purpose is to hand
      * a Scala runtime to a loader that ships none, and it does that by carrying
-     * twelve jars and having FML lay them out.
+     * twelve jars and having the loader lay them out.
      *
      * Read through [JarFile] rather than by hand so the manifest's continuation
      * lines are folded back together first. The attribute is one long
@@ -49,15 +48,15 @@ internal object ModArchives {
      * in the middle of a word.
      *
      * A name with a path separator in it is dropped. The attribute names files
-     * alone, see [readContained] for where they lie, and anything else is either malformed or an attempt to
+     * alone, see [readCarried] for where they lie, and anything else is either malformed or an attempt to
      * describe somewhere the extraction does not go.
      */
-    fun containedDeps(jar: Path): Set<String> =
+    fun carriedNames(jar: Path, carried: CarriedLibraries): Set<String> =
         runCatching {
             JarFile(jar.toFile()).use { archive ->
                 archive.manifest
                     ?.mainAttributes
-                    ?.getValue(CONTAINED_DEPS)
+                    ?.getValue(carried.attribute)
                     ?.split(' ')
                     ?.map(String::trim)
                     ?.filter { it.isNotEmpty() && '/' !in it && '\\' !in it }
@@ -67,16 +66,18 @@ internal object ModArchives {
         }.getOrDefault(emptySet())
 
     /**
-     * Reads each copy of [name] that [jar] carries where FML takes a contained dependency from, the bytes it writes out
-     * as it unpacks one, through [read]. Empty when the jar carries none.
+     * Reads each copy of [name] that [jar] holds in the folders [carried] names, the bytes the loader writes out as it
+     * unpacks one, through [read]. Empty when the jar holds none.
      */
-    fun <T> readContained(jar: Path, name: String, read: (InputStream) -> T): List<T> =
+    fun <T> readCarried(jar: Path, name: String, carried: CarriedLibraries, read: (InputStream) -> T): List<T> =
         JarFile(jar.toFile()).use { archive ->
-            CONTAINED_IN.mapNotNull { archive.getJarEntry(it + name) }.map { entry -> archive.getInputStream(entry).use(read) }
+            carried.folders.mapNotNull { archive.getJarEntry(it + name) }.map { entry -> archive.getInputStream(entry).use(read) }
         }
-
-    /** The folders of a jar its contained dependencies lie in: its root, and where later builds of Forge 1.12.2 look as well. */
-    private val CONTAINED_IN = listOf("", "META-INF/libraries/")
-
-    private const val CONTAINED_DEPS = "ContainedDeps"
 }
+
+/**
+ * How the loader of an instance unpacks the libraries its mods carry: the [attribute] of a jar's manifest that lists their
+ * file names, separated by spaces, and the [folders] of the jar they lie in, each ending with a slash, the empty one for its
+ * root. The loader's to say, and whoever holds an instance to its pack hands it over.
+ */
+data class CarriedLibraries(val attribute: String, val folders: List<String>)

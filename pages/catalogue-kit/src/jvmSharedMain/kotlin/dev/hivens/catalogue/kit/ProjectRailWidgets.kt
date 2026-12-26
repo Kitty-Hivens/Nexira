@@ -253,7 +253,7 @@ private fun ProjectTagsWidgetBody(instance: WidgetInstance) {
         ) {
             p.categories.forEach { name ->
                 val tag = ProjectTag.Category(name)
-                NxMetaChip(s.categoryLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
+                NxMetaChip(tagLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
             }
         }
     }

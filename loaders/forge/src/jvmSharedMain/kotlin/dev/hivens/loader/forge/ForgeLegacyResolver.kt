@@ -4,10 +4,12 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionJson
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.loader.kit.extractTweakClassArgs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,6 +93,7 @@ class ForgeLegacyResolver(
                 libraries = version.libraries.map { toSpec(it, zip) },
                 mainClass = version.mainClass,
                 version = build,
+                jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE),
                 gameArgs = extractTweakArgs(version.minecraftArguments),
             )
         }
@@ -142,6 +145,9 @@ class ForgeLegacyResolver(
         )
         return latest
     }
+
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(bootsThrough = ForgeFamily::bootsThrough, splash = ForgeFamily.SPLASH, codeProperties = ForgeFamily.CODE_PROPERTIES)
 
     /** Every Forge build for [mcVersion], newest first, the promoted one marked, which one maven serves for both eras. */
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {

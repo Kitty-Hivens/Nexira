@@ -30,6 +30,8 @@ class ModInstaller(
     private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
+    /** The loaders whose builds a loader runs on a Minecraft version. */
+    private val buildsFor: (loader: String, mcVersion: String) -> List<String>,
 ) {
 
     private val log = LoggerFactory.getLogger(ModInstaller::class.java)
@@ -116,7 +118,8 @@ class ModInstaller(
         val instance = withContext(Dispatchers.IO) {
             repository.list().firstOrNull { instancesDir.resolve(it.instanceDirName).toAbsolutePath().normalize() == wanted }
         } ?: return null
-        return ContentDestination.Pack.of(instance, instancesDir).copy(mcVersion = mcVersion, loader = loader)
+        return ContentDestination.Pack.of(instance, instancesDir, buildsFor)
+            .copy(mcVersion = mcVersion, loader = loader, runs = buildsFor(loader, mcVersion))
     }
 
     private fun outcomeOf(result: ContentInstaller.Result.Done, headProject: String): Outcome {

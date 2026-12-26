@@ -10,16 +10,16 @@ import dev.hivens.packs.api.ArchiveFault
  * for a failure nobody foresaw, whose own message is English and belongs to the notice and the log.
  */
 @Composable
-fun installFailureText(refusedLoader: String?): String = strings(PackUiKitModule.ID).installFailure(refusedLoader)
+fun installFailureText(refusedLoader: String?): String = strings(PackUiKitModule.ID).installFailure(refusedLoader?.let { loaderLabel(it) })
 
 /** [installFailureText] for a pack that came as a file, where [archive] says what is wrong with the file if that is why. */
 @Composable
 fun importFailureText(refusedLoader: String?, archive: ArchiveFault?): String =
-    strings(PackUiKitModule.ID).installFailure(refusedLoader, archive)
+    strings(PackUiKitModule.ID).installFailure(refusedLoader?.let { loaderLabel(it) }, archive)
 
-/** [importFailureText] outside a composition. The receiver is the localized strings of this module. */
-internal fun Strings.installFailure(refusedLoader: String?, archive: ArchiveFault? = null): String = when {
-    refusedLoader != null -> text("packInstallLoaderRefused", loaderLabel(refusedLoader))
+/** [importFailureText] outside a composition, with [refused] the name of the loader. The receiver is the localized strings of this module. */
+internal fun Strings.installFailure(refused: String?, archive: ArchiveFault? = null): String = when {
+    refused != null -> text("packInstallLoaderRefused", refused)
     archive == ArchiveFault.Damaged -> text("packInstallArchiveDamaged")
     archive == ArchiveFault.NotAPack -> text("packInstallNotAPack")
     else -> text("packInstallFailed")

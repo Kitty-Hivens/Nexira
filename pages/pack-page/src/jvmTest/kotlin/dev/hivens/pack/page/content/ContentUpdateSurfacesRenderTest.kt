@@ -265,7 +265,7 @@ class ContentUpdateSurfacesRenderTest {
                 icon          = null,
                 busyVersionId = null,
                 mcVersion     = "1.21.1",
-                loader        = "neoforge",
+                runs          = listOf("neoforge"),
                 onPick        = {},
                 onDismiss     = {},
             )

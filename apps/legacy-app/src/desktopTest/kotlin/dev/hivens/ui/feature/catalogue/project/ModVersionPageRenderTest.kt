@@ -26,6 +26,8 @@ import dev.hivens.ui.feature.catalogue.toDetails
 import dev.hivens.ui.feature.catalogue.toTags
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.CommandRegistry
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.Data
@@ -157,7 +159,7 @@ class ModVersionPageRenderTest {
             val scene = TestScene(1160, 900, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     ModuleLanguageProvider("ru", listOf(ProjectBuildPageModule, CatalogueKitModule, ContentKitModule)) {
-                    CompositionLocalProvider(LocalCommandRegistry provides commands) {
+                    CompositionLocalProvider(LocalCommandRegistry provides commands, LocalSourceRegistry provides SourceRegistry()) {
                         Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                             ModVersionBody(
                                 project = project,

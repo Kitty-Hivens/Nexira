@@ -24,11 +24,12 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.catalogue.api.gameVersionChips
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.launch.api.loader.LoaderMods
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.acceptedLoaders
 import dev.hivens.launcher.instance.chooseBuild
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
@@ -117,6 +118,8 @@ class ProjectPageModel(
     private val pageInstall: PageInstall? = null,
     /** What a search listed a project as. */
     private val listedAs: (ProjectRef) -> ListedAs? = { null },
+    /** What a loader makes of mods on a Minecraft version. With no launch in the build each runs its own builds. */
+    private val modsOf: (loader: String?, mcVersion: String) -> LoaderMods = LoaderRegistry()::modsFor,
 ) {
     private val serial = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(scope.coroutineContext + serial)
@@ -294,7 +297,7 @@ class ProjectPageModel(
                 .orEmpty(),
         )
         v.destination = resolved
-        val loaders = pack.cachedManifest?.let { acceptedLoaders(resolved.loader, resolved.mc) }
+        val loaders = pack.cachedManifest?.let { modsOf(resolved.loader, resolved.mc).builds }
         edit(v) { it.copy(packMcVersion = resolved.mc, packLoader = resolved.loader, packLoaders = loaders) }
         return resolved
     }
@@ -426,7 +429,7 @@ class ProjectPageModel(
         startInstall(v)
         try {
             val pack = resolveDestination(v) ?: return
-            val version = withContext(Dispatchers.IO) { chooseBuild(builds.of(projectId), pack.mc, pack.loader) }
+            val version = withContext(Dispatchers.IO) { chooseBuild(builds.of(projectId), pack.mc, modsOf(pack.loader, pack.mc).builds) }
             if (version == null) {
                 // Refused rather than substituted. The person can still take one by name.
                 log.info("Project {} has no build for {} / {}", projectId, pack.mc, pack.loader)
@@ -541,6 +544,8 @@ class ProjectPageModel(
         val view = _view.value?.takeIf { it.visit == v.id } ?: return
         val p = v.project
         val local = v.installed
+        // What the pack's loader answers itself is always there, so it is no news beside the rest a file needs.
+        val answered = if (local?.dependencies.isNullOrEmpty()) emptySet() else resolveDestination(v).let { modsOf(it?.loader, it?.mc.orEmpty()).satisfies }
         val folded = when {
             // Unfolded rather than unknown when the version list could not be read.
             p != null -> gameVersionChips(p.gameVersions, versionTags.get())
@@ -571,7 +576,7 @@ class ProjectPageModel(
                 creators = p?.creators.orEmpty(),
                 disclosures = p?.disclosures.orEmpty(),
                 authors = local?.authors.orEmpty().ifEmpty { p?.authors.orEmpty() },
-                dependencies = local?.dependencies.orEmpty().ifEmpty { p?.requires.orEmpty() },
+                dependencies = local?.dependencies.orEmpty().filterNot { it.lowercase() in answered }.ifEmpty { p?.requires.orEmpty() },
                 usedBy = p?.usedBy.orEmpty(),
                 // A source that dates nothing says nothing about when the project appeared,
                 // rather than that it is unknown.

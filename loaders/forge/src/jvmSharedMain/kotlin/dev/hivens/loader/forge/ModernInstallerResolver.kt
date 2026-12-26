@@ -9,6 +9,7 @@ import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionJson
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
@@ -16,6 +17,7 @@ import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.launch.api.loader.PlaceOnlyFile
 import dev.hivens.launch.api.loader.flattenArguments
 import dev.hivens.launch.api.loader.libraryRulesAllow
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.machine.OS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -73,6 +75,21 @@ class ModernInstallerResolver(
     private val versionList: suspend (mcVersion: String) -> List<LoaderVersionOption> = { emptyList() },
     private val installerUrl: (mcVersion: String, loaderVersion: String) -> String,
 ) : LoaderResolver {
+
+    /**
+     * The screen `fml.toml` switches lives in a library of its own, so its presence answers exactly, without a table of
+     * versions. A Forge build without it reads the property of the older screen, or has none and ignores it.
+     */
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart = LoaderStart(
+        loadingScreen = when {
+            profile.libraries.any { it.coord.groupArtifact in EARLY_DISPLAY } -> EARLY_WINDOW
+            loaderId == "forge" -> EARLY_PROGRESS
+            else -> null
+        },
+        codeProperties = ForgeFamily.CODE_PROPERTIES,
+        // The installer splits the client in two, and this half is `client-<version>-extra.jar`: version.json and the assets.
+        clientResources = profile.placeOnlyFiles.firstOrNull { it.relPath.startsWith("net/minecraft/client/") && it.relPath.endsWith("-extra.jar") },
+    )
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         withContext(Dispatchers.IO) { versionList(mcVersion) }

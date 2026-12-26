@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.content.ContentKind
@@ -200,7 +201,7 @@ class ModInstallerTest {
                 if (it.fileName.toString() in unhashable) null else runCatching { sha1(Files.readAllBytes(it)) }.getOrNull()
             }
             val core = ContentInstaller(transfers, index, InstanceContentManager(), work, running)
-            return ModInstaller(core, index, repo, data)
+            return ModInstaller(core, index, repo, data, ::buildsFor)
         }
 
         suspend fun install(p: Pack, v: ProjectBuild, loader: String = "neoforge", mc: String = "1.21.1", depth: Int = ContentInstaller.MAX_DEPTH) =
@@ -829,12 +830,17 @@ class ModInstallerTest {
 
     // ── which packs a project can go into ───────────────────────────────────
 
+    /** Quilt runs Fabric's builds, any other loader its own, and a pack with none runs no mods. */
+    private fun buildsFor(loader: String, mcVersion: String): List<String> =
+        if (loader == "quilt") listOf("quilt", "fabric") else LoaderRegistry().buildsFor(loader, mcVersion)
+
     private fun Catalogue.targets() = InstallTargets(
         InstalledIndex(InstanceContentScanner()) {
             if (it.fileName.toString() in unhashable) null else runCatching { sha1(Files.readAllBytes(it)) }.getOrNull()
         },
         repo,
         data,
+        ::buildsFor,
     )
 
     @Test

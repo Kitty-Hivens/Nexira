@@ -5,6 +5,7 @@ import dev.hivens.pack.scan.DependencyIssue
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.launch.ContentAdvisory
+import dev.hivens.launch.api.loader.LoaderMods
 import java.nio.file.Path
 
 /**
@@ -15,11 +16,17 @@ import java.nio.file.Path
  * something, what it wants, and whether the answer is that nothing provides it or that what is installed is the
  * wrong version.
  */
-class ModAdvisory(private val scanner: InstanceContentScanner = InstanceContentScanner()) : ContentAdvisory {
+class ModAdvisory(
+    /** What a loader makes of mods on a Minecraft version, asked at every launch. */
+    private val modsFor: (loader: String?, mcVersion: String) -> LoaderMods,
+    private val scanner: InstanceContentScanner = InstanceContentScanner(),
+) : ContentAdvisory {
 
-    override suspend fun warnings(clientDir: Path, loader: String, mcVersion: String): List<String> =
-        dependencyIssues(scanner.scanMods(clientDir), loader, mcVersion)
+    override suspend fun warnings(clientDir: Path, loader: String, mcVersion: String): List<String> {
+        val mods = modsFor(loader, mcVersion)
+        return dependencyIssues(scanner.scanMods(clientDir), mods.manifests, mods.satisfies)
             .flatMap { (ref, issues) -> issues.map { describe(ref, it) } }
+    }
 
     private fun describe(ref: ContentRef, issue: DependencyIssue): String {
         val req = issue.requirement

@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import dev.hivens.catalogue.kit.tagLabel
 import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -85,7 +86,6 @@ import dev.hivens.catalogue.kit.CardInstall
 import dev.hivens.catalogue.kit.label
 import dev.hivens.catalogue.kit.phase
 import dev.hivens.catalogue.kit.tone
-import dev.hivens.catalogue.kit.categoryLabel
 import dev.hivens.catalogue.kit.kitWords
 
 /**
@@ -389,7 +389,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
         tags.take(max).forEach { tag ->
             val loader = hasLoaderGlyph(tag)
             NxMetaChip(
-                if (loader) loaderLabel(tag) else kitWords().categoryLabel(tag),
+                if (loader) loaderLabel(tag) else tagLabel(tag),
                 tone    = NxMetaChipTone.Surface,
                 leading = if (loader) {
                     { LoaderGlyph(tag, tint = NxInk.quiet, size = 12.dp) }

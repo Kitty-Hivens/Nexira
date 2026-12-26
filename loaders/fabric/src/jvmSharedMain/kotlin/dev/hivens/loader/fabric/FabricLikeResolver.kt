@@ -4,6 +4,7 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,9 @@ class FabricLikeResolver(
                 removeFromBase = { it.groupArtifact in swapped },
             )
         }
+
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(bootsThrough = { "asm" in it.artifact })
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {
         val url = "${metaBaseUrl.trimEnd('/')}/versions/loader/$mcVersion"

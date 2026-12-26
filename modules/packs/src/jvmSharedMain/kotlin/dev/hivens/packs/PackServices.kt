@@ -10,6 +10,7 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.platform.PlatformPaths
@@ -35,6 +36,7 @@ import dev.hivens.packs.update.PackAutoUpdateService
 import dev.hivens.packs.update.PackSettingsDomain
 import dev.hivens.packs.update.PackStartup
 import dev.hivens.packs.update.PackUpdateStatusHub
+import dev.hivens.scope.LevelContext
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.service
 import dev.hivens.services.LevelServices
@@ -58,15 +60,22 @@ private val LevelServices.dataDir: Path get() = get<PlatformPaths>().dataDir
  * The module's own strings as they are read now. The keys themselves where no localization module is brought in or it
  * could not be made, so a notice is posted either way.
  */
-private fun LevelServices.packStrings(): Strings {
+private fun LevelServices.packStrings(): Strings = words(PacksApi.ID)
+
+/** The strings of the module [namespace] as they are read now, its keys where none can be had. */
+private fun LevelServices.words(namespace: String): Strings {
     val translations = try {
         find<Translations>()
     } catch (e: Exception) {
         log.warn("The localized strings could not be had, so the notices show their keys", e)
         null
     }
-    return (translations?.current?.value ?: Translator.KEYS).strings(PacksApi.ID)
+    return (translations?.current?.value ?: Translator.KEYS).strings(namespace)
 }
+
+/** How the loader [id] writes its name, in the words of the module that brought it, or the id where nothing did. */
+private fun LevelContext.loaderName(id: String): String =
+    find(LaunchKeys.Loaders)?.state?.value?.firstOrNull { it.loader == id }?.let { services.words(it.brought).text(it.label) } ?: id
 
 /**
  * What the packs are kept, installed, updated and taken apart with, one each for the app. Another module reads two of
@@ -158,6 +167,7 @@ internal fun declareServices(keys: ModuleKeys) {
                 services.find<LaunchSessions>()?.let { it.byName && offlineName(it.identity, settings) != null } == true
             },
             strings = { services.packStrings() },
+            loaderName = context::loaderName,
         )
     }
     keys.service(ScopeLevel.App) { context ->
@@ -216,6 +226,7 @@ internal fun declareServices(keys: ModuleKeys) {
             packs = services.get<PackRepository>(),
             iconOf = { pack -> art.published(pack)?.iconUrl },
             strings = { services.packStrings() },
+            loaderName = context::loaderName,
             scope = context.coroutineScope,
         )
     }

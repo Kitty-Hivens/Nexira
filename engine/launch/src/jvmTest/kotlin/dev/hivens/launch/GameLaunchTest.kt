@@ -1,6 +1,8 @@
 package dev.hivens.launch
 
+import dev.hivens.launch.api.loader.ScreenSwitch
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,5 +66,21 @@ class GameLaunchTest {
     fun `an empty entry is no library directory and a launch without a path has none`() {
         assertEquals(listOf("/a"), launch("-Djava.library.path=$sep/a$sep").libraryDirectories())
         assertEquals(emptyList(), launch("-Xmx1G", "-Dorg.lwjgl.opengl.libname=libMobileGL.so").libraryDirectories())
+    }
+
+    /** A device with room for one window, and a loader nobody here has heard of that says how its splash is turned off. */
+    @Test
+    fun `a splash is turned off the way its loader says, in its file or on the command line`() {
+        val dir = Files.createTempDirectory("splash")
+        try {
+            val inFile = launch("-Xmx1G").copy(splash = ScreenSwitch.PropertiesKey("config/unheard.properties", "splash"))
+            assertEquals(inFile, inFile.withoutSplash(dir))
+            assertEquals(listOf("splash=false"), Files.readAllLines(dir.resolve("config/unheard.properties")))
+
+            val byArgument = launch("-Xmx1G").copy(splash = ScreenSwitch.JvmArgument("-Dunheard.splash=false"))
+            assertEquals(listOf("-Dunheard.splash=false", "-Xmx1G"), byArgument.withoutSplash(dir).jvmArgs)
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
     }
 }

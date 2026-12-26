@@ -14,8 +14,9 @@ import java.nio.file.Path
  * names it by, so it never changes. Two modules naming the same loader for the same Minecraft version is a
  * conflict, and the first brought in wins; a loader installed differently across eras declares its own era in
  * [serves], which is how launchwrapper Forge and the Forge the official installer patches can be two modules
- * under one name. [label] is the loader's name as a person reads it, a key in the words of the module that brings
- * it, and vanilla is not among these at all: the absence of a loader is the vanilla case.
+ * under one name. [label] is the loader's name as it writes itself. It is looked up in the words of the module that
+ * brings it and shown as written where they have no entry, and the game is told it as written, so a name that is the
+ * same in every language stands here itself and not as a key. Vanilla is not among these at all: the absence of a loader is the vanilla case.
  *
  * Carried like any other contribution: a jar lists it as a service under this interface's name,
  * `META-INF/services/dev.hivens.launch.api.loader.LoaderContribution`, and names [dev.hivens.launch.api.LaunchApi.ID]
@@ -44,6 +45,28 @@ interface LoaderContribution : ModuleContribution {
     /** Where it stands among the loaders a person is offered, the lowest first. One that says nothing stands after those that do. */
     val rank: Int get() = Int.MAX_VALUE
 
+    /** What else it is called where [loader] is not used: `fabric-loader` in a `.mrpack`. Lowercase. */
+    val alsoCalled: Set<String> get() = emptySet()
+
+    /** How it is drawn, null for one shown by its name alone. */
+    val look: LoaderLook? get() = null
+
+    /** What it makes of mods on [mcVersion]. The default runs the builds made for it and has nothing else to say. */
+    fun mods(mcVersion: String): LoaderMods = LoaderMods(builds = listOf(loader))
+
+    /**
+     * The window it opens on [mcVersion] while mods load, as far as that is known before a build of it is resolved, for
+     * a person to turn off. Null offers no such choice. What a launch goes by is [LoaderResolver.start].
+     */
+    fun loadingScreen(mcVersion: String): ScreenSwitch? = null
+
+    /**
+     * Whether it runs [mcVersion], a game made for LWJGL 2, on LWJGL 3. The natives of the first are built for few
+     * processors and those of the second for every one the launcher runs on, so where a game is refused for want of them
+     * this is the loader to be named.
+     */
+    fun movesToLwjgl3(mcVersion: String): Boolean = false
+
     /**
      * What answers for the loader, made once for the app. [services] are the app level's services as the module
      * that brings the loader sees them: what that module declared it depends on and its own settings domains, so
@@ -71,6 +94,9 @@ interface LoaderResolver {
 
     /** The overlay for [mcVersion] and [loaderVersion], the latter blank for "whatever the loader calls latest". */
     suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile
+
+    /** What is peculiar to starting [profile], which [resolve] answered with for [mcVersion]. The default is nothing. */
+    fun start(mcVersion: String, profile: LoaderProfile): LoaderStart = LoaderStart()
 
     /**
      * The versions this loader publishes for [mcVersion], newest first, for a person to pick from. Empty when

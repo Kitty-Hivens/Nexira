@@ -533,6 +533,31 @@ A refusal is an `AuthStatus`, and the launcher says it in the person's language.
 
 You are handed the stored sessions of your own accounts, in `kept`, and no other's. An id that a module compiled into the launcher brings is refused, and of two modules bringing the same id the first keeps it. An account outlives the module it came with: it stays in the list, plays as nobody, and can be removed.
 
+## Mod loaders
+
+A mod loader is a contribution too, and nothing in the launcher names one. To bring yours, name `nexira.launch` in the manifest, compile against `:engine:launch-api`, and implement `LoaderContribution`:
+
+```kotlin
+class Unheard : LoaderContribution {
+    override val id = "unheard"
+    override val label = "Unheard"      // the name as it writes itself
+    override val loader = "unheard"     // the name a pack's record keeps, for good
+
+    override val alsoCalled = setOf("unheard-loader")      // in a .mrpack
+    override val look = LoaderLook(0xFF7FB2A0)
+
+    // Runs Fabric's mods beside its own, and answers for its own api
+    override fun mods(mcVersion: String) =
+        LoaderMods(builds = listOf("unheard", "fabric"), manifests = listOf("fabric"), satisfies = setOf("unheard_api"))
+
+    override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = UnheardResolver(setup)
+}
+```
+
+and list it in `META-INF/services/dev.hivens.launch.api.loader.LoaderContribution`. Its packs start, its mods' needs are checked, the catalogue offers a pack the builds it runs, and its name, mark and colour are shown. The resolver says what has to be on disk and how the game is started, and downloads no library itself. Everything but the names and `open` has a default that means nothing special, and the [README of launch-api](https://github.com/Kitty-Hivens/Nexira/blob/dev/engine/launch-api/README.md) goes through each answer.
+
+A manifest inside a mod is read where it is Forge's, NeoForge's, Fabric's or Quilt's. The needs stated in a manifest of another format are not known.
+
 ## Installing while you work
 
 ```kotlin

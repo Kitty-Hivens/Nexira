@@ -147,7 +147,7 @@ class MirrorPackWorkTest {
             versionManifestUrl = MC, resourcesBaseUrl = "https://resources.test",
         )
         private val mirror = SmrtPackClient(provider, M, json)
-        private val sync = SmrtSyncService(ModrinthClient(provider, transfers, json), transfers)
+        private val sync = SmrtSyncService(ModrinthClient(provider, transfers, json), transfers, { _, _ -> null })
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
         val work = MirrorPackWork(mirror, PackInstaller(sync, provisioner, repo, dataDir), PackUpdateService(mirror, sync, repo, snapshots, journal, dataDir, ModRoster()))

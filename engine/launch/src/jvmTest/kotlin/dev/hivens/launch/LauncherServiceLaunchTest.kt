@@ -2,6 +2,12 @@ package dev.hivens.launch
 
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.ProfilerMetrics
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.machine.SystemMemory
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
@@ -22,6 +28,7 @@ import dev.hivens.launch.PreparedRuntime
 import dev.hivens.launch.RuntimeRequest
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
+import dev.hivens.services.LevelServices
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -133,6 +140,22 @@ class LauncherServiceLaunchTest {
         javaMajor = 8,
     )
 
+    /** The loaders the modules of a build brought: the one the pack runs on, by the name it writes itself. */
+    private val brought = object : LoadersBrought {
+        override fun resolver(loader: String, mcVersion: String): LoaderResolver? = null
+        override fun choices(mcVersion: String): List<LoaderChoice> = all()
+        override fun all(): List<LoaderChoice> = listOf(LoaderChoice("forge", "FoRGe", "test"), LoaderChoice("unheard", "Unheard", "test"), LoaderChoice("other", "Other", "test"))
+        override fun contribution(loader: String, mcVersion: String): LoaderContribution = Moving(loader)
+    }
+
+    /** Two of the loaders brought run Minecraft 1.12.2 on LWJGL 3, and the one the packs here are on does not. */
+    private class Moving(override val loader: String) : LoaderContribution {
+        override val id: String = loader
+        override val label: String = loader
+        override fun movesToLwjgl3(mcVersion: String): Boolean = loader != "forge" && mcVersion == "1.12.2"
+        override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = error("nothing is opened to ask it")
+    }
+
     private fun service(
         host: FakeHost,
         resolved: ResolvedRuntime = this.resolved,
@@ -140,6 +163,7 @@ class LauncherServiceLaunchTest {
         unpacked: Path? = null,
     ): LauncherService {
         val provisioner = mockk<RuntimeProvisioner>()
+        every { provisioner.loaders } returns LoaderRegistry(brought)
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
         val agents = mockk<AgentExtractor>(relaxed = true)
         every { agents.ensureProfilerAgent() } returns null
@@ -208,6 +232,16 @@ class LauncherServiceLaunchTest {
         assertEquals(21, asked(resolved, declared.copy(javaDeclared = false)), "a reading of the version is nobody's word")
         assertEquals(8, asked(resolved.copy(javaMajor = null), manifest), "and stands in where Mojang names none")
         assertEquals(17, asked(resolved.copy(javaMajor = 16), manifest.copy(minecraftVersion = "1.17.1")), "what Mojang names 16 for runs on 17")
+    }
+
+    @Test
+    fun `the game is told its loader by the name the loader writes itself, and by the id where nothing brought it`() = runTest {
+        suspend fun version(manifest: CachedManifestSnapshot) =
+            FakeHost().also { service(it).launch(manifest = manifest) }.launches.single().gameArgs.let { it[it.indexOf("--version") + 1] }
+
+        assertEquals("FoRGe 1.12.2", version(manifest))
+        assertEquals("absent 1.12.2", version(manifest.copy(loaderName = "absent")))
+        assertEquals("Minecraft 1.12.2", version(manifest.copy(loaderName = "vanilla")))
     }
 
     @Test
@@ -327,8 +361,19 @@ class LauncherServiceLaunchTest {
     fun `a game with no native LWJGL for this machine is refused by name before its Java is asked for`() = runTest {
         for (natives in listOf(emptyList(), listOf(root.resolve("jinput-platform-2.0.5-natives-linux.jar")))) {
             val host = FakeHost().apply { refusePrepare = IOException("asked for a Java") }
-            assertEquals(SpawnResult.Failed(LaunchError.NoNatives), service(host, resolved.copy(natives = natives)).launch())
+            assertEquals(SpawnResult.Failed(LaunchError.NoNatives(listOf("unheard", "other"))), service(host, resolved.copy(natives = natives)).launch())
         }
+    }
+
+    /** Named are the ones that help this pack: those that answer for its game, without the one it is on already. */
+    @Test
+    fun `the refusal names the loaders that move this version of the game onto LWJGL 3, and none where none does`() = runTest {
+        suspend fun named(manifest: CachedManifestSnapshot): List<String> {
+            val failed = assertIs<SpawnResult.Failed>(service(FakeHost(), resolved.copy(natives = emptyList())).launch(manifest = manifest))
+            return assertIs<LaunchError.NoNatives>(failed.error).loaders
+        }
+        assertEquals(listOf("other"), named(manifest.copy(loaderName = "Unheard")))
+        assertEquals(emptyList(), named(manifest.copy(minecraftVersion = "1.8.9")))
     }
 
     @Test

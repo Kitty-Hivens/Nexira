@@ -56,8 +56,9 @@ import dev.hivens.ui.theme.Status
 // project was left out or refused, and what the last install from a project's page came to, under its button.
 
 /** What a pack runs, as a reader would write it: "NeoForge 1.21.1". */
+@Composable
 fun runtimeLabel(mcVersion: String, loader: String): String =
-    listOf(loader.takeIf { it.isNotBlank() }?.let(::loaderLabel), mcVersion.takeIf { it.isNotBlank() })
+    listOf(loader.takeIf { it.isNotBlank() }?.let { loaderLabel(it) }, mcVersion.takeIf { it.isNotBlank() })
         .filterNotNull()
         .joinToString(" ")
 
@@ -207,7 +208,7 @@ fun InstallNotes(state: ProjectPageView) {
         // the unknown placeholder produced "no build for Unknown / Unknown",
         // which is a sentence about our own ignorance rather than about
         // the pack.
-        val target = listOf(state.packMcVersion, state.packLoader.takeIf { it.isNotBlank() }?.let(::loaderLabel).orEmpty())
+        val target = listOf(state.packMcVersion, state.packLoader.takeIf { it.isNotBlank() }?.let { loaderLabel(it) }.orEmpty())
             .filter { it.isNotBlank() }
             .joinToString(" / ")
         NxText(

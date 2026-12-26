@@ -48,9 +48,9 @@ data class InstanceRuntime(
      */
     val windowSizeOverride: Boolean = false,
     /**
-     * Whether Forge's and NeoForge's own loading screen opens while mods load.
+     * Whether the loader's own loading screen opens while mods load, for a loader that has one.
      * Null leaves it to the launcher, which turns it off on a Wayland session and
-     * otherwise leaves the pack's `config/fml.toml` as the pack shipped it. Null
+     * otherwise leaves the pack's own config as the pack shipped it. Null
      * rather than a flag so a record persisted before the field, and one nobody
      * has touched, takes the launcher's answer instead of a stored guess.
      */

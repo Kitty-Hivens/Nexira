@@ -98,7 +98,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### A library a mod of the pack unpacks
 
-- `ModRoster` knows a contained dependency that lies in `META-INF/libraries/` of its jar, where Forge 1.12.2 takes one from as well as from the root. It is matched by its bytes as before. Structurize carries mXparser there: each launch of RPG removed it from `mods/1.12.2/`, the loader wrote it again, and the game was ended as tampered.
+- A library a mod of the pack carries in `META-INF/libraries/`, where Forge 1.12.2 takes one from as well as from the root, is kept, matched by its bytes as before. Structurize carries mXparser there: each launch of RPG removed it from `mods/1.12.2/`, the loader wrote it again, and the game was ended as tampered.
+- How a loader unpacks such libraries is stated by the loader (`LoaderMods.unpacks`), Forge's up to 1.12.2, Cleanroom's and lwjgl3ify's alike, and `ModRoster` is handed it (`CarriedLibraries`). It lets in only the copies the pack's own jars hold.
 
 ### Faults of the interface that were open
 
@@ -106,7 +107,16 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A press on the title bar closes an open menu. The system moves the window by the bar and tells the content nothing, so while a menu is open the bar gives the press to the content. Under a dialog the window is still moved by it.
 - The install on a card keeps one width through what it says. Its left edge jumped twice within a second.
 - A newer build of a pack is not announced while the page with its builds is open, and one announced before is taken off the board there (`PackKeys.LookAtBuilds`).
-- The needs a jar states for Forge are not asked of a NeoForge pack from 1.20.5 on, which reads no `mods.toml`. The ids a loader satisfies itself are one list in place of two of different length.
+- The needs a jar states for Forge are not asked of a NeoForge pack from 1.20.5 on, which reads no `mods.toml`. Whose manifests a loader reads and which ids it answers itself is stated by the loader (`LoaderContribution.mods`) and handed to `dependencyIssues`. `pack-scan` had both in tables of loader names, so the needs of a mod under any other loader were not checked at all.
+
+### A loader is named by itself
+
+- The book of packs writes NeoForge, LiteLoader and Legacy Fabric as they write themselves.
+- Which loader opens a window while mods load, on which versions, and which key of which file turns it off is the loader's answer (`ScreenSwitch`), in the settings of a pack, on a launch and on a phone. The launch knew `fml.toml` and the property of older Forge, and the phone the splash of Forge by two names of a main class. A file changed for a launch is recorded in `.nexira-loading-screen`, and a record of an earlier launcher is still put back.
+- The launch asks the loader which jars it boots through and which of its properties load code (`LoaderResolver.start`), where the command line looked for launchwrapper, foundation and `fml.coreMods.load` by name. The property for a client jar of any signature is passed by the loaders whose FML reads it, those for Minecraft up to 1.12.2, and no longer to every game.
+- A game refused for want of natives for the processor names the loaders that move that version of it onto LWJGL 3 (`LoaderContribution.movesToLwjgl3`, `LaunchError.NoNatives.loaders`), by their own names, and says so where there are none. The notice and the console offered Cleanroom and lwjgl3ify for every version, the ones neither runs among them.
+- A pack in a `.mrpack` or a CurseForge archive runs on whichever loader goes by the name it gives (`LoaderContribution.alsoCalled`). One for a loader that is not in the build is refused by that name, where it was installed as vanilla with every mod ignored.
+- A loader is shown by the name its module gives (`LaunchKeys.Loaders`), and one that is not in the build by its id. Four tables of names stood in the pages, the notices and Mottie, the book and the launch capitalised the id, and a loader brought by a jar was written wrong by all of them.
 
 ### The mirror counts downloads of its builds
 

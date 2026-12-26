@@ -137,6 +137,8 @@ class InstanceContentUpdater(
      * Blank [mcVersion] means the instance has no manifest to check against yet,
      * and every answer would be for the wrong game version -- so nothing is asked.
      *
+     * [runs] are the loaders whose builds of a mod the instance runs, its own first.
+     *
      * [context] is the rest of the instance's mods, the ones the player does not
      * own: no update is offered for them, but they take part in the pinned-build
      * check, since a mod the pack placed can pin a library the player added and
@@ -147,7 +149,7 @@ class InstanceContentUpdater(
         items: List<InstalledContent>,
         sourceOf: (ContentKind) -> ProjectBuilds?,
         mcVersion: String,
-        loader: String,
+        runs: List<String>,
         channel: ModUpdateChannel = ModUpdateChannel.Release,
         force: Boolean = false,
         context: List<InstalledContent> = emptyList(),
@@ -204,7 +206,7 @@ class InstanceContentUpdater(
         )) {
             val (kind, askChannel) = group
             val source = sourceOf(kind) ?: continue
-            val runtime = BuildRuntime(kind.projectKind, mcVersion, if (kind == ContentKind.Mod) acceptedLoaders(loader, mcVersion) else emptyList())
+            val runtime = BuildRuntime(kind.projectKind, mcVersion, if (kind == ContentKind.Mod) runs else emptyList())
             if (kind == ContentKind.Mod && runtime.modLoaders.isEmpty()) continue
             var remaining = hashes.distinct()
             for (channels in askChannel.rungs) {

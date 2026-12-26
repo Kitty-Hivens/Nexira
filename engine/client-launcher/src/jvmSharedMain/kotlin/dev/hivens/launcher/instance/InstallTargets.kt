@@ -35,6 +35,8 @@ class InstallTargets(
     private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
+    /** The loaders whose builds a loader runs on a Minecraft version. */
+    private val buildsFor: (loader: String, mcVersion: String) -> List<String>,
 ) {
     private val log = LoggerFactory.getLogger(InstallTargets::class.java)
 
@@ -73,7 +75,7 @@ class InstallTargets(
         coroutineScope {
             packs.map { pack ->
                 async {
-                    val destination = ContentDestination.Pack.of(pack, instancesDir)
+                    val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
                     Candidate(pack, destination, gate.withPermit { verdictFor(projectId, listing, destination) })
                 }
             }.awaitAll()
@@ -97,9 +99,9 @@ class InstallTargets(
         // A file that could not be seen or hashed could be a build of this very
         // project, so the pack is not called a fit.
         if (!snapshot.complete) return Verdict.Unknown
-        val build = chooseBuild(listing, destination.mcVersion, destination.loader)
+        val build = chooseBuild(listing, destination.mcVersion, destination.runs)
             ?: return Verdict.NotFit(Unfit.NoBuild)
-        val kind = (build.placementIn(destination.loader, destination.mcVersion) as Placement.Into).kind
+        val kind = (build.placementIn(destination.runs) as Placement.Into).kind
         val keepsRecord = PackFileRecord.placedIn(destination.dir) != null
         if (!takesFromPlayer(destination.origin, kind, keepsRecord)) return Verdict.NotFit(Unfit.NotTaken)
         return Verdict.Fits(build)

@@ -62,7 +62,7 @@ class CurseForgeZipInstaller(
             val mcVersion = manifest.minecraft.version.ifBlank {
                 throw IOException("CurseForge manifest has no minecraft.version")
             }
-            val (loaderName, loaderVersion) = resolveCfLoader(manifest.minecraft.modLoaders)
+            val (loaderName, loaderVersion) = resolveCfLoader(manifest.minecraft.modLoaders) { runtimeProvisioner.loaders.called(it)?.loader }
             val displayName = manifest.name.ifBlank { "Imported pack" }
 
             val instanceId = UUID.randomUUID().toString()
@@ -155,22 +155,17 @@ class CurseForgeZipInstaller(
 }
 
 /**
- * Map the CurseForge primary mod-loader entry to a (LoaderRegistry id, version)
- * pair. CF ids are `name-version` (`forge-47.2.0`); returns (null, "") for a
- * vanilla pack or an unrecognized loader.
+ * Map the CurseForge primary mod-loader entry to a (loader id, version) pair. CF ids are `name-version`
+ * (`forge-47.2.0`), and [called] answers which loader a name is. A name nobody brought a loader for is kept, so the
+ * runtime refuses the pack by it rather than start it as vanilla. Returns (null, "") for a vanilla pack.
  */
-internal fun resolveCfLoader(modLoaders: List<CfModLoader>): Pair<String?, String> {
+internal fun resolveCfLoader(modLoaders: List<CfModLoader>, called: (name: String) -> String?): Pair<String?, String> {
     val primary = modLoaders.firstOrNull { it.primary } ?: modLoaders.firstOrNull() ?: return null to ""
-    val dash = primary.id.indexOf('-')
-    if (dash <= 0) return null to ""
-    val name = primary.id.substring(0, dash)
-    val version = primary.id.substring(dash + 1)
-    val registryId = when (name) {
-        "neoforge" -> "neoforge"
-        "forge" -> "forge"
-        "fabric" -> "fabric"
-        "quilt" -> "quilt"
-        else -> return null to ""
+    val dashes = primary.id.indices.filter { it > 0 && primary.id[it] == '-' }
+    if (dashes.isEmpty()) return null to ""
+    // A name can hold a dash of its own and so can a version, so the longest name that is somebody's is the one.
+    for (dash in dashes.reversed()) {
+        called(primary.id.substring(0, dash))?.let { return it to primary.id.substring(dash + 1) }
     }
-    return registryId to version
+    return primary.id.substringBefore('-') to primary.id.substringAfter('-')
 }

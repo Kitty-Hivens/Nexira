@@ -27,6 +27,10 @@ import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.RuntimeChoices
+import dev.hivens.launch.api.loader.LoaderMods
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -63,8 +67,12 @@ object CatalogueModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     // The record an install answers with, which the packs API publishes. Used and not required: a build
-    // that carries no packs module lists packs all the same and installs nothing.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
+    // that carries no packs module lists packs all the same and installs nothing. The launch answers what a loader
+    // makes of mods, and without it each loader runs the builds made for it.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        PacksApi.ID to PacksApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
+    )
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSourceContribution::class.java)
@@ -138,6 +146,7 @@ object CatalogueKeysContribution : KeyContribution {
                 packs = host.get<PackRepository>(),
                 instancesDir = host.instancesDir(),
                 scope = context.coroutineScope,
+                buildsFor = host::buildsFor,
             )
         }
         keys.service(ScopeLevel.Window) { context ->
@@ -175,6 +184,7 @@ object CatalogueKeysContribution : KeyContribution {
                 work = context.services.get<CatalogueWork>().scope,
                 pageInstall = host.find<ModInstaller>()?.let(::InstallerPageInstall),
                 listedAs = context.services.get<Listed>().let { listed -> { ref -> listed.of(ref.source, ref.id) } },
+                modsOf = host::modsOf,
             )
         }
         keys.service(ScopeLevel.Page) { context ->
@@ -318,6 +328,13 @@ private fun LevelContext.packMaking(): PackMaking? {
 /** The folder every pack's folder sits in. */
 private fun LevelServices.instancesDir(): Path = InstanceFolders.under(get<PlatformPaths>().dataDir)
 
+/** What [loader] makes of mods on [mcVersion], as the launch answers it now. */
+private fun LevelServices.modsOf(loader: String?, mcVersion: String): LoaderMods =
+    find<RuntimeChoices>()?.mods(loader, mcVersion) ?: LoaderRegistry().modsFor(loader, mcVersion)
+
+/** The loaders whose builds of a mod [loader] runs on [mcVersion]. */
+private fun LevelServices.buildsFor(loader: String, mcVersion: String): List<String> = modsOf(loader, mcVersion).builds
+
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Module")
 
 /**
@@ -340,7 +357,7 @@ internal class ShelfProjects(private val shelf: SourceShelf, private val host: L
     override suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome? {
         val source = shelf.searching(type)
         val builds = source?.listing?.builds ?: throw SourceCannotInstall(source?.id)
-        return chooseBuild(builds.of(projectId), pack.mcVersion, pack.loader)
+        return chooseBuild(builds.of(projectId), pack.mcVersion, pack.runs)
             ?.let { host.get<ModInstaller>().install(pack.dir, builds, it, pack.mcVersion, pack.loader) }
     }
 
@@ -360,7 +377,8 @@ internal class EngineInstallWork(private val host: LevelServices) : InstallWork 
 
     override suspend fun packOf(id: String): PackInstance? = host.get<PackRepository>().get(id)
 
-    override val instancesDir: Path get() = host.instancesDir()
+    override fun destinationOf(pack: PackInstance): ContentDestination.Pack =
+        ContentDestination.Pack.of(pack, host.instancesDir(), host::buildsFor)
 }
 
 /** What the palette shows the results on: one project, found. */

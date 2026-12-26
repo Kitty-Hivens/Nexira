@@ -27,8 +27,8 @@ class PackPageCardModuleTest {
 
     @Test
     fun `a pack with no loader is named by the game alone`() {
-        assertEquals("Fabric 1.20.1", onMinecraft("fabric", "1.20.1"))
-        assertEquals("1.20.1", onMinecraft("vanilla", "1.20.1"))
+        assertEquals("Fabric 1.20.1", onMinecraft("Fabric", "1.20.1"))
+        assertEquals("1.20.1", onMinecraft(null, "1.20.1"))
         assertEquals("1.20.1", onMinecraft("", "1.20.1"))
     }
 }

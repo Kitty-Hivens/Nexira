@@ -48,6 +48,8 @@ kotlin {
                 implementation(project(":modules:catalogue-api"))
                 // What counts as a video, and the player a shot that is one plays in, drawn by its kind.
                 implementation(project(":modules:media-api"))
+                // A loader's own mark, as the module that brings the loader gives it.
+                implementation(project(":engine:launch-api"))
                 implementation(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))

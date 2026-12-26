@@ -118,7 +118,8 @@ class ContentScanCache(
         // 4: the ids an archive provides, nested jars included, and its requirements.
         // 5: requirements per manifest, a template [[mods]] header, nested-only jars.
         // 6: the ids every loader satisfies itself are not requirements.
-        const val FORMAT = 6
+        // 7: they are again, since which they are is the pack's loader's to answer.
+        const val FORMAT = 7
     }
 }
 

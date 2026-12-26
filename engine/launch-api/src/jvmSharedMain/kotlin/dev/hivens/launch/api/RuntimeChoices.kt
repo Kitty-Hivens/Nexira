@@ -1,7 +1,9 @@
 package dev.hivens.launch.api
 
 import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.ScreenSwitch
 
 /**
  * What a pack can be made to run on: the versions of Minecraft and the loaders the modules brought in, and the Java they take.
@@ -15,6 +17,16 @@ interface RuntimeChoices {
 
     /** The loaders something installs for [gameVersion]. Asks nothing over the network. */
     fun loaders(gameVersion: String): List<LoaderChoice>
+
+    /**
+     * What [loader] makes of mods on [gameVersion]. `vanilla` runs none, one no module brought runs the builds under its
+     * own name, and null or a blank is a loader nobody named: every manifest counts, and what any loader brought answers
+     * itself is not missing.
+     */
+    fun mods(loader: String?, gameVersion: String): LoaderMods
+
+    /** The window [loader] opens on [gameVersion] while mods load, null where it opens none or is not brought in. */
+    fun loadingScreen(loader: String?, gameVersion: String): ScreenSwitch?
 
     /**
      * The Java a launch of [gameVersion] with [loader] in [loaderVersion] takes, null for no loader: the one the loader is

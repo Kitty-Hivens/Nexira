@@ -21,10 +21,11 @@ update?.invoke(SettingsChange { it.copy(memoryMb = 4096) })
 | Key              | What it carries                                                                                        |
 |------------------|--------------------------------------------------------------------------------------------------------|
 | `Launch`         | The one launch the launcher runs at a time: idle, preparing, downloading, running, stopping or failed. |
+| `Loaders`        | Every mod loader the modules brought in: its name, its mark and its colour.                            |
 | `Defaults`       | `LaunchDefaults`: the memory, the JVM arguments and the window of a pack that sets none of its own.    |
 | `UpdateDefaults` | A change of them. The next launch takes it, a running game does not.                                   |
 
-All three are at the app level. Starting and stopping a pack are commands of the packs API, since what is launched is a pack.
+All four are at the app level. Starting and stopping a pack are commands of the packs API, since what is launched is a pack.
 
 ## What a pack can run on
 
@@ -37,6 +38,8 @@ runtimes?.gameVersions()                         // every version of Minecraft, 
 runtimes?.loaders("1.20.1")                      // the loaders the modules brought for it
 runtimes?.loaderVersions("forge", "1.20.1")      // the builds one of them publishes
 runtimes?.javaMajor("1.12.2", "cleanroom", "0.7.21-alpha")  // the Java a launch of it takes, 25 here
+runtimes?.mods("quilt", "1.20.1")                // whose builds it runs, whose manifests it reads
+runtimes?.loadingScreen("neoforge", "1.21.1")    // the window it opens while mods load, null for none
 ```
 
 `gameVersions` and `loaderVersions` ask the network and throw where it does not answer.
@@ -54,7 +57,7 @@ Implement `LoaderContribution` and list it among the contributions of your modul
 ```kotlin
 object MyLoader : LoaderContribution {
     override val id = "my.loader"
-    override val label = "my.loader.name"
+    override val label = "My Loader"
     override val loader = "myloader"
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = MyResolver(setup)
 }
@@ -64,6 +67,27 @@ object MyLoader : LoaderContribution {
 - **The resolver downloads no libraries.** It says what has to be placed and where it comes from, and the launch places it. What it reads of its own upstream goes through `LoaderSetup.fetch`.
 - **`LoaderSetup.installer` may be null.** A loader that needs the official installer throws `LoaderRefused` there, before it writes anything. The launcher finds it by its type and says it in the language of the interface.
 
+### What is peculiar to it
+
+Nothing outside its module names a loader, so what it does differently it says itself. Each of these has a default that means nothing special, and is asked again at every question.
+
+| Answer                             | What it is for                                                                                                                              |
+|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `LoaderContribution.mods`          | Whose builds of a mod it runs, whose manifests it reads, the ids it answers itself and the libraries it unpacks.                            |
+| `LoaderContribution.loadingScreen` | The window it opens while mods load, for the switch in the settings of a pack.                                                              |
+| `LoaderContribution.movesToLwjgl3` | That it runs a game made for LWJGL 2 on LWJGL 3, for a person whose device has no natives for the first.                                    |
+| `LoaderContribution.alsoCalled`    | Its names in other formats, `fabric-loader` in a `.mrpack`.                                                                                 |
+| `LoaderContribution.look`          | Its colour and its mark, as plain data. Without it the loader is shown by its label.                                                        |
+| `LoaderResolver.start`             | For one resolved build: the jars it boots through, its screens, the properties that would load somebody's code, and the client's resources. |
+
+```kotlin
+override fun mods(mcVersion: String) = LoaderMods(
+    builds = listOf("myloader", "fabric"),   // its own first
+    manifests = listOf("fabric"),
+    satisfies = setOf("myloader_api"),
+)
+```
+
 ## Who answers it
 
-[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.5`.
+[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.6`.

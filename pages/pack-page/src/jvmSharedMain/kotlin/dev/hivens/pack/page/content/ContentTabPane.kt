@@ -82,7 +82,6 @@ import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
-import dev.hivens.launcher.instance.acceptedLoaders
 import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.Selection
 import dev.hivens.activity.api.SelectionRequest
@@ -372,9 +371,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
         icon          = state.iconFor(target)?.model(),
         busyVersionId = state.switchingTo,
         mcVersion     = instance.cachedManifest?.minecraftVersion.orEmpty(),
-        loader        = instance.cachedManifest?.loaderName
-            ?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
-            ?.lowercase().orEmpty(),
+        runs          = state.runs,
         onPick        = { v -> runningGuard.run { state.switchTo(target, v) } },
         onDismiss     = state::closeVersions,
     )
@@ -405,13 +402,13 @@ internal fun ModVersionsWindow(
     icon: Any?,
     busyVersionId: String?,
     mcVersion: String,
-    loader: String,
+    runs: List<String>,
     onPick: (ProjectBuild) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
     // A pack that has not said what it runs holds the builds to nothing.
-    val loaders = if (mcVersion.isBlank()) null else acceptedLoaders(loader, mcVersion)
+    val loaders = runs.takeUnless { mcVersion.isBlank() }
     // Everything with a file, marked rather than filtered. Dropping the builds
     // that do not fit answered "is there one for me" by making it unaskable: an
     // absence read the same whether the project never shipped one or shipped one

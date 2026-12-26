@@ -86,8 +86,8 @@ class ModDependenciesTest {
             ),
         )
         val sodium = mod("sodium.jar", listOf(ProvidedMod("sodium", "0.6.13+mc1.21.1")))
-        val issues = dependencyIssues(listOf(options, sodium), null).getValue(ContentRef(ContentKind.Mod, "reeses.jar"))
-        assertEquals(2, issues.size, "platform ids are the loader's business: $issues")
+        val issues = dependencyIssues(listOf(options, sodium), null, satisfied = setOf("neoforge")).getValue(ContentRef(ContentKind.Mod, "reeses.jar"))
+        assertEquals(2, issues.size, "the game and what the loader answers are nobody's to install: $issues")
         val wrong = issues.filterIsInstance<DependencyIssue.WrongVersion>().single()
         assertEquals("sodium", wrong.requirement.id)
         assertEquals(listOf("0.6.13+mc1.21.1"), wrong.installed)
@@ -142,32 +142,33 @@ class ModDependenciesTest {
             ),
         )
         val flk = mod("flk.jar", listOf(ProvidedMod("fabric-language-kotlin", "1.12")))
-        assertTrue(dependencyIssues(listOf(both, flk), "fabric").isEmpty(), "a Fabric pack does not read the NeoForge manifest")
-        val missing = dependencyIssues(listOf(both, flk), "neoforge").getValue(ContentRef(ContentKind.Mod, "both.jar")).single()
+        assertTrue(dependencyIssues(listOf(both, flk), listOf("fabric")).isEmpty(), "a Fabric pack does not read the NeoForge manifest")
+        val missing = dependencyIssues(listOf(both, flk), listOf("neoforge")).getValue(ContentRef(ContentKind.Mod, "both.jar")).single()
         assertEquals("kotlinforforge", missing.requirement.id)
-        assertTrue(dependencyIssues(listOf(both), "vanilla").isEmpty(), "vanilla loads no mods to check")
+        assertTrue(dependencyIssues(listOf(both), emptyList()).isEmpty(), "what loads no mods has none to check")
     }
 
+    /** Whose manifests a loader reads is its own answer, so one nobody here has heard of is checked the same way. */
     @Test
-    fun `quilt reads fabric manifests and neoforge reads forge ones`() {
+    fun `the first manifest a jar carries of those the loader reads is the one that counts`() {
         val fabricOnly = mod("f.jar", emptyList(), listOf(ModRequirement("lib", emptyList(), RangeScheme.Fabric, "fabric")))
-        assertTrue(dependencyIssues(listOf(fabricOnly), "quilt").isNotEmpty())
-        val forgeOnly = mod("g.jar", emptyList(), listOf(ModRequirement("lib", emptyList(), RangeScheme.Maven, "forge")))
-        assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge").isNotEmpty())
-    }
-
-    /** The needs of a jar made for Forge alone were asked of a NeoForge pack that no longer reads them. */
-    @Test
-    fun `neoforge reads forge manifests until it has one of its own`() {
-        val forgeOnly = mod("g.jar", emptyList(), listOf(ModRequirement("lib", emptyList(), RangeScheme.Maven, "forge")))
-        for (shared in listOf("1.20.1", "1.20.4")) assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge", shared).isNotEmpty(), shared)
-        for (own in listOf("1.20.5", "1.21.1", "26.3")) assertTrue(dependencyIssues(listOf(forgeOnly), "neoforge", own).isEmpty(), own)
-        assertTrue(dependencyIssues(listOf(forgeOnly), "forge", "1.21.1").isNotEmpty())
+        val both = mod(
+            "both.jar", emptyList(),
+            listOf(ModRequirement("own", emptyList(), RangeScheme.Fabric, "quilt"), ModRequirement("lib", emptyList(), RangeScheme.Fabric, "fabric")),
+        )
+        val issues = dependencyIssues(listOf(fabricOnly, both), listOf("quilt", "fabric"))
+        assertEquals(listOf("lib"), issues.getValue(ContentRef(ContentKind.Mod, "f.jar")).map { it.requirement.id })
+        assertEquals(listOf("own"), issues.getValue(ContentRef(ContentKind.Mod, "both.jar")).map { it.requirement.id })
+        assertTrue(dependencyIssues(listOf(fabricOnly), listOf("forge")).isEmpty())
     }
 
     @Test
-    fun `mixinextras is the loader's`() {
-        val needs = mod("a.jar", emptyList(), listOf(ModRequirement("mixinextras", listOf(">=0.3.0"), RangeScheme.Fabric, "fabric")))
-        assertTrue(dependencyIssues(listOf(needs), "fabric").isEmpty())
+    fun `what the loader answers itself is not missing, and only that`() {
+        val needs = mod(
+            "a.jar", emptyList(),
+            listOf("UnheardLoader", "forge", "minecraft").map { ModRequirement(it, emptyList(), RangeScheme.Fabric, "fabric") },
+        )
+        val issues = dependencyIssues(listOf(needs), listOf("fabric"), satisfied = setOf("unheardloader"))
+        assertEquals(listOf("forge"), issues.getValue(ContentRef(ContentKind.Mod, "a.jar")).map { it.requirement.id })
     }
 }

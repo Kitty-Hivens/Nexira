@@ -1,5 +1,6 @@
 package dev.hivens.launch.runtime.loader
 
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.MavenCoord
 import java.nio.file.Path
 
@@ -47,8 +48,8 @@ data class ResolvedRuntime(
      * A resources-only client jar (no classes) to place on `-cp` purely so its `version.json` is a classpath
      * resource. Modern Forge and NeoForge load the class-bearing client off the module path, so the flat `-cp`
      * carries no `version.json`, and mods that detect the MC version by reading it as a resource (CustomSkinLoader)
-     * otherwise fall back to "version 0". This is the installer's `client-<neoform>-extra.jar` (version.json and
-     * assets, zero classes), so it exposes the resource without adding a second `minecraft` module. Null for
+     * otherwise fall back to "version 0". The loader names it
+     * ([dev.hivens.launch.api.loader.LoaderStart.clientResources]), so it exposes the resource without adding a second `minecraft` module. Null for
      * legacy and vanilla, which already carry the full client on `-cp`.
      */
     val clientResourcesJar: Path? = null,
@@ -60,6 +61,8 @@ data class ResolvedRuntime(
     val hasWindow: Boolean = true,
     /** The folder with the assets under their own names, for a version that reads them so. Null where they are read by hash. */
     val namedAssets: Path? = null,
+    /** What is peculiar to starting it, as its loader answers. Nothing for vanilla. */
+    val start: LoaderStart = LoaderStart(),
 )
 
 /**

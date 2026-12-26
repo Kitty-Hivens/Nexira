@@ -57,10 +57,10 @@ class ModRoster(
      * placed the build. The caller holds [DirectoryLock] for [clientDir].
      *
      * Runs after the download rather than before it: the same end state, without a window in which the
-     * instance holds neither the old content nor the new.
+     * instance holds neither the old content nor the new. [carried] is as [enforce] has it.
      */
-    fun prune(clientDir: Path, expected: Map<String, String>) {
-        val _ = sweep(clientDir, expected.keys, expected)
+    fun prune(clientDir: Path, expected: Map<String, String>, carried: CarriedLibraries?) {
+        val _ = sweep(clientDir, expected.keys, expected, carried)
     }
 
     /**
@@ -79,8 +79,11 @@ class ModRoster(
      *
      * A file whose name is expected and whose content is not is not deleted, the verdict fails. Removing
      * it mid-launch would leave the pack incomplete, and the repair path is what puts it right.
+     *
+     * [carried] is how the instance's loader unpacks the libraries its mods carry, null for one that unpacks none.
+     * It lets in nothing but the copies the pack's own jars hold, byte for byte.
      */
-    suspend fun enforce(clientDir: Path, expected: Map<String, String>? = null): RosterVerdict = withContext(Dispatchers.IO) {
+    suspend fun enforce(clientDir: Path, expected: Map<String, String>?, carried: CarriedLibraries?): RosterVerdict = withContext(Dispatchers.IO) {
         // The baseline outranks the roster file wherever it exists. Both answer
         // "which names belong here", but only one of them also answers "and with
         // which bytes", and only one of them lives somewhere its subject cannot
@@ -91,7 +94,7 @@ class ModRoster(
             return@withContext RosterVerdict(verified = false)
         }
         val sweep = DirectoryLock.withLock(clientDir) {
-            sweep(clientDir, roster, expected.orEmpty())
+            sweep(clientDir, roster, expected.orEmpty(), carried)
         }
         if (sweep.blocked.isNotEmpty()) {
             log.warn(
@@ -137,14 +140,14 @@ class ModRoster(
      * Takes no lock. A switch landing mid-scan can only move a jar between its two names, and both are
      * expected, so it cannot make up a finding.
      */
-    suspend fun inspect(clientDir: Path, expected: Map<String, String>? = null): RosterInspection =
+    suspend fun inspect(clientDir: Path, expected: Map<String, String>?, carried: CarriedLibraries?): RosterInspection =
         withContext(Dispatchers.IO) {
             val roster = expected?.keys ?: read(clientDir)
             if (roster.isEmpty()) {
                 log.warn("mods inspect: no roster for {}, nothing to hold it to", clientDir.fileName)
                 return@withContext RosterInspection(checkable = false)
             }
-            val walk = foreignEntries(clientDir, roster, expected.orEmpty(), loaderAtWork = true)
+            val walk = foreignEntries(clientDir, roster, expected.orEmpty(), carried, loaderAtWork = true)
             val digests = if (expected == null) DigestScan() else digestScan(clientDir, expected)
             RosterInspection(
                 foreign = walk.foreign.map { (_, relText) -> relText }.sorted(),
@@ -282,7 +285,7 @@ class ModRoster(
      * unreadable and kept.
      *
      * In the version folder a file under a name a rostered jar declares as a
-     * `ContainedDeps` is the pack's when its bytes are the copy that jar carries,
+     * library it carries, see [CarriedLibraries], is the pack's when its bytes are the copy that jar carries,
      * see [unpackedFrom]. The name alone vouched for any bytes put under it.
      * [loaderAtWork] is the reading of a running game, whose loader may be writing
      * such a file at that moment: what it has written so far is the start of the
@@ -300,7 +303,8 @@ class ModRoster(
     private fun foreignEntries(
         clientDir: Path,
         expected: Set<String>,
-        digests: Map<String, String> = emptyMap(),
+        digests: Map<String, String>,
+        carried: CarriedLibraries? = null,
         strict: Boolean = false,
         ownPaths: Set<String> = emptySet(),
         loaderAtWork: Boolean = false,
@@ -313,7 +317,7 @@ class ModRoster(
         // judged, because building it opens every rostered jar to read one
         // manifest. An instance with nothing under a subdirectory, which is
         // almost all of them, never pays for it.
-        val unpacked by lazy { if (strict) emptyMap() else unpackedDepCarriers(modsDir, expected) }
+        val unpacked by lazy { if (strict || carried == null) emptyMap() else carriers(modsDir, expected, carried) }
         val byCase by lazy { expected.groupBy { it.lowercase(Locale.ROOT) } }
         Files.walk(modsDir).use { stream ->
             stream.sorted(Comparator.reverseOrder()).forEach { p ->
@@ -373,8 +377,8 @@ class ModRoster(
                         // The version directory is read by the loader, so the same
                         // standard as the top level applies, answered by the pack's
                         // own contents. Either it is the copy a jar the roster vouches
-                        // for carries under a name it declares, which is how FML lays
-                        // out a `ContainedDeps`, and that jar's own bytes are held to
+                        // for carries under a name it declares, which is how a loader lays
+                        // out what its mods carry, and that jar's own bytes are held to
                         // the pack's digests. Or the file IS one of the pack's mods,
                         // moved down here by something that runs at startup:
                         // CodeChickenCore's dependency loader relocates what it
@@ -384,10 +388,9 @@ class ModRoster(
                         // will not open is neither: it stays, and the instance
                         // stays unchecked, the way an unreadable top-level jar does.
                         val name = p.fileName.toString()
-                        val carried = unpacked[name].orEmpty()
-                            .map { carrier -> unpackedFrom(carrier, p, rel, name, loaderAtWork) }
+                        val copied = (if (carried == null) emptyList() else unpacked[name].orEmpty().map { unpackedFrom(it, carried, p, rel, name, loaderAtWork) })
                             .let { found -> found.firstOrNull { it == Relocation.PACK_MOD } ?: found.firstOrNull { it == Relocation.UNREADABLE } }
-                        when (carried ?: relocation(p, rel, name, digests)) {
+                        when (copied ?: relocation(p, rel, name, digests)) {
                             Relocation.PACK_MOD -> true
                             Relocation.NOT_PACK_MOD -> false
                             Relocation.UNREADABLE -> {
@@ -445,7 +448,7 @@ class ModRoster(
 
     /**
      * The file names the rostered jars in `mods/` declare they carry inside
-     * themselves, which FML unpacks a level down once the game is running, each
+     * themselves, as [carried] has it, which the loader unpacks a level down once the game is running, each
      * with the jars that declare it.
      *
      * Only jars the roster names are asked. A jar that is itself foreign has no
@@ -459,14 +462,14 @@ class ModRoster(
      * different build of the carrier gets that build's names, and the previous
      * build's unpacked files stop being declared and are swept on the next pass.
      */
-    private fun unpackedDepCarriers(modsDir: Path, expected: Set<String>): Map<String, List<Path>> {
+    private fun carriers(modsDir: Path, expected: Set<String>, carried: CarriedLibraries): Map<String, List<Path>> {
         val carriers = mutableMapOf<String, MutableList<Path>>()
         Files.newDirectoryStream(modsDir).use { entries ->
             for (entry in entries) {
                 if (!Files.isRegularFile(entry)) continue
                 val name = entry.fileName.toString()
                 if (name !in expected || !ModArchives.isLoadable(name)) continue
-                ModArchives.containedDeps(entry).forEach { carriers.getOrPut(it) { mutableListOf() }.add(entry) }
+                ModArchives.carriedNames(entry, carried).forEach { carriers.getOrPut(it) { mutableListOf() }.add(entry) }
             }
         }
         return carriers
@@ -478,10 +481,10 @@ class ModRoster(
      * the copy, since the loader may be writing it out right now. A file or a carrier that will not open is
      * answered as unreadable, never as foreign, for the reason [relocation] gives.
      */
-    private fun unpackedFrom(carrier: Path, file: Path, rel: Path, name: String, loaderAtWork: Boolean): Relocation {
+    private fun unpackedFrom(carrier: Path, carried: CarriedLibraries, file: Path, rel: Path, name: String, loaderAtWork: Boolean): Relocation {
         val match = runCatching {
             fileOpRetry("roster unpacked $name") {
-                ModArchives.readContained(carrier, name) { packed -> openForDigest(file).use { written -> compareCopy(written, packed) } }
+                ModArchives.readCarried(carrier, name, carried) { packed -> openForDigest(file).use { written -> compareCopy(written, packed) } }
             }
         }.onFailure {
             log.warn("mods roster: {} would not open to be compared with {}, kept and left unchecked: {}", rel.joinToString("/"), carrier.fileName, it.toString())
@@ -590,10 +593,11 @@ class ModRoster(
         clientDir: Path,
         expected: Set<String>,
         digests: Map<String, String>,
+        carried: CarriedLibraries?,
     ): Sweep {
         val removed = mutableListOf<String>()
         val blocked = mutableListOf<String>()
-        val walk = foreignEntries(clientDir, expected, digests)
+        val walk = foreignEntries(clientDir, expected, digests, carried)
         for ((path, relText) in walk.foreign) {
             // An unpacked mod is reported and left where it is. Deleting a tree the
             // launcher did not create is a different kind of act from dropping a

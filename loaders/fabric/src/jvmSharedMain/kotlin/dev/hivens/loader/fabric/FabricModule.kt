@@ -2,6 +2,8 @@ package dev.hivens.loader.fabric
 
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderLook
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
 import dev.hivens.module.ApiVersion
@@ -39,12 +41,35 @@ internal abstract class FabricLike(
 ) : LoaderContribution {
     override val loader: String get() = id
 
+    /** Legacy Fabric is Fabric for older versions of the game and wears its mark. */
+    override val look: LoaderLook get() = FABRIC_LOOK
+
+    /** The mods it reads, and what Fabric Loader and each of its forks answers itself, MixinExtras among it. */
+    override fun mods(mcVersion: String): LoaderMods =
+        LoaderMods(builds = listOf(loader), manifests = listOf("fabric"), satisfies = FABRIC_IDS)
+
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver =
         FabricLikeResolver(setup, loaderId = loader, metaBaseUrl = metaBaseUrl)
 }
 
-internal object FabricLoader : FabricLike("fabric", "Fabric", FabricLikeResolver.FABRIC_META, rank = 30)
+internal object FabricLoader : FabricLike("fabric", "Fabric", FabricLikeResolver.FABRIC_META, rank = 30) {
+    /** A `.mrpack` names it so. */
+    override val alsoCalled: Set<String> = setOf("fabric-loader")
+}
 
-internal object QuiltLoader : FabricLike("quilt", "Quilt", FabricLikeResolver.QUILT_META, rank = 40)
+internal object QuiltLoader : FabricLike("quilt", "Quilt", FabricLikeResolver.QUILT_META, rank = 40) {
+    override val look: LoaderLook get() = QUILT_LOOK
+
+    /** A `.mrpack` names it so. */
+    override val alsoCalled: Set<String> = setOf("quilt-loader")
+
+    override fun mods(mcVersion: String): LoaderMods = LoaderMods(
+        builds = listOf("quilt", "fabric"),
+        manifests = listOf("quilt", "fabric"),
+        satisfies = FABRIC_IDS + setOf("quilt_loader", "quilt-loader"),
+    )
+}
 
 internal object LegacyFabricLoader : FabricLike("legacy-fabric", "Legacy Fabric", FabricLikeResolver.LEGACY_FABRIC_META, rank = 50)
+
+private val FABRIC_IDS = setOf("fabricloader", "fabric-loader", "mixinextras")

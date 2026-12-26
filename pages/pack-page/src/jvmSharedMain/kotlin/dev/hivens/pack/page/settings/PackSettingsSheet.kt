@@ -337,10 +337,11 @@ private fun SheetHeader(
  * version. The loader version is the part nothing else on screen showed, and the
  * one a player needs to say which build of the loader a crash came from.
  */
+@Composable
 internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
     val loader = m.loaderName
         .takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
-        ?.let(::loaderLabel)
+        ?.let { loaderLabel(it) }
     return when {
         loader == null -> s.text("packSettingsRuntimeVanilla", m.minecraftVersion)
         m.loaderVersion.isBlank() -> s.text("packSettingsRuntimeLine", loader, m.minecraftVersion)

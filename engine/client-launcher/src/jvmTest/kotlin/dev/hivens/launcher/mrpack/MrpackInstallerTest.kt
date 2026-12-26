@@ -1,5 +1,8 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.pack.content.InstanceState
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.ResourcePackChoice
@@ -69,19 +72,28 @@ class MrpackInstallerTest {
 
     // -- pure helpers ---------------------------------------------------------
 
+    /** Two loaders as modules bring them, one of which the format calls by another name. */
+    private val brought = object : LoadersBrought {
+        override fun resolver(loader: String, mcVersion: String): LoaderResolver? = null
+        override fun choices(mcVersion: String): List<LoaderChoice> = all()
+        override fun all(): List<LoaderChoice> = listOf(
+            LoaderChoice("neoforge", "NeoForge", "test"),
+            LoaderChoice("unheard", "Unheard", "test", alsoCalled = setOf("unheard-loader")),
+        )
+    }
+
     private fun bareInstaller(): MrpackInstaller {
         val dead = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }
-        val provisioner = RuntimeProvisioner(tempDir("libs"), tempDir("assets"), dead, testTransferEngine(dead), json)
+        val provisioner = RuntimeProvisioner(tempDir("libs"), tempDir("assets"), dead, testTransferEngine(dead), json, loaderRegistry = LoaderRegistry(brought))
         return MrpackInstaller(testTransferEngine(dead), json, fakeJava, provisioner, FakeRepository(), tempDir("data"))
     }
 
     @Test
-    fun `resolveLoader maps modrinth dependency keys to registry ids`() {
+    fun `resolveLoader asks the loaders brought in which of them a dependency names`() {
         val it = bareInstaller()
         assertEquals("neoforge" to "21.1.1", it.resolveLoader(mapOf("minecraft" to "1.21.1", "neoforge" to "21.1.1")))
-        assertEquals("forge" to "47.2.0", it.resolveLoader(mapOf("forge" to "47.2.0")))
-        assertEquals("fabric" to "0.16.0", it.resolveLoader(mapOf("fabric-loader" to "0.16.0")))
-        assertEquals("quilt" to "0.26.0", it.resolveLoader(mapOf("quilt-loader" to "0.26.0")))
+        assertEquals("unheard" to "0.16.0", it.resolveLoader(mapOf("minecraft" to "1.21.1", "unheard-loader" to "0.16.0")))
+        assertEquals("absent-loader" to "1.0", it.resolveLoader(mapOf("minecraft" to "1.21.1", "absent-loader" to "1.0")), "refused by name, never taken for vanilla")
         assertEquals(null to "", it.resolveLoader(mapOf("minecraft" to "1.20.1")))
     }
 

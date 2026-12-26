@@ -148,6 +148,31 @@ class ExampleSignIn : AuthProvider {
 
 В `kept` вам отдают сохранённые сессии ваших аккаунтов и ничьих больше. Идентификатор, который принёс вкомпилированный модуль, занят, а из двух модулей с одним идентификатором его держит первый. Аккаунт переживает модуль, с которым пришёл: он остаётся в списке, никем не играет, и его можно удалить.
 
+## Загрузчики модов
+
+Загрузчик модов приносит модуль, и в самом лаунчере по имени не назван ни один. Чтобы принести свой, назовите в манифесте `nexira.launch`, собирайтесь с `:engine:launch-api` и реализуйте `LoaderContribution`:
+
+```kotlin
+class Unheard : LoaderContribution {
+    override val id = "unheard"
+    override val label = "Unheard"      // имя, как он пишет себя сам
+    override val loader = "unheard"     // имя, под которым он записан в сборке, навсегда
+
+    override val alsoCalled = setOf("unheard-loader")      // в .mrpack
+    override val look = LoaderLook(0xFF7FB2A0)
+
+    // Кроме своих запускает моды Fabric и сам закрывает свой API
+    override fun mods(mcVersion: String) =
+        LoaderMods(builds = listOf("unheard", "fabric"), manifests = listOf("fabric"), satisfies = setOf("unheard_api"))
+
+    override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = UnheardResolver(setup)
+}
+```
+
+и перечислите его в `META-INF/services/dev.hivens.launch.api.loader.LoaderContribution`. Сборки на нём запускаются, каталог предлагает им подходящие версии модов, лаунчер проверяет, чего модам не хватает, и показывает имя, знак и цвет. Резолвер говорит, что должно лежать на диске и как стартует игра, а библиотеки сам не скачивает. У всего, кроме имён и `open`, есть значение по умолчанию «ничего особенного», а каждый ответ разобран в [README launch-api](https://github.com/Kitty-Hivens/Nexira/blob/dev/engine/launch-api/README.ru.md).
+
+Манифест внутри мода читается, если он от Forge, NeoForge, Fabric или Quilt. Чего мод требует в манифесте другого формата, неизвестно.
+
 ## Установка во время работы
 
 ```kotlin

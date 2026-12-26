@@ -39,6 +39,8 @@ kotlin {
                 implementation(project(":kernel:widget-api"))
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:places-api"))
+                implementation(project(":modules:i18n-api"))
+                implementation(project(":engine:launch-api"))
                 implementation(project(":ui:pixel-ui"))
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)

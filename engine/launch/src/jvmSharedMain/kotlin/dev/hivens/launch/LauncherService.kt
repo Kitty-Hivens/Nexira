@@ -1,6 +1,7 @@
 package dev.hivens.launch
 
 import dev.hivens.launch.ILauncherService
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.packs.api.InstanceRuntime
@@ -112,7 +113,8 @@ class LauncherService(
         // Before a Java is fetched for a game that cannot start on it.
         if (!resolved.hasLwjglNatives) {
             log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })
-            throw PackPrepBlocked(LaunchError.NoNatives)
+            // The one the pack runs on already is no way out of it.
+            throw PackPrepBlocked(LaunchError.NoNatives(runtimeProvisioner.loaders.movingToLwjgl3(mcVersion) - manifest.loaderName.trim().lowercase()))
         }
         if (!resolved.hasWindow) {
             log.error("Not starting {}: {} opens its window through a library that is not among {}", displayName, mcVersion, resolved.natives.map { it.fileName })
@@ -156,24 +158,25 @@ class LauncherService(
         // crash that names the mod only in its report, if at all.
         warnAboutDependencies(clientRootPath, manifest.loaderName, mcVersion, onLog)
 
-        // 4b. FML's loading screen, set for this launch and put back when the game
+        // 4b. The loader's loading screen, set for this launch and put back when the game
         // exits. A config that could not be written leaves the screen as the pack
         // had it, which is a risk to this launch on Wayland but no reason to
         // refuse it.
         val earlyScreen = EarlyLoadingScreen.enforced(runtime.earlyLoadingScreen)
         val restoreScreen = {
             runCatching { EarlyLoadingScreen.restore(clientRootPath) }
-                .onFailure { log.warn("Could not put config/fml.toml back for {}", displayName, it) }
+                .onFailure { log.warn("Could not put the config of the loading screen back for {}", displayName, it) }
             Unit
         }
-        if (earlyScreen != null && EarlyLoadingScreen.configurableIn(resolved)) {
-            runCatching { EarlyLoadingScreen.prepare(clientRootPath, earlyScreen) }
+        val screen = resolved.start.loadingScreen
+        if (earlyScreen != null && screen != null) {
+            runCatching { EarlyLoadingScreen.prepare(clientRootPath, screen, earlyScreen) }
                 .onSuccess { changed ->
-                    if (changed) onLog("Loader loading screen set to ${if (earlyScreen) "on" else "off"} in config/fml.toml for this launch", LauncherLogType.INFO)
+                    if (changed) onLog("Loader loading screen set to ${if (earlyScreen) "on" else "off"} in its config for this launch", LauncherLogType.INFO)
                 }
                 .onFailure {
                     log.warn("Could not set the loader loading screen for {}", displayName, it)
-                    onLog("Could not write config/fml.toml: ${it.message}", LauncherLogType.WARN)
+                    onLog("Could not write the config of the loader's loading screen: ${it.message}", LauncherLogType.WARN)
                 }
         } else {
             restoreScreen()
@@ -284,9 +287,9 @@ class LauncherService(
 
     private data class AdaptiveLaunch(val memoryMb: Int, val agentJar: Path?, val metricsOut: Path?)
 
-    /** Display label for `--version`, e.g. "Forge 1.12.2" / "Fabric 1.20.1". */
+    /** What the game is told it is, for `--version`: the loader as it writes itself, "NeoForge 1.21.1", or its id where it has no name. */
     private fun packVersionLabel(loaderName: String, mcVersion: String): String {
-        val loader = loaderName.trim().ifEmpty { "Minecraft" }.replaceFirstChar { it.uppercaseChar() }
+        val loader = if (LoaderRegistry.isVanilla(loaderName)) "Minecraft" else runtimeProvisioner.loaders.called(loaderName)?.label ?: loaderName.trim()
         return "$loader $mcVersion"
     }
 

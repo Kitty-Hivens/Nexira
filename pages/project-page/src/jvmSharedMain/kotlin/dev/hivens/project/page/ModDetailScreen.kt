@@ -1,5 +1,6 @@
 package dev.hivens.project.page
 
+import dev.hivens.catalogue.kit.tagLabel
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
@@ -75,8 +76,6 @@ import dev.hivens.catalogue.kit.InstallChooser
 import dev.hivens.catalogue.kit.InstallNotes
 import dev.hivens.catalogue.kit.rememberProjectVisit
 import dev.hivens.catalogue.kit.rememberProjectPage
-import dev.hivens.catalogue.kit.categoryLabel
-import dev.hivens.catalogue.kit.kitWords
 import dev.hivens.pack.ui.kit.sourceName
 
 /**
@@ -311,7 +310,7 @@ internal fun Header(state: ProjectPageView) {
                     ) {
                         project.categories.forEach { name ->
                             NxMetaChip(
-                                kitWords().categoryLabel(name),
+                                tagLabel(name),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(project.projectType, state.packId, ProjectTag.Category(name)),
                             )

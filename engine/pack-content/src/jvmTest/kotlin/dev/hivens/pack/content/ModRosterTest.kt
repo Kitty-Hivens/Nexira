@@ -32,6 +32,11 @@ class ModRosterTest {
     private fun sha1Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
 
+    /** An instance of a loader that unpacks as FML does, which is what these tests are about unless one says otherwise. */
+    private suspend fun ModRoster.enforce(clientDir: Path, expected: Map<String, String>? = null) = enforce(clientDir, expected, FML)
+
+    private suspend fun ModRoster.inspect(clientDir: Path, expected: Map<String, String>? = null) = inspect(clientDir, expected, FML)
+
     /** A pack of one required mod and one optional that is off, with the roster an install writes. */
     private fun installed(dir: Path) {
         Files.createDirectories(dir.resolve("mods"))
@@ -46,10 +51,10 @@ class ModRosterTest {
      * of it, its root unless told otherwise, holding [RUNTIME]. The other fixtures here are plain bytes under a `.jar`
      * name, which is all a name comparison ever needed.
      */
-    private fun jarDeclaring(vararg contained: String, under: String = ""): ByteArray {
+    private fun jarDeclaring(vararg contained: String, under: String = "", attribute: String = "ContainedDeps"): ByteArray {
         val manifest = Manifest().apply {
             mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
-            if (contained.isNotEmpty()) mainAttributes.putValue("ContainedDeps", contained.joinToString(" "))
+            if (contained.isNotEmpty()) mainAttributes.putValue(attribute, contained.joinToString(" "))
         }
         val out = ByteArrayOutputStream()
         JarOutputStream(out, manifest).use { jar ->
@@ -371,6 +376,24 @@ class ModRosterTest {
         assertTrue(verdict.removed.isEmpty(), "the loader unpacked these out of a jar the pack vouches for")
         assertTrue(Files.exists(dir.resolve("mods/1.12.2/scala-library-2.11.1.jar")))
         assertTrue(Files.exists(dir.resolve("mods/1.12.2/scala-reflect-2.11.1.jar")))
+    }
+
+    /** How a loader lays its libraries out is its own to say, and what it says lets in the copies of the pack's jars and nothing else. */
+    @Test
+    fun `a loader nobody here has heard of has its unpacked libraries kept by their bytes`() = runTest {
+        val dir = tempDir("unheard")
+        Files.createDirectories(dir.resolve("mods/1.21.1"))
+        val mod = jarDeclaring("lib.jar", "swapped.jar", under = "carried/", attribute = "Unheard-Libraries")
+        Files.write(dir.resolve("mods/mod.jar"), mod)
+        Files.write(dir.resolve("mods/1.21.1/lib.jar"), RUNTIME)
+        Files.write(dir.resolve("mods/1.21.1/swapped.jar"), "CHEAT".toByteArray())
+        val baseline = mapOf("mod.jar" to sha1Hex(mod))
+        val unheard = CarriedLibraries("Unheard-Libraries", listOf("carried/"))
+
+        assertEquals(listOf("1.21.1/swapped.jar"), roster.inspect(dir, baseline, unheard).foreign)
+        assertEquals(listOf("1.21.1/swapped.jar"), roster.enforce(dir, baseline, unheard).removed)
+
+        assertEquals(listOf("1.21.1/lib.jar"), roster.enforce(dir, baseline, null).removed, "a loader that unpacks nothing put nothing there")
     }
 
     /** The name a jar declares is no warrant for whatever bytes sit under it. */
@@ -740,5 +763,7 @@ class ModRosterTest {
     private companion object {
         /** What a jar built by [jarDeclaring] carries under each name it declares. */
         val RUNTIME = "RUNTIME".toByteArray()
+
+        val FML = CarriedLibraries("ContainedDeps", listOf("", "META-INF/libraries/"))
     }
 }

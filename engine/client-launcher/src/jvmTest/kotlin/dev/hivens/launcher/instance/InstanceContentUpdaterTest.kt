@@ -183,7 +183,7 @@ class InstanceContentUpdaterTest {
         assertContentEquals(oldLib, Files.readAllBytes(dir.resolve("mods/lib-1.jar")), "the library is left as it was")
 
         val items = InstanceContentScanner().scan(dir).filter { it.kind == ContentKind.Mod }
-        val outcome = updater.check(dir, items, sourceOf = { source }, mcVersion = "1.21.1", loader = "neoforge", force = true)
+        val outcome = updater.check(dir, items, sourceOf = { source }, mcVersion = "1.21.1", runs = listOf("neoforge"), force = true)
         val libRef = ContentRef(ContentKind.Mod, "lib-1.jar")
         val behind = outcome.behind.getValue(libRef)
         assertEquals("lib-2", behind.pinned.id)
@@ -220,7 +220,7 @@ class InstanceContentUpdaterTest {
         suspend fun check(ownLib: Boolean = true): InstanceContentUpdater.CheckOutcome {
             val mods = InstanceContentScanner().scan(dir).filter { it.kind == ContentKind.Mod }
             val owned = if (ownLib) mods else mods.filter { it.fileName != "lib-1.jar" }
-            return updater.check(dir, owned, sourceOf = { source }, mcVersion = "1.21.1", loader = "neoforge", force = true, context = mods)
+            return updater.check(dir, owned, sourceOf = { source }, mcVersion = "1.21.1", runs = listOf("neoforge"), force = true, context = mods)
         }
 
         val libRef = ContentRef(ContentKind.Mod, "lib-1.jar")
@@ -257,11 +257,11 @@ class InstanceContentUpdaterTest {
     fun `where nobody is to be asked about a kind nothing is offered and the check is whole`() = runTest {
         val world = PinWorld(offerLib15 = true)
         val items = InstanceContentScanner().scan(world.dir)
-        val outcome = world.updater.check(world.dir, items, sourceOf = { null }, mcVersion = "1.21.1", loader = "neoforge", force = true)
+        val outcome = world.updater.check(world.dir, items, sourceOf = { null }, mcVersion = "1.21.1", runs = listOf("neoforge"), force = true)
         assertTrue(outcome.complete)
         assertTrue(outcome.updates.isEmpty() && outcome.behind.isEmpty())
 
-        val asked = world.updater.check(world.dir, items, sourceOf = { world.source }, mcVersion = "1.21.1", loader = "neoforge")
+        val asked = world.updater.check(world.dir, items, sourceOf = { world.source }, mcVersion = "1.21.1", runs = listOf("neoforge"))
         assertTrue(world.libRef in asked.updates, "a source switched on since is asked, and the empty answer is not given again")
     }
 }

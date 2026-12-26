@@ -331,7 +331,9 @@ class ModPageRenderTest {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                     NxSurface(kind = SurfaceKind.Card, modifier = Modifier.fillMaxSize()) {
-                        VersionsPane(pageState, onOpenVersion = {}, onReload = {}, modifier = Modifier.fillMaxSize())
+                        CompositionLocalProvider(LocalSourceRegistry provides remember { SourceRegistry() }) {
+                            VersionsPane(pageState, onOpenVersion = {}, onReload = {}, modifier = Modifier.fillMaxSize())
+                        }
                     }
                 }
             }

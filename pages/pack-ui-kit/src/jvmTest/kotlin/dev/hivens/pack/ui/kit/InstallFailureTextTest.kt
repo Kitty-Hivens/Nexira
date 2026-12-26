@@ -9,9 +9,9 @@ import kotlin.test.assertTrue
 class InstallFailureTextTest {
 
     @Test
-    fun `a refused loader is named the way it writes itself, in every shipped language`() {
+    fun `a refused loader is named in every shipped language`() {
         for (language in listOf("en", "ru", "de", "ja")) {
-            val said = kitStrings(language).installFailure("neoforge")
+            val said = kitStrings(language).installFailure("NeoForge")
             assertTrue("NeoForge" in said, "$language: $said")
             assertFalse("{0}" in said, "$language: $said")
         }

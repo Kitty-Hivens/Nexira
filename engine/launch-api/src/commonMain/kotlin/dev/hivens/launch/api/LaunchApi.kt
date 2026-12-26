@@ -37,6 +37,8 @@ object LaunchApi {
      * 1.4: `LoaderRefused`, which a loader throws where the device cannot install it.
      * 1.5: `RuntimeChoices`, the versions of Minecraft and the loaders a pack can be made with and the Java they take, and
      *    `LoaderResolver.knownJava`. A loader's `version.json` is read for the Java it names.
+     * 1.6: what is peculiar to a loader is its own answer: `LoaderMods`, `LoaderStart`, `ScreenSwitch` and `LoaderLook`, with
+     *    `LaunchKeys.Loaders`, the loaders brought in, for whoever names and draws one.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 5)
+    val VERSION: ApiVersion = ApiVersion(1, 6)
 }

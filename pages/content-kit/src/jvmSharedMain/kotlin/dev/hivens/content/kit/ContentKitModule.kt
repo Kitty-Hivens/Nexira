@@ -4,6 +4,7 @@ import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
@@ -39,6 +40,8 @@ object ContentKitModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,
+        // The mark of a loader, brought with it.
+        LaunchApi.ID to LaunchApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

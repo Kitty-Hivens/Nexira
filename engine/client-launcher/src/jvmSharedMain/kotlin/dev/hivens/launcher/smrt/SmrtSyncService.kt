@@ -1,6 +1,7 @@
 package dev.hivens.launcher.smrt
 
 import dev.hivens.core.smrt.contents
+import dev.hivens.pack.content.CarriedLibraries
 import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.PendingVariants
 import dev.hivens.pack.content.InstanceState
@@ -45,6 +46,8 @@ import java.nio.file.StandardCopyOption
 class SmrtSyncService(
     private val modrinth: ModrinthClient,
     private val transfers: TransferEngine,
+    /** How a loader unpacks the libraries its mods carry, null for one that unpacks none. */
+    private val carriedBy: (loader: String?, mcVersion: String) -> CarriedLibraries?,
     /** What `mods/` is held to once a pack is placed. */
     private val roster: ModRoster = ModRoster(),
 ) {
@@ -132,7 +135,7 @@ class SmrtSyncService(
             // SC laid mods out under mods/<mcversion>/ and a duplicate coremod loaded
             // twice. Since the sweep only ever removes archives the manifest does not
             // name, the migration case needs nothing extra.
-            roster.prune(clientDir, digestsOf(manifest))
+            roster.prune(clientDir, digestsOf(manifest), carriedBy(manifest.loader.name, manifest.minecraft.version))
 
             writeSourceMarker(marker, SOURCE_MIRROR)
             roster.write(clientDir, digestsOf(manifest).keys)

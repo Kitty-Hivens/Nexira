@@ -22,13 +22,14 @@ internal class PackNotices(
     private val packs: PackRepository,
     private val iconOf: (PackInstance) -> String?,
     private val strings: () -> Strings,
+    private val loaderName: (String) -> String,
     private val scope: CoroutineScope,
 ) {
     private val started = AtomicBoolean(false)
 
     fun postOn(board: Notices) {
         if (!started.compareAndSet(false, true)) return
-        InstallNotices(installs, board, strings).start(scope)
+        InstallNotices(installs, board, strings, loaderName).start(scope)
         UpdateNotices(updates, lookedAt, packs, board, iconOf, strings).start(scope)
     }
 }

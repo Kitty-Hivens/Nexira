@@ -49,7 +49,8 @@ interface InstallWork {
 
     suspend fun packOf(id: String): PackInstance?
 
-    val instancesDir: Path
+    /** [pack] as somewhere to install into, with the loaders whose builds it runs. */
+    fun destinationOf(pack: PackInstance): ContentDestination.Pack
 }
 
 /** How the packs module makes a pack: its commands and what it says of the packs being added. */
@@ -210,8 +211,8 @@ class InstallChoices(
                     edit(opened) { it.copy(newPack = NewPackState.Installing) }
                     val pack = withContext(Dispatchers.IO) { launcher.packOf(end.packId) }
                         ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
-                    val target = ContentDestination.Pack.of(pack, launcher.instancesDir)
-                    val build = chooseBuild(builds, target.mcVersion, target.loader)
+                    val target = launcher.destinationOf(pack)
+                    val build = chooseBuild(builds, target.mcVersion, target.runs)
                         ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
                     val outcome = withContext(Dispatchers.IO) { launcher.install(target.dir, from, build, target.mcVersion, target.loader) }
                     edit(opened) {

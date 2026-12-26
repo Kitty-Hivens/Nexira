@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import dev.hivens.background.api.BackgroundKeys
+import dev.hivens.i18n.api.strings
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackView
@@ -44,6 +46,7 @@ fun PacksBookWidget() {
     val stop = rememberScopedCommand(PackKeys.StopPack)
     val open = rememberScopedCommand(PlacesKeys.Open)
     val board = rememberScopedSource(BackgroundKeys.Ledges).valueOrNull()
+    val loaders = rememberScopedSource(LaunchKeys.Loaders).valueOrNull().orEmpty().associate { it.loader to strings(it.brought).text(it.label) }
     val words = WORDS.associateWith { widgetLabel(BOOK, it) }
     fun word(key: String) = words[key] ?: key
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -72,7 +75,7 @@ fun PacksBookWidget() {
                 packs.drop(page * PER_PAGE).take(PER_PAGE).forEachIndexed { k, pack ->
                     val state = launches[pack.id]
                     PackEntry(
-                        pack.name, pack.packVersion.orEmpty(), gameOf(pack), tintOf(pack.id), page * PER_PAGE + k, scale,
+                        pack.name, pack.packVersion.orEmpty(), gameOf(pack, loaders), tintOf(pack.id), page * PER_PAGE + k, scale,
                         pick = pickOf(state, ::word),
                         onPick = { if (state == PackLaunch.Running) stop?.invoke(pack.id) else if (state == null || state == PackLaunch.Failed) launch?.invoke(pack.id) },
                         modifier = Modifier.padding(bottom = dp(7)),
@@ -93,8 +96,12 @@ internal fun pickOf(state: PackLaunch?, word: (String) -> String): String = when
     PackLaunch.Failed -> word(PacksPlaceWords.FAILED)
 }
 
-/** The game a pack runs on: its Minecraft version and its loader, where they are known. */
-internal fun gameOf(pack: PackView): String = listOfNotNull(pack.gameVersion, pack.loader?.replaceFirstChar(Char::titlecase)).joinToString(" ")
+/**
+ * The game a pack runs on: its Minecraft version and its loader by its name in [loaders], or by its id where nothing
+ * brought it in. A pack with no loader has its version alone.
+ */
+internal fun gameOf(pack: PackView, loaders: Map<String, String>): String =
+    listOfNotNull(pack.gameVersion, pack.loader?.lowercase()?.takeIf { it != VANILLA }?.let { loaders[it] ?: it }).joinToString(" ")
 
 /** A colour of its own for a pack's little picture, the same for the same pack every time. */
 internal fun tintOf(id: String): Color {
@@ -105,6 +112,7 @@ internal fun tintOf(id: String): Color {
 /** The most recently played first, then the newest. */
 private val RecentFirst = compareByDescending<PackView> { it.lastPlayedEpochSecond }.thenByDescending { it.createdAtEpochSecond }
 
+private const val VANILLA = "vanilla"
 private const val PER_PAGE = 4
 private val BOOK = WidgetKind(PacksPlaceModule.BOOK)
 private val WORDS = listOf(

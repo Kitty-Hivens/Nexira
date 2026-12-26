@@ -49,9 +49,11 @@ public final class dev/hivens/launch/api/LaunchKeys {
 	public static final field DEFAULTS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/launch/api/LaunchKeys;
 	public static final field LAUNCH_ID Ljava/lang/String;
+	public static final field LOADERS_ID Ljava/lang/String;
 	public static final field UPDATE_DEFAULTS_ID Ljava/lang/String;
 	public final fun getDefaults ()Ldev/hivens/scope/SourceKey;
 	public final fun getLaunch ()Ldev/hivens/scope/SourceKey;
+	public final fun getLoaders ()Ldev/hivens/scope/SourceKey;
 	public final fun getUpdateDefaults ()Ldev/hivens/scope/CommandKey;
 }
 
@@ -131,6 +133,8 @@ public abstract interface class dev/hivens/launch/api/RuntimeChoices {
 	public static synthetic fun javaMajor$default (Ldev/hivens/launch/api/RuntimeChoices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun loaderVersions (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun loaders (Ljava/lang/String;)Ljava/util/List;
+	public abstract fun loadingScreen (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch;
+	public abstract fun mods (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/LoaderMods;
 }
 
 public final class dev/hivens/launch/api/RuntimeChoices$DefaultImpls {
@@ -154,35 +158,49 @@ public final class dev/hivens/launch/api/loader/LibrarySpec {
 }
 
 public final class dev/hivens/launch/api/loader/LoaderChoice {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Set;Ldev/hivens/launch/api/loader/LoaderLook;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Set;Ldev/hivens/launch/api/loader/LoaderLook;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/launch/api/loader/LoaderChoice;
-	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderChoice;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderChoice;
+	public final fun component5 ()Ljava/util/Set;
+	public final fun component6 ()Ldev/hivens/launch/api/loader/LoaderLook;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Set;Ldev/hivens/launch/api/loader/LoaderLook;)Ldev/hivens/launch/api/loader/LoaderChoice;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderChoice;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Set;Ldev/hivens/launch/api/loader/LoaderLook;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderChoice;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlsoCalled ()Ljava/util/Set;
 	public final fun getBrought ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getLoader ()Ljava/lang/String;
+	public final fun getLook ()Ldev/hivens/launch/api/loader/LoaderLook;
 	public final fun getNeedsVersion ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/hivens/launch/api/loader/LoaderContribution : dev/hivens/module/api/ModuleContribution {
+	public fun getAlsoCalled ()Ljava/util/Set;
 	public abstract fun getLoader ()Ljava/lang/String;
+	public fun getLook ()Ldev/hivens/launch/api/loader/LoaderLook;
 	public fun getNeedsVersion ()Z
 	public fun getRank ()I
+	public fun loadingScreen (Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch;
+	public fun mods (Ljava/lang/String;)Ldev/hivens/launch/api/loader/LoaderMods;
+	public fun movesToLwjgl3 (Ljava/lang/String;)Z
 	public abstract fun open (Ldev/hivens/services/LevelServices;Ldev/hivens/launch/api/loader/LoaderSetup;)Ldev/hivens/launch/api/loader/LoaderResolver;
 	public fun serves (Ljava/lang/String;)Z
 }
 
 public final class dev/hivens/launch/api/loader/LoaderContribution$DefaultImpls {
+	public static fun getAlsoCalled (Ldev/hivens/launch/api/loader/LoaderContribution;)Ljava/util/Set;
+	public static fun getLook (Ldev/hivens/launch/api/loader/LoaderContribution;)Ldev/hivens/launch/api/loader/LoaderLook;
 	public static fun getNeedsVersion (Ldev/hivens/launch/api/loader/LoaderContribution;)Z
 	public static fun getRank (Ldev/hivens/launch/api/loader/LoaderContribution;)I
 	public static fun getSettings (Ldev/hivens/launch/api/loader/LoaderContribution;)Ljava/util/List;
+	public static fun loadingScreen (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch;
+	public static fun mods (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Ldev/hivens/launch/api/loader/LoaderMods;
+	public static fun movesToLwjgl3 (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Z
 	public static fun serves (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Z
 }
 
@@ -202,6 +220,38 @@ public abstract interface class dev/hivens/launch/api/loader/LoaderKeep {
 	public abstract fun fileFor (Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
 	public abstract fun readText (Ljava/nio/file/Path;)Ljava/lang/String;
 	public abstract fun writeText (Ljava/nio/file/Path;Ljava/lang/String;)V
+}
+
+public final class dev/hivens/launch/api/loader/LoaderLook {
+	public fun <init> (JLjava/util/List;)V
+	public synthetic fun <init> (JLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (JLjava/util/List;)Ldev/hivens/launch/api/loader/LoaderLook;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderLook;JLjava/util/List;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderLook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()J
+	public final fun getMark ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderMods {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ldev/hivens/launch/api/loader/UnpackedLibraries;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ldev/hivens/launch/api/loader/UnpackedLibraries;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Ldev/hivens/launch/api/loader/UnpackedLibraries;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ldev/hivens/launch/api/loader/UnpackedLibraries;)Ldev/hivens/launch/api/loader/LoaderMods;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderMods;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ldev/hivens/launch/api/loader/UnpackedLibraries;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderMods;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilds ()Ljava/util/List;
+	public final fun getManifests ()Ljava/util/List;
+	public final fun getSatisfies ()Ljava/util/Set;
+	public final fun getUnpacks ()Ldev/hivens/launch/api/loader/UnpackedLibraries;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/launch/api/loader/LoaderProfile {
@@ -246,11 +296,13 @@ public abstract interface class dev/hivens/launch/api/loader/LoaderResolver {
 	public fun availableVersions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun knownJava (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Integer;
 	public abstract fun resolve (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun start (Ljava/lang/String;Ldev/hivens/launch/api/loader/LoaderProfile;)Ldev/hivens/launch/api/loader/LoaderStart;
 }
 
 public final class dev/hivens/launch/api/loader/LoaderResolver$DefaultImpls {
 	public static fun availableVersions (Ldev/hivens/launch/api/loader/LoaderResolver;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun knownJava (Ldev/hivens/launch/api/loader/LoaderResolver;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Integer;
+	public static fun start (Ldev/hivens/launch/api/loader/LoaderResolver;Ljava/lang/String;Ldev/hivens/launch/api/loader/LoaderProfile;)Ldev/hivens/launch/api/loader/LoaderStart;
 }
 
 public abstract interface class dev/hivens/launch/api/loader/LoaderSetup {
@@ -258,6 +310,17 @@ public abstract interface class dev/hivens/launch/api/loader/LoaderSetup {
 	public abstract fun getInstaller ()Ldev/hivens/launch/api/loader/InstallerRunner;
 	public abstract fun getJson ()Lkotlinx/serialization/json/Json;
 	public abstract fun getKeep ()Ldev/hivens/launch/api/loader/LoaderKeep;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderStart {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBootsThrough ()Lkotlin/jvm/functions/Function1;
+	public final fun getClientResources ()Ldev/hivens/launch/api/loader/PlaceOnlyFile;
+	public final fun getCodeProperties ()Ljava/util/Set;
+	public final fun getLoadingScreen ()Ldev/hivens/launch/api/loader/ScreenSwitch;
+	public final fun getSplash ()Ldev/hivens/launch/api/loader/ScreenSwitch;
 }
 
 public final class dev/hivens/launch/api/loader/LoaderVersionJson {
@@ -310,6 +373,22 @@ public final class dev/hivens/launch/api/loader/LoaderVersionOption {
 	public final fun getRecommended ()Z
 	public final fun getStable ()Z
 	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/MarkStroke {
+	public fun <init> (Ljava/lang/String;FLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;FLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;FLjava/util/List;)Ldev/hivens/launch/api/loader/MarkStroke;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MarkStroke;Ljava/lang/String;FLjava/util/List;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MarkStroke;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMatrix ()Ljava/util/List;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getWidth ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -573,6 +652,59 @@ public final class dev/hivens/launch/api/loader/PlaceOnlyFile {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getRelPath ()Ljava/lang/String;
 	public final fun getSource ()Ljava/nio/file/Path;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/ScreenSwitch {
+}
+
+public final class dev/hivens/launch/api/loader/ScreenSwitch$JvmArgument : dev/hivens/launch/api/loader/ScreenSwitch {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch$JvmArgument;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/ScreenSwitch$JvmArgument;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/ScreenSwitch$JvmArgument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOff ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/ScreenSwitch$PropertiesKey : dev/hivens/launch/api/loader/ScreenSwitch {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch$PropertiesKey;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/ScreenSwitch$PropertiesKey;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/ScreenSwitch$PropertiesKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/ScreenSwitch$TomlKey : dev/hivens/launch/api/loader/ScreenSwitch {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/ScreenSwitch$TomlKey;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/ScreenSwitch$TomlKey;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/ScreenSwitch$TomlKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/UnpackedLibraries {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/hivens/launch/api/loader/UnpackedLibraries;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/UnpackedLibraries;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/UnpackedLibraries;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttribute ()Ljava/lang/String;
+	public final fun getFolders ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

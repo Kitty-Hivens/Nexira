@@ -17,9 +17,9 @@ import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.takesFromPlayer
-import dev.hivens.launcher.instance.acceptedLoaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -61,9 +61,16 @@ class BrowseState(
     private val scope: CoroutineScope,
     /** Where the pack is read off disk. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** The loaders whose builds a loader runs on a Minecraft version. With no launch in the build each runs its own. */
+    private val buildsFor: (loader: String, mcVersion: String) -> List<String> = LoaderRegistry()::buildsFor,
 ) {
-    constructor(sources: StateFlow<List<SourceView>>, packs: PackRepository, instancesDir: Path, scope: CoroutineScope) :
-        this(sources, { id -> packs.get(id) }, instancesDir, scope)
+    constructor(
+        sources: StateFlow<List<SourceView>>,
+        packs: PackRepository,
+        instancesDir: Path,
+        scope: CoroutineScope,
+        buildsFor: (loader: String, mcVersion: String) -> List<String>,
+    ) : this(sources, { id -> packs.get(id) }, instancesDir, scope, buildsFor = buildsFor)
 
     private data class State(
         val kind: ProjectKind? = null,
@@ -238,7 +245,7 @@ class BrowseState(
             return
         }
         val resolved = withContext(io) {
-            val destination = ContentDestination.Pack.of(pack, instancesDir)
+            val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
             Resolved(
                 view = BrowseTarget(pack.id, pack.displayName, destination.mcVersion, destination.loader, kindsFor(destination)),
                 destination = destination,
@@ -281,8 +288,8 @@ class BrowseState(
         val t = s.resolved?.takeIf { it.view.packId == s.targetId && it.view.takes(kind) }?.destination ?: return emptyList()
         return buildList {
             if (FilterField.GameVersion !in s.unlocked && t.mcVersion.isNotBlank()) add(SearchFilter(FilterField.GameVersion, t.mcVersion))
-            if (kind == ProjectKind.Mod && FilterField.Loader !in s.unlocked && t.loader.isNotBlank()) {
-                acceptedLoaders(t.loader, t.mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
+            if (kind == ProjectKind.Mod && FilterField.Loader !in s.unlocked) {
+                t.runs.forEach { add(SearchFilter(FilterField.Loader, it)) }
             }
         }
     }
@@ -308,7 +315,7 @@ class BrowseState(
             val keepsRecord = Files.isDirectory(target.dir) && PackFileRecord.placedIn(target.dir) != null
             return BROWSE_KINDS.filterNotNull().filter { kind ->
                 takesFromPlayer(target.origin, kind.toContentKind(), keepsRecord) &&
-                    (kind != ProjectKind.Mod || acceptedLoaders(target.loader, target.mcVersion).isNotEmpty())
+                    (kind != ProjectKind.Mod || target.runs.isNotEmpty())
             }
         }
     }

@@ -25,7 +25,7 @@ class InstallNoticesTest {
         runTest {
             val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
             val service = PackInstallService(runInstall = { _, _, _ -> error("not used") }, scope = scope)
-            InstallNotices(service.installs, board) { packStrings(language) }.start(scope)
+            InstallNotices(service.installs, board, { packStrings(language) }, { if (it == "neoforge") "NeoForge" else it }).start(scope)
             val _ = service.run(key = "create:a", title = "Create") { _, _ -> throw failure }
             advanceUntilIdle()
             scope.cancel()
@@ -61,7 +61,7 @@ class InstallNoticesTest {
         val board = PostedNotices()
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
         val service = PackInstallService(runInstall = { _, _, _ -> error("not used") }, scope = scope)
-        InstallNotices(service.installs, board) { packStrings("en") }.start(scope)
+        InstallNotices(service.installs, board, { packStrings("en") }, { it }).start(scope)
 
         suspend fun endOfOne() {
             val key = service.run(key = "create:a", title = "Create") { _, progress -> progress(1, 2, "a.jar"); awaitCancellation() }

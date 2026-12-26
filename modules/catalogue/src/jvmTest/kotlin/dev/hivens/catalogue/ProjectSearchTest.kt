@@ -43,7 +43,7 @@ class ProjectSearchTest {
     private val destination = ContentDestination.Pack.of(
         PackInstance(id = "p", packRef = PackReference(PackOrigin.Local, "p"), displayName = "Probe", instanceDirName = "probe", createdAtEpoch = 0L),
         Path.of("/tmp/nexira-test-data/instances"),
-    )
+    ) { _, _ -> emptyList() }
 
     private fun state(
         search: suspend (String, Int, Int, Collection<String>) -> List<ProjectHit> = { _, _, _, _ -> emptyList() },

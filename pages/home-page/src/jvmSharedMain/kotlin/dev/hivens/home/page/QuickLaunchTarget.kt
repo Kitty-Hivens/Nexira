@@ -64,8 +64,9 @@ internal val RecentFirst: Comparator<PackView> =
  * loader when it is not vanilla. Empty before the pack was first prepared, when the
  * record does not know either.
  */
+@Composable
 internal fun PackView.runsOn(): String =
-    listOfNotNull(gameVersion, loader?.takeIf { !it.equals("vanilla", ignoreCase = true) }?.let(::loaderLabel))
+    listOfNotNull(gameVersion, loader?.takeIf { !it.equals("vanilla", ignoreCase = true) }?.let { loaderLabel(it) })
         .joinToString(" · ")
 
 /**

@@ -121,9 +121,9 @@ class BrowseTargetReadTest {
     @Test
     fun `a pack whose source keeps its mods takes none and a pack with no loader runs none`() {
         // The engine still installs the mirror's packs itself, and keeps their mods.
-        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir)
+        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir) { loader, _ -> listOf(loader) }
         assertEquals(listOf(ProjectKind.ResourcePack, ProjectKind.ShaderPack), BrowseState.kindsFor(mirror))
-        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir).copy(loader = "")
+        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir) { _, _ -> emptyList() }
         assertFalse(ProjectKind.Mod in BrowseState.kindsFor(vanilla))
     }
 

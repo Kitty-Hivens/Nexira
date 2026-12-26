@@ -220,10 +220,10 @@ fun Declarations.mirror() {
     // used to fetch the one jar that was clicked and leave the player to meet the
     // missing dependency on the loading screen.
     single { ContentInstaller(transfers = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
-    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get()) }
+    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
     // Which packs a project found outside any pack could go into, for the install that asks.
-    single { InstallTargets(index = get(), repository = get(), dataDir = get()) }
-    single { SmrtSyncService(get(), get(), get()) }
+    single { InstallTargets(index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
+    single { SmrtSyncService(get(), get(), get<LoaderRegistry>()::carriedBy, get()) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
@@ -369,6 +369,7 @@ fun Declarations.launchPipeline() {
             // The packs module's, found where one is brought in and at every question, since it can be loaded again.
             works                = { origin -> find<PackWorks>()?.work(origin) },
             roster               = get(),
+            carriedBy            = get<LoaderRegistry>()::carriedBy,
             dataDirectory        = get(),
             appScope             = get(),
             work                 = get(),
@@ -407,7 +408,7 @@ fun Declarations.launchPipeline() {
             // Whoever reads the mods writes the line about what they are missing. The launch does not.
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,
-            advisory           = ModAdvisory(get()),
+            advisory           = ModAdvisory(get<LoaderRegistry>()::modsFor, get()),
         )
     }
 }
@@ -442,14 +443,14 @@ fun Declarations.app(scope: CoroutineScope) {
      */
     single<CoroutineScope> { scope }
 
-    // Puts back any fml.toml a session left changed because the launcher closed
+    // Puts back any loading screen config a session left changed because the launcher closed
     // before its game did. Once per start, off the boot path.
     single(eager = true) {
         val instances = InstanceFolders.under(get<Path>())
         EarlyScreenRestore(
             get<CoroutineScope>().launch {
                 val n = EarlyLoadingScreen.restoreAll(instances)
-                if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back fml.toml in {} instance(s)", n)
+                if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back the loading screen config in {} instance(s)", n)
             },
         )
     }

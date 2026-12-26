@@ -62,7 +62,7 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
@@ -232,7 +232,8 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
     val type = browse.type ?: return
     var allVersions by rememberSaveable(instance.instanceId) { mutableStateOf(false) }
     val categories = kitWords()
-    val choices = remember(group, type, tags, s, categories, allVersions) { choicesFor(group, type, tags, s, categories, allVersions) }
+    val loaders = loaderNames()
+    val choices = remember(group, type, tags, s, categories, loaders, allVersions) { choicesFor(group, type, tags, s, categories, loaders, allVersions) }
     if (choices.isEmpty()) return
 
     val locked = browse.locked.filter { it.field == group.field }
@@ -277,7 +278,7 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
                 if (locked.isNotEmpty()) {
                     LockedNotice(
                         packName = browse.target?.name.orEmpty(),
-                        values = locked.joinToString(", ") { if (it.field == FilterField.Loader) loaderLabel(it.value) else it.value },
+                        values = locked.joinToString(", ") { if (it.field == FilterField.Loader) loaders[it.value] else it.value },
                         onUnlock = { unlock?.invoke(group.field) },
                     )
                 } else {
@@ -307,7 +308,7 @@ private fun SummaryChip(filter: SearchFilter, locked: Boolean) {
             locked -> Symbol(NxIcon.Lock, contentDescription = null, tint = NxInk.quiet, size = 12.dp)
             filter.excluded -> Symbol(NxIcon.Block, contentDescription = null, tint = NxColor.status(Status.Error), size = 12.dp)
         }
-        NxText(filterLabel(filter, s, kitWords()), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
+        NxText(filterLabel(filter, s, kitWords(), loaderNames()), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

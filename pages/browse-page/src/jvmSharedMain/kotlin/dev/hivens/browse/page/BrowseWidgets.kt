@@ -66,6 +66,7 @@ import dev.hivens.history.api.History
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
@@ -360,7 +361,8 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
     val lockedFields = locked.mapTo(HashSet()) { it.field }
     val chosen = type?.let { browse.chosenFor(it).filterNot { f -> f.field in lockedFields } }.orEmpty()
     val versions = rememberScopedSource(CatalogueKeys.Tags).valueOrNull()?.gameVersions.orEmpty()
-    val chips = chosenChips(chosen, versions, s, kitWords())
+    val loaders = loaderNames()
+    val chips = chosenChips(chosen, versions, s, kitWords(), loaders)
     val enter = Motion.fade.enter + expandHorizontally(Motion.fade.of())
     val exit = Motion.fade.exit + shrinkHorizontally(Motion.fade.of())
     AnimatedVisibility(visible = chosen.isNotEmpty() || locked.isNotEmpty(), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
@@ -386,7 +388,7 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
             }
             locked.groupBy { it.field }.forEach { (field, values) ->
                 val text = when (field) {
-                    FilterField.Loader -> values.joinToString(", ") { loaderLabel(it.value) }
+                    FilterField.Loader -> values.joinToString(", ") { loaders[it.value] }
                     else -> values.joinToString(", ") { it.value }
                 }
                 NxTooltip(text = s.text("browseFilterLockedBy", browse.target?.name.orEmpty())) {

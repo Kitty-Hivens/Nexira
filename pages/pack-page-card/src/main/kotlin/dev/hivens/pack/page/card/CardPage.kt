@@ -173,16 +173,16 @@ private fun Facts(pack: PackView, source: Boolean, playtime: Boolean, lines: Int
     itemVerticalAlignment = Alignment.CenterVertically, maxLines = lines,
 ) {
     if (source) PackOrigin(pack.source.origin).let { FilledChip(sourceName(it), originColor(it).copy(alpha = 0.9f)) }
-    pack.gameVersion?.let { Chip(onMinecraft(pack.loader, it)) }
+    pack.gameVersion?.let { Chip(onMinecraft(pack.loader?.let { id -> if (id.equals("vanilla", ignoreCase = true)) null else loaderLabel(id) }, it)) }
     pack.packVersion?.takeIf { it.isNotBlank() }?.let { Chip("v${it.removePrefix("v")}") }
     PendingUpdate(pack.id)
     if (playtime) playtimeLabel(pack.playtimeSeconds)?.let { Chip(it) }
     Chip(lastPlayedLabel(pack.lastPlayedEpochSecond))
 }
 
-/** The loader and the version of the game, or the version alone for a pack with no loader. */
+/** The name of the loader and the version of the game, or the version alone for a pack with no loader. */
 internal fun onMinecraft(loader: String?, version: String): String =
-    listOfNotNull(loader?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }?.let(::loaderLabel), version).joinToString(" ")
+    listOfNotNull(loader?.takeIf { it.isNotBlank() }, version).joinToString(" ")
 
 /** The build move waiting on the pack, which leads to its builds. */
 @Composable

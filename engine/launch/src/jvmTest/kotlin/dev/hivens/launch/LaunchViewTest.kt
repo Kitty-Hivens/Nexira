@@ -13,6 +13,6 @@ class LaunchViewTest {
         assertEquals(LaunchView.Preparing("jvm", 0.5f), LaunchState.Prepare(PrepareStage.JVM, 0.5f).toView())
         assertEquals(LaunchView.Failed("exit-code", "137"), LaunchState.Error(LaunchError.ExitCode(137)).toView())
         assertEquals(LaunchView.Failed("busy", "content-update"), LaunchState.Error(LaunchError.InstanceBusy(InstanceWork.ContentUpdate)).toView())
-        assertEquals(LaunchView.Failed("no-natives"), LaunchState.Error(LaunchError.NoNatives).toView())
+        assertEquals(LaunchView.Failed("no-natives"), LaunchState.Error(LaunchError.NoNatives(listOf("unheard"))).toView())
     }
 }

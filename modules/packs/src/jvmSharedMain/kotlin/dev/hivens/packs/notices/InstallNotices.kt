@@ -22,6 +22,8 @@ internal class InstallNotices(
     private val board: Notices,
     /** The module's own strings, asked for at each notice, so it is in the language of that moment. */
     private val strings: () -> Strings,
+    /** How a loader writes its name, by the id a refusal carries. */
+    private val loaderName: (String) -> String,
 ) {
     private val lastPhase = HashMap<String, InstallPhase>()
 
@@ -43,7 +45,7 @@ internal class InstallNotices(
             is InstallPhase.Running -> Unit
             is InstallPhase.Succeeded -> push(snapshot, Severity.Success, Kind.OneShot, s.text("notifInstallDone", snapshot.title))
             is InstallPhase.Failed ->
-                push(snapshot, Severity.Critical, Kind.Sticky, s.text("notifInstallFailed", snapshot.title), s.reasonOf(phase))
+                push(snapshot, Severity.Critical, Kind.Sticky, s.text("notifInstallFailed", snapshot.title), s.reasonOf(phase, loaderName))
             InstallPhase.Cancelled -> push(snapshot, Severity.Info, Kind.OneShot, s.text("notifInstallCancelled", snapshot.title))
         }
     }
@@ -62,7 +64,7 @@ internal class InstallNotices(
 }
 
 /** Why the install failed: a cause known beforehand in the person's language, any other in the machine's own words. */
-private fun Strings.reasonOf(failed: InstallPhase.Failed): String? {
+private fun Strings.reasonOf(failed: InstallPhase.Failed, loaderName: (String) -> String): String? {
     val refused = failed.refusedLoader
     return when {
         refused != null -> text("notifInstallLoaderRefused", loaderName(refused))
@@ -71,6 +73,3 @@ private fun Strings.reasonOf(failed: InstallPhase.Failed): String? {
         else -> failed.message.ifBlank { null }
     }
 }
-
-/** Only a loader with an installer of its own is ever refused, which is Forge and NeoForge. */
-private fun loaderName(loader: String): String = if (loader == "neoforge") "NeoForge" else loader.replaceFirstChar(Char::uppercase)

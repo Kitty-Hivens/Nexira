@@ -89,6 +89,7 @@ import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -137,18 +138,22 @@ private val SHAPES = listOf(MaterialShapes.Cookie6Sided, MaterialShapes.Clover4L
 /** A word of the catalogue's own, which has no translation: `game-mechanics` is Game mechanics. */
 internal fun readable(word: String): String = word.replace('-', ' ').replace('_', ' ').replaceFirstChar(Char::uppercase)
 
-/** A loader as it writes itself. */
-internal fun loaderName(loader: String): String = when (loader) {
-    "neoforge" -> "NeoForge"
-    "liteloader" -> "LiteLoader"
+/** The mod loaders brought in, by the names they write themselves, in the order they are offered. */
+@Composable
+internal fun broughtLoaders(): Map<String, String> =
+    rememberScopedSource(LaunchKeys.Loaders).valueOrNull().orEmpty().associate { it.loader to it.label }
+
+/** What the catalogue lists as a loader: one [brought] in by its own name, any other in the catalogue's words. */
+internal fun loaderName(loader: String, brought: Map<String, String>): String = brought[loader] ?: when (loader) {
     "optifine" -> "OptiFine"
     "bta-babric" -> "BTA (Babric)"
     else -> readable(loader)
 }
 
 /** A chosen filter as the panel names it. */
+@Composable
 private fun nameOf(filter: SearchFilter): String = when (filter.field) {
-    FilterField.Loader -> loaderName(filter.value)
+    FilterField.Loader -> loaderName(filter.value, broughtLoaders())
     FilterField.GameVersion -> filter.value
     else -> themeName(filter.value)
 }

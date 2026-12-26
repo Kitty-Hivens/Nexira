@@ -84,6 +84,9 @@ class RuntimeProvisioner(
 ) {
     private val log = LoggerFactory.getLogger(RuntimeProvisioner::class.java)
     private val httpClient get() = clientProvider.current
+
+    /** The loaders a runtime is resolved with, for what they say of themselves. */
+    val loaders: LoaderRegistry get() = loaderRegistry
     private val mojangOs: String = Platform.classify(osName).mojang
 
     /**
@@ -208,7 +211,7 @@ class RuntimeProvisioner(
             it.resolve(mcVersion, loaderVersion)
         }
         val vanilla = ensureVanilla(mcVersion, progress, seed)
-        if (profile == null) {
+        if (resolver == null || profile == null) {
             return@withContext withHostNatives(
                 ResolvedRuntime(
                     libraries = vanilla.libraries,
@@ -244,13 +247,7 @@ class RuntimeProvisioner(
         profile.placeOnlyFiles.forEach { pf ->
             placeLocal(inLibraries(pf.relPath), pf.source, null)
         }
-        // The installer's resources-only client output (client-<neoform>-extra.jar:
-        // version.json + assets, no classes). Placed above like every other output;
-        // singled out here so the command builder can add it to -cp for its
-        // version.json (see [ResolvedRuntime.clientResourcesJar]).
-        val clientResources = profile.placeOnlyFiles
-            .firstOrNull { it.relPath.startsWith("net/minecraft/client/") && it.relPath.endsWith("-extra.jar") }
-            ?.let { inLibraries(it.relPath) }
+        val start = resolver.start(mcVersion, profile)
         // A self-contained loader (Cleanroom) supplies the whole classpath, so
         // the vanilla libraries are dropped -- keeping them leaks cross-coord
         // twins the merge cannot dedup (old oshi/icu/netty shadowing the new).
@@ -270,7 +267,7 @@ class RuntimeProvisioner(
             // set is byte-identical to before.
             libraries = mergeLibraries(base, overlay),
             clientJar = vanilla.clientJar,
-            clientResourcesJar = clientResources,
+            clientResourcesJar = start.clientResources?.let { inLibraries(it.relPath) },
             mainClass = profile.mainClass,
             assetIndexId = vanilla.assetIndexId,
             // Modern (BootstrapLauncher) overlays need vanilla's jvm args (the
@@ -290,6 +287,7 @@ class RuntimeProvisioner(
             loaderJavaMajor = profile.javaMajor,
             loaderVersion = profile.version,
             namedAssets = vanilla.namedAssets,
+            start = start,
         ), progress)
     }
 

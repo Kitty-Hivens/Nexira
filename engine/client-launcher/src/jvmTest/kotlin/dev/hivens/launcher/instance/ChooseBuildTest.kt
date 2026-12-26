@@ -28,7 +28,7 @@ class ChooseBuildTest {
         val older = build("old", "2025-01-01T00:00:00Z", listOf("neoforge"))
         val newer = build("new", "2026-01-01T00:00:00Z", listOf("neoforge"))
 
-        assertEquals("new", chooseBuild(listOf(older, newer), "1.21.1", "neoforge")?.id)
+        assertEquals("new", chooseBuild(listOf(older, newer), "1.21.1", listOf("neoforge"))?.id)
     }
 
     @Test
@@ -36,27 +36,24 @@ class ChooseBuildTest {
         val release = build("release", "2025-01-01T00:00:00Z", listOf("neoforge"))
         val beta = build("beta", "2026-01-01T00:00:00Z", listOf("neoforge"), type = "beta")
 
-        assertEquals("release", chooseBuild(listOf(beta, release), "1.21.1", "neoforge")?.id)
-        assertEquals("beta", chooseBuild(listOf(beta), "1.21.1", "neoforge")?.id)
+        assertEquals("release", chooseBuild(listOf(beta, release), "1.21.1", listOf("neoforge"))?.id)
+        assertEquals("beta", chooseBuild(listOf(beta), "1.21.1", listOf("neoforge"))?.id)
     }
 
+    /** Which loader runs whose mods is the loader's to state, so one nobody here has heard of is answered the same. */
     @Test
     fun `a loader that runs another loader's mods takes its builds`() {
         val fabric = build("fabric", "2026-01-01T00:00:00Z", listOf("fabric"))
-        val forge = build("forge", "2026-01-01T00:00:00Z", listOf("forge"), games = listOf("1.20.1"))
-        val forge1211 = build("forge", "2026-01-01T00:00:00Z", listOf("forge"))
 
-        assertEquals("fabric", chooseBuild(listOf(fabric), "1.21.1", "quilt")?.id)
-        assertEquals("forge", chooseBuild(listOf(forge), "1.20.1", "neoforge")?.id)
-        assertNull(chooseBuild(listOf(forge1211), "1.21.1", "neoforge"), "NeoForge stopped reading Forge mods after 1.20.1")
-        assertEquals("forge", chooseBuild(listOf(forge1211), "1.21.1", "cleanroom")?.id)
+        assertEquals("fabric", chooseBuild(listOf(fabric), "1.21.1", listOf("unheard", "fabric"))?.id)
+        assertNull(chooseBuild(listOf(fabric), "1.21.1", listOf("unheard")))
     }
 
     @Test
     fun `a build for another game version or loader is no answer`() {
         val other = build("other", "2026-01-01T00:00:00Z", listOf("neoforge"), games = listOf("1.20.1"))
 
-        assertNull(chooseBuild(listOf(other), "1.21.1", "neoforge"))
+        assertNull(chooseBuild(listOf(other), "1.21.1", listOf("neoforge")))
     }
 
     @Test
@@ -64,15 +61,15 @@ class ChooseBuildTest {
         val mod = build("mod", "2026-01-01T00:00:00Z", listOf("fabric"))
         val pack = build("pack", "2026-01-01T00:00:00Z", listOf("minecraft"), content = BuildContent.ResourcePack)
 
-        assertNull(chooseBuild(listOf(mod), "1.21.1", ""))
-        assertEquals("pack", chooseBuild(listOf(pack), "1.21.1", "")?.id)
+        assertNull(chooseBuild(listOf(mod), "1.21.1", emptyList()))
+        assertEquals("pack", chooseBuild(listOf(pack), "1.21.1", emptyList())?.id)
     }
 
     @Test
     fun `a blank game version is not a constraint`() {
         val any = build("any", "2026-01-01T00:00:00Z", listOf("fabric"), games = listOf("1.20.1"))
 
-        assertEquals("any", chooseBuild(listOf(any), "", "fabric")?.id)
+        assertEquals("any", chooseBuild(listOf(any), "", listOf("fabric"))?.id)
     }
 
     @Test
@@ -80,7 +77,7 @@ class ChooseBuildTest {
         val whole = build("whole", "2025-01-01T00:00:00Z", listOf("fabric"))
         fun without(change: (BuildFile) -> BuildFile) = build("newer", "2026-01-01T00:00:00Z", listOf("fabric")).let { it.copy(files = it.files.map(change)) }
 
-        assertEquals("whole", chooseBuild(listOf(whole, without { it.copy(url = null) }), "1.21.1", "fabric")?.id)
-        assertEquals("whole", chooseBuild(listOf(whole, without { it.copy(sha1 = null) }), "1.21.1", "fabric")?.id)
+        assertEquals("whole", chooseBuild(listOf(whole, without { it.copy(url = null) }), "1.21.1", listOf("fabric"))?.id)
+        assertEquals("whole", chooseBuild(listOf(whole, without { it.copy(sha1 = null) }), "1.21.1", listOf("fabric"))?.id)
     }
 }

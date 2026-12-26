@@ -2,8 +2,10 @@ package dev.hivens.loader.cleanroom
 
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -35,6 +37,11 @@ internal object CleanroomLoader : LoaderContribution {
 
     /** Its builds are on its release page, which a launch does not read, so a pack names the one it wants. */
     override val needsVersion: Boolean = true
+
+    /** It runs on FML, so it runs Forge's mods and reads their manifests. No catalogue lists a mod for it by name. */
+    override fun mods(mcVersion: String): LoaderMods = ForgeFamily.launchwrapperMods()
+
+    override fun movesToLwjgl3(mcVersion: String): Boolean = mcVersion == CleanroomResolver.CLEANROOM_MINECRAFT
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = CleanroomResolver(setup)
 }

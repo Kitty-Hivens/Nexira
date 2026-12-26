@@ -4,6 +4,7 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,9 @@ class LiteLoaderResolver(
             gameArgs = listOf("--tweakClass", profile.tweakClass),
         )
     }
+
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(bootsThrough = { "launchwrapper" in it.artifact || "asm" in it.artifact })
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {
         val entry = indexFor(mcVersion) ?: return@withContext emptyList()

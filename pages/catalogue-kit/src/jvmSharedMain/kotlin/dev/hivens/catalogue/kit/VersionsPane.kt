@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
@@ -366,14 +367,15 @@ private fun VersionFilterBar(
             }
         }
         if (facets.loaders.size > 1) {
+            val names = loaderNames()
             FilterDropdown(
                 label = s.text("versionsFilterPlatform"),
                 summary = filters.loaders.takeIf { it.isNotEmpty() }
-                    ?.joinToString(", ") { loaderLabel(it) },
+                    ?.joinToString(", ") { names[it] },
                 onClear = { onFilters(filters.clearLoaders()) },
             ) {
                 facets.loaders.forEach { l ->
-                    NxChoiceChip(loaderLabel(l), l in filters.loaders) {
+                    NxChoiceChip(names[l], l in filters.loaders) {
                         onFilters(filters.toggleLoader(l))
                     }
                 }

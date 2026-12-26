@@ -19,8 +19,8 @@ val managed = managedRealPaths(baseline, target)   // every path an apply may to
 val pictures = PackPictures.of(clientDir)         // icon.png, README: what the pack carries itself
 
 val roster = ModRoster()
-val verdict = roster.enforce(clientDir, baseline)  // before a bound launch: what does not belong is removed
-val reading = roster.inspect(clientDir, baseline)  // during a session: the same rule, nothing touched
+val verdict = roster.enforce(clientDir, baseline, carried)  // before a bound launch: what does not belong is removed
+val reading = roster.inspect(clientDir, baseline, carried)  // during a session: the same rule, nothing touched
 ```
 
 ## What to know
@@ -36,6 +36,7 @@ val reading = roster.inspect(clientDir, baseline)  // during a session: the same
 - **`ModRoster` is one rule for every source.** A sync (`prune`), a launch (`enforce`), a session under way (`inspect`) and a reattach (`strays`, `dropStrays`) all judge `mods/` by it. A build is given as `mods/` file name to sha1.
 - **It judges what a loader would execute and nothing else.** A mod's own folder, a loader's cache and a config under `mods/` are left alone.
 - **A file that will not open is `unreadable`, never foreign and never mismatched.** It is kept, and the instance stays unverified.
+- **How a loader unpacks the libraries its mods carry is handed in** as `CarriedLibraries`, which the loader states. It keeps only the copies the pack's own jars hold, byte for byte, and null keeps none.
 - **`PendingVariants` is called under the instance's lock.** It keeps the renames a running game refused, and the next launch carries them out through `settleLocked`, which takes the lock itself.
 - **`InstanceContentManager` changes a player's files under the instance's lock**, and `ContentFolderWatch` tells a screen the folders changed once they hold still. Whether the pack lets the player touch a file is the caller's to ask.
 - **`PackPictures` is what a pack has to show when no source publishes anything for it.** `icon.png` at its root, and the picture its readme opens with, taken from Modrinth's host and no other.

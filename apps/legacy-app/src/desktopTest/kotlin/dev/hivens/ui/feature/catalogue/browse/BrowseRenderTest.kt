@@ -43,7 +43,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.acceptedLoaders
 import dev.hivens.source.mirror.MirrorPackSource
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthPackSource
@@ -273,7 +272,7 @@ class BrowseRenderTest {
     /** What the pack decides for a kind it takes: its game version, and for mods the loaders it runs. */
     private fun lockedBy(target: BrowseTarget, kind: ProjectKind): List<SearchFilter> = buildList {
         add(SearchFilter(FilterField.GameVersion, target.mcVersion))
-        if (kind == ProjectKind.Mod) acceptedLoaders(target.loader, target.mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
+        if (kind == ProjectKind.Mod) add(SearchFilter(FilterField.Loader, target.loader))
     }
 
     @Composable

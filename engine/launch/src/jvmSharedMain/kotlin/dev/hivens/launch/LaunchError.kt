@@ -28,9 +28,10 @@ sealed class LaunchError {
 
     /**
      * Nobody builds the native half of the LWJGL this game runs on for the processor and the system here, so it
-     * could only die as it opens its window. A loader that moves the game onto LWJGL 3 is the way out.
+     * could only die as it opens its window. A loader that moves the game onto LWJGL 3 is the way out: [loaders] are
+     * the ones of this build that do for this version of the game, by id, empty where none does.
      */
-    data object NoNatives : LaunchError()
+    data class NoNatives(val loaders: List<String> = emptyList()) : LaunchError()
 
     /**
      * This host has the natives of LWJGL and among them none of the library the game opens its window with. A phone has

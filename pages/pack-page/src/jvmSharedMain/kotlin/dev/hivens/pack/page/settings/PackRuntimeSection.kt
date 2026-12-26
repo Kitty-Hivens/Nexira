@@ -260,13 +260,14 @@ internal fun PackRuntimeSection(
             NxSwitch(launched.fullScreen, { on -> commitWindow { rt -> rt.copy(fullScreen = on) } })
         }
 
-        if (EarlyLoadingScreen.appliesTo(manifest?.loaderName, manifest?.minecraftVersion)) {
+        val screen = engine.runtimes?.loadingScreen(manifest?.loaderName, manifest?.minecraftVersion.orEmpty())
+        if (screen != null) {
             val choice = runtime.earlyLoadingScreen
             // Read again whenever the choice changes: a launch in between may have rewritten it.
             var packValue by remember(instanceDir) { mutableStateOf<Boolean?>(null) }
             var read by remember(instanceDir) { mutableStateOf(false) }
-            LaunchedEffect(instanceDir, choice) {
-                packValue = withContext(Dispatchers.IO) { runCatching { EarlyLoadingScreen.readConfig(instanceDir) }.getOrNull() }
+            LaunchedEffect(instanceDir, choice, screen) {
+                packValue = withContext(Dispatchers.IO) { runCatching { EarlyLoadingScreen.readConfig(instanceDir, screen) }.getOrNull() }
                 read = true
             }
             val launcherDecides = choice == null && EarlyLoadingScreen.waylandSession

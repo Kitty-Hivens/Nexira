@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectListing
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
@@ -121,6 +122,8 @@ internal class ContentTabState(
     private val iconResolver: ModIconResolver,
     /** Where a file of a kind is looked up and updated from, null where no source of projects is brought in. */
     private val projectsOf: (ContentKind) -> ProjectListing?,
+    /** What a loader makes of mods on a Minecraft version. */
+    private val modsOf: (loader: String?, mcVersion: String) -> LoaderMods,
     private val updater: InstanceContentUpdater,
     private val watch: ContentFolderWatch,
     /**
@@ -248,7 +251,8 @@ internal class ContentTabState(
      * toggle.
      */
     val dependencyProblems: Map<ContentRef, List<DependencyIssue>> by derivedStateOf {
-        dependencyIssues(items.orEmpty(), instance.cachedManifest?.loaderName, instance.cachedManifest?.minecraftVersion)
+        val mods = modsOf(instance.cachedManifest?.loaderName, instance.cachedManifest?.minecraftVersion.orEmpty())
+        dependencyIssues(items.orEmpty(), mods.manifests, mods.satisfies)
     }
 
     /** The name of whatever provides mod id [id], for a sentence about it, or the id itself. */
@@ -779,7 +783,7 @@ internal class ContentTabState(
                 items       = targets,
                 sourceOf    = { projectsOf(it)?.builds },
                 mcVersion   = mcVersion,
-                loader      = loaderId(),
+                runs        = runs,
                 force       = force,
                 // The pack's own mods too, for the pinned-build check alone: either
                 // side can pin a library the other side carries.
@@ -934,11 +938,9 @@ internal class ContentTabState(
         if (!started) switchingTo = null
     }
 
-    private fun loaderId(): String =
-        instance.cachedManifest?.loaderName
-            ?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
-            ?.lowercase()
-            .orEmpty()
+    /** The loaders whose builds of a mod the pack runs, its own first, as they answer now. */
+    val runs: List<String>
+        get() = modsOf(instance.cachedManifest?.loaderName, instance.cachedManifest?.minecraftVersion.orEmpty()).builds
 
     // -- projects -------------------------------------------------------------
 
@@ -1003,6 +1005,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             controller   = controller,
             iconResolver = iconResolver,
             projectsOf   = engine::projectsOf,
+            modsOf       = engine::modsOf,
             updater      = updater,
             watch        = ContentFolderWatch(),
             icons        = icons,

@@ -9,7 +9,9 @@ import dev.hivens.launch.api.LaunchView
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderShelf
@@ -106,6 +108,9 @@ object LaunchKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
+        keys.source(LaunchKeys.Loaders, sample = { emptyList() }) { app ->
+            flowSource(app.services.get<LoaderShelf>().watched(app.coroutineScope))
+        }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
             val state = app.services.get<LaunchStates>().states
             flowSource(
@@ -121,6 +126,10 @@ private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : 
     override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
 
     override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
+
+    override fun mods(loader: String?, gameVersion: String): LoaderMods = provisioner.loaders.modsFor(loader, gameVersion)
+
+    override fun loadingScreen(loader: String?, gameVersion: String): ScreenSwitch? = provisioner.loaders.loadingScreenFor(loader, gameVersion)
 
     override suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String, declared: Int?): Int =
         provisioner.knownJavaMajor(gameVersion, loader, loaderVersion, declared)
@@ -153,7 +162,7 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
-    LaunchError.NoNatives -> LaunchView.Failed("no-natives")
+    is LaunchError.NoNatives -> LaunchView.Failed("no-natives")
     LaunchError.NoWindow -> LaunchView.Failed("no-window")
 }
 

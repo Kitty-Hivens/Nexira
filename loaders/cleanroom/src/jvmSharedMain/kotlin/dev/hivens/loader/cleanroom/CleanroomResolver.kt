@@ -4,12 +4,14 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionJson
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangArtifact
 import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.launch.api.loader.libraryRulesAllow
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.loader.kit.extractTweakClassArgs
 import dev.hivens.loader.kit.githubReleaseVersions
 import dev.hivens.machine.Arch
@@ -112,6 +114,14 @@ class CleanroomResolver(
             ).copy(version = loaderVersion, javaMajor = javaOf(version))
         }
 
+    /** `foundation` stands in for launchwrapper here, and what it boots through goes ahead of the client all the same. */
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(
+            bootsThrough = { "foundation" in it.artifact || ForgeFamily.bootsThrough(it) },
+            splash = ForgeFamily.SPLASH,
+            codeProperties = ForgeFamily.CODE_PROPERTIES,
+        )
+
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != CLEANROOM_MINECRAFT) emptyList()
         else withContext(Dispatchers.IO) {
@@ -135,6 +145,7 @@ class CleanroomResolver(
             libraries = classpath,
             mainClass = mainClass,
             version = "",
+            jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE),
             gameArgs = extractTweakClassArgs(minecraftArguments),
             // Cleanroom's installer version.json is a complete, self-contained set
             // (inheritsFrom null). Replacing the vanilla libraries wholesale drops

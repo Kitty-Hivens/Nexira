@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.catalogue.kit.tagLabel
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
@@ -81,8 +82,6 @@ import dev.hivens.catalogue.kit.BuildsTable
 import dev.hivens.catalogue.kit.ProjectTag
 import dev.hivens.catalogue.kit.tagSearch
 import dev.hivens.catalogue.kit.rememberPageVisit
-import dev.hivens.catalogue.kit.categoryLabel
-import dev.hivens.catalogue.kit.kitWords
 
 /**
  * A pack's page in the catalogue, whichever source lists it.
@@ -364,7 +363,7 @@ private fun PackHeader(
                     ) {
                         details.tags.forEach { tag ->
                             NxMetaChip(
-                                kitWords().categoryLabel(tag),
+                                tagLabel(tag),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(details.projectType, null, ProjectTag.Category(tag)),
                             )

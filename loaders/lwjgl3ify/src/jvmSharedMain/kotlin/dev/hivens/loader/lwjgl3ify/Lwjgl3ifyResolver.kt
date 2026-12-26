@@ -4,11 +4,13 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionJson
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.launch.api.loader.flattenArguments
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.loader.kit.extractTweakClassArgs
 import dev.hivens.loader.kit.githubReleaseVersions
 import dev.hivens.machine.Platform
@@ -85,6 +87,9 @@ class Lwjgl3ifyResolver(
             buildProfile(parsed).copy(version = loaderVersion)
         }
 
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(bootsThrough = ForgeFamily::bootsThrough, codeProperties = ForgeFamily.CODE_PROPERTIES)
+
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != LWJGL3IFY_MINECRAFT) emptyList()
         else withContext(Dispatchers.IO) {
@@ -104,7 +109,7 @@ class Lwjgl3ifyResolver(
             libraries = classpath,
             mainClass = version.mainClass,
             version = "",
-            jvmArgs = stripCommandOwnedArgs(flattenArguments(args?.jvm.orEmpty(), mojangOs)),
+            jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE) + stripCommandOwnedArgs(flattenArguments(args?.jvm.orEmpty(), mojangOs)),
             gameArgs = extractTweakClassArgs(flattenArguments(args?.game.orEmpty(), mojangOs)),
             removeFromBase = { it.group == LWJGL2_GROUP || it.groupArtifact in SUPERSEDED_BY_FORGEPATCHES },
             nativesOverride = natives,

@@ -3,7 +3,9 @@ package dev.hivens.launch
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import java.io.File
@@ -62,6 +64,7 @@ class GameCommandBuilderTest {
         mainClass = "net.minecraft.launchwrapper.Launch",
         assetIndexId = "1.12",
         gameArgs = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker"),
+        start = LoaderStart(bootsThrough = { it.artifact == "launchwrapper" || it.group == "org.ow2.asm" }, codeProperties = setOf("fml.coreMods.load")),
     )
 
     private fun packCommand(
@@ -96,7 +99,7 @@ class GameCommandBuilderTest {
         nativesDirName      = "bin/natives-1.12.2",
         versionLabel        = "Forge 1.12.2",
         javaMajor           = 8,
-        runtime             = forgeRuntime(),
+        runtime             = forgeRuntime().copy(start = LoaderStart(loadingScreen = ScreenSwitch.JvmArgument("-Dunheard.window=false"))),
         session             = session(),
         jvmArgsOverride     = null,
         earlyLoadingScreen  = earlyLoadingScreen,
@@ -134,14 +137,14 @@ class GameCommandBuilderTest {
     }
 
     @Test
-    fun `a launch with the loading screen off carries the property older Forge reads`() {
-        assertTrue(earlyScreenCommand(false).contains("-Dfml.earlyprogresswindow=false"))
+    fun `a launch with the loading screen off carries the argument the loader names`() {
+        assertTrue(earlyScreenCommand(false).contains("-Dunheard.window=false"))
     }
 
     @Test
     fun `a launch that leaves the loading screen alone or wants it adds nothing`() {
-        assertFalse(earlyScreenCommand(null).any { it.startsWith("-Dfml.earlyprogresswindow") })
-        assertFalse(earlyScreenCommand(true).any { it.startsWith("-Dfml.earlyprogresswindow") })
+        assertFalse(earlyScreenCommand(null).any { it.startsWith("-Dunheard.window") })
+        assertFalse(earlyScreenCommand(true).any { it.startsWith("-Dunheard.window") })
     }
 
     @Test
@@ -238,7 +241,17 @@ class GameCommandBuilderTest {
         assetIndexId = "1.12",
         gameArgs = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker"),
         javaMajor = 25,
+        start = LoaderStart(bootsThrough = { it.artifact == "foundation" || it.group == "org.ow2.asm" }),
     )
+
+    /** The jars a loader boots through are its own to name, so one nobody here has heard of has its client in the right place. */
+    @Test
+    fun `the client jar stands right behind the last jar the loader boots through, and first where it names none`() {
+        fun classPath(runtime: ResolvedRuntime) = packCommand(runtime).let { cmd -> cmd[cmd.indexOf("-cp") + 1].split(sep).map { it.substringAfterLast(File.separatorChar) } }
+        val unheard = forgeRuntime().copy(start = LoaderStart(bootsThrough = { it.artifact == "forge" }))
+        assertEquals(2, classPath(unheard).indexOf("minecraft-1.12.2.jar"))
+        assertEquals(0, classPath(unheard.copy(start = LoaderStart())).indexOf("minecraft-1.12.2.jar"))
+    }
 
     /**
      * The Cleanroom core and foundation both ship a root `log4j2.xml`, and
@@ -271,6 +284,7 @@ class GameCommandBuilderTest {
         ),
         clientJar = Path.of("/libs/net/minecraft/minecraft/1.21.1/minecraft-1.21.1.jar"),
         mainClass = "cpw.mods.bootstraplauncher.BootstrapLauncher",
+        jvmArgs = listOf("-p", $$"${library_directory}/cpw/mods/bootstraplauncher/1.1.2/bootstraplauncher-1.1.2.jar"),
         clientResourcesJar = clientResources,
     )
 

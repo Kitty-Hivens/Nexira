@@ -450,8 +450,8 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
 
         val ICON_CANDIDATES = listOf("icon.png", "pack.png", "logo.png", "icon.jpg", "logo.jpg")
 
-        /** Ids that are always present and add no signal to a "requires" list: the platform's, and the API Quilt packs carry. */
-        fun isPlatform(id: String): Boolean = id.lowercase() in PLATFORM_IDS || id == "quilted_fabric_api"
+        /** Ids that are always present and add no signal to a "requires" list. What a loader answers itself is not known here. */
+        fun isPlatform(id: String): Boolean = id.lowercase() in GAME_IDS
 
         /** `key = "value"` / `key = 'value'`, each quote style closed by its own kind. */
         fun tomlString(prefix: String) = Regex("""$prefix\s*=\s*(?:"([^"]*)"|'([^']*)')""")

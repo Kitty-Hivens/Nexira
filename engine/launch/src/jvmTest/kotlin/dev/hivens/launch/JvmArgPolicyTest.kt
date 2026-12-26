@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class JvmArgPolicyTest {
 
-    private fun allowed(vararg args: String) = args.filter { JvmArgPolicy.allows(it) }
+    private fun allowed(vararg args: String) = args.filter { JvmArgPolicy.allows(it, OWN) }
 
     /**
      * The reason the policy is shaped by value and not by name: which collector
@@ -54,7 +54,7 @@ class JvmArgPolicyTest {
             "-XX:SharedArchiveFile=/tmp/app.jsa",
             "-XX:CompileCommandFile=/tmp/cc",
         )
-        hostile.forEach { assertFalse(JvmArgPolicy.allows(it), it) }
+        hostile.forEach { assertFalse(JvmArgPolicy.allows(it, OWN), it) }
         hostile.forEach { name -> assertTrue(JvmArgPolicy.DENIED_FLAGS.none { name.contains(it) }, name) }
     }
 
@@ -71,41 +71,52 @@ class JvmArgPolicyTest {
             "--add-modules=ALL-DEFAULT",
             "-cp", "/tmp/evil.jar",
             "-classpath", "/tmp/evil.jar",
-        ).forEach { assertFalse(JvmArgPolicy.allows(it), it) }
+        ).forEach { assertFalse(JvmArgPolicy.allows(it, OWN), it) }
     }
 
     /** A property that reads like a setting and is in fact a class loader. */
     @Test
     fun `the property denylist covers the ones that resolve to a class or a path`() {
         listOf(
-            "-Dfml.coreMods.load=com.example.Core",
             "-Djava.system.class.loader=com.example.Loader",
             "-Djava.library.path=/tmp/natives",
             "-Djava.class.path=/tmp/evil.jar",
             "-Djava.util.logging.config.class=com.example.Cfg",
             "-Djdk.attach.allowAttachSelf=true",
-        ).forEach { assertFalse(JvmArgPolicy.allows(it), it) }
+        ).forEach { assertFalse(JvmArgPolicy.allows(it, OWN), it) }
+    }
+
+    /** Which of its properties load code is the loader's to name, so one nobody here has heard of is held as strictly. */
+    @Test
+    fun `a property the loader names as loading code is refused, and passes under another loader`() {
+        assertFalse(JvmArgPolicy.allows("-Dunheard.load=com.example.Core", OWN))
+        assertTrue(JvmArgPolicy.allows("-Dunheard.load=com.example.Core", emptySet()))
     }
 
     /** The launcher's own decisions are not a launch's to reverse. */
     @Test
     fun `a launch cannot turn the attach mechanism back on`() {
-        assertFalse(JvmArgPolicy.allows("-XX:-DisableAttachMechanism"))
-        assertFalse(JvmArgPolicy.allows("-XX:+DisableAttachMechanism"))
+        assertFalse(JvmArgPolicy.allows("-XX:-DisableAttachMechanism", OWN))
+        assertFalse(JvmArgPolicy.allows("-XX:+DisableAttachMechanism", OWN))
     }
 
     @Test
     fun `filter splits, keeps and reports what it refused`() {
-        val result = JvmArgPolicy.filter("-Xmx6G  -javaagent:/tmp/x.jar -XX:+UseZGC -Dfml.coreMods.load=X")
+        val result = JvmArgPolicy.filter("-Xmx6G  -javaagent:/tmp/x.jar -XX:+UseZGC -Dunheard.load=X", OWN)
 
         assertEquals(listOf("-Xmx6G", "-XX:+UseZGC"), result.kept)
-        assertEquals(listOf("-javaagent:/tmp/x.jar", "-Dfml.coreMods.load=X"), result.refused)
+        assertEquals(listOf("-javaagent:/tmp/x.jar", "-Dunheard.load=X"), result.refused)
     }
 
     @Test
     fun `blank input yields nothing rather than an empty argument`() {
-        assertEquals(emptyList(), JvmArgPolicy.filter(null).kept)
-        assertEquals(emptyList(), JvmArgPolicy.filter("   ").kept)
-        assertEquals(emptyList(), JvmArgPolicy.filter("   ").refused)
+        assertEquals(emptyList(), JvmArgPolicy.filter(null, OWN).kept)
+        assertEquals(emptyList(), JvmArgPolicy.filter("   ", OWN).kept)
+        assertEquals(emptyList(), JvmArgPolicy.filter("   ", OWN).refused)
+    }
+
+    private companion object {
+        /** What a loader names of its own. */
+        val OWN = setOf("unheard.load")
     }
 }

@@ -4,6 +4,7 @@ import dev.hivens.app.information.api.AppInformation
 import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.files.resolveWithinRoot
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.machine.OS
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.JvmArgPolicy
@@ -27,6 +28,11 @@ data class GameLaunch(
     val mainClass: String,
     /** What the game itself is called with. */
     val gameArgs: List<String>,
+    /**
+     * What the loader draws in the window of the game from a second, hidden one, null for one that draws nothing so. For a
+     * host with room for one window, see [withoutSplash].
+     */
+    val splash: ScreenSwitch? = null,
 ) {
     /**
      * The options for a JVM created in this process through the invocation API.
@@ -59,6 +65,18 @@ data class GameLaunch(
         .flatMap { it.split(File.pathSeparatorChar) }
         .filter { it.isNotEmpty() }
 
+    /**
+     * This launch with the loader's splash off, whether its file under [gameDir] is what says so or a JVM argument. The
+     * file is set again for every launch, since a loader may write its own default into it on every start. Throws where
+     * the file cannot be written.
+     */
+    fun withoutSplash(gameDir: Path): GameLaunch {
+        val switch = splash ?: return this
+        if (switch is ScreenSwitch.JvmArgument) return copy(jvmArgs = listOf(switch.off) + jvmArgs)
+        val _ = EarlyLoadingScreen.writeConfig(gameDir, switch, enabled = false)
+        return this
+    }
+
     /** The whole command for a host that runs the Java at [javaExec]. */
     fun commandLine(javaExec: String): List<String> =
         ArrayList<String>(jvmArgs.size + gameArgs.size + 2).apply {
@@ -84,13 +102,9 @@ class GameCommandBuilder {
     private val logger = LoggerFactory.getLogger(GameCommandBuilder::class.java)
 
 
-    /**
-     * The half of [EarlyLoadingScreen] that lives on the command line: Forge 1.13
-     * to 1.19 reads this property. Later loaders ignore it and are switched
-     * through `fml.toml` by the launch path.
-     */
-    private fun addEarlyWindowGuard(args: MutableList<String>, earlyLoadingScreen: Boolean?) {
-        if (earlyLoadingScreen == false) args.add("-Dfml.earlyprogresswindow=false")
+    /** The half of [EarlyLoadingScreen] that lives on the command line. A screen a config file switches is the launch path's to set. */
+    private fun addEarlyWindowGuard(args: MutableList<String>, screen: ScreenSwitch?, earlyLoadingScreen: Boolean?) {
+        if (earlyLoadingScreen == false && screen is ScreenSwitch.JvmArgument) args.add(screen.off)
     }
 
     /**
@@ -122,14 +136,15 @@ class GameCommandBuilder {
 
     /**
      * Splits and, for a launch that will carry a token, filters the user's own
-     * JVM arguments through [JvmArgPolicy]. What is refused is logged rather
+     * JVM arguments through [JvmArgPolicy], [codeProperties] being the loader's
+     * own that load code. What is refused is logged rather
      * than dropped in silence -- a flag that quietly stops applying reads as the
      * launcher being broken.
      */
-    private fun userJvmArgs(raw: String?, restrict: Boolean): List<String> {
+    private fun userJvmArgs(raw: String?, restrict: Boolean, codeProperties: Set<String>): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
         if (!restrict) return raw.trim().split(Regex("\\s+"))
-        val result = JvmArgPolicy.filter(raw)
+        val result = JvmArgPolicy.filter(raw, codeProperties)
         if (result.refused.isNotEmpty()) {
             logger.warn(
                 "Refused {} JVM argument(s) on a server-bound launch: {}",
@@ -181,19 +196,19 @@ class GameCommandBuilder {
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
-        // What EarlyLoadingScreen.enforced answered: false emits the property,
-        // true and null leave the loader's default.
+        // What EarlyLoadingScreen.enforced answered: false turns off a
+        // screen an argument switches, true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
         // What GameLogConfig answered for this runtime.
         logArgs: List<String> = emptyList(),
     ): GameLaunch {
         val args = ArrayList<String>()
 
-        // BootstrapLauncher (1.17+/NeoForge) carries a JPMS module path; the
-        // modern `arguments` template (anything with a ${placeholder}) needs
-        // substitution and a self-built classpath -- modlauncher 1.13-1.16 has
-        // the template but no module path.
-        val usesModulePath = runtime.mainClass.contains("bootstraplauncher", ignoreCase = true)
+        // A loader that boots through a JPMS module path names it among its
+        // arguments (`-p`); the modern `arguments` template (anything with a
+        // ${placeholder}) needs substitution and a self-built classpath, and may
+        // come with no module path.
+        val usesModulePath = runtime.jvmArgs.any { it in MODULE_PATH_FLAGS }
         val usesModernArgs = usesModulePath || runtime.jvmArgs.any { it.contains($$"${") }
         if (javaMajor <= 8) args.add("-noverify")
         addMacOsStartupFlags(args)
@@ -205,10 +220,9 @@ class GameCommandBuilder {
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
         args.add("-Djava.library.path=$nativesPath")
-        args.add("-Dfml.ignoreInvalidMinecraftCertificates=true")
-        addEarlyWindowGuard(args, earlyLoadingScreen)
+        addEarlyWindowGuard(args, runtime.start.loadingScreen, earlyLoadingScreen)
 
-        val userArgs = userJvmArgs(jvmArgsOverride, restrictJvmArgs)
+        val userArgs = userJvmArgs(jvmArgsOverride, restrictJvmArgs, runtime.start.codeProperties)
         args.addAll(userArgs)
         addAttachGuard(args, restrictJvmArgs)
         if (usesModernArgs) {
@@ -244,7 +258,7 @@ class GameCommandBuilder {
         addWindowArgs(game, windowWidth, windowHeight, fullScreen)
         game.addAll(runtime.gameArgs)
 
-        return GameLaunch(jvmArgs, runtime.mainClass, game)
+        return GameLaunch(jvmArgs, runtime.mainClass, game, runtime.start.splash)
     }
 
     /**
@@ -276,8 +290,8 @@ class GameCommandBuilder {
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
-        // What EarlyLoadingScreen.enforced answered: false emits the property,
-        // true and null leave the loader's default.
+        // What EarlyLoadingScreen.enforced answered: false turns off a
+        // screen an argument switches, true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
         // What GameLogConfig answered for this runtime.
         logArgs: List<String> = emptyList(),
@@ -322,11 +336,10 @@ class GameCommandBuilder {
 
     /**
      * Ordered `-cp` for a pack: the libraries in the order the loader declared
-     * them, with the client jar inserted right after the last bootstrap jar
-     * (launchwrapper / asm / bootstraplauncher / foundation), which is what
-     * keeps the bootstrap ahead of the client the way the legacy Forge path
-     * always did. `foundation` is Cleanroom's launchwrapper replacement, whose
-     * `Foundation` bootstrap starts FMLTweaker, so it counts as one. Mods stay
+     * them, with the client jar inserted right after the last jar the loader
+     * boots through ([dev.hivens.launch.api.loader.LoaderStart.bootsThrough]),
+     * which is what keeps the bootstrap ahead of the client the way the legacy
+     * Forge path always did. Mods stay
      * off this list. The loader scans the per-instance mods/ dir for them.
      *
      * Only the client jar moves, and that matters. Hoisting the bootstrap jars
@@ -348,9 +361,9 @@ class GameCommandBuilder {
      */
     private fun packClasspath(runtime: ResolvedRuntime): String {
         val libPaths = runtime.libraries.map { it.path }
-        // A vanilla runtime has no bootstrap jar at all, so indexOfLast answers
+        // A runtime that boots through none has indexOfLast answer
         // -1 and the client jar lands at the head of the classpath.
-        val afterBootstrap = libPaths.indexOfLast { isBootstrapJar(it) } + 1
+        val afterBootstrap = runtime.libraries.indexOfLast { runtime.start.bootsThrough(it.coord) } + 1
         // listOf(clientJar), NOT `+ clientJar`: a Path is Iterable<Path> over its
         // name segments, so `List<Path> + Path` would spread the client jar into
         // its path components instead of appending it as one classpath entry.
@@ -373,13 +386,6 @@ class GameCommandBuilder {
             }
         }
 
-    /** A jar the loader boots through before Minecraft's own classes are touched. */
-    private fun isBootstrapJar(path: Path): Boolean {
-        val name = path.fileName.toString().lowercase()
-        return name.contains("launchwrapper") || name.contains("asm") ||
-            name.contains("bootstraplauncher") || name.contains("foundation")
-    }
-
     /**
      * Full `-cp` for a modern (templated) launch: the resolved libraries only,
      * NOT the class-bearing client jar. Modern Forge/NeoForge load minecraft from
@@ -390,8 +396,7 @@ class GameCommandBuilder {
      * BootstrapLauncher which entries to keep flat versus promote to modules,
      * mirroring the official launcher.
      *
-     * The resources-only client jar ([ResolvedRuntime.clientResourcesJar], the
-     * installer's `-extra` output) IS appended: it carries `version.json` but no
+     * The resources-only client jar ([ResolvedRuntime.clientResourcesJar]) IS appended: it carries `version.json` but no
      * classes, so it restores that resource on `-cp` (the official launcher ships
      * it there) without creating a second `minecraft` module. Without it, mods that
      * read the MC version from `version.json` as a resource -- CustomSkinLoader --
@@ -442,7 +447,7 @@ class GameCommandBuilder {
             when {
                 token == "-cp" || token == "-classpath" || token == "--class-path" ->
                     i += if (i + 1 < jvm.size) 2 else 1
-                token == "-p" || token == "--module-path" -> {
+                token in MODULE_PATH_FLAGS -> {
                     if (i + 1 < jvm.size) {
                         out.add(token)
                         out.add(substitute(jvm[i + 1]))
@@ -495,4 +500,7 @@ class GameCommandBuilder {
         args.add("--userType"); args.add(if (session.offline) "legacy" else session.gameUserType)
     }
 
+    private companion object {
+        val MODULE_PATH_FLAGS = setOf("-p", "--module-path")
+    }
 }

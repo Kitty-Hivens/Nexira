@@ -147,7 +147,7 @@ class LauncherControllerTest {
         // An installed pack carries a roster, so the default fixture is a verified
         // instance; the unverified case is its own test.
         roster = mockk()
-        coEvery { roster.enforce(any(), any()) } answers { steps += "roster"; RosterVerdict(verified = true) }
+        coEvery { roster.enforce(any(), any(), any()) } answers { steps += "roster"; RosterVerdict(verified = true) }
     }
 
     @OptIn(kotlin.io.path.ExperimentalPathApi::class)
@@ -155,6 +155,9 @@ class LauncherControllerTest {
     fun tearDown() {
         val _ = runCatching { sandbox.deleteRecursively() }
     }
+
+    /** A game that answers what a test asks of it, and that a launcher started later does not find. */
+    private fun gameHandle(): LaunchHandle = mockk<LaunchHandle>(relaxed = true).also { every { it.process } returns null }
 
     private fun newController(
         scope: TestScope,
@@ -173,6 +176,7 @@ class LauncherControllerTest {
         packRepository     = packRepository,
         works              = works,
         roster             = roster,
+        carriedBy          = { _, _ -> null },
         settlePending      = { steps += "settle"; emptyList() },
         dataDirectory      = sandbox,
         appScope           = scope,
@@ -188,7 +192,7 @@ class LauncherControllerTest {
     fun `pack-centric launch with cached manifest spawns and bumps lastPlayed`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(
@@ -265,7 +269,7 @@ class LauncherControllerTest {
 
         lateinit var controller: LauncherController
         var namedDuringSession: String? = null
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         // The one moment the process is live: the flow is parked in the wait.
         coEvery { handle.awaitExit() } answers {
             namedDuringSession = controller.runningPackInstanceId.value
@@ -344,7 +348,7 @@ class LauncherControllerTest {
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(pack.id) } answers { puts.lastOrNull() ?: pack }
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -390,7 +394,7 @@ class LauncherControllerTest {
         val launched = slot<CachedManifestSnapshot>()
         coEvery {
             launcherService.launchPackClient(any(), capture(launched), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns SpawnResult.Failed(LaunchError.NoNatives)
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
 
         val naming = PackWorks { object : SourcePackWork { override val namesJava = true } }
         newController(this, works = naming).launchPackInstance(SessionData(playerName = "tester", uuid = "u"), pack)
@@ -478,7 +482,7 @@ class LauncherControllerTest {
         coEvery { packRepository.get("i-moved") } returns committed
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -513,9 +517,9 @@ class LauncherControllerTest {
 
         // Uninterruptible, the way `Process.waitFor` is.
         val firstExit = CompletableDeferred<Int>()
-        val firstHandle = mockk<LaunchHandle>(relaxed = true)
+        val firstHandle = gameHandle()
         coEvery { firstHandle.awaitExit() } coAnswers { withContext(NonCancellable) { firstExit.await() } }
-        val secondHandle = mockk<LaunchHandle>(relaxed = true)
+        val secondHandle = gameHandle()
         coEvery { secondHandle.awaitExit() } returns 0
 
         val handles = ArrayDeque(listOf(firstHandle, secondHandle))
@@ -561,7 +565,7 @@ class LauncherControllerTest {
         coEvery { packRepository.get(any()) } returns playing
         coJustRun { packRepository.put(any()) }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -597,7 +601,7 @@ class LauncherControllerTest {
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -638,7 +642,7 @@ class LauncherControllerTest {
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -756,13 +760,13 @@ class LauncherControllerTest {
         every { settingsService.getSettings() } returns SettingsData()
 
         // Behind the pack at the gate, in line once the missing files are fetched.
-        coEvery { roster.enforce(any(), any()) } returnsMany listOf(
+        coEvery { roster.enforce(any(), any(), any()) } returnsMany listOf(
             RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
             RosterVerdict(verified = true),
         )
         coEvery { repairer.repair(any(), any()) } returns PackRepair(checked = 1, repaired = 1)
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         val boundPassed = slot<Boolean>()
@@ -788,7 +792,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { repairer.repair(match { it.packRef.id == "test-sc" }, any()) }
-        coVerify(exactly = 2) { roster.enforce(any(), any()) }
+        coVerify(exactly = 2) { roster.enforce(any(), any(), any()) }
         assertEquals(
             "fresh-token",
             sessionPassed.captured.accessToken,
@@ -801,11 +805,11 @@ class LauncherControllerTest {
     @Test
     fun `a repair that cannot reach the source leaves the launch unverified rather than failing it`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { roster.enforce(any(), any()) } returns
+        coEvery { roster.enforce(any(), any(), any()) } returns
             RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
         coEvery { repairer.repair(any(), any()) } throws java.io.IOException("offline")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         coEvery {
@@ -839,7 +843,7 @@ class LauncherControllerTest {
 
 
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         coEvery {
@@ -891,7 +895,7 @@ class LauncherControllerTest {
             launcherService.launchPackClient(
                 any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
-        } returns SpawnResult.Failed(LaunchError.NoNatives)
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
 
         val instance = scBoundPackInstance()
         val controller = newController(this)
@@ -904,7 +908,7 @@ class LauncherControllerTest {
         val state = controller.state.value
         assertIs<LaunchState.Error>(state)
         assertEquals(
-            LaunchError.NoNatives, state.reason,
+            LaunchError.NoNatives(), state.reason,
             "controller must surface the Failed result's error, not wrap it in Internal",
         )
     }
@@ -937,7 +941,7 @@ class LauncherControllerTest {
     fun `a pack with no values of its own is launched with the defaults as they stand then`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
         var defaults = LaunchDefaults()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val launched = slot<InstanceRuntime>()
         coEvery {
@@ -971,7 +975,7 @@ class LauncherControllerTest {
     fun `an smartycraft-origin record with no auth block launches unbound and offline`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         val manifestPassed = slot<dev.hivens.packs.api.CachedManifestSnapshot>()
@@ -1014,7 +1018,7 @@ class LauncherControllerTest {
     @Test
     fun `a pack whose source is not loaded launches from what it has on disk`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val spawned = slot<String>()
         coEvery {
@@ -1043,7 +1047,7 @@ class LauncherControllerTest {
         accounts = { provider -> SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), GameTerms(launcherName = provider)) }
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val terms = slot<GameTerms>()
         coEvery {
@@ -1072,7 +1076,7 @@ class LauncherControllerTest {
         accounts = { SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), theirs) }
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val terms = slot<GameTerms>()
         coEvery {
@@ -1101,7 +1105,7 @@ class LauncherControllerTest {
         // into someone's server. A pack with no binding has no server, so what its
         // owner keeps in mods/ is their own game. For the same reason it is not
         // handed the session in hand, which would let that game use it.
-        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
         val events = mutableListOf<LaunchLogEvent>()
 
         val session = capturePackSession(
@@ -1110,7 +1114,7 @@ class LauncherControllerTest {
             events = events,
         )
 
-        coVerify(exactly = 0) { roster.enforce(any(), any()) }
+        coVerify(exactly = 0) { roster.enforce(any(), any(), any()) }
         assertEquals("", session?.accessToken, "the SmartyCraft token in hand must not reach an unbound game")
         assertEquals(true, session?.offline)
         assertTrue(events.any { it is LaunchLogEvent.UnboundOffline }, "and the console says why, got $events")
@@ -1121,7 +1125,7 @@ class LauncherControllerTest {
     fun `an unbound pack carries the Microsoft session when that provider is signed in`() = runTest {
         accounts = { SessionAnswer.Ready(SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r")) }
         every { settingsService.getSettings() } returns SettingsData()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
         coEvery {
@@ -1199,7 +1203,7 @@ class LauncherControllerTest {
     fun `an unverified instance launches with no token`() = runTest {
         // No roster on disk -- nothing vouched for what is in mods/, so the game
         // process gets a session that cannot join anything.
-        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
 
         val session = capturePackSession(
             SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-token"),
@@ -1214,7 +1218,7 @@ class LauncherControllerTest {
 
     @Test
     fun `an unverified instance says so rather than passing for an offline launch`() = runTest {
-        coEvery { roster.enforce(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
         val events = mutableListOf<LaunchLogEvent>()
 
         capturePackSession(
@@ -1257,7 +1261,7 @@ class LauncherControllerTest {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } coAnswers {
             toldBefore = LaunchLogEvent.NoSounds("1.12.2") in events
-            SpawnResult.Failed(LaunchError.NoNatives)
+            SpawnResult.Failed(LaunchError.NoNatives())
         }
         suspend fun launchWith(sounds: suspend (String) -> Boolean) {
             val controller = newController(this, startsWithoutSounds = sounds)
@@ -1303,7 +1307,7 @@ class LauncherControllerTest {
         events: MutableList<LaunchLogEvent>? = null,
     ): SessionData? {
         every { settingsService.getSettings() } returns SettingsData()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
         coEvery {
@@ -1394,7 +1398,7 @@ class LauncherControllerTest {
     @Test
     fun `a stopped launch does not report its failure over the launch that followed`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -1433,7 +1437,7 @@ class LauncherControllerTest {
     fun `non-zero exit code lands in Error(ExitCode)`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 137 // SIGKILL exit code
         every { handle.terminate() } just runs
         coEvery {
@@ -1498,7 +1502,7 @@ class LauncherControllerTest {
         val spawnMay = CompletableDeferred<Unit>()
         lateinit var controller: LauncherController
         var namedBeforeSpawn: String? = null
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
@@ -1529,7 +1533,7 @@ class LauncherControllerTest {
         // which this build signs nobody in with, so the pack launches offline.
         every { settingsService.getSettings() } returns SettingsData()
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
