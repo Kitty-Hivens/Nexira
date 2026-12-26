@@ -276,6 +276,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - With no network the launcher is signed in as the stored account and goes on trying, and a launch looks at the session by itself. It was signed out, and Play asked for a sign-in that needs the same network. `SessionChecks.turn` keeps the start's sign-in and a launch's from being made side by side, where the second retires what the first got.
 - An account with no password kept goes on where its service could not be asked. It was signed out until the next start.
+- A sign-in with Microsoft goes on where the network goes away while the code is typed. A phone takes it from an application that is not on the screen, which the launcher is not while its person is in the browser, so the sign-in failed after the code was accepted.
 - A licence is played as itself while Microsoft's services are down, as it is with no network. Statistics and advancements went to the uuid of the name.
 - The Java the author of a mirror pack names is taken only if the game runs on it and there is a build of it. The mirror gives a new pack Java 8 until its author picks another, and such a pack on 1.17 or later did not start.
 - A path of Java in quotes, as Windows copies it, is read without them. It failed the launch.

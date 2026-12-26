@@ -97,6 +97,33 @@ class MsaAuthProviderTest {
         assertEquals("TestGamer", p.awaitToken(p.requestDeviceCode()).playerName)
     }
 
+    /** A phone takes the network from the launcher while the person types the code in the browser, and the sign-in ended there. */
+    @Test
+    fun `a network that goes away while the code is typed, or as it is answered, does not lose the sign-in`() = runTest {
+        val happy = happyEngine(tokenError = "authorization_pending")
+        val away = ArrayDeque(listOf("/consumers/oauth2/v2.0/token", "/consumers/oauth2/v2.0/token", "/user/authenticate", "/minecraft/profile"))
+        val p = provider(MockEngine { req ->
+            if (away.firstOrNull() == req.url.encodedPath) {
+                val _ = away.removeFirst()
+                throw IOException("Unable to resolve host")
+            }
+            happy.config.requestHandlers.single()(this, req)
+        })
+        assertEquals("TestGamer", p.awaitToken(p.requestDeviceCode()).playerName)
+        assertTrue(away.isEmpty(), "still to fail: $away")
+    }
+
+    @Test
+    fun `a service that is down while the code is typed is asked again`() = runTest {
+        var polls = 0
+        val happy = happyEngine()
+        val p = provider(MockEngine { req ->
+            if (req.url.encodedPath == "/consumers/oauth2/v2.0/token" && polls++ < 2) respond("busy", HttpStatusCode.ServiceUnavailable)
+            else happy.config.requestHandlers.single()(this, req)
+        })
+        assertEquals("TestGamer", p.awaitToken(p.requestDeviceCode()).playerName)
+    }
+
     @Test
     fun `slow_down is honored then completes`() = runTest {
         val p = provider(happyEngine(tokenError = "slow_down"))

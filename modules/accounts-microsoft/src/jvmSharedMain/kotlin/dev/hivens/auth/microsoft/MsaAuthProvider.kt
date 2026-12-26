@@ -28,6 +28,7 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.util.Base64
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Microsoft (MSA) auth via the OAuth 2.0 device-code grant, then the Xbox Live
@@ -82,6 +83,10 @@ class MsaAuthProvider(
 
     override suspend fun awaitToken(challenge: DeviceCodeChallenge): SessionData = reaching { poll(challenge) }
 
+    /**
+     * Asks until the code is answered or has run out. A poll that reaches nobody is asked again: the person is on Microsoft's
+     * page meanwhile, and a phone takes the network from what is not on the screen.
+     */
     private suspend fun poll(challenge: DeviceCodeChallenge): SessionData {
         var intervalMs = challenge.intervalSeconds.coerceAtLeast(1) * 1000L
         var waitedMs = 0L
@@ -89,18 +94,23 @@ class MsaAuthProvider(
         while (waitedMs < maxMs) {
             delay(intervalMs.milliseconds)            // also the cancellation point: dialog dismiss aborts here
             waitedMs += intervalMs
-            val resp = http.post(TOKEN_URL) {
-                contentType(ContentType.Application.FormUrlEncoded)
-                setBody(form(
-                    "grant_type" to DEVICE_CODE_GRANT,
-                    "client_id" to clientId,
-                    "device_code" to challenge.deviceCode,
-                ))
+            val (resp, text) = try {
+                val answer = http.post(TOKEN_URL) {
+                    contentType(ContentType.Application.FormUrlEncoded)
+                    setBody(form(
+                        "grant_type" to DEVICE_CODE_GRANT,
+                        "client_id" to clientId,
+                        "device_code" to challenge.deviceCode,
+                    ))
+                }
+                answer to answer.bodyAsText()
+            } catch (_: IOException) {
+                continue
             }
-            val text = resp.bodyAsText()
             if (resp.status.isSuccess()) {
-                return exchangeToSession(read(TokenResponse.serializer(), text, "the token poll"))
+                return exchangeOnce(read(TokenResponse.serializer(), text, "the token poll"))
             }
+            if (resp.status.value >= 500) continue
             when (errorIn(text)) {
                 "authorization_pending" -> continue
                 "slow_down" -> intervalMs += 5_000L
@@ -110,6 +120,18 @@ class MsaAuthProvider(
             }
         }
         throw codeExpired()
+    }
+
+    /** [exchangeToSession] for a code that is spent: it is answered once, so a network that is away for a moment is waited for. */
+    private suspend fun exchangeOnce(token: TokenResponse): SessionData {
+        repeat(EXCHANGE_TRIES - 1) {
+            try {
+                return exchangeToSession(token)
+            } catch (_: IOException) {
+                delay(EXCHANGE_AGAIN)
+            }
+        }
+        return exchangeToSession(token)
     }
 
     private fun codeExpired() = err("the device code expired -- start again", AuthStatus.DEVICE_CODE_EXPIRED)
@@ -294,6 +316,10 @@ class MsaAuthProvider(
 
         private const val DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
         private const val SCOPE = "XboxLive.signin offline_access"
+
+        /** How often the exchange after an answered code is tried, and how long apart: five minutes in all. */
+        private const val EXCHANGE_TRIES = 100
+        private val EXCHANGE_AGAIN = 3.seconds
 
         /** The refusals of a refresh that only a sign-in by the person answers. */
         private val ASKS_FOR_THE_PERSON = setOf("invalid_grant", "interaction_required", "login_required", "consent_required")
