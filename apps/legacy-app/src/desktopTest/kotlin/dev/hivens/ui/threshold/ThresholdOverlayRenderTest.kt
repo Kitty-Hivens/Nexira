@@ -74,7 +74,7 @@ class ThresholdOverlayRenderTest {
         val decided = outcome(tmp)
         var page = Color.Unspecified
         val scene = TestScene(width, height, density = Density(1f)) {
-            CompositionLocalProvider(Motion.local provides nxMotionAnswers(reduceMotion = false)) {
+            CompositionLocalProvider(Motion.local provides nxMotionAnswers()) {
                 NxThemed(Themes.default, dark = dark) {
                     page = NxColor.page
                     Box(Modifier.fillMaxSize().background(backdrop)) {

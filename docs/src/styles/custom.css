@@ -533,7 +533,7 @@ site-search button[data-open-modal] {
     color: var(--nx-ink);
 }
 
-/* A person who asked for less movement gets less of it, the way the launcher's motion axis works. */
+/* A person who asked for less movement gets less of it. */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

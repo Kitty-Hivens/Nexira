@@ -113,8 +113,6 @@ class RecoveryIoTest {
 
     @Test
     fun `resetCustomization clears every appearance file, customization included`() {
-        // The motion provider carries a reduced motion over from customization.json,
-        // so a reset that left the file would bring it back.
         val files = listOf("themes.json", "background.json", "console.json", "customization.json")
             .map { dataDir / it }
         files.forEach { Files.writeString(it, "{}") }
@@ -158,18 +156,18 @@ class RecoveryIoTest {
     }
 
     @Test
-    fun `resetCustomization takes the settings of motion and of the effects, each named as its module names it`() {
+    fun `resetCustomization takes the settings of the effects, named as their module names them`() {
         val declared = CompiledModules.flatMap { module -> Owned.of(module.contributions).declared.map { it.id } }
         assertEquals(emptyList(), RecoveryIo.CUSTOMIZATION_DOMAINS - declared.toSet(), "a name no module declares resets nothing")
 
         val domains = dataDir / SettingsDomainFiles.DIRECTORY
         Files.createDirectories(domains)
-        val files = listOf("motion.nx", "decor").map { domains / "$it.json" }
-        files.forEach { Files.writeString(it, "{}") }
+        val effects = domains / "decor.json"
+        Files.writeString(effects, "{}")
 
         RecoveryIo.resetCustomization(dataDir)
 
-        files.forEach { assertFalse(Files.exists(it), "an effect that takes the interface down survives its own reset: $it") }
+        assertFalse(Files.exists(effects), "an effect that takes the interface down survives its own reset")
     }
 
     @Test

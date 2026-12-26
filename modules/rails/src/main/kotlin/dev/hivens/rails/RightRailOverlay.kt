@@ -67,6 +67,13 @@ internal fun RightRailOverlay(
     val slide = Motion.panelSlide.of<Float>()
     val scope = rememberCoroutineScope()
     LaunchedEffect(open) { progress.animateTo(if (open) 1f else 0f, slide) }
+    val stands by rememberUpdatedState(open)
+
+    // Moved from here as well: a drag that leaves the panel as it stood changes nothing the effect above would run for.
+    fun settle(out: Boolean) {
+        if (out) onOpen() else onClose()
+        scope.launch { progress.animateTo(if (out) 1f else 0f, slide) }
+    }
 
     val shape = CornerSize(0.dp).let { square -> NxShapes.sheet.copy(topEnd = square, bottomEnd = square, bottomStart = square) }
     val width = panelWidth + endInset
@@ -90,10 +97,8 @@ internal fun RightRailOverlay(
                         change.consume()
                         scope.launch { progress.snapTo((progress.value - delta / widthPx).coerceIn(0f, 1f)) }
                     },
-                    onDragEnd = {
-                        if (progress.value > 0.5f) onOpen() else scope.launch { progress.animateTo(0f, slide) }
-                    },
-                    onDragCancel = { scope.launch { progress.animateTo(if (open) 1f else 0f, slide) } },
+                    onDragEnd = { settle(progress.value > 0.5f) },
+                    onDragCancel = { settle(stands) },
                 )
             },
         )
@@ -122,10 +127,8 @@ internal fun RightRailOverlay(
                                 change.consume()
                                 scope.launch { progress.snapTo((progress.value - delta / widthPx).coerceIn(0f, 1f)) }
                             },
-                            onDragEnd = {
-                                if (progress.value < 0.5f) onClose() else scope.launch { progress.animateTo(1f, slide) }
-                            },
-                            onDragCancel = { scope.launch { progress.animateTo(if (open) 1f else 0f, slide) } },
+                            onDragEnd = { settle(progress.value >= 0.5f) },
+                            onDragCancel = { settle(stands) },
                         )
                     },
                     contentAlignment = Alignment.Center,

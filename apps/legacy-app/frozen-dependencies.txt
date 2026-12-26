@@ -123,7 +123,6 @@
 :look:motion
 :look:motion-api
 :look:motion-nx
-:look:motion-nx-controls
 :look:packs
 :look:shape
 :look:shape-api

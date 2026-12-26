@@ -66,7 +66,7 @@ internal fun DiagnosticsSection(
             }
             Spacer(Modifier.height(4.dp))
             NxText(
-                text     = s.text("settingsDiagnosticBundleHint"),
+                text     = s.text("settingsDiagnosticBundleHint") + if (bundle?.file == null) " " + s.text("settingsReportNeedsBundle") else "",
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.padding(start = 8.dp),

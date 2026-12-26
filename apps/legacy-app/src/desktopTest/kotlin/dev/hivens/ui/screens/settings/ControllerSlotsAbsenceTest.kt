@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.core.data.SettingsData
 import dev.hivens.i18n.ShippedLanguages
 import dev.hivens.look.colour.nx.controls.ColourNxControls
-import dev.hivens.look.motion.nx.controls.MotionNxControls
 import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
@@ -68,8 +67,7 @@ import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag
 
 /**
- * The host screens whose slots the look providers' controls fill, with neither colour nor motion drawn
- * by nx: the settings Appearance section and the Appearance studio's theme island take exactly the room
+ * The host screens whose slots the look provider's controls fill, with the colour not drawn by nx: the settings Appearance section and the Appearance studio's theme island take exactly the room
  * they would take if those slots were not in them at all.
  *
  * "Not there" is measured, not drawn by hand: the same screen with a block of [PROBE] in each of the
@@ -98,7 +96,6 @@ class ControllerSlotsAbsenceTest {
     private val registry: WidgetRegistry = CompositeWidgetRegistry(
         listOf(
             ColourNxControls.widgets,
-            MotionNxControls.widgets,
             // The host's widget the appearance page's effects slot holds, which draws nothing where no module list answers.
             GeneratedWidgetRegistry,
             object : WidgetRegistry {
@@ -108,17 +105,14 @@ class ControllerSlotsAbsenceTest {
         ),
     )
 
-    // The controls modules' keys and nothing that says what draws the look: no look manager answers,
-    // so nx draws neither colour nor motion and the controls are left out.
+    // The controls module's keys and nothing that says what draws the look: no look manager answers,
+    // so nx does not draw the colour and the controls are left out.
     private val data = SourceRegistry()
     private val commands = CommandRegistry()
 
     init {
         ColourNxControls.contributions.filterIsInstance<KeyContribution>().forEach {
             registerModuleKeys(ColourNxControls.ID, it, data, commands, ContributedServices())
-        }
-        MotionNxControls.contributions.filterIsInstance<KeyContribution>().forEach {
-            registerModuleKeys(MotionNxControls.ID, it, data, commands, ContributedServices())
         }
     }
 
@@ -212,9 +206,9 @@ class ControllerSlotsAbsenceTest {
     fun `the theme island takes the room of one without the controls' slots`() {
         val hidden = islandReach(standard("screen.background"))
         assertEquals(hidden, islandReach(empty("screen.background")), "the controls, left out, take what empty slots take")
-        val probed = islandReach(probed("screen.background", "theme", "motion", "theme.link"))
+        val probed = islandReach(probed("screen.background", "theme", "theme.link"))
         // Every row of the island is a slot now, so the first of them takes no gap before it.
-        assertEquals(3 * PROBE + 2 * ISLAND_GAP, probed - hidden, "each slot left out takes its block and one gap with it")
+        assertEquals(2 * PROBE + ISLAND_GAP, probed - hidden, "each slot left out takes its block and one gap with it")
     }
 
     /** A level with no services: the controls' condition is read from keys alone. */

@@ -10,7 +10,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.look.motion.api.Motion
-import dev.hivens.look.motion.nx.nxMotionAnswers
+import dev.hivens.look.motion.api.MotionAnswers
 import dev.hivens.module.api.ModuleSetting
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.decor.api.ScreenEffect
@@ -44,16 +44,14 @@ class ThroughEffectsTest {
 
     private fun on(vararg effects: String) = DecorSettings(effects.associateWith { mapOf(ModuleSetting.RESERVED_ENABLED to "true") })
 
-    private class Harness(val effects: List<TakenContribution<ScreenEffect>>, settings: DecorSettings, reduced: Boolean = false) {
+    private class Harness(val effects: List<TakenContribution<ScreenEffect>>, settings: DecorSettings, private val still: Boolean = false) {
         var settings by mutableStateOf(settings)
-        var reduced by mutableStateOf(reduced)
         val tokens = mutableListOf<Any>()
         private lateinit var scene: TestScene
 
         fun open() {
             scene = TestScene(50, 50, density = Density(1f)) {
-                // The look holds ambient movement still with reduce motion on, which the host hands on.
-                CompositionLocalProvider(Motion.local provides nxMotionAnswers(this@Harness.reduced)) {
+                CompositionLocalProvider(Motion.local provides if (still) MotionAnswers.build { drift = { null } } else MotionAnswers.BASE) {
                     ThroughEffects(effects, this@Harness.settings) {
                         // One object kept for as long as this composition lives.
                         tokens += remember { Any() }
@@ -90,7 +88,7 @@ class ThroughEffectsTest {
     fun `an effect is handed its own values and whether the look holds movement still`() {
         val spy = Spy("a")
         val settings = on("m/a").with("m/a", "strength", "0.8")
-        run(Harness(listOf(entry(Spy("b")), entry(spy)), settings, reduced = true)) {
+        run(Harness(listOf(entry(Spy("b")), entry(spy)), settings, still = true)) {
             val state = spy.seen.last()
             assertEquals(0.8f, state.values.amount("strength"))
             assertTrue(state.reducedMotion)

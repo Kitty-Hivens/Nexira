@@ -17,7 +17,7 @@ class BackgroundPageModuleTest {
     @Test
     fun `the module brings the screen the pages draw the appearance page with, with a slot for the host's screen effects`() {
         val screen = assertNotNull(BackgroundPageModule.widgets.all().values.singleOrNull { it.kind.value == "screen.${BackgroundPage.Screen.value}" })
-        assertEquals(listOf("controls", "theme", "theme.link", "motion", "effects"), screen.slots.map { it.value })
+        assertEquals(listOf("controls", "theme", "theme.link", "effects"), screen.slots.map { it.value })
         assertFalse(screen.removable)
     }
 

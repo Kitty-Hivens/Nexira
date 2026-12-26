@@ -16,7 +16,7 @@ interface BackgroundSource : ModuleContribution {
     /**
      * Draws the background filling [modifier]. It reads what it needs of [frame] where it draws, not in composition,
      * so the pointer moving does not compose it again. While [BackgroundFrame.still] it draws one frame and moves no
-     * more, for reduced motion and for a window nobody looks at.
+     * more, for a look that holds drift still and for a window nobody looks at.
      */
     @Composable
     fun Draw(frame: BackgroundFrame, modifier: Modifier)
@@ -34,7 +34,7 @@ interface BackgroundSource : ModuleContribution {
 class BackgroundFrame(
     /** Where the pointer is over the window, as shares of its size, the centre where there is no pointer. */
     val pointer: () -> Offset = { Offset(0.5f, 0.5f) },
-    /** Whether to hold still: reduced motion, a window minimised or out of focus, or a preview in a list. */
+    /** Whether to hold still: a look that holds drift still, a window minimised or out of focus, or a preview in a list. */
     val still: Boolean = false,
     /** Whether it is drawn small, as a choice among others, where a source may leave out what only a full window shows. */
     val preview: Boolean = false,

@@ -213,7 +213,7 @@ class PointerMenuTest {
         private var time = 0L
         private val scene = TestScene(400, 400, Density(1f)) {
             CompositionLocalProvider(LocalClipboard provides clipboard, LocalTranslator provides (language?.let(::Words) ?: Translator.KEYS)) {
-                NxThemed(TestTheme, dark = true, reduceMotion = true) {
+                NxThemed(TestTheme, dark = true) {
                     LayerHost(layers, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } }
                 }
             }

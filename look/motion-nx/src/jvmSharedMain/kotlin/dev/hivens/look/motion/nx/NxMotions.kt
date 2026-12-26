@@ -21,12 +21,9 @@ import dev.hivens.widget.model.Entrance
 
 /**
  * nx's motion as the axis's answers: what the nx motion provider answers, and what previews and
- * tests draw in. With [reduceMotion] the movement that only decorates is held still:
- * decoration, the look's own change, ambient drift and the order siblings arrive in. Everything else
- * moves the same either way. Each of the two is made once, so a role is the same value wherever it is
- * read.
+ * tests draw in. Made once, so a role is the same value wherever it is read.
  */
-fun nxMotionAnswers(reduceMotion: Boolean): MotionAnswers = if (reduceMotion) NxMotion.HELD else NxMotion.MOVING
+fun nxMotionAnswers(): MotionAnswers = NxMotion.ANSWERS
 
 /**
  * The nx scale. Deliberately few lengths, spaced far enough apart to be told apart on sight: the set it
@@ -102,8 +99,7 @@ private object NxMotion {
     // A settle is something landing, the last few percent with its overshoot.
     private val settle = Arrival(emphasis, 0.dp, 0.94f)
 
-    val MOVING: MotionAnswers = answers(reduceMotion = false)
-    val HELD: MotionAnswers = answers(reduceMotion = true)
+    val ANSWERS: MotionAnswers = answers()
 
     private fun slide(ms: Int) = MotionRole.tween(
         ms, Standard,
@@ -111,7 +107,7 @@ private object NxMotion {
         exit = { role, _ -> slideOutVertically(role.of()) { h -> h / 4 } + fadeOut(role.of()) },
     )
 
-    private fun answers(reduceMotion: Boolean): MotionAnswers = MotionAnswers.build {
+    private fun answers(): MotionAnswers = MotionAnswers.build {
         tap = NxMotion.tap
         fade = NxMotion.fade
         colourShift = NxMotion.colourShift
@@ -133,16 +129,8 @@ private object NxMotion {
                 else -> fading
             }
         }
-        if (reduceMotion) {
-            lookChange = { null }
-            drift = { null }
-            stagger = { 0 }
-            decoration = { null }
-        } else {
-            lookChange = { NxMotion.lookChange }
-            drift = { NxMotion.drift }
-            stagger = { order -> order.coerceIn(0, STAGGER_STEPS) * STAGGER_MS }
-            decoration = { role -> role }
-        }
+        lookChange = { NxMotion.lookChange }
+        drift = { NxMotion.drift }
+        stagger = { order -> order.coerceIn(0, STAGGER_STEPS) * STAGGER_MS }
     }
 }

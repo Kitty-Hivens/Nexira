@@ -180,11 +180,8 @@ private fun PillLayer(props: PillProps, presence: MutableTransitionState<Boolean
     val activities by rememberSource(ActivityKeys.Feed)
     val s = strings(ActivityNxModule.ID)
 
-    // One line, so one subject. A failure outranks live work, since it is the only
-    // record the user gets, and otherwise the newest job narrates.
-    val subject = remember(activities) {
-        activities.lastOrNull { it.phase is ActivityPhase.Failed } ?: activities.lastOrNull()
-    }
+    // One line, so one subject.
+    val subject = remember(activities) { worthNaming(activities) }
     val subjectKey = picked.value?.takeIf { key -> activities.any { it.key == key } }
     val shown = subjectKey?.let { key -> activities.first { it.key == key } } ?: subject
 
@@ -247,6 +244,15 @@ private fun PillLayer(props: PillProps, presence: MutableTransitionState<Boolean
         }
     }
 }
+
+/**
+ * The one of [activities] the pill names. A failure outranks live work, since it is the only record the user gets. Of
+ * what is running it is the largest, whichever began last, and of equals the newest. By its whole size and not by what
+ * is left of it: two of a size would take the name from each other with every file.
+ */
+internal fun worthNaming(activities: List<Activity>): Activity? =
+    activities.lastOrNull { it.phase is ActivityPhase.Failed }
+        ?: activities.asReversed().maxByOrNull { (it.phase as? ActivityPhase.Running)?.total ?: -1L }
 
 /** Internal so a render sheet can exercise the presentation without the launcher's services. */
 @Composable

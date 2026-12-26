@@ -30,9 +30,9 @@ import dev.hivens.themes.api.colourAnswers
  */
 class LauncherPreviewLook : PreviewLook {
     @Composable
-    override fun Provide(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(
+    override fun Provide(dark: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(
         Colour.local provides remember(dark) { NeutralTheme.scheme(dark).colourAnswers() },
-        Motion.local provides nxMotionAnswers(reduceMotion),
+        Motion.local provides nxMotionAnswers(),
         Shape.local provides roundedShapeAnswers(),
         Stroke.local provides nxStrokeAnswers(),
         Surface.local provides nxSurfaceAnswers(),

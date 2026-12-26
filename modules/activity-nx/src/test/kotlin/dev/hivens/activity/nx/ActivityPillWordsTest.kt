@@ -80,4 +80,16 @@ class ActivityPillWordsTest {
             assertTrue(said.isNotBlank() && said != "activityPillFailed", "$tag has no word for a failed job")
         }
     }
+
+    @Test
+    fun `the largest work is named whichever began last, and a failure before any`() {
+        fun named(vararg phases: ActivityPhase) = worthNaming(phases.map(::activity))?.phase
+        val pack = ActivityPhase.Running(90, 100)
+        val mod = ActivityPhase.Running(0, 1)
+        assertEquals(pack, named(pack, mod))
+        assertEquals(mod, named(mod, ActivityPhase.Succeeded), "what is done is no longer news beside what runs")
+        assertEquals(mod, named(ActivityPhase.Running(1, 1), mod), "of two equals the newest")
+        assertEquals(ActivityPhase.Failed(reason), named(ActivityPhase.Failed(reason), pack))
+        assertNull(named())
+    }
 }

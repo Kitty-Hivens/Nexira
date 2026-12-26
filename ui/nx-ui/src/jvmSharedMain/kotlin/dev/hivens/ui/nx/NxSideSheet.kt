@@ -148,12 +148,12 @@ private fun NxSideSheetDarkPreview() = OpenSideSheet(dark = true)
 private fun NxSideSheetLightPreview() = OpenSideSheet(dark = false)
 
 /**
- * The sheet in a [LayerHost] that draws it in place, with motion reduced so it stands where
- * it lands instead of travelling in from the edge.
+ * The sheet in a [LayerHost] that draws it in place. It travels in from the edge as it opens, so a static
+ * frame of the IDE may catch the start of that.
  */
 @Composable
 private fun OpenSideSheet(dark: Boolean) {
-    Previewed(dark = dark, reduceMotion = true) {
+    Previewed(dark = dark) {
         LayerHost(rememberWindowLayers(), Modifier.size(640.dp, 400.dp).background(NxColor.page)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxSectionHeader("Page behind")

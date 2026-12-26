@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
@@ -11,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.hivens.look.motion.api.Motion
+import dev.hivens.look.motion.api.MotionAnswers
 import dev.hivens.themes.Themes
 import dev.hivens.ui.FRAME_NANOS
 import dev.hivens.ui.theme.NxThemed
@@ -38,6 +41,9 @@ class WidgetEntranceRenderTest {
     private val ground = Color(0xFF000000)
     private val block = Color(0xFFFF00FF)
 
+    /** A look that draws a decorating movement at once. Its slots arrive together, as the base answers. */
+    private val holdsDecoration = MotionAnswers.build { decoration = { null } }
+
     /**
      * The colour at the block's centre on the first frame, after [early] milliseconds of frames, and at
      * the end. A delay waits on the clock, so the frames before [early] are drawn at once, or [paced]
@@ -46,17 +52,19 @@ class WidgetEntranceRenderTest {
     private fun frames(
         entrance: Entrance,
         order: Int,
-        reduceMotion: Boolean = false,
+        still: Boolean = false,
         onNode: Boolean = false,
         delayMs: Int? = null,
         early: Long = 0,
         paced: Boolean = false,
     ): Triple<Int, Int, Int> {
         val scene = TestScene(100, 100, density = Density(1f)) {
-            NxThemed(Themes.default, dark = true, reduceMotion = reduceMotion) {
-                Box(Modifier.fillMaxSize().background(ground)) {
-                    PlayedWidgetEntrance(entrance, onNode, order, delayMs) {
-                        Box(Modifier.size(100.dp).background(block))
+            NxThemed(Themes.default, dark = true) {
+                CompositionLocalProvider(Motion.local provides if (still) holdsDecoration else Motion.local.current) {
+                    Box(Modifier.fillMaxSize().background(ground)) {
+                        PlayedWidgetEntrance(entrance, onNode, order, delayMs) {
+                            Box(Modifier.size(100.dp).background(block))
+                        }
                     }
                 }
             }
@@ -90,33 +98,33 @@ class WidgetEntranceRenderTest {
     }
 
     @Test
-    fun `with reduced motion an arrival the widget declares is held still, its place in the slot included`() {
+    fun `an arrival the widget declares is held still where the look holds decoration still, its place in the slot included`() {
         for (entrance in Entrance.entries) {
-            val (first, _, _) = frames(entrance, order = 2, reduceMotion = true)
+            val (first, _, _) = frames(entrance, order = 2, still = true)
             assertEquals(block.toArgb(), first, "$entrance arrived although the look holds it still")
         }
-        val (pinned, _, _) = frames(Entrance.Rise, order = 2, reduceMotion = true, delayMs = 300)
+        val (pinned, _, _) = frames(Entrance.Rise, order = 2, still = true, delayMs = 300)
         assertEquals(block.toArgb(), pinned, "a delay the node pins times an arrival, and the declared one does not play")
     }
 
     @Test
-    fun `with reduced motion a character and a delay the node names play as set`() {
+    fun `a character and a delay the node names play as set where the look holds decoration still`() {
         for (entrance in listOf(Entrance.Fade, Entrance.Rise, Entrance.Settle)) {
-            val (first, waiting, last) = frames(entrance, order = 2, reduceMotion = true, onNode = true, delayMs = 400, early = 50)
+            val (first, waiting, last) = frames(entrance, order = 2, still = true, onNode = true, delayMs = 400, early = 50)
             assertNotEquals(block.toArgb(), first, "$entrance named on the node showed before arriving")
             assertEquals(ground.toArgb(), waiting, "$entrance did not wait out the node's own delay")
             assertEquals(block.toArgb(), last, "$entrance named on the node never finished arriving")
         }
-        val (first, _, last) = frames(Entrance.None, order = 2, reduceMotion = true, onNode = true)
+        val (first, _, last) = frames(Entrance.None, order = 2, still = true, onNode = true)
         assertEquals(block.toArgb(), first, "a node that names no arrival is there at once")
         assertEquals(block.toArgb(), last)
     }
 
     @Test
-    fun `with reduced motion a character the node names starts at once, the slot's stagger held still`() {
-        // Thirty paced frames are about a quarter of a second: the 200 ms fade is done by then, and
-        // the 420 ms the sixth place waits with motion on would not have begun.
-        val (first, settled, _) = frames(Entrance.Fade, order = 6, reduceMotion = true, onNode = true, early = 500, paced = true)
+    fun `a character the node names starts at once where the look answers no stagger`() {
+        // Thirty paced frames are about a quarter of a second of the clock a delay waits on, and half a second of the
+        // one the 300 ms fade runs on: it is done by then, and nx's 420 ms for the sixth place would not be over.
+        val (first, settled, _) = frames(Entrance.Fade, order = 6, still = true, onNode = true, early = 500, paced = true)
         assertNotEquals(block.toArgb(), first, "a character the node names plays")
         assertEquals(block.toArgb(), settled, "the sixth place waited for a stagger the look holds still")
     }

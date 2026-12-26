@@ -24,7 +24,7 @@ private val THEME_PANEL_WIDTH = 320.dp
 
 // The page as the pages draw it, over the wallpaper's own keys. Not removable, which keeps it out of the palette, and
 // with no arrival of its own, since the page that holds it arrives.
-@Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "motion", "effects"])
+@Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "effects"])
 @Composable
 fun BackgroundScreenWidget(instance: WidgetInstance) {
     BgSettingsSurface(instance)

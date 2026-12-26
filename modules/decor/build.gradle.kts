@@ -28,8 +28,6 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(project(":ui:nx-ui-testing"))
     testImplementation(project(":look:colour-nx"))
-    // What the look says of movement, which an effect is told.
-    testImplementation(project(":look:motion-nx"))
     testImplementation(testFixtures(project(":host:toolkit-compose")))
     testImplementation(compose.desktop.currentOs)
 }

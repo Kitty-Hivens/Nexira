@@ -3,12 +3,15 @@ package dev.hivens.ui.effects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
+import dev.hivens.look.motion.api.Motion
+import dev.hivens.look.motion.api.MotionAnswers
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
 import org.jetbrains.skia.Bitmap
@@ -96,11 +99,13 @@ class ParticleFieldTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
-    fun `with reduced motion the field holds still`() {
+    fun `the field holds still where the look holds drift still`() {
         val scene = TestScene(300, 200, density = Density(1f)) {
-            NxThemed(TestTheme, dark = true, reduceMotion = true) {
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    NxParticleField(ParticleField.Snow, Modifier.fillMaxSize(), ParticleDensity.Rich)
+            NxThemed(TestTheme, dark = true) {
+                CompositionLocalProvider(Motion.local provides MotionAnswers.build { drift = { null } }) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        NxParticleField(ParticleField.Snow, Modifier.fillMaxSize(), ParticleDensity.Rich)
+                    }
                 }
             }
         }
@@ -111,7 +116,7 @@ class ParticleFieldTest {
             val late = Bitmap.makeFromImage(scene.render(t))
             var differing = 0
             for (x in 0 until 300 step 3) for (y in 0 until 200 step 3) if (early.getColor(x, y) != late.getColor(x, y)) differing++
-            assertEquals(0, differing, "the field moved although motion was reduced")
+            assertEquals(0, differing, "the field moved although the look holds it still")
         } finally {
             scene.close()
         }

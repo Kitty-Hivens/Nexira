@@ -15,7 +15,7 @@ data class ParticlePalette(val ink: Color, val quiet: Color, val colors: List<Co
 /**
  * A field of particles a module brings. It becomes a widget, placed from the editor's palette under
  * the module's name like any other, with a density the person sets, and it is drawn in the theme's
- * colours and held still when the person asked for less movement.
+ * colours and held still where the look holds drift still.
  *
  * It is a rule and not a simulation: where mote number `i` is at time `t`, and nothing else. That is
  * what keeps a frame to one pass over the motes with nothing allocated per mote that the rule does

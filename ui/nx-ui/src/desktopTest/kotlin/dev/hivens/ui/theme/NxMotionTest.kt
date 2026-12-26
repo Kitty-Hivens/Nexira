@@ -33,11 +33,9 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
 /**
- * nx's motion answers every role exactly as nx-ui moved before the motion axis, with reduce motion off
- * and on: the same length, curve and delay, the same coming and going, and, for the movement the
- * components held still themselves when the person asked for less movement, the same choice. The
- * values on the "before" side are the ones the old `Motion` object and the call sites spelled, copied
- * here as they were written.
+ * nx's motion answers every role exactly as nx-ui moved before the motion axis: the same length, curve
+ * and delay, the same coming and going. The values on the "before" side are the ones the old `Motion`
+ * object and the call sites spelled, copied here as they were written.
  */
 @Tag("integration")
 class NxMotionTest {
@@ -70,7 +68,7 @@ class NxMotionTest {
         { origin -> scaleOut(tween(260, easing = arrive), targetScale = 0.92f, transformOrigin = origin) + fadeOut(tween(260, easing = arrive)) },
     )
 
-    /** Every role that moves either way, by its name on the axis, against what moved for it before. */
+    /** Every role, by its name on the axis, against what moved for it before. */
     private fun always(): Map<String, Pair<(MotionAnswers) -> MotionRole, Before>> = mapOf(
         "tap" to Pair({ a -> a.tap }, tapBefore),
         "fade" to Pair({ a -> a.fade }, fading(200, standard)),
@@ -97,39 +95,36 @@ class NxMotionTest {
     )
 
     @Test
-    fun `every role nx moved by moves the same, with reduce motion off and on`() {
+    fun `every role nx moved by moves the same`() {
         val origins = listOf(TransformOrigin.Center, TransformOrigin(0f, 0f), TransformOrigin(1f, 0.35f))
-        listOf(false, true).forEach { reduce ->
-            val answers = nxMotionAnswers(reduce)
-            always().forEach { (name, pair) ->
-                val (read, before) = pair
-                val role = read(answers)
-                val case = "$name, reduce motion $reduce"
-                assertEquals(before.ms, role.durationMs, case)
-                assertEquals(tween<Float>(before.ms, easing = before.easing), role.of<Float>(), case)
-                listOf(0, 55, 110, 600).forEach { delay ->
-                    assertEquals(tween<Float>(before.ms, delay, before.easing), role.of<Float>(delayMs = delay), "$case, delayed $delay")
-                }
-                origins.forEach { origin ->
-                    assertEquals(described(before.enter(origin)), described(role.enter(origin)), "$case, entering about $origin")
-                    assertEquals(described(before.exit(origin)), described(role.exit(origin)), "$case, leaving about $origin")
-                }
-                assertEquals(described(before.enter(TransformOrigin.Center)), described(role.enter), case)
-                assertEquals(described(before.exit(TransformOrigin.Center)), described(role.exit), case)
+        val answers = nxMotionAnswers()
+        always().forEach { (name, pair) ->
+            val (read, before) = pair
+            val role = read(answers)
+            assertEquals(before.ms, role.durationMs, name)
+            assertEquals(tween<Float>(before.ms, easing = before.easing), role.of<Float>(), name)
+            listOf(0, 55, 110, 600).forEach { delay ->
+                assertEquals(tween<Float>(before.ms, delay, before.easing), role.of<Float>(delayMs = delay), "$name, delayed $delay")
             }
-            assertEquals(tween<Float>(1_200, easing = LinearEasing), answers.sweep.of<Float>(), "sweep, reduce motion $reduce")
-            assertEquals(1_200, answers.sweep.periodMs)
-            listOf(550, 900, 950, 1_100, 1_600, 3_200).forEach { period ->
-                // ownRhythm(period): the period on the standard curve, the shimmer's 700 ms rest before it.
-                assertEquals(tween<Float>(period, easing = standard), answers.ambient(period).of<Float>(), "ambient $period, reduce motion $reduce")
-                assertEquals(tween<Float>(period, 700, standard), answers.ambient(period).of<Float>(gapMs = 700))
+            origins.forEach { origin ->
+                assertEquals(described(before.enter(origin)), described(role.enter(origin)), "$name, entering about $origin")
+                assertEquals(described(before.exit(origin)), described(role.exit(origin)), "$name, leaving about $origin")
             }
+            assertEquals(described(before.enter(TransformOrigin.Center)), described(role.enter), name)
+            assertEquals(described(before.exit(TransformOrigin.Center)), described(role.exit), name)
+        }
+        assertEquals(tween<Float>(1_200, easing = LinearEasing), answers.sweep.of<Float>(), "sweep")
+        assertEquals(1_200, answers.sweep.periodMs)
+        listOf(550, 900, 950, 1_100, 1_600, 3_200).forEach { period ->
+            // ownRhythm(period): the period on the standard curve, the shimmer's 700 ms rest before it.
+            assertEquals(tween<Float>(period, easing = standard), answers.ambient(period).of<Float>(), "ambient $period")
+            assertEquals(tween<Float>(period, 700, standard), answers.ambient(period).of<Float>(gapMs = 700))
         }
     }
 
     @Test
-    fun `with reduce motion off, what only decorates moves as the components moved it`() {
-        val answers = nxMotionAnswers(reduceMotion = false)
+    fun `what only decorates moves as the components moved it`() {
+        val answers = nxMotionAnswers()
         assertEquals(tween<Float>(550, easing = FastOutSlowInEasing), answers.lookChange?.of<Float>(), "the theme wipe, 550 ms on the standard curve")
         assertEquals(tween<Float>(800, easing = standard), answers.drift?.of<Float>(), "drift moves")
         listOf(answers.tap, answers.reveal, answers.panelSlide, answers.emphasis, answers.fade).forEach {
@@ -140,42 +135,27 @@ class NxMotionTest {
     }
 
     @Test
-    fun `with reduce motion on, what the components held still is held still, and the rest moves`() {
-        val answers = nxMotionAnswers(reduceMotion = true)
-        assertNull(answers.lookChange, "the day and night switch flipped with no wipe")
-        assertNull(answers.drift, "particles, the skin's spin and screen effects held their first frame")
-        listOf(answers.tap, answers.reveal, answers.panelSlide, answers.emphasis, answers.fade).forEach {
-            assertNull(answers.decoration(it), "NxRow, NxSettingRow, NxSideSheet, PackLockCard and the settings sheet's sections drew at once")
-        }
-        (0..40).forEach { order -> assertEquals(0, answers.stagger(order), "a slot's order is held still") }
-    }
-
-    @Test
-    fun `an arrival means what WidgetEntrance drew for it, with reduce motion off and on`() {
-        listOf(false, true).forEach { reduce ->
-            val answers = nxMotionAnswers(reduce)
-            assertNull(answers.arrival(Entrance.None))
-            val fade = requireNotNull(answers.arrival(Entrance.Fade))
-            assertEquals(tween<Float>(200, easing = standard), fade.role.of<Float>())
-            assertEquals(0.dp, fade.travel)
-            assertEquals(1f, fade.fromScale)
-            val rise = requireNotNull(answers.arrival(Entrance.Rise))
-            assertEquals(tween<Float>(380, easing = open), rise.role.of<Float>())
-            assertEquals(18.dp, rise.travel)
-            assertEquals(1f, rise.fromScale)
-            val settle = requireNotNull(answers.arrival(Entrance.Settle))
-            assertEquals(tween<Float>(260, easing = arrive), settle.role.of<Float>())
-            assertEquals(0.dp, settle.travel)
-            assertEquals(0.94f, settle.fromScale)
-        }
+    fun `an arrival means what WidgetEntrance drew for it`() {
+        val answers = nxMotionAnswers()
+        assertNull(answers.arrival(Entrance.None))
+        val fade = requireNotNull(answers.arrival(Entrance.Fade))
+        assertEquals(tween<Float>(200, easing = standard), fade.role.of<Float>())
+        assertEquals(0.dp, fade.travel)
+        assertEquals(1f, fade.fromScale)
+        val rise = requireNotNull(answers.arrival(Entrance.Rise))
+        assertEquals(tween<Float>(380, easing = open), rise.role.of<Float>())
+        assertEquals(18.dp, rise.travel)
+        assertEquals(1f, rise.fromScale)
+        val settle = requireNotNull(answers.arrival(Entrance.Settle))
+        assertEquals(tween<Float>(260, easing = arrive), settle.role.of<Float>())
+        assertEquals(0.dp, settle.travel)
+        assertEquals(0.94f, settle.fromScale)
     }
 
     @Test
     fun `the answers are made once, so a role is the same value wherever it is read`() {
-        assertSame(nxMotionAnswers(false), nxMotionAnswers(false))
-        assertSame(nxMotionAnswers(true), nxMotionAnswers(true))
-        assertSame(nxMotionAnswers(false).tap, nxMotionAnswers(true).tap)
-        assertTrue(MotionAnswers.BASE.tap.durationMs != nxMotionAnswers(false).tap.durationMs, "the base is not nx")
+        assertSame(nxMotionAnswers(), nxMotionAnswers())
+        assertTrue(MotionAnswers.BASE.tap.durationMs != nxMotionAnswers().tap.durationMs, "the base is not nx")
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
@@ -188,9 +168,6 @@ class NxMotionTest {
                 seen["colorShift"] = Motion.colorShift
                 seen["drift"] = Motion.drift
             }
-            NxThemed(NeutralTheme, reduceMotion = true) {
-                seen["held drift"] = Motion.drift
-            }
             seen["outside"] = Motion.tap
         }
         try {
@@ -198,11 +175,10 @@ class NxMotionTest {
         } finally {
             scene.close()
         }
-        val nx = nxMotionAnswers(false)
+        val nx = nxMotionAnswers()
         assertSame(nx.tap, seen["tap"])
         assertSame(nx.colourShift, seen["colorShift"])
         assertSame(nx.drift, seen["drift"])
-        assertNull(seen["held drift"])
         assertSame(MotionAnswers.BASE.tap, seen["outside"], "outside any look the base answers")
     }
 

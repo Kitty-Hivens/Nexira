@@ -83,6 +83,7 @@ internal fun AdvancedSection(
     var pendingTarget by remember { mutableStateOf<Path?>(null) }
     var showError     by remember { mutableStateOf<String?>(null) }
     var desktopDone   by remember { mutableStateOf(false) }
+    var desktopError  by remember { mutableStateOf<String?>(null) }
     val moveScope     = rememberCoroutineScope()
     val pick = rememberScopedCommand(FilePickerKeys.Pick)
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
@@ -157,11 +158,15 @@ internal fun AdvancedSection(
                     onClick = {
                         moveScope.launch {
                             withContext(Dispatchers.IO) { host.installMenuEntry() }
-                                .onSuccess { desktopDone = true }
-                                .onFailure { log.warn("desktop entry install failed", it) }
+                                .onSuccess { desktopDone = true; desktopError = null }
+                                .onFailure {
+                                    log.warn("desktop entry install failed", it)
+                                    desktopError = it.message ?: it.javaClass.simpleName
+                                }
                         }
                     },
                 )
+                desktopError?.let { NxText(s.text("updateManagerDesktopFailed", it), style = NxType.bodySmall, color = NxColor.status(Status.Error)) }
             }
         }
 

@@ -93,7 +93,6 @@ fun ThresholdOverlay(
     val ready = outcome is BootOutcome.Ready
     val failed = outcome as? BootOutcome.Failed
 
-    // The entry follows the person's motion setting: with motion reduced the screen is simply there.
     val entry = remember { Animatable(0f) }
     val entrySpec = Motion.tap.of<Float>()
     LaunchedEffect(Unit) { entry.animateTo(1f, entrySpec) }

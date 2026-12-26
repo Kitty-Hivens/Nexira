@@ -375,14 +375,6 @@
                                                                                                                                     }
                                                                                                                                 ]
                                                                                                                             },
-                                                                                                                            "motion": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "motion.reduce",
-                                                                                                                                        "instance_id": "motion-reduce-island"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            },
                                                                                                                             "effects": {
                                                                                                                                 "widgets": [
                                                                                                                                     {

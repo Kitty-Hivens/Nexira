@@ -72,7 +72,7 @@ internal fun ConsoleSection() {
                 label         = s.text("consoleSecFontSize"),
                 value         = settings.fontSize.toFloat(),
                 range         = ConsoleSettings.MIN_FONT_SIZE.toFloat()..ConsoleSettings.MAX_FONT_SIZE.toFloat(),
-                valueText     = "${settings.fontSize} sp",
+                valueText     = "${settings.fontSize}",
                 onValueChange = { update(settings.copy(fontSize = it.roundToInt())) },
                 keyStep       = 1f,
             )
@@ -93,11 +93,6 @@ internal fun ConsoleSection() {
             ConsoleColorRow(s.text("consoleSecColorInfo"), settings.infoColor, s.text("consoleSecColorAuto")) { update(settings.copy(infoColor = it)) }
             ConsoleColorRow(s.text("consoleSecColorWarn"), settings.warnColor, s.text("consoleSecColorAuto")) { update(settings.copy(warnColor = it)) }
             ConsoleColorRow(s.text("consoleSecColorError"), settings.errorColor, s.text("consoleSecColorAuto")) { update(settings.copy(errorColor = it)) }
-            NxText(
-                text  = s.text("consoleSecApplyNote"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet,
-            )
         }
 
         NxSection(s.text("consoleSecHighlightRules")) {

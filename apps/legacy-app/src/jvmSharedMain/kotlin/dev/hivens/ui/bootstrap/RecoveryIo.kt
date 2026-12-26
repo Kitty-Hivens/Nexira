@@ -28,15 +28,14 @@ object RecoveryIo {
     // Kept as literals mirroring those owners -- they are not Storage constants
     // there.
     //
-    // customization.json is an older build's. The motion provider still carries a
-    // reduced motion over from it, so a reset that left it would bring that back.
+    // customization.json is an older build's.
     private val CUSTOMIZATION_FILES =
         listOf("themes.json", "background.json", "console.json", "customization.json")
 
-    // The modules' settings that are appearance: the theme chosen, the look's pack and providers, how much moves, and what
+    // The modules' settings that are appearance: the theme chosen, the look's pack and providers, and what
     // is set for each effect. A reset that left one would open on what it was meant to undo. The dark flag and the mode
     // come back from what the old settings file holds of them.
-    internal val CUSTOMIZATION_DOMAINS = listOf("themes", "look", "motion.nx", "decor")
+    internal val CUSTOMIZATION_DOMAINS = listOf("themes", "look", "decor")
 
     // Not one of the above, and not a reset the appearance button is allowed to
     // make: this file is what the user typed into their widgets, and nothing else
