@@ -295,22 +295,31 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                 ) {
                     if (wardrobe.account != null) {
                         selectedId?.let { id ->
+                            val worn = id == wardrobe.wornSkin
                             NxButton(
-                                label = s.text("wardrobeApply"),
+                                label = s.text(if (worn) "wardrobeWorn" else "wardrobeApply"),
                                 onClick = { wear?.invoke(WearLook(id)) },
                                 style = NxButtonStyle.Primary,
-                                enabled = !busy,
+                                enabled = !busy && !worn,
                             )
                         }
                         if (changesCape) {
                             selectedCapeId?.let { id ->
                                 val given = wardrobe.capeStanding == CapeStanding.Given
-                                val takesOff = given && id == wardrobe.wornCape
+                                val worn = id == wardrobe.wornCape
+                                // One the service gave can be taken off, one of the person's own only changed for another.
+                                val takesOff = given && worn
+                                val label = when {
+                                    takesOff -> "wardrobeTakeOffCape"
+                                    worn -> "wardrobeCapeWorn"
+                                    given -> "wardrobeWearCape"
+                                    else -> "wardrobeApplyCape"
+                                }
                                 NxButton(
-                                    label = s.text(if (takesOff) "wardrobeTakeOffCape" else if (given) "wardrobeWearCape" else "wardrobeApplyCape"),
+                                    label = s.text(label),
                                     onClick = { if (takesOff) takeOff?.invoke(Unit) else wear?.invoke(WearLook(id)) },
                                     style = NxButtonStyle.Secondary,
-                                    enabled = !busy,
+                                    enabled = !busy && (takesOff || !worn),
                                 )
                             }
                         }

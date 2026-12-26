@@ -120,6 +120,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A notice on a phone stands clear of the system's bars. The first line of it lay under the clock.
 - A pack that holds nothing yet says so. It answered as a search that found nothing.
 - Detaching a pack says what becomes of the sign-in. Every pack was told that it loses the one to its server, though only a pack bound to a server has one to lose, and that such a copy then needs a licence was not told at all.
+- The wardrobe does not offer to put on the skin or the cape that is worn already. Its button says so and takes no press.
 - The id of a pack stands under its name in the settings of the pack, where on a phone it pushed the name out of the row.
 - A video wallpaper made smaller for the screen keeps its sound (`fittedVideo`). The copy was mute, with the switch of its sound still offered. Copies from before are made again.
 - "Reduce motion" is gone from the settings. It had changed nothing one could see.
