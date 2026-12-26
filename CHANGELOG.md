@@ -226,6 +226,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### A video under a finger, and what the cache of videos keeps
 
+- A video in a description plays where it stands, an embedded frame and a still of YouTube's linked to its page alike. A press took it over the whole window, with nothing to see until it was there. `markup-compose` draws the video widget for it.
 - A finger pauses a video on a page: the sign in its middle is there with the controls while it plays. Nothing among them paused it.
 - `FullScreen.entered` is whether the player brought the window to the full screen. Where the window was there before, Escape took the launcher out of it and the closing sign was missing. Now both close the video and the window stays.
 - A video that is turned back to plays, unless the person paused it. One that had ended on its page is shown on the full screen, where it led on to the next at once.

@@ -48,6 +48,16 @@ class HtmlRenderTest {
     }
 
     @Test
+    fun `a picture is a video only as the service's still linked to that video's page`() {
+        val page = "https://youtu.be/bb8G9X5Q_4I"
+        assertEquals("bb8G9X5Q_4I", videoOfStill("https://img.youtube.com/vi/bb8G9X5Q_4I/hqdefault.jpg", page))
+        assertEquals("bb8G9X5Q_4I", videoOfStill("https://i3.ytimg.com/vi/bb8G9X5Q_4I/maxresdefault.jpg", page))
+        assertEquals(null, videoOfStill("https://example.com/badge.png", page), "a badge of the author's stays a badge")
+        assertEquals(null, videoOfStill("https://notytimg.com/vi/x.jpg", page))
+        assertEquals(null, videoOfStill("https://img.youtube.com/vi/bb8G9X5Q_4I/hqdefault.jpg", "https://www.youtube.com/@channel"))
+    }
+
+    @Test
     fun `dirty html survives parsing and keeps its content reachable`() {
         // Unsupported CSS (flex) + an unknown tag must not break parsing; the renderer
         // degrades to content, so the content must stay present in the parsed tree.

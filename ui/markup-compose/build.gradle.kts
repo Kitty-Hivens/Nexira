@@ -44,8 +44,9 @@ kotlin {
                 // Opening a link, and which addresses are opened at all.
                 implementation(project(":modules:system-api"))
                 implementation(project(":kernel:scope"))
-                // Which links are videos, marked with a play badge.
+                // Which links are videos, marked with a play badge, and the player a video of a description plays in.
                 implementation(project(":modules:media-api"))
+                implementation(project(":kernel:widget-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)

@@ -92,8 +92,11 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import coil3.size.Size as CoilSize
-import coil3.compose.SubcomposeAsyncImage
+import dev.hivens.media.api.MediaWidgets
+import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.isPlayableVideoUrl
+import dev.hivens.media.api.videoWidget
+import dev.hivens.widget.api.LocalWidgetRegistry
 import androidx.compose.ui.text.style.TextOverflow
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -1023,17 +1026,33 @@ private fun SizedImage(
  * pitch was the trailer above it.
  *
  * Drawn as the still and a play mark, which is what a player looks like before
- * anybody presses it, and the press goes out to a browser. That still is fetched
- * from Google, so opening a mod page reaches Google whenever the description
- * embeds a video -- a deliberate choice, taken because the alternative was a page
- * visibly poorer than the one it is a native answer to. Everything else on the
- * page already fetches from wherever the author pointed it.
+ * anybody presses it. That still is fetched from Google, so opening a mod page
+ * reaches Google whenever the description embeds a video -- a deliberate choice,
+ * taken because the alternative was a page visibly poorer than the one it is a
+ * native answer to. Everything else on the page already fetches from wherever the
+ * author pointed it.
  */
 @Composable
 private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
-    val src = el.attr("src").trim().ifBlank { el.attr("data-src").trim() }
-    val id = youtubeId(src) ?: return
+    val id = youtubeId(el.attr("src").trim().ifBlank { el.attr("data-src").trim() }) ?: return
+    VideoFigure(id, el.attr("title").trim().ifBlank { null }, onLink)
+}
+
+/**
+ * The video [id] over the width of the column: its still, and after a press the player in the same place, whose own sign
+ * leads to the full screen. Where the build has no player the press goes to [onLink] with the page of the video.
+ */
+@Composable
+private fun VideoFigure(id: String, title: String?, onLink: (String) -> Unit) {
     val watch = "https://www.youtube.com/watch?v=$id"
+    val player = LocalWidgetRegistry.current[MediaWidgets.Video]
+    // Kept over a scroll away and back, where the player goes on from where it was left.
+    var playing by rememberSaveable(id) { mutableStateOf(false) }
+    // The sharp frame where the upload has one, the one every video has where
+    // it does not. maxres is absent on older and lower-resolution uploads, and
+    // a missing still would leave a black rectangle with a button on it.
+    var sharp by rememberSaveable(id) { mutableStateOf(true) }
+    val still = "$THUMB_BASE/$id/${if (sharp) "maxresdefault" else "hqdefault"}.jpg"
     Box(
         modifier = Modifier
             .padding(vertical = 8.dp)
@@ -1045,25 +1064,20 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
             .clip(NxShapes.control)
             .background(Color.Black)
             .layerTrigger()
-            .clickable { onLink(watch) },
+            // The player takes its own presses.
+            .then(if (playing) Modifier else Modifier.clickable { if (player != null) playing = true else onLink(watch) }),
         contentAlignment = Alignment.Center,
     ) {
-        // The sharp frame where the upload has one, the one every video has where
-        // it does not. maxres is absent on older and lower-resolution uploads, and
-        // a missing still would leave a black rectangle with a button on it.
-        SubcomposeAsyncImage(
-            model = "$THUMB_BASE/$id/maxresdefault.jpg",
-            contentDescription = el.attr("title").trim().ifBlank { null },
+        if (playing && player != null) {
+            player.Render(remember(id) { videoWidget("description.video", VideoEmbed(watch, posterUrl = still)) })
+            return@Box
+        }
+        AsyncImage(
+            model = still,
+            contentDescription = title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
-            error = {
-                AsyncImage(
-                    model = "$THUMB_BASE/$id/hqdefault.jpg",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            },
+            onError = { sharp = false },
         )
         // Ours, not theirs: a neutral plate and a plain triangle is the universal
         // mark for this, and wearing another product's badge would be claiming to
@@ -1077,6 +1091,17 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
             Symbol(NxIcon.PlayArrow, contentDescription = null, tint = NxMedia.ink, size = 30.dp)
         }
     }
+}
+
+/**
+ * The video a picture stands for: a still of the service's own, linked to the page of that video. It is what an author writes
+ * where a frame is not taken, `[![Review](still)](page)`, so it is drawn as one. Null for a picture of the author's own.
+ */
+internal fun videoOfStill(src: String, href: String): String? {
+    if (!isWebAddress(src)) return null
+    val host = runCatching { URI(src).host }.getOrNull()?.lowercase() ?: return null
+    val stills = host == "img.youtube.com" || host == "ytimg.com" || host.endsWith(".ytimg.com")
+    return youtubeId(href).takeIf { stills }
 }
 
 /** Where a video's still frames live. */
@@ -1220,6 +1245,7 @@ private fun ImageRunBlock(items: List<ImgItem>, onLink: (String) -> Unit, center
     val lone = items.singleOrNull()
     if (lone != null) {
         val href = lone.href
+        href?.let { videoOfStill(lone.src, it) }?.let { return VideoFigure(it, lone.alt.ifBlank { null }, onLink) }
         val shape = NxShapes.control
         // Hover belongs to the picture, not to the line it sits on. Centred, the
         // clickable was stretched across the full width, so the cursor lit the
