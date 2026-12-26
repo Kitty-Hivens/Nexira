@@ -297,7 +297,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `NoticeCall.otherwise` is what a button runs where nothing answers its command, and `profile-page-api` 2.1 has `ProfilePage.Open`. The sign-in on a notice of a launch opens the card of accounts, and the profile in a layout that has none, as one kept from 2.5.2.
 - A server that does not answer at its name is not called silent on a phone, which has no way to ask for its record: it may stand elsewhere.
 - The tile of a server on a narrow screen has who plays under the name. The name had a few letters left.
-- The home and the library have narrow margins under 480 dp of width, so a launch has room for its words.
+- The home and the library have narrow margins under 480 dp of width, and under 420 a launch has a line of its own on the home and on a pack's page. Beside the squares it had room for its icon alone.
 - The titles of the news, the folders of worlds and the names of players are drawn with a font for their script.
 - `Nbt.read` counts what the tags take in memory. A list of millions of empty compounds is a byte each in the file, and a `level.dat` made of them took the whole heap at every start.
 - The reset of the settings in recovery drops what an earlier build kept for effects, as the reset of the appearance does.

@@ -60,6 +60,8 @@ import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
+import dev.hivens.pack.ui.kit.StageEdge
+import dev.hivens.pack.ui.kit.launchAlone
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.ui.kit.stageEdge
 import dev.hivens.packs.api.PackKeys
@@ -110,8 +112,8 @@ fun HomeStage(instance: WidgetInstance) {
     val session = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val s = strings(HomePageModule.ID)
 
-    val edge = stageEdge()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val edge = stageEdge(maxWidth)
         val low = lowScreen()
         val narrow = maxWidth < 720.dp
         val small = narrow || low
@@ -121,8 +123,8 @@ fun HomeStage(instance: WidgetInstance) {
         Crossfade(picked, Modifier.matchParentSize(), animationSpec = Motion.pageSwap.of(), label = "stage") { Ground(it) }
         Column(Modifier.padding(top = if (low) 12.dp else 28.dp, bottom = if (low) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             val shelf = rememberScrollState()
-            BandTitle(s.text("homeStageTitle"), shelf = shelf.takeUnless { narrow }, ink = NxMedia.ink)
-            Covers(packs, picked, shelf, tall, wide) { if (it.id == picked.id) show(PackPage.show(it.id)) else pick(it.id) }
+            BandTitle(s.text("homeStageTitle"), shelf = shelf.takeUnless { narrow }, ink = NxMedia.ink, edge = edge)
+            Covers(packs, picked, shelf, tall, wide, edge) { if (it.id == picked.id) show(PackPage.show(it.id)) else pick(it.id) }
             Column(Modifier.padding(horizontal = edge), verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NxText(
@@ -146,8 +148,11 @@ fun HomeStage(instance: WidgetInstance) {
                     maxLines = if (narrow) Int.MAX_VALUE else 1,
                 ) {
                     val side = if (small) StageControlSmall else StageControl
-                    Row(if (narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BigLaunch(rememberLaunchControl(picked, session), if (narrow) Modifier.weight(1f) else Modifier, side)
+                    val alone = launchAlone(this@BoxWithConstraints.maxWidth)
+                    val launch = rememberLaunchControl(picked, session)
+                    if (alone) BigLaunch(launch, Modifier.fillMaxWidth(), side)
+                    Row(if (narrow && !alone) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (!alone) BigLaunch(launch, if (narrow) Modifier.weight(1f) else Modifier, side)
                         SquareAction(IconKey.named("arrow_forward"), s.text("homeStageOpen"), { show(PackPage.show(picked.id)) }, size = side)
                         if (openFolder != null) SquareAction(NxIcon.FolderOpen, s.text("homeStageFolder"), { openFolder(picked.id) }, size = side)
                     }
@@ -182,7 +187,7 @@ private fun Ground(pack: PackView) {
  * cards change under it, a list ran after a place that moved.
  */
 @Composable
-internal fun Covers(packs: List<PackView>, picked: PackView, shelf: ScrollState, tall: Dp, wide: Dp, onClick: (PackView) -> Unit) {
+internal fun Covers(packs: List<PackView>, picked: PackView, shelf: ScrollState, tall: Dp, wide: Dp, edge: Dp = StageEdge, onClick: (PackView) -> Unit) {
     val slim = tall * SLIM
     val step = with(LocalDensity.current) { (slim + CoverGap).toPx() }
     val shares = remember { CoverShares(picked.id) }
@@ -194,7 +199,7 @@ internal fun Covers(packs: List<PackView>, picked: PackView, shelf: ScrollState,
     LaunchedEffect(held) { held.watch() }
     LaunchedEffect(held, picked.id, place) { held.hold(picked.id, place, move.of()) }
     Row(
-        Modifier.fillMaxWidth().draggedByMouse(shelf).horizontalScroll(shelf).padding(horizontal = stageEdge()),
+        Modifier.fillMaxWidth().draggedByMouse(shelf).horizontalScroll(shelf).padding(horizontal = edge),
         horizontalArrangement = Arrangement.spacedBy(CoverGap),
     ) {
         packs.forEach { pack ->

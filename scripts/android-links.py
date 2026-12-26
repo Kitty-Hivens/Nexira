@@ -101,10 +101,12 @@ def main() -> int:
     missing: dict[str, set[str]] = {}
     looked = 0
     for module in modules:
-        if not sys.argv[1:] and not (ROOT / module / "src/main").is_dir():
+        shared = (ROOT / module / "src/main").is_dir()
+        if not sys.argv[1:] and not shared:
             continue
-        base = next((d for d in (ROOT / module / "build/classes/kotlin" / t for t in ("jvm/main", "main")) if d.is_dir()), None)
-        if base is None:
+        # The other one may lie there from when the module was built the other way.
+        base = ROOT / module / "build/classes/kotlin" / ("main" if shared else "jvm/main")
+        if not base.is_dir():
             continue
         looked += 1
         classes = [parse(p.read_bytes()) for p in base.rglob("*.class")]

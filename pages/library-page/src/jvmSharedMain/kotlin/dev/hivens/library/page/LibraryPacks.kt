@@ -97,55 +97,58 @@ fun LibraryPacks(instance: WidgetInstance) {
     val listing = if (searched) PackListing(query, origin?.takeIf { it in origins }, loader?.takeIf { it in loaders }, order) else PackListing(order = order)
     val packs = remember(all, listing) { all.listed(listing) }
 
-    Column(Modifier.fillMaxWidth().padding(start = stageEdge(), end = stageEdge(), top = 28.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NxText(s.text("libraryAllTitle"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
-            NxText(all.size.toString(), fontSize = 18.sp, color = NxInk.quiet)
-        }
-        if (searched) {
-            ListingBar(
-                listing = listing,
-                origins = origins,
-                loaders = loaders,
-                onQuery = { query = it },
-                onOrigin = { origin = it },
-                onLoader = { loader = it },
-                onOrder = { order = it },
-            )
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = ((maxWidth + GAP) / (TILE_MIN + GAP)).toInt().coerceAtLeast(1)
-            val width = (maxWidth - GAP * (columns - 1)) / columns
-            val height = tileHeight(width)
-            Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
-                // Null is the tile that adds a pack.
-                (listOf<PackView?>(null) + packs.take(limit)).chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
-                        row.forEach { pack ->
-                            // By the pack: another in its place is another tile, and not this one with its state.
-                            key(pack?.id) {
-                                if (pack == null) {
-                                    AddPackTile(width, if (columns == 1) ADD_ALONE else height)
-                                } else {
-                                    PackTile(
-                                        pack = pack,
-                                        control = rememberLaunchControl(pack, session),
-                                        width = width,
-                                        height = height,
-                                        onOpen = { show(PackPage.show(pack.id)) },
-                                        onOpenFolder = openFolder?.let { open -> { open(pack.id) } },
-                                        onDelete = { deleting = pack },
-                                    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val edge = stageEdge(maxWidth)
+        Column(Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 28.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NxText(s.text("libraryAllTitle"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
+                NxText(all.size.toString(), fontSize = 18.sp, color = NxInk.quiet)
+            }
+            if (searched) {
+                ListingBar(
+                    listing = listing,
+                    origins = origins,
+                    loaders = loaders,
+                    onQuery = { query = it },
+                    onOrigin = { origin = it },
+                    onLoader = { loader = it },
+                    onOrder = { order = it },
+                )
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = ((maxWidth + GAP) / (TILE_MIN + GAP)).toInt().coerceAtLeast(1)
+                val width = (maxWidth - GAP * (columns - 1)) / columns
+                val height = tileHeight(width)
+                Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                    // Null is the tile that adds a pack.
+                    (listOf<PackView?>(null) + packs.take(limit)).chunked(columns).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                            row.forEach { pack ->
+                                // By the pack: another in its place is another tile, and not this one with its state.
+                                key(pack?.id) {
+                                    if (pack == null) {
+                                        AddPackTile(width, if (columns == 1) ADD_ALONE else height)
+                                    } else {
+                                        PackTile(
+                                            pack = pack,
+                                            control = rememberLaunchControl(pack, session),
+                                            width = width,
+                                            height = height,
+                                            onOpen = { show(PackPage.show(pack.id)) },
+                                            onOpenFolder = openFolder?.let { open -> { open(pack.id) } },
+                                            onDelete = { deleting = pack },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if (packs.isEmpty() && all.isNotEmpty()) {
-                    NxStandIn(GhostShape.Tile, Modifier.fillMaxWidth().height(180.dp), StandInWords(NxIcon.Search, s.text("libraryNothingFound")))
-                }
-                if (packs.size > limit) {
-                    NxButton(s.text("libraryShowRest", packs.size - limit), onClick = { limit = Int.MAX_VALUE }, style = NxButtonStyle.Secondary)
+                    if (packs.isEmpty() && all.isNotEmpty()) {
+                        NxStandIn(GhostShape.Tile, Modifier.fillMaxWidth().height(180.dp), StandInWords(NxIcon.Search, s.text("libraryNothingFound")))
+                    }
+                    if (packs.size > limit) {
+                        NxButton(s.text("libraryShowRest", packs.size - limit), onClick = { limit = Int.MAX_VALUE }, style = NxButtonStyle.Secondary)
+                    }
                 }
             }
         }

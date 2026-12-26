@@ -63,10 +63,10 @@ import dev.hivens.widget.api.LocalWidgetRegistry
 
 /**
  * What the page's window leaves its header: how tall it is open, the page's side margin, and whether it is
- * [narrow], [short] or so [low] that there is only a strip.
+ * [narrow], [short] or so [low] that there is only a strip. [alone] is whether its launch has a line of its own.
  */
 @Immutable
-internal data class PackHeaderSize(val tall: Dp, val edge: Dp, val narrow: Boolean, val short: Boolean, val low: Boolean) {
+internal data class PackHeaderSize(val tall: Dp, val edge: Dp, val narrow: Boolean, val short: Boolean, val low: Boolean, val alone: Boolean = false) {
     /** Whether its controls and its margins are the small ones. */
     val small: Boolean get() = narrow || short || low
 }
@@ -94,7 +94,7 @@ internal fun PackHeader(
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     val side = if (size.small) StageControlSmall else StageControl
     val actions: @Composable RowScope.(Boolean) -> Unit = { wide ->
-        BigLaunch(launchControl, if (wide) Modifier.weight(1f) else Modifier, side)
+        if (!size.alone) BigLaunch(launchControl, if (wide) Modifier.weight(1f) else Modifier, side)
         // Marked for the focus to come back to, since what they open covers the page.
         SquareAction(NxIcon.Settings, s.text("packCardSettings"), onOpenSettings, Modifier.layerTrigger(), side)
         SquareAction(NxIcon.FolderOpen, s.text("packHeaderFolder"), onOpenFolder, size = side)
@@ -146,7 +146,8 @@ internal fun PackHeader(
                     // The least of the facts is left out before one of them stands alone on a line of its own.
                     maxLines = if (size.narrow) 2 else 1,
                 ) {
-                    Row(if (size.narrow) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) { actions(size.narrow) }
+                    if (size.alone) BigLaunch(launchControl, Modifier.fillMaxWidth(), side)
+                    Row(if (size.narrow && !size.alone) Modifier.fillMaxWidth() else Modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) { actions(size.narrow) }
                     PackFacts(
                         lastPlayedEpochSecond = pack.lastPlayedEpochSecond,
                         playtimeSeconds = pack.playtimeSeconds,

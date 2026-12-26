@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.pack.ui.kit.stageEdge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
@@ -70,9 +71,9 @@ internal fun lowScreen(): Boolean = LocalViewportExtent.current.height.let { it.
 
 /** The heading of a band: large, with how many there are and the arrows of its [shelf] at the far end. [ink] is for one over a picture. */
 @Composable
-internal fun BandTitle(text: String, count: Int? = null, shelf: ScrollableState? = null, ink: Color = NxInk.main) {
+internal fun BandTitle(text: String, count: Int? = null, shelf: ScrollableState? = null, ink: Color = NxInk.main, edge: Dp = StageEdge) {
     val scope = rememberCoroutineScope()
-    Row(Modifier.fillMaxWidth().padding(horizontal = stageEdge()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = edge), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NxText(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink)
         if (count != null) NxText(count.toString(), fontSize = 18.sp, color = NxInk.quiet)
         Box(Modifier.weight(1f))
@@ -94,12 +95,12 @@ internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp
     var moved by remember { mutableStateOf(false) }
     LaunchedEffect(shelf.isScrollInProgress) { if (shelf.isScrollInProgress) moved = true }
     LaunchedEffect(first) { if (!moved) shelf.requestScrollToItem(0) }
-    val edge = stageEdge()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val edge = stageEdge(maxWidth)
         val whole = maxWidth - edge * 2
         Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // Beside a heading the arrows have no room on a phone held upright, where a finger moves the shelf.
-            BandTitle(title, count, shelf.takeIf { whole >= 400.dp })
+            BandTitle(title, count, shelf.takeIf { whole >= 400.dp }, edge = edge)
             LazyRow(Modifier.draggedByMouse(shelf), state = shelf, contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(gap)) { content(whole) }
         }
     }

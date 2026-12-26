@@ -36,6 +36,7 @@ import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.pack.page.api.PackPageView
 import dev.hivens.pack.page.api.PackPageWidgets
 import dev.hivens.pack.ui.kit.StageEdge
+import dev.hivens.pack.ui.kit.launchAlone
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.scope.rememberScopedCommand
@@ -81,6 +82,7 @@ fun PackPageStageWidget() {
         val narrow = maxWidth < NARROW
         val short = maxHeight < SHORT_WINDOW
         val edge = if (narrow || low) 12.dp else StageEdge
+        val alone = !low && launchAlone(maxWidth)
         val tall = if (low) FOLDED_HEADER else (maxHeight * if (short) 0.36f else 0.42f).coerceIn(170.dp, 620.dp)
         fold.range = with(LocalDensity.current) { (tall - FOLDED_HEADER).toPx() }
         // A section shorter than the page has nothing to scroll the header back open with. The log scrolls by itself, and
@@ -89,7 +91,7 @@ fun PackPageStageWidget() {
         Column(Modifier.fillMaxSize().unfoldsByWheel(fold, unfold).nestedScroll(fold)) {
             PackHeader(
                 pack = pack,
-                size = PackHeaderSize(tall = tall, edge = edge, narrow = narrow, short = short, low = low),
+                size = PackHeaderSize(tall = tall, edge = edge, narrow = narrow, short = short, low = low, alone = alone),
                 fold = fold,
                 launchControl = rememberLaunchControl(pack, rememberScopedSource(AccountKeys.Session).valueOrNull()),
                 onUnfold = unfold,

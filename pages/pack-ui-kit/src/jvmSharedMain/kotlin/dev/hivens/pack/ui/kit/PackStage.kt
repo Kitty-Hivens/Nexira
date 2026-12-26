@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -50,7 +49,6 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.widget.api.LocalViewportExtent
 
 // What a pack is staged with, on the home and on its own page: its colours behind, its launch as the largest control,
 // and what is known of it as a row of facts.
@@ -65,9 +63,11 @@ private val NarrowEdge = 16.dp
 /** Under this width of the page its margins are narrow, as on a phone held upright, where a launch needs the room for its words. */
 private val NARROW = 480.dp
 
-/** The side margin on this page: [StageEdge], or a narrow one. */
-@Composable
-fun stageEdge(): Dp = if (LocalViewportExtent.current.width.let { it.isSpecified && it < NARROW }) NarrowEdge else StageEdge
+/** The side margin of a page [width] wide: [StageEdge], or a narrow one. */
+fun stageEdge(width: Dp): Dp = if (width < NARROW) NarrowEdge else StageEdge
+
+/** Whether [BigLaunch] has a line of its own on a page [width] wide: beside the squares, on a phone held upright, it would have no room for its words. */
+fun launchAlone(width: Dp): Boolean = width < 420.dp
 
 /** How tall a stage's controls are where there is room, and where there is not. */
 val StageControl = 68.dp
