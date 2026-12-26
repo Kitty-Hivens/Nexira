@@ -1056,6 +1056,8 @@ private fun VideoFigure(id: String, title: String?, onLink: (String) -> Unit) {
     Box(
         modifier = Modifier
             .padding(vertical = 8.dp)
+            // Over the whole column of a wide window it would be taller than the page.
+            .widthIn(max = VIDEO_MAX_WIDTH)
             .fillMaxWidth()
             // The shape of the thing rather than the size of the frame: an author
             // writing width="560" height="315" is describing 16:9, and the column
@@ -1103,6 +1105,8 @@ internal fun videoOfStill(src: String, href: String): String? {
     val stills = host == "img.youtube.com" || host == "ytimg.com" || host.endsWith(".ytimg.com")
     return youtubeId(href).takeIf { stills }
 }
+
+private val VIDEO_MAX_WIDTH = 960.dp
 
 /** Where a video's still frames live. */
 private const val THUMB_BASE = "https://i.ytimg.com/vi"
