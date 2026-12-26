@@ -13,7 +13,7 @@ import kotlin.test.assertNull
  */
 class PreferredFaceTest {
 
-    private val sc = SignInNeed.SMARTYCRAFT
+    private val sc = "smartycraft"
     private val ms = SignInNeed.MICROSOFT
 
     @Test

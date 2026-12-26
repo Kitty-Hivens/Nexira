@@ -6,7 +6,6 @@ public abstract interface class dev/hivens/app/information/api/AppInformation {
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getRepository ()Ljava/lang/String;
-	public abstract fun getUpstream ()Ljava/lang/String;
 	public abstract fun getVersion ()Ljava/lang/String;
 	public abstract fun getWindowClass ()Ljava/lang/String;
 }

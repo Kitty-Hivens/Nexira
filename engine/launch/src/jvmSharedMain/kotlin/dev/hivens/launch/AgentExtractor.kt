@@ -1,22 +1,20 @@
 package dev.hivens.launch
 
+import dev.hivens.auth.GameAgent
 import dev.hivens.files.AtomicFiles
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
 import org.slf4j.LoggerFactory
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Makes the bundled `-javaagent` jars available on disk so the launcher can pass
- * `-javaagent:<path>` to the game JVM. Each jar ships as an opaque resource
- * inside the launcher (bundled by the build, never on the compile classpath --
- * see app's resource wiring) and is extracted once to `<dataDir>/runtime/`.
- *
- * Two agents share this path:
- *  - the profiler agent (heap sampling for adaptive memory), and
- *  - the authlib-redirect agent (points an SC-bound join + skin whitelist at
- *    SmartyCraft, the alternative to swapping SC's patched authlib jar).
+ * Makes `-javaagent` jars available on disk so the launcher can pass
+ * `-javaagent:<path>` to the game JVM: the launcher's own profiler and what the
+ * provider of a session brings. Each jar ships as an opaque resource (bundled by
+ * the build, never on the compile classpath) and is extracted once to
+ * `<dataDir>/runtime/`.
  *
  * The on-disk name carries a short content hash, so a launcher update that
  * changes an agent re-extracts under a new name instead of silently reusing the
@@ -29,15 +27,15 @@ class AgentExtractor(private val dataDir: Path) {
     private val log = LoggerFactory.getLogger(AgentExtractor::class.java)
 
     /** Heap-profiler agent for adaptive memory; null if not bundled / extraction fails. */
-    fun ensureProfilerAgent(): Path? = extract(PROFILER_RESOURCE, "profiler-agent")
+    fun ensureProfilerAgent(): Path? = extract("profiler-agent") { javaClass.getResourceAsStream(PROFILER_RESOURCE) }
 
-    /** Authlib-redirect agent for an SC-bound join; null if not bundled / extraction fails. */
-    fun ensureAuthlibAgent(): Path? = extract(AUTHLIB_RESOURCE, "authlib-agent")
+    /** An agent the provider of a session brings, or null where the build carries none or it could not be unpacked. */
+    fun ensure(agent: GameAgent): Path? = extract(agent.name, agent.open)
 
-    private fun extract(resourcePath: String, namePrefix: String): Path? {
-        val bytes = javaClass.getResourceAsStream(resourcePath)?.use { it.readBytes() }
+    private fun extract(namePrefix: String, open: () -> InputStream?): Path? {
+        val bytes = open()?.use { it.readBytes() }
             ?: run {
-                log.warn("Agent resource {} not bundled; launching without it", resourcePath)
+                log.warn("Agent {} is not in this build, launching without it", namePrefix)
                 return null
             }
         val target = dataDir.resolve(DIRECTORY).resolve("$namePrefix-${shortHash(bytes)}.jar")
@@ -67,6 +65,5 @@ class AgentExtractor(private val dataDir: Path) {
         const val DIRECTORY = "runtime"
 
         const val PROFILER_RESOURCE = "/runtime/profiler-agent.jar"
-        const val AUTHLIB_RESOURCE = "/runtime/authlib-agent.jar"
     }
 }

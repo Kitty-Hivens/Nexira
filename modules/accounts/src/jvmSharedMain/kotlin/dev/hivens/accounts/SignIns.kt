@@ -34,8 +34,7 @@ import java.util.concurrent.ConcurrentHashMap
  * may ask for, a device code, or an offline name.
  *
  * Providers are found by what they can do and by their key in [registry], never by
- * name: a password sign-in goes to the provider of the key it is asked under and
- * signs in for that provider's own default server.
+ * name: a password sign-in goes to the provider of the key it is asked under.
  *
  * A sign-in that works is kept as an account when it asks to be, and then the launcher
  * signs in as the face the stored accounts give, the person's own choice among them. One
@@ -65,7 +64,7 @@ class SignIns(
     val flows: StateFlow<Map<String, SignInFlow>> = _flows.asStateFlow()
 
     /** A second factor a provider asked for, with what it is signed against. */
-    private class Pending(val continuation: String, val login: String, val password: String, val serverId: String, val remember: Boolean)
+    private class Pending(val continuation: String, val login: String, val password: String, val remember: Boolean)
 
     private val pending = ConcurrentHashMap<String, Pending>()
 
@@ -102,11 +101,10 @@ class SignIns(
         // No account name in any of these: the ring pre-fills a crash report and is
         // copied into the diagnostic bundle, and what it is for is what happened.
         ActionRing.record("Login attempt")
-        val serverId = provider.defaultServerId
         jobs[providerKey] = scope.launch {
             try {
                 val signed = withContext(Dispatchers.IO) {
-                    provider.login(request.login, request.password, serverId)
+                    provider.login(request.login, request.password)
                         .also { if (request.remember) accounts.saveAccount(it, providerKey) }
                 }
                 log.info("Sign-in with {}: done", providerKey)
@@ -118,7 +116,7 @@ class SignIns(
                 log.info("Sign-in with {}: asks for a second factor", providerKey)
                 if (provider.capabilities.supports2FA) {
                     ActionRing.record("Login: 2FA required, prompting for code")
-                    pending[providerKey] = Pending(e.continuation.orEmpty(), request.login, request.password, serverId, request.remember)
+                    pending[providerKey] = Pending(e.continuation.orEmpty(), request.login, request.password, request.remember)
                     put(providerKey, SignInFlow.SecondFactor())
                 } else {
                     // The provider raised a second-factor demand it cannot complete.
@@ -146,7 +144,7 @@ class SignIns(
                 val signed = withContext(Dispatchers.IO) {
                     provider.completeTwoFactor(
                         username = waiting.login, password = waiting.password,
-                        serverId = waiting.serverId, continuation = waiting.continuation, code = answer.code,
+                        continuation = waiting.continuation, code = answer.code,
                     ).also { if (waiting.remember) accounts.saveAccount(it, providerKey) }
                 }
                 log.info("Sign-in with {}: done, the second factor was taken", providerKey)

@@ -200,7 +200,7 @@ class MsaAuthProviderTest {
     @Test
     fun `login and completeTwoFactor are unsupported`() = runTest {
         val p = provider(happyEngine())
-        assertFailsWith<UnsupportedOperationException> { p.login("u", "p", "s") }
-        assertFailsWith<UnsupportedOperationException> { p.completeTwoFactor("u", "p", "s", "uid", "000000") }
+        assertFailsWith<UnsupportedOperationException> { p.login("u", "p") }
+        assertFailsWith<UnsupportedOperationException> { p.completeTwoFactor("u", "p", "uid", "000000") }
     }
 }

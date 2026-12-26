@@ -22,10 +22,11 @@ import java.util.Map;
  * Deliberately ASM-free / zero-dependency so the jar is a
  * plain Java 8 agent that loads in any game JVM (legacy 1.7.10 / 1.12.2 .. 1.21).
  *
- * Modern (authlib 6.x+) join is already redirected by
- * {@code -Dminecraft.api.session.host}; there this covers what the properties
- * cannot: the texture whitelist (a hardcoded list with no system-property
- * override), the join-response parsing, which SC's non-Yggdrasil reply would
+ * Modern (authlib 6.x+) join is already redirected by the launcher's properties,
+ * {@code minecraft.api.session.host} up to authlib 9 and
+ * {@code minecraft.api.discovery.host} from authlib 10; there this covers what the
+ * properties cannot: the texture whitelist up to authlib 9 (a hardcoded list with no
+ * system-property override), the join-response parsing, which SC's non-Yggdrasil reply would
  * otherwise abort (see {@link #tolerateJoinResponse}), and the skin signature
  * verdict, which SC's dummy signature would otherwise mark invalid so the
  * client drops every skin (see {@link #forceSignedTextures}). Every failure is
@@ -37,6 +38,7 @@ public final class AuthlibRedirectAgent {
 
     // authlib classes that carry the constants we move (internal slash form).
     private static final String LEGACY_SESSION = "com/mojang/authlib/yggdrasil/YggdrasilMinecraftSessionService";
+    private static final String SERVICES_SESSION = "com/mojang/authlib/services/MinecraftServicesSessionService";
     private static final String MODERN_TEXTURES = "com/mojang/authlib/yggdrasil/TextureUrlChecker";
     private static final String TEXTURES_METHOD = "getTextures";
     private static final String JOIN_METHOD = "joinServer";
@@ -48,6 +50,9 @@ public final class AuthlibRedirectAgent {
     private static final String SIG_STATE_METHOD = "getPropertySignatureState";
 
     private static final String DEFAULT_HOST = "www.smartycraft.ru";
+
+    /** Where the addresses of the skins point, whichever host answers the session calls. */
+    private static final String SKIN_HOST = "www.smartycraft.ru";
 
     /** JVM agent entry point (Premain-Class in the jar manifest). */
     public static void premain(String agentArgs, Instrumentation inst) {
@@ -89,18 +94,12 @@ public final class AuthlibRedirectAgent {
         // auth_profile.php?user=<uuid>&unsigned=... verbatim.
         m.put("https://sessionserver.mojang.com/session/minecraft/profile/",
               "https://" + host + "/launcher/auth_profile.php?user=");
-        // Texture-host whitelist: both vanilla entries -> the SC domain, so the
-        // endsWith() check accepts SC-hosted skin URLs (e.g. www.smartycraft.ru).
-        // SC's own patch collapses this to a single ".smartycraft.ru"; two equal
-        // entries are behaviourally identical (the array length is bytecode, not a
-        // constant we can resize).
-        //
-        // Both entries are authlib <= 7.0.61. From 7.0.63 the checker holds
-        // "textures.minecraft.net" alone and compares the whole host for equality,
-        // so neither of these is present and nothing is repointed --
-        // redirectTextureDomains says so out loud rather than leaving it silent.
-        m.put(".minecraft.net", "." + baseDomain);
+        // Texture-host whitelist. Up to authlib 7.0.61 it is two suffixes: one goes to
+        // the domain the skins are on, the other to the host that answers the session.
+        // From 7.0.63 it is one host compared for equality, which can only be the skins'.
+        m.put(".minecraft.net", SKIN_HOST.substring("www".length()));
         m.put(".mojang.com", "." + baseDomain);
+        m.put("textures.minecraft.net", SKIN_HOST);
         Map<String, byte[]> out = new HashMap<String, byte[]>();
         for (Map.Entry<String, String> e : m.entrySet()) {
             out.put(e.getKey(), e.getValue().getBytes(StandardCharsets.UTF_8));
@@ -117,7 +116,7 @@ public final class AuthlibRedirectAgent {
         public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
                                 ProtectionDomain protectionDomain, byte[] classfileBuffer) {
             if (className == null) return null;
-            boolean session = className.equals(LEGACY_SESSION);
+            boolean session = className.equals(LEGACY_SESSION) || className.equals(SERVICES_SESSION);
             if (!session && !className.equals(MODERN_TEXTURES)) return null;
             try {
                 byte[] out = session
@@ -147,24 +146,16 @@ public final class AuthlibRedirectAgent {
      * bytecode patch to fall back on -- so a class that matched nothing was rewritten
      * in name only, and nothing says so.
      *
-     * That is not hypothetical. Up to authlib 7.0.61 {@code TextureUrlChecker} held
-     * {@code ".minecraft.net"} and {@code ".mojang.com"} and tested a URL's host by
-     * suffix. From 7.0.63 (Minecraft 26.1.2) it holds one entry,
-     * {@code "textures.minecraft.net"}, and tests the whole host for equality against
-     * a {@code Set}. Neither constant this agent moves is in that class any more, so
-     * on those versions the whitelist keeps pointing at Mojang, every SmartyCraft skin
-     * URL is refused, and all players render as the default skin while the join --
-     * redirected by its own full-URL constants -- goes on working. Exactly the shape
-     * of failure that is impossible to diagnose from the game.
-     *
-     * This does not fix that; repointing the new form needs SmartyCraft's exact skin
-     * host, since equality leaves no room for a suffix. It makes the silence stop.
+     * The list has changed its shape once already: two suffixes up to authlib 7.0.61,
+     * one exact host from 7.0.63. A third shape would refuse every SmartyCraft skin
+     * while the join goes on working, which cannot be told from inside the game.
+     * From authlib 10 there is no such class: the list is in the discovery document.
      */
     static byte[] redirectTextureDomains(byte[] classBytes, Map<String, byte[]> replacements) {
         byte[] out = rewriteConstants(classBytes, replacements);
         if (out == classBytes) {
             System.err.println("[authlib-agent] TextureUrlChecker carries none of the domain constants this "
-                + "agent redirects (authlib 7.0.63+ replaced them with one exact-match host); SmartyCraft "
+                + "agent redirects; SmartyCraft "
                 + "skin URLs will be refused and every player renders as the default skin");
         }
         return out;
@@ -274,7 +265,7 @@ public final class AuthlibRedirectAgent {
      * SC's trade rides along: a real transport failure on join is swallowed too and
      * surfaces later as the server kicking the unverified session.
      *
-     * The handler bytecode is identical across authlib 6.0.54 / 7.0.63 / 9.0.75
+     * The handler bytecode is identical across authlib 6.0.54 / 7.0.63 / 9.0.75 / 13.0.85
      * ({@code astore 5; aload 5; invokevirtual; athrow; return}). Nop-ing keeps
      * every length, so offsets, the exception table and the stack-map stay valid;
      * falling into the return meets its declared frame (empty stack, and the

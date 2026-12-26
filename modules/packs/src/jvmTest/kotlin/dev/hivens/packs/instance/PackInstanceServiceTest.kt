@@ -351,7 +351,7 @@ class PackInstanceServiceTest {
         val data = Files.createTempDirectory("pis")
         val repo = FakeRepo()
         val bound = instance("1").copy(
-            cachedManifest = CachedManifestSnapshot("1.12.2", "forge", "14.23.5.2860", 8, SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")),
+            cachedManifest = CachedManifestSnapshot("1.12.2", "forge", "14.23.5.2860", 8, SignInNeed("smartycraft")),
         )
         repo.put(bound)
 

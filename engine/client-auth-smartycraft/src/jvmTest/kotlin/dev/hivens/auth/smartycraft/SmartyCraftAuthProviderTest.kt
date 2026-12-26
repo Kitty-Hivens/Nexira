@@ -77,8 +77,7 @@ class SmartyCraftAuthProviderTest {
     private suspend fun SmartyCraftAuthProvider.signIn(
         name: String = "Steve",
         password: String = "secret",
-        world: String = "Industrial",
-    ): SessionData = login(name, password, world)
+    ): SessionData = login(name, password)
 
     @Test
     fun `a signed-in answer becomes the session the launcher runs on`() = runTest {
@@ -89,7 +88,6 @@ class SmartyCraftAuthProviderTest {
         assertEquals("game-token", session.accessToken)
         assertEquals("ticket-1", session.uid, "the ticket is what a later call on this account carries")
         assertEquals("1e86dc3ad14dc24f4706915bb7d8593a", session.uuid, "the uuid is carried without its dashes")
-        assertEquals("Industrial", session.serverId)
     }
 
     @Test
@@ -146,7 +144,7 @@ class SmartyCraftAuthProviderTest {
     @Test
     fun `a code that is taken answers the session and marks it so nothing refreshes it`() = runTest {
         val session = provider(body = signedIn())
-            .completeTwoFactor("Steve", "secret", "Industrial", continuation = "carry-me", code = "123456")
+            .completeTwoFactor("Steve", "secret", continuation = "carry-me", code = "123456")
 
         assertEquals("game-token", session.accessToken)
         assertTrue(session.twoFactor, "the account has answered a second factor")
@@ -156,7 +154,7 @@ class SmartyCraftAuthProviderTest {
     fun `a wrong code is a wrong code and not an expired flow`() = runTest {
         val failure = assertFailsWith<AuthException> {
             provider(body = """{"state":"refused","reason":"code"}""")
-                .completeTwoFactor("Steve", "secret", "Industrial", "carry-me", "000000")
+                .completeTwoFactor("Steve", "secret", "carry-me", "000000")
         }
         assertEquals(AuthStatus.WRONG_CODE, failure.status)
     }
@@ -165,7 +163,7 @@ class SmartyCraftAuthProviderTest {
     fun `any other refusal of a code sends the person back to signing in`() = runTest {
         val failure = assertFailsWith<AuthException> {
             provider(body = """{"state":"refused","reason":"login"}""")
-                .completeTwoFactor("Steve", "secret", "Industrial", "carry-me", "000000")
+                .completeTwoFactor("Steve", "secret", "carry-me", "000000")
         }
         assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
     }
@@ -173,7 +171,7 @@ class SmartyCraftAuthProviderTest {
     @Test
     fun `a code call with no continuation is refused without asking the bridge`() = runTest {
         val failure = assertFailsWith<AuthException> {
-            provider(body = signedIn()).completeTwoFactor("Steve", "secret", "Industrial", "", "123456")
+            provider(body = signedIn()).completeTwoFactor("Steve", "secret", "", "123456")
         }
         assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
         assertEquals(0, calls.get(), "nothing was asked")
@@ -223,7 +221,7 @@ class SmartyCraftAuthProviderTest {
     fun `an answer that cannot be read is not quoted by the failure`() = runTest {
         val engine = MockEngine { respond("""{"state":"signed-in","session":{"token":"game-token","ticket":["ticket-1"]}}""", HttpStatusCode.OK) }
         val bridge = BridgeClient(HttpClientProvider { HttpClient(engine) }, BridgeConfig())
-        val failure = assertFailsWith<BridgeAnswerUnreadable> { bridge.signIn("Steve", "secret", "Industrial") }
+        val failure = assertFailsWith<BridgeAnswerUnreadable> { bridge.signIn("Steve", "secret") }
         val printed = failure.stackTraceToString()
         assertFalse("game-token" in printed || "ticket-1" in printed, printed)
     }
@@ -275,15 +273,5 @@ class SmartyCraftAuthProviderTest {
         val asked = calls.get()
         provider.signIn(password = "wrong")
         assertTrue(calls.get() > asked, "a wrong password must reach the bridge")
-    }
-
-    @Test
-    fun `a sign-in for a second world reuses the session and carries that world`() = runTest {
-        val provider = provider(body = signedIn())
-        provider.signIn(world = "Industrial")
-        val asked = calls.get()
-        val second = provider.signIn(world = "RPG")
-        assertEquals(asked, calls.get(), "the token is not scoped to a world, so nothing is asked")
-        assertEquals("RPG", second.serverId, "and the session carries the world that was asked for")
     }
 }

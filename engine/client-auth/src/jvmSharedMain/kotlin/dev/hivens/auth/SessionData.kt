@@ -16,7 +16,6 @@ data class SessionData(
     val uuid: String = "",
     val accessToken: String = "",
 
-    val serverId: String? = null,
     val cachedPassword: String? = null,
 
     /**
@@ -61,7 +60,7 @@ data class SessionData(
     // use every field. Only the human-readable form masks them.
     override fun toString(): String =
         "SessionData(status=$status, playerName='$playerName', uid=${uid.redactedSecret()}, uuid='$uuid', " +
-        "accessToken=${accessToken.redactedSecret()}, serverId=$serverId, " +
+        "accessToken=${accessToken.redactedSecret()}, " +
         "cachedPassword=${cachedPassword.redactedSecret()}, offline=$offline, " +
         "refreshToken=${refreshToken.redactedSecret()})"
 }

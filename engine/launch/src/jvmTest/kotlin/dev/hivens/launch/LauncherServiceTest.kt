@@ -3,8 +3,7 @@ package dev.hivens.launch
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.LauncherService.Companion.adaptiveApplies
 import dev.hivens.launch.LauncherService.Companion.baselineMemory
-import dev.hivens.launch.LauncherService.Companion.joinMechanismWarning
-import dev.hivens.launch.LauncherService.Companion.joinsBoundServer
+import dev.hivens.launch.LauncherService.Companion.carriesSession
 import dev.hivens.launch.LauncherService.Companion.normalizeMemory
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
@@ -13,8 +12,6 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -88,19 +85,10 @@ class LauncherServiceTest {
     private val authlib = ResolvedLibrary(MavenCoord("com.mojang", "authlib", "1.5.25"), Path.of("/libs/authlib-1.5.25.jar"))
 
     @Test
-    fun `an offline session does not join the bound server`() {
+    fun `only a session with a token joins a server`() {
         val online = SessionData(playerName = "p", accessToken = "t")
-        assertTrue(joinsBoundServer(scBound = true, session = online))
-        assertFalse(joinsBoundServer(scBound = true, session = online.copy(offline = true, accessToken = "")))
-        assertFalse(joinsBoundServer(scBound = false, session = online))
-    }
-
-    @Test
-    fun `an agent that was switched on but not produced still warns`() {
-        val agent = Path.of("agent.jar")
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = null))
-        assertNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = agent))
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = false, agentJar = null))
-        assertNull(joinMechanismWarning(joins = false, useNetworkAgent = false, agentJar = null))
+        assertTrue(carriesSession(online))
+        assertFalse(carriesSession(online.copy(offline = true)))
+        assertFalse(carriesSession(online.copy(accessToken = "")))
     }
 }

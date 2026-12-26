@@ -23,12 +23,6 @@ interface AuthProvider {
 
     val capabilities: AuthCapabilities
 
-    /**
-     * The server a sign-in that names none signs in for: a sign-in by hand, and one
-     * made from a stored account at startup. Empty for a provider with no such notion.
-     */
-    val defaultServerId: String get() = ""
-
     /** Where a person makes an account with this provider, or null where there is no such page. */
     val registerUrl: String? get() = null
 
@@ -37,6 +31,9 @@ interface AuthProvider {
      * a service that stands in for Mojang's.
      */
     val gameUserType: String get() = SessionData.MOJANG_USER
+
+    /** What a game played as an account of this provider is started with. Nothing by default, which is right for Mojang's own. */
+    fun gameTerms(): GameTerms = GameTerms()
 
     /**
      * Authenticates against the backend.
@@ -48,7 +45,7 @@ interface AuthProvider {
      * @throws dev.hivens.auth.AuthException for other auth errors.
      * @throws java.io.IOException on network errors.
      */
-    suspend fun login(username: String, password: String, serverId: String): SessionData
+    suspend fun login(username: String, password: String): SessionData
 
     /**
      * Completes the 2FA flow opened by [login]. Never called on a provider
@@ -60,7 +57,6 @@ interface AuthProvider {
     suspend fun completeTwoFactor(
         username: String,
         password: String,
-        serverId: String,
         continuation: String,
         code: String,
     ): SessionData

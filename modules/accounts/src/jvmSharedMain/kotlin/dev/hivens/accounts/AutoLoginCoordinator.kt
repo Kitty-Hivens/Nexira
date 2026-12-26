@@ -140,10 +140,9 @@ object AutoLoginCoordinator {
         }
 
         val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
-        val server = authService.defaultServerId
 
         return try {
-            Resolution.Success(authService.login(saved.playerName, cachedPass, server), signedIn = true)
+            Resolution.Success(authService.login(saved.playerName, cachedPass), signedIn = true)
                 .also { log.info("The stored account is signed in") }
         } catch (e: TwoFactorRequiredException) {
             // First contact with the gate: the flag is set by whoever meets it, and

@@ -42,9 +42,9 @@ internal val ANDROID_NATIVES_PINS: List<AndroidNativesRelease> = listOf(
                 "e98cd66a94fa8a22764845a7b67ddb6bfb8327ed54f11ceb85fe6b8d8b255f4d"),
     )),
     AndroidNativesRelease("3.4.3", listOf(
-            AndroidNativesAsset("lwjgl-3.4.3-natives-android-arm64.jar", AndroidNativesCatalog.assetUrl("3.4.3", "lwjgl-3.4.3-natives-android-arm64.jar"),
-                "e7e2b31cb88d41edfa182985f00debc98afc0a2ec81e5bc2844eb84277b72fba"),
-            AndroidNativesAsset("nexira-host-natives-android-arm64.jar", AndroidNativesCatalog.assetUrl("3.4.3", "nexira-host-natives-android-arm64.jar"),
-                "729dcf20c2319d16a1eeb3e71f00353b75472b2e3b0abf09c71f755d336b9c31"),
+            AndroidNativesAsset("lwjgl-3.4.3-natives-android-arm64.jar", AndroidNativesCatalog.assetUrl("3.4.3-r2", "lwjgl-3.4.3-natives-android-arm64.jar"),
+                "348314349019bcdc6e094c7c8e9f6712512fc1aa9b645b26f6ab6e66ea11cdce"),
+            AndroidNativesAsset("nexira-host-natives-android-arm64.jar", AndroidNativesCatalog.assetUrl("3.4.3-r2", "nexira-host-natives-android-arm64.jar"),
+                "3e869a4651e09a1ee9c4672727f6671cc1c465b79e9295382b757da4062c11bc"),
     )),
 )

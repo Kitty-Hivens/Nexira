@@ -59,11 +59,11 @@ class MsaAuthProvider(
     override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
     override val gameUserType: String = "msa"
 
-    override suspend fun login(username: String, password: String, serverId: String): SessionData =
+    override suspend fun login(username: String, password: String): SessionData =
         throw UnsupportedOperationException("Microsoft uses the device-code flow, not username/password")
 
     override suspend fun completeTwoFactor(
-        username: String, password: String, serverId: String, continuation: String, code: String,
+        username: String, password: String, continuation: String, code: String,
     ): SessionData = throw UnsupportedOperationException("Microsoft uses the device-code flow")
 
     override suspend fun requestDeviceCode(): DeviceCodeChallenge = reaching {

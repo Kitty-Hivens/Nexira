@@ -49,8 +49,8 @@ data class SmrtPackManifest(
     /**
      * Auth provider the pack requires the user to be signed in with
      * before launch. Absent for a pack that wants a licence alone; present
-     * (today only `smartycraft`) for packs bound to a specific game
-     * server. The launcher uses this to (a) gate Play on the right
+     * (today only `smartycraft`) for packs played as another
+     * provider's account. The launcher uses this to (a) gate Play on the right
      * sign-in and (b) refresh the session right before spawn so a
      * cold mod-load does not age the token out. A future
      * `kind` value the client does not recognise decodes to null
@@ -81,8 +81,8 @@ sealed class SmrtAuth {
     @Serializable
     @SerialName("smartycraft")
     data class Smartycraft(
-        /** SC server id the join + auth bind to (e.g. `Industrial`). */
-        @SerialName("server_id") val serverId: String,
+        /** The server the mirror still names on older packs. Read by nobody here: a session opens every server of theirs. */
+        @SerialName("server_id") val serverId: String? = null,
     ) : SmrtAuth()
 }
 
@@ -92,7 +92,7 @@ sealed class SmrtAuth {
  * land here as the mirror grows additional `kind` values.
  */
 fun SmrtAuth.toDomain(): SignInNeed = when (this) {
-    is SmrtAuth.Smartycraft -> SignInNeed(SignInNeed.SMARTYCRAFT, serverId)
+    is SmrtAuth.Smartycraft -> SignInNeed("smartycraft")
 }
 
 /**

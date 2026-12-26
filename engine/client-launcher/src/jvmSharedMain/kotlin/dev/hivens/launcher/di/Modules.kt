@@ -42,7 +42,6 @@ import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.EnvironmentPreparer
-import dev.hivens.launch.AuthlibRedirect
 import dev.hivens.launch.GameCommandBuilder
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LauncherController
@@ -236,7 +235,9 @@ fun Declarations.auth() {
     // would not know of a code completed through the first.
     single { SmartyCraftStandings() }
     single<AuthProvider> {
-        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
+        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get()) {
+            get<ISettingsService>().getSettings().useNetworkAgent
+        }
     }
 
     // The Microsoft provider + the registry the content
@@ -404,12 +405,7 @@ fun Declarations.mirror() {
  */
 fun Declarations.runtime() {
     single { EnvironmentPreparer() }
-    single {
-        // Where the game sends what it asks at every join. The bridge carries those three pages, which
-        // is what makes joining work for somebody whose provider does not route to the server at all.
-        val bridge = get<BridgeConfig>()
-        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.host))
-    }
+    single { GameCommandBuilder() }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
     // official Mojang/Forge CDNs into the shared roots.

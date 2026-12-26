@@ -26,17 +26,7 @@ abstract class AbstractCachingAuthProvider : AuthProvider {
     protected val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
     /**
-     * Session cache key: an account, not an account-and-server.
-     *
-     * The server is deliberately NOT part of it. A live probe against the SC API
-     * (2026-09-19, Industrial vs RPG) showed the game token is not scoped to the
-     * server it was minted for: the join gate carries no world name, so a session
-     * earned for one 1.12.2 world is accepted for another. Keying the cache by
-     * server was the launcher imposing a per-server model the API does not have,
-     * and it cost a fresh login (and, for a 2FA account, a fresh code, killing the
-     * previous session) on every world switch. The provider still sends the server
-     * in the login body and still carries it on the returned session for authlib
-     * selection, it just does not split the cache on it.
+     * Session cache key: an account. A session opens every server of its provider, so no server is part of it.
      *
      * Includes [passwordHash] because otherwise a second login with the WRONG
      * password inside the TTL would succeed via cache, masking credential

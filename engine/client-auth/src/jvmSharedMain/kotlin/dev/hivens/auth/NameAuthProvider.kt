@@ -11,12 +11,11 @@ interface NameAuthProvider : AuthProvider {
     /** The session of somebody who calls themselves [name]. Asks nobody, so it answers at once. */
     fun named(name: String): SessionData
 
-    override suspend fun login(username: String, password: String, serverId: String): SessionData = named(username)
+    override suspend fun login(username: String, password: String): SessionData = named(username)
 
     override suspend fun completeTwoFactor(
         username: String,
         password: String,
-        serverId: String,
         continuation: String,
         code: String,
     ): SessionData = throw UnsupportedOperationException("a name has no second factor")

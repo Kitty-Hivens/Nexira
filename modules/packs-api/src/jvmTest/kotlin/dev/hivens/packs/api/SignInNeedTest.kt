@@ -10,10 +10,9 @@ import kotlin.test.assertFailsWith
 class SignInNeedTest {
 
     private val written = mapOf(
-        SignInNeed(SignInNeed.SMARTYCRAFT, "hitech") to """{"type":"hivens.core.data.PackAuthRequirement.SmartyCraft","serverId":"hitech"}""",
+        SignInNeed("smartycraft") to """{"type":"hivens.core.data.PackAuthRequirement.SmartyCraft","serverId":""}""",
         SignInNeed.LICENCE to """{"type":"hivens.core.data.PackAuthRequirement.Microsoft"}""",
         SignInNeed("elyby") to """{"provider":"elyby"}""",
-        SignInNeed("elyby", "one") to """{"provider":"elyby","server":"one"}""",
     )
 
     @Test
@@ -24,6 +23,12 @@ class SignInNeedTest {
                 assertEquals(need, json.decodeFromString(SignInNeed.serializer(), text))
             }
         }
+    }
+
+    @Test
+    fun `a server written beside a need is not part of it`() {
+        val written = """{"type":"hivens.core.data.PackAuthRequirement.SmartyCraft","serverId":"hitech"}"""
+        assertEquals(SignInNeed("smartycraft"), Json.decodeFromString(SignInNeed.serializer(), written))
     }
 
     @Test

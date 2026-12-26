@@ -40,12 +40,12 @@ internal class BridgeClient(
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
 
-    suspend fun signIn(login: String, password: String, server: String): SignInAnswer =
+    suspend fun signIn(login: String, password: String): SignInAnswer =
         answer(config.sessionUrl) {
             post(config.sessionUrl) {
                 bridgeTimeouts()
                 contentType(ContentType.Application.Json)
-                setBody(json.encodeToString(SignInAsk.serializer(), SignInAsk(login, password, server)))
+                setBody(json.encodeToString(SignInAsk.serializer(), SignInAsk(login, password)))
             }
         }
 
@@ -119,7 +119,7 @@ internal class BridgeClient(
     }
 
     @Serializable
-    private data class SignInAsk(val login: String, val password: String, val server: String)
+    private data class SignInAsk(val login: String, val password: String)
 
     @Serializable
     private data class CodeAsk(val continuation: String, val code: String)

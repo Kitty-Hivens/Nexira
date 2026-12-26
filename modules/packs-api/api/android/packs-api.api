@@ -1444,16 +1444,12 @@ public final class dev/hivens/packs/api/RuntimeChangePolicy$Companion {
 public final class dev/hivens/packs/api/SignInNeed {
 	public static final field Companion Ldev/hivens/packs/api/SignInNeed$Companion;
 	public static final field MICROSOFT Ljava/lang/String;
-	public static final field SMARTYCRAFT Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/packs/api/SignInNeed;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/SignInNeed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/SignInNeed;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/SignInNeed;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/SignInNeed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/SignInNeed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getProvider ()Ljava/lang/String;
-	public final fun getServer ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

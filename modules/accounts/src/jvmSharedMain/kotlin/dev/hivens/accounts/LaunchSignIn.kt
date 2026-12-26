@@ -69,14 +69,14 @@ class LaunchSignIn(
     @Volatile private var asking: Deferred<SessionAnswer>? = null
     @Volatile private var code: CompletableDeferred<String>? = null
 
-    override suspend fun open(provider: String, server: String?, label: String): SessionAnswer {
+    override suspend fun open(provider: String, label: String): SessionAnswer {
         val auth = registry[provider] ?: return SessionAnswer.NoProvider
         val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return SessionAnswer.NoAccount
         if (renewals.renews(provider)) return renewedFor(provider, account, label)
         if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(account)
         if (reuses() && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
             ActionRing.record("Launch of $label: going with the session there is (experimental)")
-            return SessionAnswer.Ready(account.copy(serverId = server))
+            return SessionAnswer.Ready(account)
         }
         if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
             ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
@@ -85,7 +85,7 @@ class LaunchSignIn(
         return oneAtATime.withLock {
             try {
                 coroutineScope {
-                    val work = async(start = CoroutineStart.LAZY) { SignIn(auth, account, server ?: auth.defaultServerId, label).run() }
+                    val work = async(start = CoroutineStart.LAZY) { SignIn(auth, account, label).run() }
                     asking = work
                     try {
                         work.await()
@@ -167,7 +167,7 @@ class LaunchSignIn(
         if (_question.value != null) asking?.cancel()
     }
 
-    private inner class SignIn(val auth: AuthProvider, val account: SessionData, val server: String, val label: String) {
+    private inner class SignIn(val auth: AuthProvider, val account: SessionData, val label: String) {
         private val password = account.cachedPassword.orEmpty()
 
         suspend fun run(): SessionAnswer = try {
@@ -188,7 +188,7 @@ class LaunchSignIn(
             var ranOut: SignInError? = null
             while (true) {
                 val continuation = try {
-                    val session = auth.login(account.playerName, password, server)
+                    val session = auth.login(account.playerName, password)
                     if (session.provesNoSecondFactor()) keep(auth.id, label) { accounts.clearTwoFactor(auth.id, account) }
                     return session
                 } catch (e: TwoFactorRequiredException) {
@@ -217,7 +217,7 @@ class LaunchSignIn(
                 _question.value = SecondFactorQuestion(label, auth.id, error = error)
                 val given = waiting.await()
                 try {
-                    return auth.completeTwoFactor(account.playerName, password, server, continuation, given)
+                    return auth.completeTwoFactor(account.playerName, password, continuation, given)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

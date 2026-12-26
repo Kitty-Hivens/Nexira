@@ -8,13 +8,12 @@ package dev.hivens.auth
  */
 interface GameSessions {
     /**
-     * The session of [provider]'s own account, whichever one the launcher shows, for a game that joins [server], or null for
-     * one that joins none of the provider's.
+     * The session of [provider]'s own account, whichever one the launcher shows.
      *
      * It takes as long as the person does: a provider that wants a code has them asked for it, with [label] as what is
      * launched. Cancelling the call takes the question away.
      */
-    suspend fun open(provider: String, server: String?, label: String): SessionAnswer
+    suspend fun open(provider: String, label: String): SessionAnswer
 }
 
 /** What [GameSessions.open] came to. */

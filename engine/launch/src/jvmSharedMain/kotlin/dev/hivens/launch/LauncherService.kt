@@ -5,6 +5,7 @@ import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.HeapDeriver
@@ -61,20 +62,13 @@ class LauncherService(
         runtime: InstanceRuntime,
         clientRootPath: Path,
         adaptiveEnabled: Boolean,
-        redirectAuthHost: Boolean,
-        useNetworkAgent: Boolean,
+        terms: GameTerms,
         boundLaunch: Boolean,
         seal: (suspend () -> Boolean)?,
         displayName: String,
         onLog: (String, LauncherLogType) -> Unit
     ): SpawnResult = try {
         val mcVersion = manifest.minecraftVersion
-        val scBound = manifest.joinsSmartyCraft
-        // Whether this launch can join the server it is bound to at all. An offline
-        // session carries no token, so there is no join for either mechanism below to
-        // steer, and requiring one turned a launch that could still reach
-        // singleplayer into a refused one.
-        val joins = joinsBoundServer(scBound, sessionData)
 
         // 1. Heap: pinned -> explicit value, else the machine-aware Automatic
         // baseline that the adaptive sizer refines from.
@@ -92,32 +86,26 @@ class LauncherService(
         // Java major can drive JDK provisioning -- same MC version on a different
         // loader needs a different JDK (Cleanroom-1.12.2 wants 25, not 8).
         val nativesDir = commandBuilder.packNativesDir(mcVersion)
-        val baseRuntime = runtimeProvisioner.ensureRuntime(
+        val resolved = runtimeProvisioner.ensureRuntime(
             mcVersion = mcVersion,
             loaderName = manifest.loaderName,
             loaderVersion = manifest.loaderVersion,
             progress = { current, total, file -> onLog("Runtime $current/$total: $file", LauncherLogType.INFO) },
         )
 
-        // 2b. SC binding: an SC-bound pack provisions the VANILLA authlib (sends the
-        // join to Mojang -> 403 for an SC token). Two mechanisms steer it back to
-        // SC: the authlib-redirect agent (default, attached at step 5 below) and
-        // SC's patched authlib jar (opt-in fallback, swapped onto the classpath
-        // here). No-op for Hivens-native packs. The pack's own mods (open-smrt
-        // interop included) come from the sync; nothing is injected here.
-        if (scBound && !joins) {
-            onLog("Offline launch: the SmartyCraft join is not possible, so no authlib binding is applied", LauncherLogType.INFO)
+        // 2b. What the provider of the session has the game started with. Its agents go
+        // in where there is a token to join by, and an offline game starts without them.
+        val joins = carriesSession(sessionData)
+        val termAgents = if (joins) {
+            terms.agents.mapNotNull { agent ->
+                val jar = agentExtractor.ensure(agent)
+                if (jar == null) onLog("The agent ${agent.name} could not be prepared, the server will reject the join", LauncherLogType.WARN)
+                jar?.let { it to agent.options }
+            }
+        } else {
+            emptyList()
         }
-        val resolved = baseRuntime
-
-        // An SC-bound join needs at least one mechanism; with neither, the vanilla
-        // authlib hits Mojang and the server rejects the session. Surface it rather
-        // than spawn a guaranteed-to-fail join silently. Asked of what was actually
-        // produced: the agent switched on but not extracted is no mechanism either.
-        val authlibAgent = if (joins && useNetworkAgent) agentExtractor.ensureAuthlibAgent() else null
-        joinMechanismWarning(joins, useNetworkAgent, authlibAgent)?.let {
-            onLog(it, LauncherLogType.WARN)
-        }
+        if (joins) terms.warning?.let { onLog(it, LauncherLogType.WARN) }
 
         // 3. Java. The one the loader's build is made for first, then what the author of
         // the pack named, then Mojang's for the version, then a reading of the version.
@@ -209,11 +197,11 @@ class LauncherService(
             runtime = resolved,
             session = sessionData,
             jvmArgsOverride = (typedArgs - refusedArgs.toSet()).joinToString(" "),
-            redirectAuthHost = redirectAuthHost,
+            terms = terms,
             restrictJvmArgs = boundLaunch,
             agentJarPath = adaptive.agentJar,
             metricsOutPath = adaptive.metricsOut,
-            authlibAgentJarPath = authlibAgent,
+            termAgents = termAgents,
             windowWidth = runtime.windowWidth.takeIf { runtime.windowSizeOverride },
             windowHeight = runtime.windowHeight.takeIf { runtime.windowSizeOverride },
             fullScreen = runtime.fullScreen,
@@ -248,7 +236,6 @@ class LauncherService(
         }
         SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion)
     } catch (e: PackPrepBlocked) {
-        // SC-binding step could not complete; surface the carried reason.
         SpawnResult.Failed(e.error)
     } catch (e: CancellationException) {
         throw e
@@ -328,28 +315,8 @@ class LauncherService(
     internal companion object {
         private val WHITESPACE = Regex("\\s+")
 
-        /**
-         * Whether a launch bound to a SmartyCraft server can join it: bound, and
-         * carrying a session with a token. An offline session has none to send.
-         */
-        internal fun joinsBoundServer(scBound: Boolean, session: SessionData): Boolean =
-            scBound && !session.offline && session.accessToken.isNotBlank()
-
-        /**
-         * What to tell the player when a bound join has nothing to steer it to the
-         * server's auth, or null when it does. [agentJar] is the agent as it was
-         * produced, not the setting: extraction can fail on a full or read-only
-         * disk, and the setting then still reads as covered.
-         */
-        internal fun joinMechanismWarning(
-            joins: Boolean,
-            useNetworkAgent: Boolean,
-            agentJar: Path?,
-        ): String? = when {
-            !joins || agentJar != null -> null
-            useNetworkAgent -> "The network agent could not be prepared; the SmartyCraft join will be rejected"
-            else -> "The network agent is switched off; the SmartyCraft join will be rejected"
-        }
+        /** Whether [session] has a token a game can join a server by. An offline one has none to send. */
+        internal fun carriesSession(session: SessionData): Boolean = !session.offline && session.accessToken.isNotBlank()
 
         /**
          * A pinned heap as the launch will use it: anything below 768 MB is bumped

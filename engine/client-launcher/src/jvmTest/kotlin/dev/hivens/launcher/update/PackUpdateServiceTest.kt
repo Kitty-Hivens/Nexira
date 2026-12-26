@@ -251,7 +251,7 @@ class PackUpdateServiceTest {
         /** [installV1], bound to its server the way an install of a build that declares one records it. */
         suspend fun installBound(): PackInstance {
             val installed = installV1()
-            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")))
+            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = SignInNeed("smartycraft")))
             repo.put(bound)
             return bound
         }
@@ -743,7 +743,7 @@ class PackUpdateServiceTest {
 
         assertEquals(PackReference(EngineSources.Mirror, "test", V1), back.packRef)
         assertNull(back.forkedFrom, "the fork note goes with the fork")
-        assertEquals(SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial"), back.cachedManifest?.authRequirement, "bound to its server again")
+        assertEquals(SignInNeed("smartycraft"), back.cachedManifest?.authRequirement, "bound to its server again")
         assertEquals(V1, back.pinnedPackVersion)
         assertEquals(h.client.fetchManifest("test").toBaselineManifest(), back.installedManifest)
         assertEquals(back, h.repo.get("i1"), "and that is what the registry holds")

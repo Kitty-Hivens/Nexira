@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Minecraft 26.3 has a window on a phone
+
+- The natives for LWJGL 3.4.3 on Android are pinned to the release `lwjgl-3.4.3-r2`, which has SDL 3.4.14 with a video driver over the host core, Shaderc and SPIRV-Cross. From 26.3 on the game opens its window, its input and its GL context through SDL and puts every shader through the other two, and a phone had none of them, so it was refused before the start. Gamepads are not wired to SDL yet, and a link pressed in the game does not open.
+- `AndroidNativesCatalog.assetUrl` takes a release and not a version, since the natives of one LWJGL version may be released again, and `scripts/pin-android-natives.py` writes where the pins are.
+
 ### An update starts on Windows
 
 - The class path of a set is one jar, `lib/classpath.jar`, whose manifest names the others in their order (`ReleaseSetTask`, `ClassPathJar`). The installed launcher puts every line of the set's `classpath` on a command line by its full path, some 330 of them since 2.5.0, which came to more than the 32767 characters Windows takes for a user name of three letters or more. The set did not start, was given up, and the installed version ran again. The change is in the set, so launchers already installed start it.
@@ -39,6 +44,24 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A project source is refused by the rules a pack source is: an id the launcher keeps, one a module compiled in declares, or one another module brought first.
 - A dependency on a build's page opens its project directly. It went through a Modrinth address made for the purpose.
 - `ModrinthClient.searchProjects` and `newestMatchingVersion` are gone, called by nobody and replaced by `chooseBuild`.
+
+### A bound join on Minecraft 1.21.11 and later
+
+- `SmartyCraftGameTerms` sets `minecraft.api.profiles.host` beside the session and services hosts. authlib has read three since 7.0.61 and ignores them all where one is missing, so a bound game of 1.21.11 to 26.2 took its join and its token to Mojang and the server refused it.
+- It sets `minecraft.api.discovery.host` as well. authlib 10 (26.3) reads no host at all but one document that names every endpoint, which the bridge answers at `/minecraft/client` from v0.1.11. Without it the join of 26.3 fails.
+- `AuthlibRedirectAgent` mends the join and the skins in `MinecraftServicesSessionService`, the name the session service has had since authlib 10.
+- The agent allows skins from the host they are on. It allowed them from the host that answers the session, which are two since the session goes through the bridge, so every SmartyCraft skin the game loaded by itself was refused. The one exact host authlib 7.0.63 to 9 compares with is moved too.
+- A pack is bound to SmartyCraft by the provider its manifest names, and by that alone. A block without a `server_id` did not decode, the pack was read as one that wants a licence, and the redirect was held to a named server as well.
+- No server is named in signing in: `AuthProvider.login`, `completeTwoFactor`, `GameSessions.open`, `SignInNeed` and `SessionData` carry none, and `defaultServerId` is gone. A session of SmartyCraft opens every server of theirs, and the field its protocol wants is filled in by the bridge.
+
+### The name a game is told
+
+- `minecraft.launcher.brand` and `${launcher_name}` are the launcher's own name, or the one the provider of the session names. Every game was told `smartycraft` (`AppInformation.upstream`), a pack played on a licence among them, and it stands in crash reports. A pack that joins SmartyCraft is told it as before.
+
+### What a game is started with is its provider's
+
+- `AuthProvider.gameTerms` answers with the JVM options, the agents and the launcher's name a session of the provider needs, `GameTerms`, and the launch applies them. The redirect of authlib, its agent, the brand and the warning about them stood in `GameCommandBuilder`, `LauncherService` and `AgentExtractor` under SmartyCraft's name, so no second service could be brought in without a change to the launch. They are `client-auth-smartycraft`'s.
+- `redirectAuthHost`, `useNetworkAgent` and `AuthlibRedirect` are gone from the launch, and `SignInNeed.SMARTYCRAFT` from the packs API. `AppInformation.upstream` had no other reader and is gone, `app-information-api` 3.0.
 
 ### A library a mod of the pack unpacks
 
@@ -149,7 +172,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A code that came too late is asked for again after another login. Every code after it failed the same way until the dialog was closed.
 - The second factor is recorded on the account that has it. `markTwoFactor` and `clearTwoFactor` changed every account of the provider.
 - An account signed in without being kept can be played as. A pack that needs a licence was refused to one.
-- `SignInNeed` of the packs API names any provider and a server of it, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
+- `SignInNeed` of the packs API names any provider, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
 - `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry starts with no token, where it was handed the session of whoever is shown.
 
 ### Resource and shader packs are selected in the game

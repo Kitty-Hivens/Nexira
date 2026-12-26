@@ -12,7 +12,6 @@ import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.SpawnResult
 import dev.hivens.redaction.Redactor
 import dev.hivens.launch.EnvironmentPreparer
-import dev.hivens.launch.AuthlibRedirect
 import dev.hivens.launch.GameCommandBuilder
 import dev.hivens.launch.GameLaunch
 import dev.hivens.launch.GameHost
@@ -139,12 +138,11 @@ class LauncherServiceLaunchTest {
         val provisioner = mockk<RuntimeProvisioner>()
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
         val agents = mockk<AgentExtractor>(relaxed = true)
-        every { agents.ensureAuthlibAgent() } returns null
         every { agents.ensureProfilerAgent() } returns null
         return LauncherService(
             host = host,
             envPreparer = mockk<EnvironmentPreparer>(relaxed = true),
-            commandBuilder = GameCommandBuilder(AuthlibRedirect("https://example.invalid/launcher/", "example.invalid")),
+            commandBuilder = GameCommandBuilder(),
             runtimeProvisioner = provisioner,
             profilerStore = profiles,
             agentExtractor = agents,
@@ -166,8 +164,6 @@ class LauncherServiceLaunchTest {
         runtime = runtime,
         clientRootPath = clientRoot,
         adaptiveEnabled = adaptive,
-        redirectAuthHost = false,
-        useNetworkAgent = false,
         seal = seal,
         displayName = "Test pack",
         onLog = { line, _ -> said += line },

@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.app.information.api.AppInformation
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
@@ -11,9 +13,7 @@ import kotlin.test.*
 
 class GameCommandBuilderTest {
 
-    // The addresses a bound join is pointed at. The values are the test's own: what matters here is which argument
-    // carries which of them, not what the server is called.
-    private val builder = GameCommandBuilder(AuthlibRedirect(launcherUrl = "https://example.invalid/launcher/", sessionHost = "example.invalid"))
+    private val builder = GameCommandBuilder()
 
     // ─── Fixtures ─────────────────────────────────────────────────────────────
 
@@ -67,8 +67,8 @@ class GameCommandBuilderTest {
     private fun packCommand(
         runtime: ResolvedRuntime = forgeRuntime(),
         javaMajor: Int = 8,
-        redirectAuthHost: Boolean = true,
-        authlibAgentJarPath: Path? = null,
+        terms: GameTerms = GameTerms(),
+        termAgents: List<Pair<Path, String>> = emptyList(),
         played: SessionData = session(),
     ) = builder.buildPackCommand(
         javaExec = "/usr/bin/java",
@@ -82,8 +82,8 @@ class GameCommandBuilderTest {
         runtime = runtime,
         session = played,
         jvmArgsOverride = null,
-        redirectAuthHost = redirectAuthHost,
-        authlibAgentJarPath = authlibAgentJarPath,
+        terms = terms,
+        termAgents = termAgents,
     )
 
 
@@ -153,44 +153,20 @@ class GameCommandBuilderTest {
         assertEquals("legacy", typeOf(session().copy(gameUserType = "msa", offline = true)))
     }
 
+    /** What a session needs of its game is its provider's to name, and the command carries it as it is. */
     @Test
-    fun `buildPackCommand redirects the auth hosts for a mirror-derived pack`() {
-        val cmd = packCommand(redirectAuthHost = true)
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.auth.host=") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.account.host=") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.session.host=https://") && !it.contains("/launcher") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.services.host=https://") && !it.contains("/launcher") })
-    }
+    fun `the terms of a session's provider are on the command, and nothing of the kind without them`() {
+        val terms = GameTerms(jvmArgs = listOf("-Dsessions.at=https://example.invalid"), launcherName = "theirs")
+        val cmd = packCommand(terms = terms, termAgents = listOf(Path.of("/tmp/runtime/their-agent.jar") to "host=example.invalid"))
 
-    @Test
-    fun `buildPackCommand leaves the default auth hosts for a non-mirror pack`() {
-        // Modrinth / local / own packs keep the default Mojang hosts so their own
-        // auth provider is not redirected to the mirror.
-        val cmd = packCommand(redirectAuthHost = false)
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.auth.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.account.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.session.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.services.host=") })
-    }
+        assertTrue("-Dsessions.at=https://example.invalid" in cmd)
+        assertTrue("-Dminecraft.launcher.brand=theirs" in cmd)
+        val agent = cmd.single { it.startsWith("-javaagent:") }.replace('\\', '/')
+        assertTrue(agent.endsWith("/tmp/runtime/their-agent.jar=host=example.invalid"), agent)
 
-    @Test
-    fun `buildPackCommand attaches the authlib agent pointed at the SC host when given a jar`() {
-        val agent = Path.of("/tmp/runtime/authlib-agent-deadbeef.jar")
-        val cmd = packCommand(authlibAgentJarPath = agent)
-        // The agent flag carries the jar path plus the session host as an option suffix. Held to the host the
-        // builder was given rather than to a spelling of the server's name, which is the wiring this is about.
-        val flag = cmd.firstOrNull { it.startsWith("-javaagent:") && it.contains("authlib-agent") }
-        assertNotNull(flag, "authlib agent must be on the command; got: $cmd")
-        assertTrue(flag.replace('\\', '/').contains("/tmp/runtime/authlib-agent-deadbeef.jar"),
-            "agent jar path must be in the flag; got: $flag")
-        assertTrue(flag.endsWith("=host=example.invalid"),
-            "host option must point at the session host the builder was given; got: $flag")
-    }
-
-    @Test
-    fun `buildPackCommand omits the authlib agent when no jar is given`() {
-        val cmd = packCommand(authlibAgentJarPath = null)
-        assertFalse(cmd.any { it.startsWith("-javaagent:") && it.contains("authlib-agent") })
+        val plain = packCommand()
+        assertTrue("-Dminecraft.launcher.brand=${AppInformation.found.name}" in plain)
+        assertFalse(plain.any { it.startsWith("-javaagent:") || it.startsWith("-Dminecraft.api.") })
     }
 
     @Test

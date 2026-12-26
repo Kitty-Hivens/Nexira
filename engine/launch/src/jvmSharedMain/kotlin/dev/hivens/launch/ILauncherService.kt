@@ -3,6 +3,7 @@ package dev.hivens.launch
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.SpawnResult
 import java.nio.file.Path
@@ -39,23 +40,18 @@ interface ILauncherService {
         runtime: InstanceRuntime,
         clientRootPath: Path,
         adaptiveEnabled: Boolean = false,
-        // Point authlib's auth/account/session hosts at the SmartyCraft host.
-        // Only for a session that IS an SC one -- the redirect decides where the
-        // token in hand gets presented, so it defaults to off: a caller that
-        // forgets it sends nothing anywhere unexpected, and the cost of the
-        // wrong default in that direction is a join that fails loudly rather
-        // than a token handed to the wrong host.
-        redirectAuthHost: Boolean = false,
-        // Attach the authlib-redirect agent for an SC-bound join (default
-        // mechanism). No effect on non-SC packs.
-        useNetworkAgent: Boolean = true,
+        // What the provider of the session wants the game started with. They decide
+        // where the token in hand is presented, so they are that provider's and no
+        // other's, and nothing by default: a caller that forgets them gets a join
+        // that fails loudly rather than a token handed to the wrong host.
+        terms: GameTerms = GameTerms(),
         // This launch will be handed a session token, so what runs beside the
         // game is the launcher's business. Carries the caller's server-binding
         // answer and decides three things at once, because they are one
         // question: the environment loses its loader hooks, the user's own JVM
         // arguments are held to tuning rather than ways to load code, and the
         // natives are re-derived instead of trusted. Defaults to on for the
-        // same reason redirectAuthHost defaults to off -- a caller that forgets
+        // same reason the terms default to none -- a caller that forgets
         // it errs toward the launch that carries less, not more.
         boundLaunch: Boolean = true,
         // Asked once more with the runtime provisioned and the command built,

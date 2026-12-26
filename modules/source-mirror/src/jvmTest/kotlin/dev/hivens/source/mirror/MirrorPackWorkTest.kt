@@ -240,7 +240,7 @@ class MirrorPackWorkTest {
     @Test
     fun `a pack bound to its server stays bound through install, update, rollback and reattach`() = runBlocking {
         val h = Harness()
-        val bound = SignInNeed(SignInNeed.SMARTYCRAFT, "Industrial")
+        val bound = SignInNeed("smartycraft")
         val installed = h.install()
         assertEquals(bound, installed.cachedManifest?.authRequirement, "installed")
 

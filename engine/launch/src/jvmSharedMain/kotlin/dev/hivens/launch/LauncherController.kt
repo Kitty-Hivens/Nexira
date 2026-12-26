@@ -21,6 +21,7 @@ import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.NameUuid
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.GameSessions
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionAnswer
 import dev.hivens.auth.SessionData
 import dev.hivens.packs.api.SignInNeed
@@ -82,7 +83,7 @@ class LauncherController(
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
-    /** The sign-in providers of this build, each of which names what the game is told its accounts are. */
+    /** The sign-in providers of this build, each of which names what a game played as its accounts is told and started with. */
     private val providers: () -> AuthProviderRegistry? = { null },
     /** Whether a version of Minecraft starts with no sounds, see [LaunchLogEvent.NoSounds]. */
     private val startsWithoutSounds: suspend (gameVersion: String) -> Boolean = { false },
@@ -703,8 +704,8 @@ class LauncherController(
         // - Unverified instance: no roster means nothing vouched for what is in
         //   mods/, and a token is exactly what an unvouched-for jar would want.
         // - A provider that gave no session: covered in openSession.
-        // - No server binding: the manifest names no server, so no session was earned
-        //   for one. Covered below, where the token is decided.
+        // - No binding: the manifest names no provider. Covered below, where the token
+        //   is decided.
         val need = manifestSnapshot.authRequirement ?: SignInNeed.LICENCE
 
         // 2b. Hold the instance to the pack -- but only where a token is at stake.
@@ -754,7 +755,7 @@ class LauncherController(
         var session = currentSession
         if (!serverBound) {
             // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
-            // game runs and not who may play it. No SmartyCraft session goes to such a launch. The guards above are
+            // game runs and not who may play it. No other session goes to such a launch. The guards above are
             // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
             // scoped to one server.
             attempt.setStage(PrepareStage.AUTH, 0.4f)
@@ -794,16 +795,15 @@ class LauncherController(
                 pinLoaderVersion(refreshedInstance.id, manifestSnapshot, launcherService.launchPackClient(
                     sessionData          = session,
                     // The manifest's own declaration, the same one serverBound reads,
-                    // so the service's SC binding and the guards below cannot answer
+                    // so what the service is told and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
                     runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
-                    // Off the Mojang hosts only for a session of SmartyCraft, by the
-                    // same test the service binds by. By the pack's source, a
-                    // Microsoft token would go to the SmartyCraft host.
-                    redirectAuthHost     = manifestSnapshot.joinsSmartyCraft,
+                    // Of the provider the session was asked of and no other, since
+                    // they say where its token is presented.
+                    terms                = providers()?.get(need.provider)?.gameTerms() ?: GameTerms(),
                     // Same partition the roster sweep uses, and for the same
                     // reason: a bound launch is handed a token, so the loader
                     // hooks it inherits are a way to run code beside it. Taken
@@ -827,10 +827,6 @@ class LauncherController(
                             agrees
                         }
                     },
-                    // Auth mechanism for an SC-bound join: the redirect agent
-                    // (default on) and/or SC's patched authlib jar (default off,
-                    // fallback). Both no-op on non-SC packs.
-                    useNetworkAgent       = settings.useNetworkAgent,
                     displayName          = refreshedInstance.displayName,
                     onLog                = onLog,
                 ))
@@ -1070,7 +1066,7 @@ class LauncherController(
      * refuses the join. Null once the launch has ended here.
      */
     private suspend fun openSession(attempt: Attempt, need: SignInNeed, shown: SessionData, instance: PackInstance, bound: Boolean): SessionData? =
-        when (val answer = sessions()?.open(need.provider, need.server, instance.displayName) ?: SessionAnswer.NoProvider) {
+        when (val answer = sessions()?.open(need.provider, instance.displayName) ?: SessionAnswer.NoProvider) {
             is SessionAnswer.Ready -> {
                 if (bound) emit(LaunchLogEvent.AuthSucceeded(answer.session.uuid))
                 providers()?.get(need.provider)?.let { answer.session.copy(gameUserType = it.gameUserType) } ?: answer.session

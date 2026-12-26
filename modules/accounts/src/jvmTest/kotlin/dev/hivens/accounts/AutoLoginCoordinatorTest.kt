@@ -11,7 +11,6 @@ import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -24,9 +23,7 @@ class AutoLoginCoordinatorTest {
 
     // The offline branch returns before touching the network deps, so a strict
     // mock here also asserts it is never called.
-    private val authService: AuthProvider = mockk<AuthProvider>().also {
-        every { it.defaultServerId } returns "Industrial"
-    }
+    private val authService: AuthProvider = mockk<AuthProvider>()
 
     private suspend fun resolve(settings: SettingsData, saved: SessionData?, msa: MsaAuthProvider? = null) =
         AutoLoginCoordinator.resolveSession(
@@ -116,7 +113,7 @@ class AutoLoginCoordinatorTest {
 
     @Test
     fun `a saved account still wins over a remembered offline name`() = runTest {
-        coEvery { authService.login("ScUser", "hunter2", any()) } returns scSaved.copy(accessToken = "fresh-token")
+        coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
         val session = session(resolve(SettingsData(offlinePlayerName = "Steve"), saved = scSaved))
         assertEquals("ScUser", session.playerName)
         assertEquals("fresh-token", session.accessToken)
@@ -156,13 +153,13 @@ class AutoLoginCoordinatorTest {
 
     @Test
     fun `an ordinary account is still signed in`() = runTest {
-        coEvery { authService.login("ScUser", "hunter2", any()) } returns scSaved.copy(accessToken = "fresh-token")
+        coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
         assertEquals("fresh-token", session(resolve(SettingsData(), saved = scSaved)).accessToken)
     }
 
     @Test
     fun `only a session minted by a sign-in here is marked for the store`() = runTest {
-        coEvery { authService.login("ScUser", "hunter2", any()) } returns scSaved.copy(accessToken = "fresh-token")
+        coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
         val signedIn = resolve(SettingsData(), saved = scSaved)
         assertIs<Resolution.Success>(signedIn)
         assertTrue(signedIn.signedIn, "the caller writes the minted uid back only when told")
@@ -182,7 +179,7 @@ class AutoLoginCoordinatorTest {
             saved = scSaved,
         )
         assertEquals("sc-token", session(resolution).accessToken, "the saved token is carried as-is")
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+        coVerify(exactly = 0) { authService.login(any(), any()) }
     }
 
     @Test
@@ -204,14 +201,14 @@ class AutoLoginCoordinatorTest {
         // Not "the login is harmless because it fails": SmartyCraft mints a uid per
         // login and invalidates the previous one, so the REQUEST is what revokes the
         // session the player unlocked with a code. It must not be made at all.
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             AssertionError("auto-login signed a two-factor account in")
 
         val session = session(resolve(SettingsData(), saved = scSaved.copy(twoFactor = true)))
 
         assertEquals("sc-token", session.accessToken)
         assertTrue(session.twoFactor)
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+        coVerify(exactly = 0) { authService.login(any(), any()) }
     }
 
     @Test
@@ -219,7 +216,7 @@ class AutoLoginCoordinatorTest {
         // The guard sits ahead of the password read on purpose: the token is what
         // this branch goes with, and declining to save a password is not a reason to
         // drop the account to the login form on every start.
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             AssertionError("auto-login signed a two-factor account in")
 
         val session = session(
@@ -234,7 +231,7 @@ class AutoLoginCoordinatorTest {
         // An account saved before the flag existed reaches the gate here, and the
         // demand is the only evidence there is. Unmarked, the next start spends
         // another login and kills another session.
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             TwoFactorRequiredException(continuation = "a921e0baf5d4c445", login = "ScUser")
 
         val session = session(resolve(SettingsData(), saved = scSaved))
@@ -249,28 +246,28 @@ class AutoLoginCoordinatorTest {
     fun `a network-shaped auth failure resolves to NetworkDown`() = runTest {
         // The provider funnel wraps DNS/connect failures with isNetworkError
         // (the exact shape of the reported DNS-down startup).
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             AuthException(AuthStatus.INTERNAL_ERROR, "Network Error: www.smartycraft.ru", isNetworkError = true)
         assertIs<Resolution.NetworkDown>(resolve(SettingsData(), saved = scSaved))
     }
 
     @Test
     fun `raw IO that escaped the funnel resolves to NetworkDown`() = runTest {
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             java.net.UnknownHostException("www.smartycraft.ru")
         assertIs<Resolution.NetworkDown>(resolve(SettingsData(), saved = scSaved))
     }
 
     @Test
     fun `a credential rejection resolves to Rejected -- never retried`() = runTest {
-        coEvery { authService.login(any(), any(), any()) } throws
+        coEvery { authService.login(any(), any()) } throws
             AuthException(AuthStatus.PASSWORD, "Invalid password")
         assertIs<Resolution.Rejected>(resolve(SettingsData(), saved = scSaved))
     }
 
     @Test
     fun `an unclassifiable failure resolves to Rejected`() = runTest {
-        coEvery { authService.login(any(), any(), any()) } throws IllegalStateException("boom")
+        coEvery { authService.login(any(), any()) } throws IllegalStateException("boom")
         assertIs<Resolution.Rejected>(resolve(SettingsData(), saved = scSaved))
     }
 

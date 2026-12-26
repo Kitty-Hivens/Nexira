@@ -1,6 +1,7 @@
 package dev.hivens.launch
 
 import dev.hivens.app.information.api.AppInformation
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
@@ -79,19 +80,7 @@ data class GameLaunch(
     }
 }
 
-/**
- * Where a bound join's authlib is pointed instead of Mojang: [launcherUrl] answers the auth and account hosts, and
- * [sessionHost] the session and services hosts, which is also what the redirect agent is given.
- *
- * A value rather than the server's whole protocol configuration. The command builder needs two addresses and has no
- * business knowing a base url, a timeout or where the official jar is, and naming the configuration tied the launch
- * to the one server whose protocol that is.
- */
-data class AuthlibRedirect(val launcherUrl: String, val sessionHost: String)
-
-class GameCommandBuilder(
-    private val redirect: AuthlibRedirect,
-) {
+class GameCommandBuilder {
     private val logger = LoggerFactory.getLogger(GameCommandBuilder::class.java)
 
 
@@ -179,14 +168,16 @@ class GameCommandBuilder(
         runtime: ResolvedRuntime,
         session: SessionData,
         jvmArgsOverride: String?,
-        redirectAuthHost: Boolean = true,
+        // What the provider of the session wants the game started with.
+        terms: GameTerms = GameTerms(),
         // Hold the user's own JVM arguments to what a launch carrying a session
         // token may pass on. Same partition as the roster sweep and the
         // environment seal: a pack with no server binding is its owner's game.
         restrictJvmArgs: Boolean = true,
         agentJarPath: Path? = null,
         metricsOutPath: Path? = null,
-        authlibAgentJarPath: Path? = null,
+        // The agents of those terms that are on disk, each with the options it starts with.
+        termAgents: List<Pair<Path, String>> = emptyList(),
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
@@ -207,29 +198,9 @@ class GameCommandBuilder(
         if (javaMajor <= 8) args.add("-noverify")
         addMacOsStartupFlags(args)
 
-        // authlib redirect: point every era's host set at the SC backend so
-        // joining an SC/mirror-derived server authenticates there. Legacy
-        // auth/account flows live under /launcher/; the SESSION
-        // service -- the join -- lives at the BARE host. Over https, since the host
-        // is the bridge and the join carries the account's access token: SC's own
-        // patched authlib hardcoded http://<host>, which is where the plain http
-        // came from, and the bridge forwards to SC itself. Modern authlib (1.16.4+) additionally IGNORES the redirect
-        // unless session AND services are both set -- it then joins against PROD
-        // Mojang and the SC server kicks the session as invalid. Mirror-derived
-        // packs ONLY -- a Modrinth / local / own pack keeps the default Mojang
-        // hosts so its own auth provider (e.g. real Yggdrasil) is never
-        // redirected to the mirror.
-        if (redirectAuthHost) {
-            args.add("-Dminecraft.api.auth.host=${redirect.launcherUrl}")
-            args.add("-Dminecraft.api.account.host=${redirect.launcherUrl}")
-            args.add("-Dminecraft.api.session.host=https://${redirect.sessionHost}")
-            args.add("-Dminecraft.api.services.host=https://${redirect.sessionHost}")
-        }
-        args.add("-Dminecraft.launcher.brand=${AppInformation.found.upstream}")
-        // This launcher's own version, which is what it is. It used to be the version of the
-        // official SmartyCraft launcher that this one presents itself as upstream, and that claim
-        // belongs where the sign-in is made rather than on the game's command line: the server
-        // reads it in neither place, and the game shows it to whoever opens the right screen.
+        args.addAll(terms.jvmArgs)
+        val launcherName = terms.launcherName ?: AppInformation.found.name
+        args.add("-Dminecraft.launcher.brand=$launcherName")
         args.add("-Dminecraft.launcher.version=${AppInformation.found.version}")
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
@@ -241,7 +212,7 @@ class GameCommandBuilder(
         args.addAll(userArgs)
         addAttachGuard(args, restrictJvmArgs)
         if (usesModernArgs) {
-            args.addAll(modernJvmArgs(runtime, gameDir, sharedAssetsDir, sharedLibrariesDir, nativesPath, versionLabel))
+            args.addAll(modernJvmArgs(runtime, gameDir, sharedAssetsDir, sharedLibrariesDir, nativesPath, versionLabel, launcherName))
             // Java 9+ Vector API speeds up some mods (JEI, Ars Nouveau); only
             // meaningful where the module path is in play.
             if (usesModulePath) args.add("--add-modules=jdk.incubator.vector")
@@ -257,7 +228,7 @@ class GameCommandBuilder(
             args.add("-Xmx${maxOf(memoryMB.toLong(), JvmHeapArgs.minMb(userArgs) ?: 0L)}M")
         }
         addProfilerArgs(args, agentJarPath, metricsOutPath)
-        addAuthlibAgentArg(args, authlibAgentJarPath)
+        for ((jar, options) in termAgents) args.add("-javaagent:${jar.toAbsolutePath()}=$options")
 
         args.add("-cp")
         args.add(if (usesModernArgs) modernClasspath(runtime) else packClasspath(runtime))
@@ -292,14 +263,16 @@ class GameCommandBuilder(
         runtime: ResolvedRuntime,
         session: SessionData,
         jvmArgsOverride: String?,
-        redirectAuthHost: Boolean = true,
+        // What the provider of the session wants the game started with.
+        terms: GameTerms = GameTerms(),
         // Hold the user's own JVM arguments to what a launch carrying a session
         // token may pass on. Same partition as the roster sweep and the
         // environment seal: a pack with no server binding is its owner's game.
         restrictJvmArgs: Boolean = true,
         agentJarPath: Path? = null,
         metricsOutPath: Path? = null,
-        authlibAgentJarPath: Path? = null,
+        // The agents of those terms that are on disk, each with the options it starts with.
+        termAgents: List<Pair<Path, String>> = emptyList(),
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
@@ -319,11 +292,11 @@ class GameCommandBuilder(
         runtime = runtime,
         session = session,
         jvmArgsOverride = jvmArgsOverride,
-        redirectAuthHost = redirectAuthHost,
+        terms = terms,
         restrictJvmArgs = restrictJvmArgs,
         agentJarPath = agentJarPath,
         metricsOutPath = metricsOutPath,
-        authlibAgentJarPath = authlibAgentJarPath,
+        termAgents = termAgents,
         windowWidth = windowWidth,
         windowHeight = windowHeight,
         fullScreen = fullScreen,
@@ -442,6 +415,7 @@ class GameCommandBuilder(
         sharedLibrariesDir: Path,
         nativesPath: Path,
         versionLabel: String,
+        launcherName: String,
     ): List<String> {
         val substitutions = mapOf(
             $$"${library_directory}" to sharedLibrariesDir.toAbsolutePath().toString(),
@@ -451,7 +425,7 @@ class GameCommandBuilder(
             $$"${assets_root}" to sharedAssetsDir.toAbsolutePath().toString(),
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
-            $$"${launcher_name}" to AppInformation.found.upstream,
+            $$"${launcher_name}" to launcherName,
             $$"${launcher_version}" to AppInformation.found.version,
         )
         fun substitute(token: String): String {
@@ -506,23 +480,9 @@ class GameCommandBuilder(
         args.add("-javaagent:${agentJarPath.toAbsolutePath()}")
     }
 
-    /**
-     * Attaches the authlib-redirect agent for an SC-bound join. The SC host
-     * rides the `=host=<host>` agent-option suffix: the JVM splits the jar path
-     * from options on the FIRST `=`, and the host is a bare hostname (no `=`, no
-     * path), so the split is unambiguous -- unlike the profiler's metrics path
-     * (a user-data path that could carry an `=`), which goes via `-D`. The host
-     * matches the `-Dminecraft.api.*.host` redirect above so legacy and modern
-     * authlib aim at the same SC backend. No-op unless an agent path is present.
-     */
-    private fun addAuthlibAgentArg(args: MutableList<String>, authlibAgentJarPath: Path?) {
-        if (authlibAgentJarPath == null) return
-        args.add("-javaagent:${authlibAgentJarPath.toAbsolutePath()}=host=${redirect.sessionHost}")
-    }
-
     private fun addSessionAuthArgs(args: MutableList<String>, session: SessionData) {
-        // Never emit a blank uuid/token. An offline relaunch of a server whose
-        // per-server SmartyCraft token was never cached leaves accessToken empty,
+        // Never emit a blank uuid/token. A launch with no session
+        // of the provider the pack is bound to leaves accessToken empty,
         // which puts an empty element in argv ("--accessToken" then "") -- the
         // client crashes parsing it before it can even report a bad session.
         // A "0" placeholder degrades to a clean in-game "invalid session" instead.

@@ -12,7 +12,8 @@ public object AppInformationApi {
     /**
      * A minor step only adds, a major step removes or changes. Equal to the `nexira.appInformationApi` Gradle property.
      *
+     * 3.0: `upstream` is gone. What a game is told its launcher is called is named by the provider of its session.
      * 2.1: [AppInformation.committedAt].
      */
-    public val VERSION: ApiVersion = ApiVersion(2, 1)
+    public val VERSION: ApiVersion = ApiVersion(3, 0)
 }

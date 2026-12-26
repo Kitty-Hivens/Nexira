@@ -26,9 +26,9 @@ launchPackInstance(session shown, instance)
   |
   +-- session:
   |     bound, and offline mode or not verified  -> offline, nobody is asked
-  |     else GameSessions.open(provider, server) -> see below
+  |     else GameSessions.open(provider) -> see below
   |
-  +-- spawn: launchPackClient(session, ..., redirectAuthHost = joinsSmartyCraft)
+  +-- spawn: launchPackClient(session, ..., terms = AuthProvider.gameTerms())
 ```
 
 `offlineAs(name)` is the single place a launch loses its token: a new session
@@ -59,11 +59,11 @@ The accounts module answers, `LaunchSignIn`. On SmartyCraft a login mints a new
 the session to use is the one that arrived WITH the demand.
 
 ```
-open(provider, server, label)
+open(provider, label)
   the provider's own account, stored or signed in and not kept
   no password in it (Microsoft)           -> Ready, as it is stored
   the person chose to reuse sessions      -> Ready, as it is stored
-  login(server)
+  login()
     a session                             -> Ready, the store follows it
     a demand for a code                   -> the account is marked, the person asked
        wrong code                         -> asked again

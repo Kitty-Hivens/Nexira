@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.lang.reflect.Proxy;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -40,6 +42,34 @@ class AuthlibRedirectAgentTest {
     }
 
     @Test
+    void skinsAreAllowedFromTheirOwnHostWhicheverHostAnswersTheSession() {
+        Map<String, byte[]> r = AuthlibRedirectAgent.buildReplacements("bridge.example");
+        assertEquals("https://bridge.example/launcher/auth_joinserver.php",
+                str(r.get("https://sessionserver.mojang.com/session/minecraft/join")));
+        assertEquals(".smartycraft.ru", str(r.get(".minecraft.net")));
+        assertEquals(".bridge.example", str(r.get(".mojang.com")));
+        assertEquals("www.smartycraft.ru", str(r.get("textures.minecraft.net")));
+    }
+
+    @Test
+    void theSessionServiceIsPatchedUnderBothItsNames() throws Exception {
+        ClassFileTransformer[] added = new ClassFileTransformer[1];
+        Instrumentation keeping = (Instrumentation) Proxy.newProxyInstance(
+            AuthlibRedirectAgentTest.class.getClassLoader(),
+            new Class<?>[] { Instrumentation.class },
+            (proxy, method, args) -> {
+                if (method.getName().equals("addTransformer")) added[0] = (ClassFileTransformer) args[0];
+                return null;
+            });
+        AuthlibRedirectAgent.premain("host=bridge.example", keeping);
+
+        byte[] join = readClassBytes(JoinSample.class);
+        assertNotNull(added[0].transform(null, "com/mojang/authlib/yggdrasil/YggdrasilMinecraftSessionService", null, null, join));
+        assertNotNull(added[0].transform(null, "com/mojang/authlib/services/MinecraftServicesSessionService", null, null, join));
+        assertNull(added[0].transform(null, "com/mojang/authlib/services/Other", null, null, join));
+    }
+
+    @Test
     void rewriteSwapsConstantsAndClassStillLoads() throws Exception {
         byte[] original = readClassBytes(Sample.class);
         Map<String, byte[]> map = AuthlibRedirectAgent.buildReplacements("www.smartycraft.ru");
@@ -62,18 +92,30 @@ class AuthlibRedirectAgentTest {
 
     @Test
     void textureDomainsWarnWhenTheCheckerHoldsNoneOfThem() throws Exception {
-        // authlib 7.0.63 replaced the two suffix constants with a single host compared
-        // for equality, so the swap finds nothing and the whitelist keeps pointing at
-        // Mojang. Skins then fail while the join keeps working -- undiagnosable from
-        // inside the game unless the agent says so.
+        // A list of a shape the agent does not know keeps pointing at Mojang. Skins then
+        // fail while the join keeps working, undiagnosable from inside the game unless
+        // the agent says so.
         Map<String, byte[]> map = AuthlibRedirectAgent.buildReplacements("www.smartycraft.ru");
-        byte[] modern = readClassBytes(TextureCheckerModernSample.class);
+        byte[] unknown = readClassBytes(TextureSample.class);
         byte[][] out = new byte[1][];
-        String warned = captureErr(() -> out[0] = AuthlibRedirectAgent.redirectTextureDomains(modern, map));
+        String warned = captureErr(() -> out[0] = AuthlibRedirectAgent.redirectTextureDomains(unknown, map));
 
-        assertSame(modern, out[0], "nothing matched, so the class must come back untouched");
+        assertSame(unknown, out[0], "nothing matched, so the class must come back untouched");
         assertTrue(warned.contains("[authlib-agent]") && warned.contains("default skin"),
                 "a checker the agent cannot repoint must leave a breadcrumb: " + warned);
+    }
+
+    @Test
+    void theOneExactTextureHostIsRepointedToTheSkins() throws Exception {
+        Map<String, byte[]> map = AuthlibRedirectAgent.buildReplacements("bridge.example");
+        byte[] modern = readClassBytes(TextureCheckerModernSample.class);
+        byte[][] out = new byte[1][];
+        String quiet = captureErr(() -> out[0] = AuthlibRedirectAgent.redirectTextureDomains(modern, map));
+
+        assertEquals("", quiet, "a successful repoint must not warn");
+        String name = "dev.hivens.authlib.agent.TextureCheckerModernSample";
+        Class<?> swapped = new IsolatedLoader(name, out[0]).load(name);
+        assertEquals(true, swapped.getMethod("isAllowedTextureDomain", String.class).invoke(null, "www.smartycraft.ru"));
     }
 
     @Test

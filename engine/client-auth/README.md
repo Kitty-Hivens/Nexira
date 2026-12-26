@@ -22,7 +22,7 @@ Then put it into `AuthProviderRegistry`, and the last two into `AppearancesByPro
 `GameSessions` is what a launch asks, once, and the [`accounts`](../../modules/accounts/README.md) module answers:
 
 ```kotlin
-when (val answer = sessions.open(need.provider, need.server, pack.displayName)) {
+when (val answer = sessions.open(need.provider, pack.displayName)) {
     is SessionAnswer.Ready -> start(answer.session)
     is SessionAnswer.Failed -> startOffline(answer.name)   // cause: refused, not reached, or neither
     SessionAnswer.NoAccount -> askToSignIn(need.provider)
@@ -36,6 +36,7 @@ It takes as long as the person does, and cancelling it takes the question away.
 ## What to know
 
 - **`gameUserType` is what the game is told an account is**, its `--userType`. Leave `mojang` for a service that stands in for Mojang's, and name your own otherwise.
+- **`gameTerms` is what a game is started with** for a session of yours to be accepted: JVM options, agents, the launcher's name. The launch applies them and knows no provider. The default is nothing.
 - **A provider is a backend.** It speaks to its service and hands back values. It draws nothing and reads no picture: whether a skin has narrow arms comes to it in `upload`, and a wrong size is the service's to refuse.
 - **`bare` is not the same as nothing known.** An account known to have no skin is drawn in a default one. Where the service did not answer, leave `bare` false.
 - **`Permitted.Unknown` is an answer.** Give it rather than `No` when the service could not be asked.

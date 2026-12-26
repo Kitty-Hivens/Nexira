@@ -68,7 +68,7 @@ private fun codeDigits(text: CharSequence): String = text.filter { it in '0'..'9
  * an inline error string supplied by the caller, disables the submit button until
  * the field is exactly [CODE_LENGTH] digits long. The actual `completeTwoFactor`
  * call lives in the LoginPanel -- that layer keeps the originating
- * username/password/serverId in scope and decides whether to keep the dialog open
+ * username and password in scope and decides whether to keep the dialog open
  * (CODE -- re-prompt) or dismiss + restart (TWO_FACTOR_EXPIRED).
  *
  * The digits render as one cell per character over a single hidden field, rather

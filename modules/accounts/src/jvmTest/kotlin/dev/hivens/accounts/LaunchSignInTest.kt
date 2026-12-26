@@ -62,7 +62,7 @@ class LaunchSignInTest {
     private val fresh = SessionData(playerName = "Steve", uuid = "u", accessToken = "new-token")
     private val demand get() = TwoFactorRequiredException("uid-7", "Steve")
 
-    private fun opening(): Deferred<SessionAnswer> = scope.async { signIn.open("smartycraft", "Industrial", "Some pack") }
+    private fun opening(): Deferred<SessionAnswer> = scope.async { signIn.open("smartycraft", "Some pack") }
 
     private fun Deferred<SessionAnswer>.answer(): SessionAnswer = runBlocking { withTimeout(5.seconds) { await() } }
 
@@ -75,13 +75,13 @@ class LaunchSignInTest {
     }
 
     @Test
-    fun `an account is signed in for the server, and what is stored follows`() {
+    fun `an account is signed in for the launch, and what is stored follows`() {
         store.byProvider["smartycraft"] = stored
         provider.logins += fresh
         assertEquals(SessionAnswer.Ready(fresh), opening().answer())
         assertEquals("new-token", store.accountFor("smartycraft")?.accessToken)
         assertEquals(listOf(fresh), handedOn.toList(), "and so does who the launcher is signed in as")
-        assertEquals(listOf("login Steve@Industrial"), provider.asked.toList())
+        assertEquals(listOf("login Steve"), provider.asked.toList())
     }
 
     @Test
@@ -101,7 +101,7 @@ class LaunchSignInTest {
         assertEquals(SessionAnswer.Ready(unlocked), opening.answer())
         assertNull(signIn.question.value)
         assertEquals(listOf("Steve"), store.marked.toList(), "the account answers to a second factor from here")
-        assertEquals(listOf("login Steve@Industrial", "code 000000 for uid-7", "code 123456 for uid-7"), provider.asked.toList())
+        assertEquals(listOf("login Steve", "code 000000 for uid-7", "code 123456 for uid-7"), provider.asked.toList())
     }
 
     /** It used to fail the same way for every code after it, until the dialog was closed. */
@@ -197,7 +197,7 @@ class LaunchSignInTest {
         assertEquals(SessionAnswer.NoAccount, opening().answer())
         store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
         assertEquals(SessionAnswer.NoAccount, opening().answer())
-        assertEquals(SessionAnswer.NoProvider, runBlocking { signIn.open("elyby", null, "Some pack") })
+        assertEquals(SessionAnswer.NoProvider, runBlocking { signIn.open("elyby", "Some pack") })
         assertTrue(provider.asked.isEmpty())
     }
 
@@ -216,7 +216,7 @@ class LaunchSignInTest {
         signedIn = SessionStore.Signed(alex, "smartycraft", kept = false)
         provider.logins += alex.copy(accessToken = "alex-fresh")
         assertEquals("Alex", assertIs<SessionAnswer.Ready>(opening().answer()).session.playerName)
-        assertEquals(listOf("login Alex@Industrial"), provider.asked.toList())
+        assertEquals(listOf("login Alex"), provider.asked.toList())
         assertEquals(stored, store.accountFor("smartycraft"), "the stored account is left as it was")
     }
 
@@ -228,10 +228,10 @@ class LaunchSignInTest {
     }
 
     @Test
-    fun `the session there is goes for the server asked, where the person chose so, second factor or not`() {
+    fun `the session there is goes to the game, where the person chose so, second factor or not`() {
         reuses = true
         store.byProvider["smartycraft"] = stored.copy(twoFactor = true)
-        assertEquals(SessionAnswer.Ready(stored.copy(twoFactor = true, serverId = "Industrial")), opening().answer())
+        assertEquals(SessionAnswer.Ready(stored.copy(twoFactor = true)), opening().answer())
         assertTrue(provider.asked.isEmpty())
     }
 
@@ -239,13 +239,13 @@ class LaunchSignInTest {
     fun `an account with no password is given as it is stored`() {
         val licensed = SessionData(playerName = "Alex", uuid = "m", accessToken = "licence", refreshToken = "r")
         store.byProvider["microsoft"] = licensed
-        assertEquals(SessionAnswer.Ready(licensed), runBlocking { signIn.open("microsoft", null, "Some pack") })
+        assertEquals(SessionAnswer.Ready(licensed), runBlocking { signIn.open("microsoft", "Some pack") })
     }
 
     private fun licence(runsOutIn: Long, refreshToken: String? = "r") =
         SessionData(playerName = "Alex", uuid = "m", accessToken = "${NOW + runsOutIn}", refreshToken = refreshToken)
 
-    private fun openingLicence(): Deferred<SessionAnswer> = scope.async { signIn.open("renewing", null, "Some pack") }
+    private fun openingLicence(): Deferred<SessionAnswer> = scope.async { signIn.open("renewing", "Some pack") }
 
     @Test
     fun `a token that lasts the game is given as it is, and one about to run out is renewed and kept`() {
@@ -320,8 +320,8 @@ class LaunchSignInTest {
         override val id = "microsoft"
         override val displayName = "Microsoft"
         override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
-        override suspend fun login(username: String, password: String, serverId: String): SessionData = error("it takes no password")
-        override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData =
+        override suspend fun login(username: String, password: String): SessionData = error("it takes no password")
+        override suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData =
             error("it has no code")
     }
 }

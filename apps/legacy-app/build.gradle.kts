@@ -368,9 +368,8 @@ kotlin {
         // The agent jars ship as OPAQUE resources under /runtime/, NOT compile
         // dependencies: an agent jar carries its own Premain-Class manifest and must
         // stay a self-contained jar, not be merged into the app classpath.
-        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling) and
-        // /runtime/authlib-agent.jar
-        // (SC-bound auth redirect) at runtime. The bundle* tasks (below) fill these
+        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling), and the
+        // SmartyCraft provider /runtime/authlib-agent.jar, at runtime. The bundle* tasks (below) fill these
         // generated dirs; every *ProcessResources task depends on them.
         desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/profilerAgent"))
         desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
@@ -981,7 +980,7 @@ val bundleProfilerAgent = tasks.register<Copy>("bundleProfilerAgent") {
 }
 
 // Same staging for the authlib-redirect agent (separate generated dir / stable
-// name so AgentExtractor.AUTHLIB_RESOURCE resolves it).
+// name, under which the SmartyCraft provider reads it).
 val bundleAuthlibAgent = tasks.register<Copy>("bundleAuthlibAgent") {
     from(project(":apps:authlib-agent").tasks.named("jar")) { rename { "authlib-agent.jar" } }
     into(layout.buildDirectory.dir("generated/authlibAgent/runtime"))

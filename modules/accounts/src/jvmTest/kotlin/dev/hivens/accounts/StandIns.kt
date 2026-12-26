@@ -105,7 +105,6 @@ internal class ScriptedProvider(
     secondFactor: Boolean = true,
 ) : AuthProvider {
     override val displayName: String = "SmartyCraft"
-    override val defaultServerId: String = "Industrial"
     override val capabilities = AuthCapabilities(supports2FA = secondFactor)
     val logins = ArrayDeque<Any>()
     val codes = ArrayDeque<Any>()
@@ -114,12 +113,12 @@ internal class ScriptedProvider(
     @Volatile var onCode: () -> Unit = {}
     val asked = CopyOnWriteArrayList<String>()
 
-    override suspend fun login(username: String, password: String, serverId: String): SessionData {
-        asked += "login $username@$serverId"
+    override suspend fun login(username: String, password: String): SessionData {
+        asked += "login $username"
         return answer(logins.removeFirstOrNull() ?: error("no login scripted"))
     }
 
-    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData {
+    override suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData {
         asked += "code $code for $continuation"
         onCode()
         return answer(codes.removeFirstOrNull() ?: error("no code scripted"))
@@ -145,9 +144,9 @@ internal class RenewingProvider(override val id: String = "microsoft") : AuthPro
     /** What a renewal waits for between the new refresh token and its answer, or null where it does not. */
     @Volatile var held: CompletableDeferred<Unit>? = null
 
-    override suspend fun login(username: String, password: String, serverId: String): SessionData = error("it takes no password")
+    override suspend fun login(username: String, password: String): SessionData = error("it takes no password")
 
-    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData =
+    override suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData =
         error("it has no code")
 
     override fun expiresAt(session: SessionData): Long? = session.accessToken.toLongOrNull()

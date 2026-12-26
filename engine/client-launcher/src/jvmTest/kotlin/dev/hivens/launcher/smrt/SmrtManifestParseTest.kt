@@ -4,6 +4,8 @@ import dev.hivens.core.api.dto.smrt.SmrtAuth
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.SmrtSource
+import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.packs.api.SignInNeed
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,6 +139,25 @@ class SmrtManifestParseTest {
         val auth = pm.auth
         assertIs<SmrtAuth.Smartycraft>(auth)
         assertEquals("Industrial", auth.serverId)
+    }
+
+    /** It read as a pack that wants a licence, and a SmartyCraft account was turned away from it. */
+    @Test
+    fun `a smartycraft auth block that names no server is still one`() {
+        val payload = """
+        {
+            "schema_version": 2,
+            "pack_id": "Fabric",
+            "pack_version": "0.1.0",
+            "generated_at": "2026-12-26T00:00:00Z",
+            "minecraft": {"version": "26.3"},
+            "loader": {"name": "fabric", "version": "0.18.4"},
+            "java": {"major": 25},
+            "auth": {"kind": "smartycraft"}
+        }
+        """.trimIndent()
+        val pm: SmrtPackManifest = json.decodeFromString(payload)
+        assertEquals(SignInNeed("smartycraft"), pm.auth?.toDomain())
     }
 
     @Test

@@ -4,6 +4,7 @@ import dev.hivens.auth.AbstractCachingAuthProvider
 import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.GameTerms
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
@@ -17,7 +18,7 @@ import java.security.MessageDigest
  * twelve-field login form out of the person's own machine, hashed their password, hashed the official
  * launcher's jar to prove a version, signed each action with a ten-second time bucket, decrypted an
  * AES session with a key derived from a salt, and ran a digest chain over the result to get the token
- * the game is handed. All of that is the bridge's now. This asks three fields and reads what happened.
+ * the game is handed. All of that is the bridge's now. This asks two fields and reads what happened.
  *
  * The provider-agnostic session cache and the retry funnel are [AbstractCachingAuthProvider]'s. What
  * is left here is the two-factor flow, which is a flow rather than a protocol: a sign-in that needs a
@@ -29,6 +30,7 @@ class SmartyCraftAuthProvider internal constructor(
     override val registerUrl: String? = null,
     /** Told the balance and the clan each sign-in answers with. */
     private val standings: SmartyCraftStandings = SmartyCraftStandings(),
+    private val game: SmartyCraftGameTerms = SmartyCraftGameTerms(BridgeConfig()) { true },
 ) : AbstractCachingAuthProvider() {
 
     constructor(
@@ -36,30 +38,28 @@ class SmartyCraftAuthProvider internal constructor(
         config: BridgeConfig,
         registerUrl: String? = null,
         standings: SmartyCraftStandings = SmartyCraftStandings(),
-    ) : this(BridgeClient(clientProvider, config), registerUrl, standings)
+        /** Whether the person lets the network agent into a game that joins, asked at each launch. */
+        agentOn: () -> Boolean = { true },
+    ) : this(BridgeClient(clientProvider, config), registerUrl, standings, SmartyCraftGameTerms(config, agentOn))
 
     override val id = "smartycraft"
     override val displayName = "SmartyCraft"
 
-    /** The world a sign-in that names none signs in for. */
-    override val defaultServerId: String = DEFAULT_SERVER
-
     override val capabilities = AuthCapabilities(supports2FA = true)
 
-    override suspend fun login(username: String, password: String, serverId: String): SessionData {
+    override fun gameTerms(): GameTerms = game.terms()
+
+    override suspend fun login(username: String, password: String): SessionData {
         val key = CacheKey(username, hashed(password))
         cachedSession(key)?.let {
-            logger.info("Signing in to SmartyCraft (world {}), answered from the cache", serverId)
-            // The cached session may have been earned for a different world. The token works
-            // regardless, and the session carries the world asked for now so the authlib selection
-            // downstream matches the launch.
-            return if (it.serverId == serverId) it else it.copy(serverId = serverId)
+            logger.info("Signing in to SmartyCraft, answered from the cache")
+            return it
         }
-        logger.info("Signing in to SmartyCraft (world {})", serverId)
+        logger.info("Signing in to SmartyCraft")
 
-        val answer = withRetry("auth login") { bridge.signIn(username, password, serverId) }
+        val answer = withRetry("auth login") { bridge.signIn(username, password) }
         return when (answer.state) {
-            SignInState.SignedIn -> sessionOf(answer, password, serverId).also { cacheSession(key, it) }
+            SignInState.SignedIn -> sessionOf(answer, password).also { cacheSession(key, it) }
             SignInState.NeedsCode -> {
                 val continuation = answer.continuation
                 if (continuation.isNullOrBlank()) {
@@ -82,7 +82,6 @@ class SmartyCraftAuthProvider internal constructor(
     override suspend fun completeTwoFactor(
         username: String,
         password: String,
-        serverId: String,
         continuation: String,
         code: String,
     ): SessionData {
@@ -94,7 +93,7 @@ class SmartyCraftAuthProvider internal constructor(
         }
         val answer = withRetry("twoauth verify") { bridge.confirmCode(continuation, code) }
         return when (answer.state) {
-            SignInState.SignedIn -> sessionOf(answer, password, serverId)
+            SignInState.SignedIn -> sessionOf(answer, password)
                 .copy(twoFactor = true)
                 .also { cacheSession(CacheKey(username, hashed(password)), it) }
             SignInState.Refused -> throw when (answer.reason) {
@@ -116,7 +115,7 @@ class SmartyCraftAuthProvider internal constructor(
     }
 
     /** A session out of a signed-in answer, with no call of its own. */
-    private fun sessionOf(answer: SignInAnswer, password: String, serverId: String): SessionData {
+    private fun sessionOf(answer: SignInAnswer, password: String): SessionData {
         val session = answer.session
             ?: throw AuthException(AuthStatus.INTERNAL_ERROR, "The bridge answered a sign-in with no session in it")
         if (session.playerName.isBlank() || session.uuid.isBlank()) {
@@ -132,7 +131,6 @@ class SmartyCraftAuthProvider internal constructor(
             uid = session.ticket,
             uuid = uuid,
             accessToken = session.token,
-            serverId = serverId,
             cachedPassword = password,
         )
     }
@@ -143,7 +141,6 @@ class SmartyCraftAuthProvider internal constructor(
         "password" -> AuthException(AuthStatus.PASSWORD, "Invalid password")
         "not-activated" -> AuthException(AuthStatus.ACTIVE, "Account is not activated. Check your email.")
         "virtual" -> AuthException(AuthStatus.INTERNAL_ERROR, "Virtual account")
-        "server" -> AuthException(AuthStatus.INTERNAL_ERROR, "Invalid server")
         else -> AuthException(AuthStatus.INTERNAL_ERROR, "Sign-in refused: ${reason ?: "no reason given"}")
     }
 
@@ -156,9 +153,4 @@ class SmartyCraftAuthProvider internal constructor(
         MessageDigest.getInstance("SHA-256")
             .digest(password.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-
-    private companion object {
-        /** SmartyCraft's own name for the world a sign-in defaults to. */
-        const val DEFAULT_SERVER = "Industrial"
-    }
 }

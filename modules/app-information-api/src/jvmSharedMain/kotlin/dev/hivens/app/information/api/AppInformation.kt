@@ -32,12 +32,6 @@ public interface AppInformation {
      */
     public val committedAt: Long? get() = null
 
-    /**
-     * The service the launcher is made for, in that service's lower-case name. Passed to the game as
-     * `minecraft.launcher.brand` and as the launcher name in version arguments, and shown in pages.
-     */
-    public val upstream: String
-
     /** The source repository as `owner/repo`, not a URL. */
     public val repository: String
 

@@ -22,7 +22,7 @@
 `GameSessions` это то, что запуск спрашивает один раз, а отвечает модуль [`accounts`](../../modules/accounts/README.ru.md):
 
 ```kotlin
-when (val answer = sessions.open(need.provider, need.server, pack.displayName)) {
+when (val answer = sessions.open(need.provider, pack.displayName)) {
     is SessionAnswer.Ready -> start(answer.session)
     is SessionAnswer.Failed -> startOffline(answer.name)   // cause: отказ, не дошли или ни то ни другое
     SessionAnswer.NoAccount -> askToSignIn(need.provider)
@@ -36,6 +36,7 @@ when (val answer = sessions.open(need.provider, need.server, pack.displayName)) 
 ## Что важно знать
 
 - **`gameUserType` это то, чем игре называют аккаунт**, её `--userType`. Для сервиса, который стоит на месте Mojang, оставьте `mojang`, в остальных случаях назовите свой.
+- **`gameTerms` это то, с чем запускают игру**, чтобы вашу сессию приняли: параметры JVM, агенты, имя лаунчера. Запуск их применяет и провайдеров не знает. По умолчанию там пусто.
 - **Провайдер это бекенд.** Он говорит со своим сервисом и отдаёт значения. Он ничего не рисует и не разбирает картинок: узкие ли у скина руки, ему говорят в `upload`, а неподходящий размер отклоняет сам сервис.
 - **`bare` это не то же, что «ничего не известно».** Аккаунт, про который известно, что скина у него нет, рисуется в стандартном. Если сервис не ответил, оставьте `bare` равным false.
 - **`Permitted.Unknown` это ответ.** Отдавайте его, а не `No`, когда спросить сервис не удалось.
