@@ -341,6 +341,7 @@ include(":modules:sound-api")
 // of sound: see audio-api's own notes.
 include(":host:audio-api")
 include(":host:audio-libsound")
+include(":host:audio-android")
 // A stream of it as the sink a skinema player takes.
 include(":host:audio-skinema")
 // A skinema player as a playback, for the engines and for a wallpaper a player drives, and its picture as something to draw.

@@ -3,8 +3,8 @@ package dev.hivens.audio.api
 import dev.hivens.module.ApiVersion
 
 /**
- * The audio API: an output stream for samples, one stream per thing that plays. `audio-libsound` answers it. Without a
- * provider each decoder opens its own line.
+ * The audio API: an output stream for samples, one stream per thing that plays. `audio-libsound` answers it on a
+ * desktop, `audio-android` on a phone. Without a provider each decoder opens its own line.
  *
  * Not the mixer: short clips held in memory go through [dev.hivens.sound.api.SoundOut]. A decoder gets a stream of its
  * own because the rate the device drains it is the player's clock.

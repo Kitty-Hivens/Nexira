@@ -3,6 +3,7 @@ package dev.hivens.ui.layers
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.AccessibilityManager
@@ -227,7 +229,12 @@ private fun BoxScope.ResidentFrame(
                     LocalHapticFeedback provides owner.haptics,
                     LocalViewConfiguration provides owner.viewConfiguration,
                 ) {
-                    content()
+                    // Composed as the frame is measured, when all that recomposed in it is applied. Composed along with
+                    // the caller of [Layer], the content never got a value that changed in the frame it first came in.
+                    SubcomposeLayout { constraints ->
+                        val drawn = subcompose(Unit) { Box(Modifier.fillMaxSize()) { content() } }.map { it.measure(constraints) }
+                        layout(constraints.maxWidth, constraints.maxHeight) { drawn.forEach { it.place(0, 0) } }
+                    }
                 }
             }
         }

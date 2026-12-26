@@ -1,7 +1,10 @@
 package dev.hivens.ui.nx
 
 import dev.hivens.ui.theme.NxType
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.hivens.ui.press.TextButton
 import dev.hivens.ui.theme.NxColor
@@ -33,7 +36,7 @@ fun ConfirmDialog(
             onDismissRequest  = onDismiss,
             paneTitle         = title,
             title             = { NxText(title) },
-            text              = { NxText(body, style = NxType.bodyMedium) },
+            text              = { NxText(body, Modifier.verticalScroll(rememberScrollState()), style = NxType.bodyMedium) },
             confirmButton     = {
                 TextButton(onClick = { onConfirm(); onDismiss() }) { NxText(confirmLabel, color = confirmColor) }
             },

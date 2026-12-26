@@ -66,6 +66,10 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // A part of the page drawn off screen, in one theme.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(compose.desktop.currentOs)
             }
         }
     }

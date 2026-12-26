@@ -219,6 +219,20 @@ class HtmlLayoutRenderTest {
         assertTrue(text.first <= icon.bottom && text.last >= icon.top, "the text ${text} should share rows with the icon ${icon.top}..${icon.bottom}")
     }
 
+    /** A badge that is a link and declares no text, where nothing here draws its picture. The red one under it ends the wait. */
+    @Test
+    fun `a linked picture that is not drawn leaves the site it leads to`() {
+        val frame = render(
+            "html-layout-link.png",
+            """<p><a href="https://www.example.invalid/chat"><img src="file:///badge.svg"></a></p><p><img width="50%" src="$red"></p>""",
+        )
+        val under = frame.red
+        assertTrue(under != null, "the picture under it was not drawn")
+        val page = frame.bmp.getColor(frame.bmp.width - 1, frame.bmp.height - 1)
+        val inked = (0 until under.top).any { y -> (0 until frame.bmp.width).any { x -> frame.bmp.getColor(x, y) != page } }
+        assertTrue(inked, "nothing stands in the place of the link")
+    }
+
     private companion object {
         const val STEADY_FRAMES = 5
     }

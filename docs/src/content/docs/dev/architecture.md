@@ -226,7 +226,7 @@ Three names in the tree carry the word, and no one of them stands in for another
 
 | Contract         | Who answers it                      | What it answers                                                           |
 |------------------|-------------------------------------|---------------------------------------------------------------------------|
-| `audio-api`      | `audio-libsound`                    | where a decoder's sound leaves the launcher, as one stream of the process |
+| `audio-api`      | `audio-libsound`, `audio-android`   | where a decoder's sound leaves the launcher, as one stream of the process |
 | `sound-api`      | the mixer in `sound`                | a clip a module plays, mixed with every other module's into one line      |
 | `look/sound-api` | `look/sound-nx`, `look/sound-pixel` | which sound the interface makes in answer to a press                      |
 
@@ -240,7 +240,9 @@ The contract finds its implementation itself: `AudioOutput.found` looks for a se
 
 `AudioOutput.onLost` says that an output which was sounding is gone, headphones above all. libsound says only that something about the devices moved, so `audio-libsound` compares the lists: an output that was the default one, or that the server had awake, counts. It waits a third of a second first, since Bluetooth headphones that change their profile go and come back. Choosing another output is no loss.
 
-The clip mixer writes to the same output. It used to open a connection of its own, which made a launcher playing a video and making a sound hold two of them and show two rows in a volume panel. It asks the contract for a stream now, the interface's own at the shortest depth the server will grant, because a press has to be heard with the press. That also took the platform out of it: the mixer was silent on Android because it knew one backend and that backend had no Android, and it now plays wherever a provider answers, with nothing in it to change.
+`audio-android` is the phone's answer, over `AudioTrack`. It opens a stream for the interface's sounds and the notices' alone and answers null for music and video, since Media3 opens a line of its own there and holds the audio focus with it.
+
+The clip mixer writes to the same output. It used to open a connection of its own, which made a launcher playing a video and making a sound hold two of them and show two rows in a volume panel. It asks the contract for a stream now, the interface's own at the shortest depth the server will grant, because a press has to be heard with the press. That also took the platform out of it: it plays wherever a provider answers, with nothing in it to change.
 
 `SoundOut.found` is the mixer, found on the class path as the audio output is. The interface's sounds are off until the person turns them on, and while they are off, or a game runs, no clip is made and no stream is opened. Under music they are half as loud. The components play the sound axis's answers themselves: a press and a switch in the kit's press modifiers, a step in the slider, a turn in the tabs, an opening and a closing in the dialogs. So a module that draws with the kit is heard without a line of its own.
 

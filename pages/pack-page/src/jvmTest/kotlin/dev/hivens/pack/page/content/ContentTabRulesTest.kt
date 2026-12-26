@@ -2,7 +2,9 @@ package dev.hivens.pack.page.content
 
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.EntryProblem
+import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.scan.InstalledContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -391,5 +393,14 @@ class ContentTabRulesTest {
                 packFiles = setOf(contentKey(ContentKind.ResourcePack, "faithful.zip")),
             ),
         )
+    }
+
+    @Test
+    fun `the question before an update names each project with the version it leaves and the one it gets`() {
+        fun update(file: String, from: String?, to: String) = ContentRef(ContentKind.Mod, file).let {
+            it to ModUpdate(it, from, projectId = file, versionId = to, versionNumber = to, versionType = "release", fileName = file, url = "", sha1 = "", sizeBytes = 0)
+        }
+        val rows = listOf(content("sodium.jar"), content("iris.jar"), content("Defrosted.jar"))
+        assertEquals("Defrosted: v1.4.1 → v1.5\nsodium: 0.6.13", updateLines(rows, mapOf(update("sodium.jar", null, "0.6.13"), update("Defrosted.jar", "v1.4.1", "v1.5"))))
     }
 }

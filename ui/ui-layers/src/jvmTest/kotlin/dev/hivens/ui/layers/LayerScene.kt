@@ -47,8 +47,8 @@ internal class LayerScene(
     }
     private var time = 0L
 
-    fun settle() {
-        repeat(4) {
+    fun settle(frames: Int = 4) {
+        repeat(frames) {
             time += 16_000_000L
             scene.render(time)
         }

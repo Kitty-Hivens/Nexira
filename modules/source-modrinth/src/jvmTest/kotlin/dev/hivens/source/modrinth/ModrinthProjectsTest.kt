@@ -6,6 +6,7 @@ import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.VersionChannel
+import dev.hivens.core.api.dto.modrinth.ModrinthCategoryTag
 import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
@@ -21,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -132,4 +134,12 @@ class ModrinthProjectsTest {
         id = "v", projectId = "p", loaders = listOf("fabric"), dependencies = dependencies.toList(),
         files = listOf(ModrinthFile(ModrinthHashes("ab"), "https://cdn.test/v", file, primary = true, size = 1)),
     )
+
+    /** As the catalogue sends it, backslash and all. */
+    @Test
+    fun `the icon of the modded category can be read as markup`() {
+        val sent = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"\><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>"""
+        val icon = ModrinthCategoryTag("modded", projectType = "resourcepack", header = "categories", icon = sent).toTag().icon
+        assertEquals("svg", DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(icon.byteInputStream()).documentElement.tagName)
+    }
 }

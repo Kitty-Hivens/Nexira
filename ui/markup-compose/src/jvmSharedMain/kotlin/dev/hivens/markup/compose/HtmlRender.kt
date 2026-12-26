@@ -1144,12 +1144,16 @@ private data class ImgItem(
 
 private fun imgItem(img: Element, href: String?) = ImgItem(
     src = imgSrc(img),
-    alt = img.attr("alt"),
+    // A link whose picture is not drawn has to leave something to press.
+    alt = img.attr("alt").ifBlank { href?.let(::siteOf).orEmpty() },
     href = href,
     maxWidth = declaredPx(img, "width"),
     maxHeight = declaredPx(img, "height"),
     fraction = widthFraction(img),
 )
+
+/** The site [href] leads to, or null for a place in the page itself. */
+private fun siteOf(href: String): String? = runCatching { URI(href.trim()).host }.getOrNull()?.removePrefix("www.")
 
 /**
  * The images of a paragraph whose only significant content is images (bare or

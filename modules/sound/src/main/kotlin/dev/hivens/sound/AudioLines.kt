@@ -17,9 +17,7 @@ import org.slf4j.LoggerFactory
  * connection for the process however many things are playing, and a stream of it per thing: the mixer's is the
  * interface's, at the shortest depth the server will grant, because a press has to be heard with the press.
  *
- * Nothing here is specific to a platform any more, which is why this replaced an expect and two actuals. Android
- * was silent not because Android cannot play but because this module knew only one backend and that backend had no
- * Android. The day a provider answers the contract there, the mixer plays there, and this file does not change.
+ * Nothing here is specific to a platform: the mixer plays wherever a provider answers the contract.
  *
  * [output] is the contract's own find unless a caller hands another, which only a test does. [named] is asked as the
  * line opens, for what the desktop's mixer shows it as.

@@ -133,7 +133,7 @@ private fun Body(selection: Selection, act: (SelectionRequest) -> Unit, s: Strin
         }
         if (props.showActions && selection.actions.isNotEmpty()) {
             if (labelled) Spacer(Modifier.width(CLUSTER_GAP))
-            NxVerticalDivider(Modifier.height(26.dp), color = NxInk.line)
+            NxVerticalDivider(Modifier.height(20.dp), color = NxInk.line)
             Verbs(selection, act, s, labelled)
         }
     }
@@ -192,7 +192,7 @@ private fun SelectionStack(items: List<SelectionItem>, ambient: Activity?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         ambient?.let {
             StackFace(it.key, it.title, it.iconUrl)
-            NxVerticalDivider(Modifier.height(26.dp), color = NxInk.line)
+            NxVerticalDivider(Modifier.height(20.dp), color = NxInk.line)
         }
         // Negative spacing: the faces overlap by design, so the stack reads as one
         // group. Parenthesised because `-8.dp` at a glance is a subtraction.

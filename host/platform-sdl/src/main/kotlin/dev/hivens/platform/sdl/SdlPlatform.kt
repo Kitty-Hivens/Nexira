@@ -505,7 +505,10 @@ class SdlPlatform @JvmOverloads constructor(
                 SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1")
             }
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
-            if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
+            if (appName != null) {
+                SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
+                nameProcess(appName)
+            }
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
         }
     }

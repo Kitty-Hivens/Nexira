@@ -7,6 +7,7 @@ import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
@@ -52,6 +53,7 @@ object PackVersionsPageModule : CompiledModule {
         HistoryApi.ID to HistoryApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
+        MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,
         IconApi.ID to IconApi.VERSION,
     )

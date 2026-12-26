@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +80,7 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
@@ -402,9 +404,14 @@ private fun GalleryLightbox(
                     .fillMaxSize()
                     .onSizeChanged { boxW = it.width.toFloat().coerceAtLeast(1f) }
                     .pointerInput(images, index) {
+                        // Compose takes a mouse for dragging after a fraction of a dp, where a finger has gone its
+                        // whole distance by then. A mouse that went less than that is a click.
+                        var went = 0f
                         detectHorizontalDragGestures(
+                            onDragStart = { went = 0f },
                             onHorizontalDrag = { change, delta ->
                                 change.consume()
+                                went += if (change.type == PointerType.Mouse) abs(delta) else viewConfiguration.touchSlop
                                 // Dampen the pull when there's nowhere to go -- the photo
                                 // gives a little, the release spring brings it home.
                                 val atEdge = (delta > 0 && index == 0) || (delta < 0 && index == images.lastIndex)
@@ -414,6 +421,7 @@ private fun GalleryLightbox(
                                 val o = offsetX.value
                                 val threshold = boxW * 0.18f
                                 when {
+                                    went < viewConfiguration.touchSlop -> onDismiss()
                                     o <= -threshold -> page(1)
                                     o >=  threshold -> page(-1)
                                     else            -> scope.launch { offsetX.animateTo(0f, jelly) }

@@ -1107,6 +1107,12 @@ internal fun lockedCount(
     !freeEdit && entry?.switchable != true
 }
 
+/** A line for each of [updates] with the version it goes from and to, in the order of the names. */
+internal fun updateLines(items: List<InstalledContent>, updates: Map<ContentRef, ModUpdate>): String =
+    items.sortedBy { it.displayName.lowercase() }.mapNotNull { row ->
+        updates[ContentRef(row.kind, row.fileName)]?.let { "${row.displayName}: " + listOfNotNull(it.installedVersion, it.versionNumber).joinToString(" → ") }
+    }.joinToString("\n")
+
 /** Stable across a rescan: kind plus filename is what the row is keyed on too. */
 internal fun InstalledContent.selectionKey(): String = contentKey(kind, fileName)
 

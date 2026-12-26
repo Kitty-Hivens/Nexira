@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -166,6 +167,32 @@ class LayerHostTest {
 
             scene.click(250f, 250f)
             assertEquals(1, dismissed, "a press on nothing outside the modal closes it")
+        }
+    }
+
+    /** Every widget is composed inside a subcomposition of its own, apart from the host. */
+    @Test
+    fun `a value that changes as the layer comes reaches what the layer draws`() {
+        for (late in 0..3) {
+            val layers = WindowLayers()
+            var open by mutableStateOf(false)
+            var value by mutableStateOf("asked")
+            var drawn = ""
+            LayerScene {
+                LayerHost(layers, Modifier.fillMaxSize()) {
+                    BoxWithConstraints {
+                        val captured = value
+                        Layer(visible = open) { drawn = captured }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                open = true
+                scene.settle(late)
+                value = "answered"
+                scene.settle()
+                assertEquals("answered", drawn, "it changed $late frames after the layer was asked for")
+            }
         }
     }
 

@@ -310,7 +310,7 @@ internal fun ContentTabPane(
     if (state.pendingUpdateAll > 0) {
         ConfirmDialog(
             title        = s.text("contentUpdateConfirmTitle"),
-            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll),
+            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll) + "\n\n" + updateLines(state.items.orEmpty(), state.liveUpdates),
             confirmLabel = s.text("contentUpdateConfirmAction"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = { runningGuard.run(state::updateAll) },

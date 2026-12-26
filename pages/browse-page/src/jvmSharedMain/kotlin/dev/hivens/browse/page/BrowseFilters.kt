@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import androidx.compose.animation.core.MutableTransitionState
 import dev.hivens.catalogue.api.CatalogueTags
 import dev.hivens.catalogue.kit.RESOLUTIONS_HEADER
 import dev.hivens.catalogue.api.Disclosure
@@ -228,4 +229,35 @@ internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVe
     val covered = groups.flatMapTo(HashSet()) { it.versions }
     val loose = picked.filter { it.value !in covered }.map { ChosenChip(it.value, listOf(it)) }
     return folded + loose + rest.map { ChosenChip(filterLabel(it, s, categories), listOf(it), it.excluded) }
+}
+
+/** A chip in the row, and whether it is there, coming or leaving. */
+internal class ShownChip(val chip: ChosenChip, val seen: MutableTransitionState<Boolean>) {
+    val id: Any = chip.filters.first().field to chip.label
+
+    val hasLeft: Boolean get() = seen.isIdle && !seen.currentState
+}
+
+/** The chips of a row on screen. One taken off keeps its place until it has left. */
+internal class ChipRow {
+    private var shown: List<ShownChip>? = null
+
+    /** What to draw for [chips]. Those of the first call stand there, since the row opens with them. */
+    fun showing(chips: List<ChosenChip>): List<ShownChip> {
+        val before = shown.orEmpty()
+        val now = chips.mapTo(ArrayList()) { chip ->
+            val new = ShownChip(chip, MutableTransitionState(shown == null))
+            val seen = before.firstOrNull { it.id == new.id }?.seen ?: new.seen
+            seen.targetState = true
+            ShownChip(chip, seen)
+        }
+        before.forEachIndexed { i, old ->
+            if (old.hasLeft || now.any { it.id == old.id }) return@forEachIndexed
+            old.seen.targetState = false
+            val neighbour = before.take(i).lastOrNull { b -> now.any { it.id == b.id } }
+            now.add(now.indexOfFirst { it.id == neighbour?.id } + 1, old)
+        }
+        shown = now
+        return now
+    }
 }

@@ -89,11 +89,13 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxSteadyText
+import dev.hivens.ui.nx.NxSwap
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
+import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.humanSize
@@ -565,34 +567,7 @@ private fun BuildDetailPane(
             }
         }
 
-        when {
-            isInstalled -> Unit
-            preview == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-            }
-            preview is UpdateCheck.Available -> {
-                val p = preview as UpdateCheck.Available
-                CalloutBanner(
-                    // Without a plan the banner leads with the version instead of
-                    // a file tally, rather than showing a tally of nothing.
-                    title = p.plan
-                        ?.let { s.text("packVersionsPlanCounts", it.toAdd.size, it.toUpdate.size, it.toDelete.size) }
-                        ?: s.text("packVersionsSwitchTo"),
-                    body  = (if (p.compat.isSafe) s.text("packVersionSafe") else s.text("packVersionNeedsCare")) +
-                        (p.plan?.takeIf { it.conflicts.isNotEmpty() }?.let { "\n" + s.text("packVersionsConflicts", it.conflicts.size) }.orEmpty()),
-                    tone  = if (p.compat.isSafe) CalloutTone.Info else CalloutTone.Warning,
-                ) {
-                    Row {
-                        NxButton(
-                            label   = s.text("packVersionsSwitchTo"),
-                            onClick = { onSwitch(p) },
-                            enabled = !busy,
-                            compact = true,
-                        )
-                    }
-                }
-            }
-        }
+        if (!isInstalled) SwitchPreview(preview, busy, onSwitch)
 
         // Offered where the source says what its builds contain, and not tried and
         // reported as a failure of the pack where it does not.
@@ -600,6 +575,38 @@ private fun BuildDetailPane(
             DiffSection(pack, builds, build, installedKey, installedVersion, reader, icons)
         } else {
             NxText(s.text("packVersionsNoDiffSource"), style = NxType.bodySmall, color = NxInk.quiet)
+        }
+    }
+}
+
+/** What a switch to the build would do. It opens in the place of the spinner it is read behind. */
+@Composable
+internal fun SwitchPreview(preview: UpdateCheck?, busy: Boolean, onSwitch: (UpdateCheck.Available) -> Unit) {
+    val s = strings(PackVersionsPageModule.ID)
+    NxSwap(preview, role = Motion.reveal) { p ->
+        when (p) {
+            null -> NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+            is UpdateCheck.Available -> CalloutBanner(
+                // Without a plan the banner leads with the version instead of
+                // a file tally, rather than showing a tally of nothing.
+                title = p.plan
+                    ?.let { s.text("packVersionsPlanCounts", it.toAdd.size, it.toUpdate.size, it.toDelete.size) }
+                    ?: s.text("packVersionsSwitchTo"),
+                body  = (if (p.compat.isSafe) s.text("packVersionSafe") else s.text("packVersionNeedsCare")) +
+                    (p.plan?.takeIf { it.conflicts.isNotEmpty() }?.let { "\n" + s.text("packVersionsConflicts", it.conflicts.size) }.orEmpty()),
+                tone  = if (p.compat.isSafe) CalloutTone.Info else CalloutTone.Warning,
+            ) {
+                Row {
+                    NxButton(
+                        label   = s.text("packVersionsSwitchTo"),
+                        onClick = { onSwitch(p) },
+                        // On its way out it is of the build that was picked before.
+                        enabled = !busy && p == preview,
+                        compact = true,
+                    )
+                }
+            }
+            UpdateCheck.UpToDate -> Unit
         }
     }
 }

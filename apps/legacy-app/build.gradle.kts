@@ -264,6 +264,7 @@ kotlin {
                 runtimeOnly(project(":modules:backgrounds-tilt"))
                 // The raster codec on a phone, found by the raster contract on the class path.
                 runtimeOnly(project(":modules:playback-media3"))
+                runtimeOnly(project(":host:audio-android"))
                 runtimeOnly(project(":modules:raster-android"))
                 // What opens an address and what holds the clipboard on a phone, found by their contracts.
                 runtimeOnly(project(":host:opener-android"))

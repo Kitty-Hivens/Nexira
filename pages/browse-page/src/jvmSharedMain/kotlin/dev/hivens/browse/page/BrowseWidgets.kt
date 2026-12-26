@@ -7,6 +7,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -358,7 +361,10 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
     val chosen = type?.let { browse.chosenFor(it).filterNot { f -> f.field in lockedFields } }.orEmpty()
     val versions = rememberScopedSource(CatalogueKeys.Tags).valueOrNull()?.gameVersions.orEmpty()
     val chips = chosenChips(chosen, versions, s, kitWords())
+    val enter = Motion.fade.enter + expandHorizontally(Motion.fade.of())
+    val exit = Motion.fade.exit + shrinkHorizontally(Motion.fade.of())
     AnimatedVisibility(visible = chosen.isNotEmpty() || locked.isNotEmpty(), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
+        val row = remember { ChipRow() }
         FlowRow(
             Modifier.fillMaxWidth().padding(bottom = 12.dp).animateContentSize(Motion.reveal.of()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -366,12 +372,16 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
         ) {
             // Counted in chips, the way they read: one folded `1.20.x` is one choice
             // to the reader however many versions it holds.
-            if (chips.size > 1 && type != null) {
-                FilterChip(s.text("browseFiltersClearAll"), leading = NxIcon.FilterAltOff, emphasis = true) { clear?.invoke(FilterClear(type)) }
+            AnimatedVisibility(visible = chips.size > 1, enter = enter, exit = exit) {
+                FilterChip(s.text("browseFiltersClearAll"), leading = NxIcon.FilterAltOff, emphasis = true) { if (type != null) clear?.invoke(FilterClear(type)) }
             }
-            chips.forEach { chip ->
-                FilterChip(chip.label, leading = NxIcon.Close, excluded = chip.excluded) {
-                    if (type != null) chip.filters.forEach { remove?.invoke(FilterPick(type, it)) }
+            row.showing(chips).forEach { shown ->
+                key(shown.id) {
+                    AnimatedVisibility(visibleState = shown.seen, enter = enter, exit = exit) {
+                        FilterChip(shown.chip.label, leading = NxIcon.Close, excluded = shown.chip.excluded) {
+                            if (type != null && shown.seen.targetState) shown.chip.filters.forEach { remove?.invoke(FilterPick(type, it)) }
+                        }
+                    }
                 }
             }
             locked.groupBy { it.field }.forEach { (field, values) ->

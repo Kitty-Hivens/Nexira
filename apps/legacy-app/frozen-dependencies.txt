@@ -20,6 +20,7 @@
 :artifacts:no-local-network
 :host:audio-api
 :host:audio-libsound
+:host:audio-android
 # A stream as the sink of a skinema player, for the music and the video wallpaper, which are still opened here. Goes with
 # them.
 :host:audio-skinema

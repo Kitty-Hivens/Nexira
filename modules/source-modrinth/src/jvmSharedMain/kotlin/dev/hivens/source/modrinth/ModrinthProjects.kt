@@ -126,7 +126,8 @@ internal fun ModrinthSearchHit.toHit(): ProjectHit = ProjectHit(
 
 internal fun ModrinthGameVersion.toTag(): GameVersionTag = GameVersionTag(version, versionType, major, date)
 
-internal fun ModrinthCategoryTag.toTag(): CategoryTag = CategoryTag(name, projectType, header, icon)
+/** The markup of the `modded` icon has a stray backslash before the end of its first tag, and no SVG reader takes it. */
+internal fun ModrinthCategoryTag.toTag(): CategoryTag = CategoryTag(name, projectType, header, icon.replace("\\>", ">"))
 
 internal fun ModrinthLoaderTag.toTag(): LoaderTag = LoaderTag(name, supportedProjectTypes, icon)
 
