@@ -65,7 +65,14 @@ internal fun PackDataSection(pack: PackInstance, instanceDir: Path, operation: P
     // Detaching costs the pack its update source until it is reattached, so it asks. A way back is promised only where
     // there is one: an old record of the former SmartyCraft server sync has none.
     var confirmDetach by remember { mutableStateOf(false) }
-    val detachDesc = if (can.detachUndoable) s.text("packSettingsDetachDesc") else s.text("packSettingsDetachDescFinal")
+    // Only a pack of a server's loses a sign-in by it: a copy is not held to the build, so the server's session is not for it.
+    val bound = pack.cachedManifest?.authRequirement != null
+    val detachDesc = when {
+        can.detachUndoable && bound -> s.text("packSettingsDetachDescBound")
+        can.detachUndoable -> s.text("packSettingsDetachDesc")
+        bound -> s.text("packSettingsDetachDescFinalBound")
+        else -> s.text("packSettingsDetachDescFinal")
+    }
 
     // Reattaching drops what the player changed in the pack's mods, so it asks with
     // the list of what goes and what comes back.

@@ -57,7 +57,7 @@ internal fun PackGeneralSection(pack: PackInstance, save: (PackEdit) -> Unit) {
         pack.forkedFrom?.let { origin ->
             NxSettingRow(s.text("packSettingsForkedFrom", origin.id))
         }
-        NxSettingRow(s.text("packSettingsPackId")) { Value(pack.packRef.id) }
+        NxSettingRow(s.text("packSettingsPackId"), detail = pack.packRef.id)
     }
 }
 

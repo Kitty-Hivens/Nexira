@@ -245,6 +245,7 @@ internal fun ContentTabPane(
         val visible = state.visible
         when {
             state.items == null -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize())
+            state.scannedCount == 0 -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize(), StandInWords(NxIcon.Widgets, s.text("contentNone")))
             visible.isEmpty() -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize(), StandInWords(NxIcon.Search, s.text("contentEmpty")))
             else -> {
                 val listState = rememberLazyListState()

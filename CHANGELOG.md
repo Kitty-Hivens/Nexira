@@ -117,6 +117,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A click that moves by a pixel closes an open picture.
 - The activity pill names the largest work and not the one that began last.
 - The right panel of a phone goes all the way in or out after a drag.
+- A notice on a phone stands clear of the system's bars. The first line of it lay under the clock.
+- A pack that holds nothing yet says so. It answered as a search that found nothing.
+- Detaching a pack says what becomes of the sign-in. Every pack was told that it loses the one to its server, though only a pack bound to a server has one to lose, and that such a copy then needs a licence was not told at all.
+- The id of a pack stands under its name in the settings of the pack, where on a phone it pushed the name out of the row.
+- A video wallpaper made smaller for the screen keeps its sound (`fittedVideo`). The copy was mute, with the switch of its sound still offered. Copies from before are made again.
 - "Reduce motion" is gone from the settings. It had changed nothing one could see.
 - The category of modded resource packs has its icon. Modrinth sends its markup with a stray backslash inside, which is taken out.
 - A skin that is too large is refused with the size it may have.
