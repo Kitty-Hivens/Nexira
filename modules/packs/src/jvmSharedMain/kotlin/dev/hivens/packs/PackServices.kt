@@ -171,7 +171,11 @@ internal fun declareServices(keys: ModuleKeys) {
             events = flow { emitAll(controller.events) },
             notices = services.get<LaunchNotices>(),
             scope = context.coroutineScope,
-        )
+        ).also { launches ->
+            // A game that was up before anything here was asked to start one, left running by an earlier launcher.
+            val playing = services.find<RunningPackSource>()?.runningPackInstanceId?.value ?: return@also
+            services.get<PackRepository>().observe().value.firstOrNull { it.id == playing }?.let(launches::follow)
+        }
     }
 
     keys.service<PackActions>(ScopeLevel.App) { context ->

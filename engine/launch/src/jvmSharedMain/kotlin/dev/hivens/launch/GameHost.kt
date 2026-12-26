@@ -22,6 +22,9 @@ interface GameHost {
      * Throws [PackPrepBlocked] when the launch must not go ahead with what exists.
      */
     suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime
+
+    /** The game an earlier launcher started as [process], or null where it is over or games do not outlive the launcher here. */
+    fun find(process: GameProcess): LaunchHandle? = null
 }
 
 data class RuntimeRequest(

@@ -11,6 +11,7 @@ import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.launch.GameProcess
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.LaunchError
@@ -71,6 +72,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -174,6 +176,7 @@ class LauncherControllerTest {
         nanoTime: () -> Long = System::nanoTime,
         works: PackWorks = PackWorks { source },
         startsWithoutSounds: suspend (String) -> Boolean = { false },
+        findGame: (GameProcess) -> LaunchHandle? = { null },
     ) = LauncherController(
         sessions           = { sessions },
         settingsService    = settingsService,
@@ -190,6 +193,7 @@ class LauncherControllerTest {
         startsWithoutSounds = startsWithoutSounds,
         playTick           = playTick,
         nanoTime           = nanoTime,
+        findGame           = findGame,
     )
 
     @Test
@@ -663,6 +667,56 @@ class LauncherControllerTest {
         coVerify(exactly = 0) { handle.terminate() }
         exit.complete(0)
         advanceUntilIdle()
+    }
+
+    /** The launcher started next knew nothing of it: its hours stopped, and an update could rewrite the pack under it. */
+    @Test
+    fun `a game left running is found by the next launcher and its hours go on`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        val playing = packInstance("left-and-found")
+        Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
+        val puts = mutableListOf<PackInstance>()
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
+        val process = GameProcess(pid = 7, startedAtMillis = 1_000)
+        fun game(exit: CompletableDeferred<Int>) = mockk<LaunchHandle>(relaxed = true).also {
+            every { it.process } returns process
+            coEvery { it.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
+        }
+        val seenByFirst = CompletableDeferred<Int>()
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Started(game(seenByFirst))
+        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        runCurrent()
+
+        var clock = 0L
+        val exit = CompletableDeferred<Int>()
+        val found = game(exit)
+        val next = newController(this, playTick = 30.seconds, nanoTime = { clock }, findGame = { found.takeIf { _ -> it == process } })
+        assertEquals(playing.id, next.runningPackInstanceId.value, "known before anybody can ask")
+        assertEquals(LaunchState.GameRunning(found), next.state.value)
+
+        clock += 30 * 1_000_000_000L
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds)
+
+        exit.complete(0)
+        advanceUntilIdle()
+        assertEquals(LaunchState.Idle, next.state.value)
+        assertNull(next.runningPackInstanceId.value)
+        assertFalse(Files.exists(sandbox.resolve("running-game.json")), "a game that is over is not looked for")
+        seenByFirst.complete(0)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `a game that ended with no launcher up is let go of`() = runTest {
+        Files.writeString(sandbox.resolve("running-game.json"), """{"packId":"gone","process":{"pid":7,"startedAtMillis":1000}}""")
+        val controller = newController(this)
+        assertEquals(LaunchState.Idle, controller.state.value)
+        assertFalse(Files.exists(sandbox.resolve("running-game.json")))
     }
 
     /**

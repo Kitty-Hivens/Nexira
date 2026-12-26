@@ -66,7 +66,8 @@ import kotlinx.coroutines.slf4j.MDCContext
  * made alongside `AppCoroutineScopeHook`, whose JVM shutdown hook cancels
  * the launcher's own work in flight. A running game is not part of that work and
  * survives it; see the hook for why, and [settleSessionForQuit] for how its
- * session is still recorded when the launcher quits around it.
+ * session is still recorded when the launcher quits around it. The launcher started next
+ * finds that game by its process and goes on from there, see [followLeftGame].
  */
 class LauncherController(
     /** Who a game is played as, answered by the accounts, or null where the build carries none. */
@@ -93,6 +94,8 @@ class LauncherController(
     private val playTick: Duration = 30.seconds,
     /** The clock time played is read off, one that does not jump. */
     private val nanoTime: () -> Long = System::nanoTime,
+    /** The game an earlier launcher left running, by its process, null where it is over, see [GameHost.find]. */
+    private val findGame: (GameProcess) -> LaunchHandle? = { null },
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
@@ -354,6 +357,9 @@ class LauncherController(
 
     @Volatile private var liveSession: LiveSession? = null
 
+    /** The game that is up, for the launcher that comes after this one. */
+    private val runningGame = RunningGameFile(dataDirectory)
+
     /**
      * Outcome of a prepare phase. [Ready] carries the path-specific spawn (and
      * an optional post-spawn hook); [Bail] means prepare already reported its
@@ -520,63 +526,27 @@ class LauncherController(
                         }
                     }
 
-                    // What was played is written as it goes, so a launcher that does not
-                    // live to see the game end has lost the last tick and no more.
-                    val playing = live.record?.let { hook ->
-                        launch {
-                            while (true) {
-                                delay(playTick)
-                                val played = live.take()
-                                if (played <= 0) continue
-                                runCatchingUnlessStopped { hook(played) }
-                                    .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
-                            }
-                        }
-                    }
-
+                    // Whatever the post-spawn guard was still watching for, there is
+                    // nothing left to watch it on once the process is gone.
+                    // Unconditional: this one is this launch's own.
+                    val exitCode = playOut(label, live, handle, onExit = { sessionGuard?.cancel() })
                     // Reads its OWN captured abortToken, never the
                     // currentAbortToken field -- see that field's KDoc.
-                    val exitCode = handle.awaitExit()
-                    playing?.cancelAndJoin()
-                    // Whatever the post-spawn guard was still watching for, the
-                    // process is gone and there is nothing left to watch it on.
-                    // Unconditional: this one is this launch's own.
-                    sessionGuard?.cancel()
-                    ActionRing.record("Game exited: $label (code $exitCode)")
-                    // Recorded before the state settles, and before anything
-                    // could reopen the gate: a stop is a normal end of a session
-                    // and its playtime counts. It used to be skipped whole,
-                    // because the stop cancelled the coroutine and the wait
-                    // threw past this tail.
-                    live.record?.let { hook ->
-                        runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
-                    }
-
-                    synchronized(launchLock) {
-                        if (ownsController(launchTag)) {
-                            runningHandle = null
-                            liveSession = null
-                            // Cleared here rather than in the pack path's own exit
-                            // hook: that hook is guarded and may be skipped, and "no
-                            // files are in use" has to be true the moment the
-                            // process is gone.
-                            _runningPackInstanceId.value = null
-                            when {
-                                // The watchdog ended this session. Reported now that
-                                // the process is gone rather than when it was told to
-                                // go: Error reads as Play, and a second game started
-                                // inside the grace would share the instance with this
-                                // one. Read before the exit code, which is the
-                                // watchdog's own doing.
-                                prepared.contentFailed.get() -> fail(LaunchError.ContentChangedDuringLaunch)
-                                prepared.guardFailed.get() -> fail(LaunchError.Internal("session-guard"))
-                                exitCode != 0 && !abortToken.get() -> fail(LaunchError.ExitCode(exitCode))
-                                else -> _state.value = LaunchState.Idle
-                            }
-                        }
-                        // A newer launch owns the state otherwise: this one exited
-                        // into a world that has moved on and says nothing.
-                    }
+                    settle(
+                        launchTag,
+                        // The watchdog ended this session. Reported now that
+                        // the process is gone rather than when it was told to
+                        // go: Error reads as Play, and a second game started
+                        // inside the grace would share the instance with this
+                        // one. Read before the exit code, which is the
+                        // watchdog's own doing.
+                        when {
+                            prepared.contentFailed.get() -> LaunchError.ContentChangedDuringLaunch
+                            prepared.guardFailed.get() -> LaunchError.Internal("session-guard")
+                            exitCode != 0 && !abortToken.get() -> LaunchError.ExitCode(exitCode)
+                            else -> null
+                        },
+                    )
                 }
             }
         } catch (e: Throwable) {
@@ -607,6 +577,88 @@ class LauncherController(
             }
             if (e is Error) throw e
         }
+    }
+
+    /**
+     * Waits for the game of [live] to end, writing down what is played as it goes, so a launcher that does not live to
+     * see the end has lost the last tick and no more. [onExit] runs as soon as the process is gone. Answers its exit code.
+     */
+    private suspend fun CoroutineScope.playOut(label: String, live: LiveSession, handle: LaunchHandle, onExit: () -> Unit = {}): Int {
+        val playing = live.record?.let { hook ->
+            launch {
+                while (true) {
+                    delay(playTick)
+                    val played = live.take()
+                    if (played <= 0) continue
+                    runCatchingUnlessStopped { hook(played) }
+                        .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
+                }
+            }
+        }
+        val exitCode = handle.awaitExit()
+        playing?.cancelAndJoin()
+        onExit()
+        handle.process?.let(runningGame::clear)
+        ActionRing.record("Game exited: $label (code $exitCode)")
+        // Recorded before the state settles, and before anything could reopen the gate: a stop is a normal end of a
+        // session and its playtime counts.
+        live.record?.let { hook ->
+            runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
+        }
+        return exitCode
+    }
+
+    /**
+     * Lets go of the game of the launch [tag], which is over, and says [error] of it where there is one. A newer launch
+     * owns the state otherwise: this one exited into a world that has moved on and says nothing.
+     */
+    private fun settle(tag: Any, error: LaunchError?) {
+        synchronized(launchLock) {
+            if (!ownsController(tag)) return
+            runningHandle = null
+            liveSession = null
+            // Cleared here rather than in the pack path's own exit hook: that hook is guarded and may be skipped, and "no
+            // files are in use" has to be true the moment the process is gone.
+            _runningPackInstanceId.value = null
+            if (error != null) fail(error) else _state.value = LaunchState.Idle
+        }
+    }
+
+    /**
+     * Takes up the game a launcher before this one left running: its pack is the one that is played, Stop ends it, and
+     * its hours go on from here. What was played with no launcher up is not known, since the machine may have slept.
+     *
+     * Done as the controller is made and not behind it, so nobody asks which pack is running before it is answered, and
+     * the shell does not take a game that was up already for one that has just started.
+     */
+    private fun followLeftGame() {
+        val left = runningGame.read() ?: return
+        val handle = runCatching { findGame(left.process) }
+            .onFailure { logger.warn("The game left running could not be looked for", it) }
+            .getOrNull()
+            ?: return runningGame.clear(left.process)
+        val tag = Any()
+        val live = LiveSession(tag, record = { secs -> recordPlayed(left.packId, secs) })
+        synchronized(launchLock) {
+            currentAbortToken = AtomicBoolean(false)
+            currentLaunchTag = tag
+            runningHandle = handle
+            liveSession = live
+            _runningPackInstanceId.value = left.packId
+            _state.value = LaunchState.GameRunning(handle)
+        }
+        ActionRing.record("Game left running by an earlier launcher found: ${left.packId}")
+        val _ = appScope.launch {
+            val _ = playOut(left.packId, live, handle)
+            settle(tag, error = null)
+        }
+    }
+
+    private suspend fun recordPlayed(packId: String, secs: Long) {
+        // Added onto the record as it stands (a launch wrote lastPlayed, the user may have edited it mid-session), so
+        // neither write clobbers the other. Nothing is written when it is gone: an instance deleted while it ran is not
+        // resurrected.
+        val _ = packRepository.update(packId) { it.copy(playtimeSeconds = it.playtimeSeconds + secs) }
     }
 
     /**
@@ -850,15 +902,11 @@ class LauncherController(
                 runCatchingUnlessStopped {
                     packRepository.update(refreshedInstance.id) { it.copy(lastPlayedEpochOrZero = Instant.now().epochSecond) }
                 }.onFailure { logger.warn("Could not record when {} was last played", refreshedInstance.displayName, it) }
+                runCatchingUnlessStopped { handle.process?.let { runningGame.write(RunningGame(refreshedInstance.id, it)) } }
+                    .onFailure { logger.warn("Could not keep which game is running", it) }
                 guard
             },
-            recordPlayed = { secs ->
-                // Added onto the record as it stands (onSpawned wrote lastPlayed, the
-                // user may have edited it mid-session), so neither write clobbers the
-                // other. Nothing is written when it is gone: an instance deleted while
-                // it ran is not resurrected.
-                packRepository.update(refreshedInstance.id) { it.copy(playtimeSeconds = it.playtimeSeconds + secs) }
-            },
+            recordPlayed = { secs -> recordPlayed(refreshedInstance.id, secs) },
         )
     }
 
@@ -1142,8 +1190,8 @@ class LauncherController(
     /**
      * Records the running game's session up to now, for a launcher that is about to
      * quit and leave the game running. Its launch never reaches its own tail in that
-     * case, so this is the only record the session gets. Minutes counted here are
-     * not counted again if the game does exit first.
+     * case. Minutes counted here are not counted again if the game does exit first, and
+     * the next launcher counts from when it finds the game, see [followLeftGame].
      */
     suspend fun settleSessionForQuit() {
         val live = liveSession ?: return
@@ -1158,4 +1206,9 @@ class LauncherController(
      */
     private inline fun <T> runCatchingUnlessStopped(block: () -> T): Result<T> =
         runCatching(block).onFailure { if (it is CancellationException) throw it }
+
+    // Last, since it reads what is set up above.
+    init {
+        followLeftGame()
+    }
 }

@@ -45,6 +45,7 @@ import dev.hivens.launch.EnvironmentPreparer
 import dev.hivens.launch.GameCommandBuilder
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LauncherController
+import dev.hivens.launch.GameHost
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.AgentExtractor
@@ -471,6 +472,7 @@ fun Declarations.launchPipeline() {
             launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
             providers            = { find<AuthProviderRegistry>() },
             startsWithoutSounds  = { version -> get<RuntimeProvisioner>().startsWithoutSounds(version) },
+            findGame             = { process -> get<GameHost>().find(process) },
         )
     }
 

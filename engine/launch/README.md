@@ -30,6 +30,10 @@ A page that shows a pack's settings calls the same function, so it shows what th
 - **Arguments:** null in a pack takes the default, and an empty text is none at all.
 - **Window:** one answer. A pack that sets the full screen or the size takes neither from the defaults.
 
+## A game that outlives the launcher
+
+`running-game.json` in the data folder names the pack that is played and its process while a game is up. A launcher that is made while that process still runs takes the game up: `state` is `GameRunning`, `runningPackInstanceId` is its pack, Stop ends it, and its hours are counted from then on. The host answers whether the process is that game in `GameHost.find`, and null is right where games do not outlive the launcher.
+
 ## What is not a module yet
 
 Who plays is asked of [`GameSessions`](../client-auth/README.md), and a build that carries no accounts starts every pack with no token. The controller still reads packs and settings out of `client-core`, and the pages call some of its types directly. New code reads the keys.
