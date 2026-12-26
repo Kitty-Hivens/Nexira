@@ -4,10 +4,6 @@ import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.accounts.sessions.api.GameSessions
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.CredentialsManager
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.libvault.SecretVault
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +17,6 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.EnvironmentPreparer
@@ -180,21 +175,10 @@ fun Declarations.network() {
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
-// The engine's services in intent-named parts, so the auth and mirror pieces have
-// clean seams and the inline assembly (LoaderRegistry, SmrtPackCaches, the
+// The engine's services in intent-named parts, so the mirror piece has a
+// clean seam and the inline assembly (LoaderRegistry, SmrtPackCaches, the
 // dashboard cache) lives in named factories below. All are declared together, so
 // which part a service is in does not affect resolution, only grouping.
-
-/** Where the accounts are kept. Who signs them in is brought by modules, see [AuthProviderRegistry]. */
-fun Declarations.auth() {
-    // The accounts module's providers, found where one is brought in and at every question. Without it every account counts.
-    single { CredentialsManager(get(), get(), get<SecretVault>()) { provider -> find<AuthProviderRegistry>().let { if (it == null) 0 else it.rankOf(provider) } } }
-    // Interface aliases for the launch-flow seam. LauncherController binds the
-    // I* slices; other consumers keep the concrete type. get<Concrete>() reuses
-    // the single instance rather than building a second.
-    single<ICredentialStore> { get<CredentialsManager>() }
-    single<AccountStore> { get<CredentialsManager>() }
-}
 
 /**
  * Cross-cutting disk cache layer (TTL + stale-while-revalidate). CacheFactory

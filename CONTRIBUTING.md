@@ -96,17 +96,26 @@ The launcher is modules, not a handful of folders: what a module is and where
 every part sits are on the
 [Architecture](https://kitty-hivens.github.io/Nexira/dev/architecture/) page.
 A module names what it does not run without and what it makes use of, the
-loader resolves that, and the compile graph is Gradle's. What a part may depend
-on is enforced by the boundary rule in the root `build.gradle.kts`, which fails
-the build rather than keeping a score.
+loader resolves that, and the compile graph is Gradle's. The root
+`build.gradle.kts` fails the build where the app or the slowed launcher depends
+on more than their lists name, where a provider of the host layer depends on
+another, and where anything but an assembly depends on an application. It checks
+nothing else: that a module depends on an API and not on who answers it, and
+that an API does no work, is for whoever writes and reads the change to see.
 
 ## ── Changing an API ──
 
-An `*-api` carries data, keys and pure functions. It never carries a service or
-anything else with implementors: a seam a provider answers lives beside the
-thing it serves, the way `SkinUploader` lives beside `AuthProvider`. A
-provider's own vocabulary does not cross into shared ground either, so what one
-source calls a clan stays with that source and only the capability crosses.
+An `*-api` carries what others compile against: data, keys, pure functions, and
+the interfaces another module answers, `Opener` or `AuthProvider` say. It never
+carries an answer to one, nor a service that does work: those are a module's,
+found by whoever reads the API and named by the assembly alone. A provider's own
+vocabulary does not cross into shared ground either, so what one source calls a
+clan stays with that source and only the capability crosses. A sentence for a
+person does not either: an API says the fact, and who draws says it in words.
+
+Ask of every name in it whether a third provider would need it.
+[Writing an API](docs/src/content/docs/dev/apis.md) has the whole of it, with the
+smallest API here as the example.
 
 A minor step only adds. A major step removes or changes something, and a module
 built against another major is refused.

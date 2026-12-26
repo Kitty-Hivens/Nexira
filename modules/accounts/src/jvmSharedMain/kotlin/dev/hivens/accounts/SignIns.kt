@@ -6,9 +6,7 @@ import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
-import dev.hivens.auth.AccountStore
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.DeviceCodeAuthProvider
 import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
@@ -45,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap
  * until the person answers, gives up, or signs in again.
  *
  * One sign-in per provider at a time: a second one asked for while the first is with
- * the provider is dropped, since on SmartyCraft each login retires what the one
+ * the provider is dropped, since a login may retire what the one
  * before it got.
  */
 class SignIns(

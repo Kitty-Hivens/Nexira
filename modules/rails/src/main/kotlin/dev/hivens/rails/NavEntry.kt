@@ -96,11 +96,15 @@ fun NavEntry(instance: WidgetInstance) {
             NavSlot(target.icon, active = visible, outlineSwap = true) { setVisible(!visible) }
         }
         else -> {
-            // Stands in the document whoever is signed in, and draws nothing while nobody is.
-            if (rememberScopedSource(AccountKeys.Session).valueOrNull() !is SessionState.SignedIn) return
+            val session = rememberScopedSource(AccountKeys.Session).valueOrNull() ?: return
             // Asks first, through the window's sign-out question.
             val signOut = rememberScopedAction(AccountKeys.AskSignOut) ?: return
-            NavSlot(target.icon, active = false, iconTint = NxColor.status(Status.Error).copy(alpha = 0.75f), onClick = signOut)
+            // Keeps its place while nobody is signed in, or every sign-in and sign-out would move the entries beside it.
+            val somebody = session is SessionState.SignedIn
+            NavSlot(
+                target.icon, active = false, iconTint = NxColor.status(Status.Error).copy(alpha = 0.75f).takeIf { somebody },
+                enabled = somebody, onClick = signOut,
+            )
         }
     }
 }
@@ -128,10 +132,10 @@ private fun ScreenEntry(instance: WidgetInstance, screen: ScreenId, icon: IconKe
 
 /** A glyph on the rail, marked as the rail it stands in marks its entries. [outlineSwap] draws an idle one as an outline, unless the rail says otherwise. */
 @Composable
-internal fun NavSlot(icon: IconKey, active: Boolean, iconTint: Color? = null, outlineSwap: Boolean = false, onClick: () -> Unit) {
+internal fun NavSlot(icon: IconKey, active: Boolean, iconTint: Color? = null, outlineSwap: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val selection = rememberScopedSource(RailsKeys.Selection).valueOrNull() ?: RailSelection()
     val accent = selection.accent.toWidgetColorOrNull() ?: NxColor.lead()
-    NxRailItem(active, onClick, mark = NxRailMark.valueOf(selection.mark.name), accent = accent, highlight = selection.hoverHighlight) {
-        NxRailGlyph(icon, active, accent = accent, outlined = outlineSwap && selection.outlineIcons, tint = iconTint)
+    NxRailItem(active, onClick, enabled = enabled, mark = NxRailMark.valueOf(selection.mark.name), accent = accent, highlight = selection.hoverHighlight) {
+        NxRailGlyph(icon, active, enabled = enabled, accent = accent, outlined = outlineSwap && selection.outlineIcons, tint = iconTint)
     }
 }

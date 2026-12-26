@@ -16,19 +16,18 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
-import dev.hivens.auth.AccountStore
+import dev.hivens.accounts.AccountStore
 import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
+import dev.hivens.accounts.AuthProviderRegistry
 import dev.hivens.ui.accounts.NameOnly
-import dev.hivens.auth.StoredAccount
+import dev.hivens.accounts.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -93,7 +92,6 @@ import dev.hivens.themes.api.ThemeInputs
 import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.HostKeys
-import dev.hivens.ui.accounts.ClientAccountsHost
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostWords
 import dev.hivens.ui.host.LauncherHostAccess
@@ -106,6 +104,8 @@ import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
 import dev.hivens.ui.notifications.NotifiedCoreProblems
 import dev.hivens.notices.NoticeBoard
+import dev.hivens.notices.api.Notices
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.ui.reportedTo
 import dev.hivens.settings.files.SettingsDomainFiles
@@ -164,7 +164,6 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
-import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -344,15 +343,8 @@ class CoreKeysTest {
 
     private class Problems : CoreProblems {
         val reported = CopyOnWriteArrayList<CoreProblem>()
-        val withdrawn = CopyOnWriteArrayList<KClass<out CoreProblem>>()
         override fun report(problem: CoreProblem) {
             reported += problem
-        }
-        override fun withdraw(kind: KClass<out CoreProblem>) {
-            withdrawn += kind
-        }
-        override fun withdraw(problem: CoreProblem) {
-            withdrawn += problem::class
         }
     }
 
@@ -456,6 +448,8 @@ class CoreKeysTest {
         withI18n: Boolean = true,
         withThemes: Boolean = true,
         notified: Boolean = false,
+        /** Whether something keeps notices. What the packs read for it does not end, so [drain] is for a launcher without. */
+        withBoard: Boolean = true,
         /** What signs a stored account in at startup. */
         auth: AuthProvider = NameOnly(),
         configure: Accounts.() -> Unit = {},
@@ -479,7 +473,7 @@ class CoreKeysTest {
         val previews = ReattachPreviews(measure = { measured.incrementAndGet(); shownPreview }, operations = operations, scope = scope)
         val preferences = PreferenceWriter("core-keys-test").also { writers += it }
         val hub = Hub()
-        val data = uiDataRegistry()
+        val data = uiDataRegistry().apply { if (withBoard) register(NoticesKeys.Board, flowSource(MutableStateFlow<Notices>(center))) }
         val commands = uiCommandRegistry()
 
         /** The modules' settings, written where the launcher writes them, under the test's data folder. */
@@ -498,6 +492,7 @@ class CoreKeysTest {
             standIn(PackOutcomes::class, PackOutcomes(operations, scope))
             standIn(PackUpdateStatusHub::class, hub)
             standIn(PackStartup::class, PackStartup({}, {}))
+            standIn(AccountStore::class, accounts)
             standIn(AuthProviderRegistry::class, AuthProviderRegistry(listOf(auth, NameOnly()).distinctBy { it.id }))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
@@ -527,7 +522,6 @@ class CoreKeysTest {
             // Answered whatever withActions says: this test's point is one notice for one service that cannot be
             // made, so only the pack actions are ever missing.
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
-            single<AccountStore> { accounts }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
             single<TakenContributions> { Shelf.taken }
@@ -537,7 +531,6 @@ class CoreKeysTest {
                 val offline = HttpClientProvider { error("no network in a keys test") }
                 ModrinthClient(offline, TransferEngine(offline))
             }
-            single<AccountsHost> { ClientAccountsHost(reporter, preferences) }
             single { windows }
             single<SettingsStores> { domains }
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
@@ -564,7 +557,13 @@ class CoreKeysTest {
         val themes: ThemeManager get() = app.launcherServices.get<ThemeManager>()
 
         /** The app's session store, the accounts module's, made the way the first read of the session makes it. */
-        val session: SessionStore get() = app.launcherServices.get<SessionStore>()
+        val session: SessionStore get() {
+            val _ = app.find(AccountKeys.Session)
+            return app.launcherServices.get<SessionStore>()
+        }
+
+        /** Whether the notice [key] of the accounts is up. */
+        fun tells(key: String): Boolean = center.groups.value.any { it.sourceKey == key }
 
         /**
          * Waits for the work the app level's commands launched so far. The app level
@@ -637,7 +636,7 @@ class CoreKeysTest {
     /** Every source the accounts module brings. */
     private val accountSources: List<SourceKey<*>> = listOf(
         AccountKeys.Session, AccountKeys.Accounts, AccountKeys.Providers, AccountKeys.Face, AccountKeys.Remember,
-        AccountKeys.SignIns, AccountKeys.SecondFactor, AccountKeys.SkinUploads,
+        AccountKeys.KeptInFile, AccountKeys.SignIns, AccountKeys.SecondFactor, AccountKeys.SkinUploads,
     )
 
     /** Every command the accounts module brings. */
@@ -787,7 +786,7 @@ class CoreKeysTest {
         val launcher = Launcher(saved = stored, auth = Unreachable())
         assertIs<SessionState.SignedOut>(settled(launcher), "loading covers the first attempt only")
         awaitTrue("a retry planned") { ActionRing.snapshot().any { it.text.contains("network down, retry #1") } }
-        assertTrue(launcher.problems.reported.isEmpty(), "a network that is down is not a failure of the launcher")
+        assertTrue(launcher.center.groups.value.isEmpty(), "a network that is down is not a failure of the launcher")
     }
 
     @Test
@@ -807,16 +806,16 @@ class CoreKeysTest {
     fun `a startup sign-in that throws leaves the launcher signed out and says so`() {
         val launcher = Launcher(SettingsData(offlinePlayerName = "Steve")) { failRead = true }
         assertIs<SessionState.SignedOut>(settled(launcher))
-        assertIs<CoreProblem.SignInFailed>(launcher.problems.reported.single())
+        awaitTrue("the notice") { launcher.tells("accounts:sign-in") }
     }
 
     @Test
     fun `a sign-in that works takes back the notice that one failed`() {
-        val launcher = Launcher(notified = true) { failRead = true }
+        val launcher = Launcher { failRead = true }
         settled(launcher)
-        awaitTrue("the sign-in failure notice") { launcher.center.groups.value.any { it.sourceKey == "core:sign-in" } }
+        awaitTrue("the sign-in failure notice") { launcher.tells("accounts:sign-in") }
         launcher.session.signIn(SessionData(playerName = "Alex"))
-        awaitTrue("the notice taken back") { launcher.center.groups.value.none { it.sourceKey == "core:sign-in" } }
+        awaitTrue("the notice taken back") { !launcher.tells("accounts:sign-in") }
     }
 
     @Test
@@ -830,7 +829,7 @@ class CoreKeysTest {
         assertTrue(launcher.accounts.cleared)
         assertNull(launcher.settings.current.preferredFaceProvider)
         assertNull(launcher.settings.current.offlinePlayerName)
-        assertTrue(launcher.problems.reported.isEmpty())
+        assertTrue(launcher.center.groups.value.isEmpty())
     }
 
     @Test
@@ -840,7 +839,7 @@ class CoreKeysTest {
         launcher.session.signIn(SessionData(playerName = "Alex"))
         // The whole sign-out, finished, before anything is looked at.
         runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
-        assertIs<CoreProblem.SignOutFailed>(launcher.problems.reported.single())
+        assertEquals(listOf("accounts:sign-out"), launcher.center.groups.value.map { it.sourceKey })
         assertIs<SessionState.SignedIn>(launcher.session.state.value, "the accounts are still there, so the session is")
     }
 
@@ -855,24 +854,22 @@ class CoreKeysTest {
         assertIs<SessionState.SignedOut>(launcher.session.state.value)
         assertTrue(launcher.accounts.cleared)
         assertEquals("Alex", launcher.settings.current.offlinePlayerName, "the name really is still there")
-        assertIs<CoreProblem.SignedOutNameKept>(launcher.problems.reported.single(), "it says what happened, not that sign-out failed")
+        assertEquals(listOf("accounts:sign-out:name"), launcher.center.groups.value.map { it.sourceKey }, "it says what happened, not that sign-out failed")
     }
 
     // A notice the person dismissed said nothing about the next attempt, and one that
     // stood said the opposite of what the next attempt did.
     @Test
     fun `every failed sign-out is told, and one that works takes the notice back`() {
-        val launcher = Launcher(notified = true) { failClear = true }
+        val launcher = Launcher { failClear = true }
         settled(launcher)
         launcher.session.signIn(SessionData(playerName = "Alex"))
         fun signOut() = runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
-        fun standing() = launcher.center.groups.value.any { it.sourceKey == "core:sign-out" }
+        fun standing() = launcher.tells("accounts:sign-out")
 
-        // The notice is pushed from the reporter's own coroutine, which may land after
-        // the sign-out's job has ended, so each one is waited for, not read at once.
         signOut()
         awaitTrue("the first failure told") { standing() }
-        launcher.center.dismiss("core:sign-out")
+        launcher.center.dismiss("accounts:sign-out")
         signOut()
         awaitTrue("the second failure told too") { standing() }
         awaitTrue("both in the history") { launcher.archived.size == 2 }
@@ -925,7 +922,7 @@ class CoreKeysTest {
     fun `a launch asked for while the startup sign-in runs is refused, as Play is`() {
         val hold = CountDownLatch(1)
         val account = SessionData(playerName = "Alex", accessToken = "token", twoFactor = true)
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), saved = account) { this.hold = hold }
+        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), saved = account, withBoard = false) { this.hold = hold }
         val store = launcher.session
         assertTrue(launcher.accounts.entered.await(5, TimeUnit.SECONDS), "the startup sign-in never reached the store")
         assertIs<SessionState.Resolving>(store.state.value)
@@ -942,7 +939,7 @@ class CoreKeysTest {
 
     @Test
     fun `nobody signed in and no offline name starts nothing`() {
-        val launcher = Launcher()
+        val launcher = Launcher(withBoard = false)
         settled(launcher)
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
         launcher.drain()
@@ -951,7 +948,7 @@ class CoreKeysTest {
 
     @Test
     fun `stop, install, update, delete and reattach reach the launcher's actions with the pack they name`() {
-        val launcher = Launcher()
+        val launcher = Launcher(withBoard = false)
         val app = launcher.app
         val confirmation = shownPreview.confirmation
         launcher.fire(app, PackKeys.StopPack, pack.id)
@@ -1044,7 +1041,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a build without the accounts module has no session keys, nothing is said broken, and a launch runs as nobody`() {
+    fun `a build without the accounts module has no session keys, nothing is said broken, and a launch asks for an account`() {
         val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), withAccounts = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (accountSources.map { it.id } + accountCommands.map { it.id }).forEach { id ->
@@ -1055,11 +1052,9 @@ class CoreKeysTest {
         assertNull(launcher.app.launcherServices.find(SessionStore::class), "and nothing keeps a session")
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        awaitTrue("the offline launch") { launcher.actions.launched.isNotEmpty() }
-        val (session, _) = launcher.actions.launched.single()
-        assertEquals("Steve", session.playerName, "nobody is signed in, so it runs as the offline name")
-        assertTrue(session.offline)
-        assertTrue(launcher.center.groups.value.isEmpty(), "a module left out is not a part that failed: ${launcher.center.groups.value}")
+        awaitTrue("the answer to the launch") { launcher.center.groups.value.isNotEmpty() }
+        assertTrue(launcher.actions.launched.isEmpty(), "the name to play under is the accounts' as well")
+        assertEquals(listOf("pack:${pack.id}:launch"), launcher.center.groups.value.map { it.sourceKey }, "a module left out is not a part that failed")
     }
 
     // ── Catalogue ─────────────────────────────────────────────────────

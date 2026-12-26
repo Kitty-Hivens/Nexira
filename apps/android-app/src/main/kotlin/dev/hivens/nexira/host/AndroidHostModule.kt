@@ -5,7 +5,7 @@ import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
 import dev.hivens.launch.IJavaManager
-import dev.hivens.auth.LazySecretVault
+import dev.hivens.launcher.vault.LazySecretVault
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.api.loader.InstallerRunner

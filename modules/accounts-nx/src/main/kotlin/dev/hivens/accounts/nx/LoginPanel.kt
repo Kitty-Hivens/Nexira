@@ -98,7 +98,7 @@ fun LoginPanel(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (!inCard) NxText(
-            text       = s.text("loginTitle"),
+            text       = s.text("loginWith", provider.name),
             style      = NxType.titleMedium,
             fontWeight = FontWeight.Bold,
             color      = NxInk.main
@@ -136,6 +136,7 @@ fun LoginPanel(
         // The choice outlives the panel, so it is kept on the flip rather than at a
         // sign-in, and turning it off stops future saves and nothing else.
         KeepRow(s.text("loginRemember"))
+        if (rememberMe) KeptInFileLine()
 
         // LOG IN
         MainAction(s.text("loginButton"), onClick = ::doLogin, working = isLoading)

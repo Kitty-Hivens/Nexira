@@ -164,7 +164,8 @@ import dev.hivens.services.SettingsDomain
  *    `TakenWords` to [dev.hivens.module.api.TakenWords], the content pane to the rails API as `RailsKeys.Content`, and how
  *    often the interface started over to the recovery API as `RecoveryKeys.Restarts`.
  *    [DerivedWidgets] is how a module makes widgets of what others bring, and
- *    [TakenContribution.moduleName] is what the person knows the module by.
+ *    [TakenContribution.moduleName] is what the person knows the module by. A module says who reads a service it
+ *    declares ([dev.hivens.services.Offer]), so one that holds a secret stays its own.
  */
 object WidgetApi {
     const val VERSION: Int = 10

@@ -137,34 +137,10 @@ data class SettingsData(
     /** Kept by the news syndication module now, and written here for a build from before it. */
     val altNewsFeedUrl: String? = null,
 
-    // ── Smarty server controls ───────────────────────────────────────────
+    // ── Playing on a service's own servers ───────────────────────────────
 
-    /**
-     * Attach the network-support `-javaagent` when launching an SC-bound pack.
-     * The agent redirects the game's authlib endpoints to SmartyCraft at
-     * class-load -- the in-game join and the skin/texture whitelist -- so the
-     * join authenticates against SC and skins still load, WITHOUT shipping or
-     * swapping SC's patched authlib jar. On by default: this is how an SC-bound
-     * pack reaches the server. No effect on non-SC packs. Turning it off leaves an
-     * SC join with the vanilla authlib, which the server rejects.
-     */
+    /** Kept by the module of the service now, and written here for a build from before it. */
     val useNetworkAgent: Boolean = true,
-
-
-    /**
-     * Experimental: trust the session already in hand at pack launch instead of
-     * re-authenticating just before spawn. Off by default.
-     *
-     * The pre-spawn re-login exists because the token lifetime was unknown, so the
-     * launcher minted a fresh one every launch to be safe. In practice one sign-in
-     * lasts at least a day, and the re-login is what makes a two-factor account ask
-     * for a code on every launch (a new login mints a new uid and invalidates the
-     * one confirmed with the code). With this on, an SC-bound pack launches with
-     * the saved token and only re-authenticates when the server actually refuses
-     * the join -- one code per sign-in, not per launch. Experimental because the
-     * refusal is only seen at join time; if it turns out reliable it becomes the
-     * default.
-     */
     val experimentalReuseSession: Boolean = false,
 
     // ── Onboarding state (not a user-facing toggle) ──────────────────────
@@ -180,8 +156,7 @@ data class SettingsData(
 
     /**
      * Which signed-in account fronts the shell -- the provider id of the chosen
-     * "face", or null for automatic licence-priority (the Microsoft account
-     * before SmartyCraft). With several accounts active at once, this pins whose
+     * "face", or null for the order of the providers. With several accounts active at once, this pins whose
      * name and skin the shell shows; the launch still routes per content.
      */
     val preferredFaceProvider: String? = null,

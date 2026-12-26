@@ -3,10 +3,8 @@ package dev.hivens.accounts
 import dev.hivens.accounts.api.SecondFactorQuestion
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.actions.ActionRing
-import dev.hivens.auth.AccountStore
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.sessions.api.GameSessions
 import dev.hivens.accounts.provider.api.NameAuthProvider
@@ -35,8 +33,8 @@ import org.slf4j.LoggerFactory
 /**
  * Signs the account a game is played as in for that game, and asks the person for a code where the provider wants one.
  *
- * An account with a password is signed in anew for every launch. What is stored cannot be vouched for: on SmartyCraft any
- * later login, from anywhere, retires it, and the player would learn that only as the server refuses the join. One login is
+ * An account with a password is signed in anew for every launch. What is stored cannot be vouched for: a later
+ * login, from anywhere, may have retired it, and the player would learn that only as the server refuses the join. One login is
  * made for a launch and never two side by side, since the second would retire what the first got.
  *
  * An account whose provider renews its session without asking is renewed instead, and only where the token would not last
@@ -50,8 +48,6 @@ class LaunchSignIn(
     private val renewals: SessionRenewals,
     /** Who the launcher is signed in as where that is an account of the provider, or null. */
     private val signedIn: (provider: String) -> SessionStore.Signed?,
-    /** Whether a launch goes with the session there is. See `SettingsData.experimentalReuseSession`. */
-    private val reuses: () -> Boolean,
     /** Whether games are played offline, where the token is taken off whatever the answer is. */
     private val offline: () -> Boolean = { false },
     /** Told the session got for an account of the provider, which retires the one before it. */
@@ -78,16 +74,16 @@ class LaunchSignIn(
 
     private suspend fun sessionOf(auth: AuthProvider, label: String): SessionAnswer {
         val provider = auth.id
-        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return SessionAnswer.NoAccount(provider)
+        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
         if (renewals.renews(provider)) return renewedFor(provider, account, label)
         if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(account)
-        if (reuses() && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
-            ActionRing.record("Launch of $label: going with the session there is (experimental)")
+        if (auth.reusesSession && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
+            ActionRing.record("Launch of $label: going with the session there is")
             return SessionAnswer.Ready(account)
         }
         if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
             ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
-            return SessionAnswer.NoAccount(provider)
+            return auth.noAccount()
         }
         return oneAtATime.withLock {
             try {
@@ -111,6 +107,8 @@ class LaunchSignIn(
             }
         }
     }
+
+    private fun AuthProvider.noAccount() = SessionAnswer.NoAccount(id, displayName, licensed)
 
     /** Whose games of [provider] these are: who is signed in and was not kept, or the active account of the store. */
     private fun whoPlays(provider: String): SessionData? {

@@ -12,6 +12,8 @@ sealed interface SpawnResult {
         val handle: LaunchHandle,
         /** The loader version the launch resolved, for a pack that pinned none. Null for vanilla. */
         val resolvedLoaderVersion: String? = null,
+        /** Why a server is going to refuse the session the game was started with, or null where nothing speaks against it. */
+        val joinObstacle: JoinObstacle? = null,
     ) : SpawnResult
     data class Failed(val error: LaunchError) : SpawnResult
 }

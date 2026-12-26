@@ -11,6 +11,7 @@ import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,7 +24,8 @@ class AutoLoginCoordinatorTest {
 
     // The offline branch returns before touching the network deps, so a strict
     // mock here also asserts it is never called.
-    private val authService: AuthProvider = mockk<AuthProvider>()
+    private var oneSession = false
+    private val authService: AuthProvider = mockk<AuthProvider> { every { reusesSession } answers { oneSession } }
 
     private suspend fun resolve(settings: SettingsData, saved: SessionData?, msa: RefreshableAuthProvider? = null) =
         AutoLoginCoordinator.resolveSession(
@@ -175,12 +177,13 @@ class AutoLoginCoordinatorTest {
     }
 
     @Test
-    fun `with reuse-session on, a saved SC account opens on its token without signing in`() = runTest {
-        // The re-login is destructive on SC, so with reuse on the coordinator must
+    fun `where the provider keeps one session, a saved account opens on its token without signing in`() = runTest {
+        oneSession = true
+        // The re-login is destructive there, so the coordinator must
         // make no request and hand back the token in hand. A strict authService
         // mock also asserts login is never called.
         val resolution = resolve(
-            SettingsData(experimentalReuseSession = true),
+            SettingsData(),
             saved = scSaved,
         )
         assertEquals("sc-token", session(resolution).accessToken, "the saved token is carried as-is")
@@ -188,13 +191,12 @@ class AutoLoginCoordinatorTest {
     }
 
     @Test
-    fun `with reuse-session on, a Microsoft account still silent-refreshes`() = runTest {
-        // Reuse is for the SC shape; a refresh token means Microsoft, which has a
-        // real silent refresh and must not be short-circuited.
+    fun `where the provider keeps one session, one with a refresh token is renewed all the same`() = runTest {
+        oneSession = true
         val msa = mockk<RefreshableAuthProvider>()
         coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "fresh-mc", refreshToken = "rt-new")
         val resolution = resolve(
-            SettingsData(experimentalReuseSession = true),
+            SettingsData(),
             saved = msSaved,
             msa = msa,
         )
@@ -252,7 +254,7 @@ class AutoLoginCoordinatorTest {
         // The provider funnel wraps DNS/connect failures with isNetworkError
         // (the exact shape of the reported DNS-down startup).
         coEvery { authService.login(any(), any()) } throws
-            AuthException(AuthStatus.INTERNAL_ERROR, "Network Error: www.smartycraft.ru", isNetworkError = true)
+            AuthException(AuthStatus.OTHER, "Network Error: www.smartycraft.ru", isNetworkError = true)
         assertIs<Resolution.NetworkDown>(resolve(SettingsData(), saved = scSaved))
     }
 
@@ -266,7 +268,7 @@ class AutoLoginCoordinatorTest {
     @Test
     fun `a credential rejection resolves to Rejected -- never retried`() = runTest {
         coEvery { authService.login(any(), any()) } throws
-            AuthException(AuthStatus.PASSWORD, "Invalid password")
+            AuthException(AuthStatus.WRONG_PASSWORD, "Invalid password")
         assertIs<Resolution.Rejected>(resolve(SettingsData(), saved = scSaved))
     }
 

@@ -48,6 +48,8 @@ kotlin {
                 implementation(project(":artifacts:file-manifest"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
+                // The former settings file as the modules' settings domains read it and write it, through the service that keeps it.
+                api(project(":artifacts:settings-files"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:cache"))
                 // The one Xodus configuration the caches open their databases from, the same one the pack store uses.
@@ -63,7 +65,6 @@ kotlin {
                 api(project(":engine:pack-scan"))
                 implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":engine:client-auth"))
                 implementation(project(":modules:account-sessions-api"))
 
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --

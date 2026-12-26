@@ -106,8 +106,7 @@ fun WardrobeScreenWidget() {
 
 // Wardrobe screen -- the skins workspace. Left: the live 3D preview (the picked
 // library skin, else the current applied look). Right: the local library --
-// import a PNG, pick one to preview, apply it to SmartyCraft, or delete it.
-// Mojang apply + default skins + capes build on this.
+// import a PNG, pick one to preview, put it on the account, or delete it.
 @Composable
 fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
     val s = strings(WardrobePageModule.ID)
@@ -141,8 +140,8 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
  * An account that may not set a cape and still [wearing] one sees it, with nothing to bring or put
  * on: a service can leave a cape on an account after taking the right to set one away.
  *
- * Why it is permitted is not asked here. The service that holds the account decides that, and in
- * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
+ * Why it is permitted is not asked here. The service that holds the account decides that, for
+ * reasons that are its own to know.
  */
 internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0, wearing: Boolean = false): Boolean = when {
     !hasAccount -> false

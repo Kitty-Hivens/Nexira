@@ -4,10 +4,9 @@ import android.content.Context
 import android.util.Log
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
-import dev.hivens.auth.CredentialsManager
-import dev.hivens.auth.LazySecretVault
+import dev.hivens.accounts.CredentialsManager
+import dev.hivens.launcher.vault.LazySecretVault
 import dev.hivens.accounts.provider.api.SessionData
-import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
@@ -26,15 +25,12 @@ object VaultProbe {
         }
         Log.i(TAG, "vault tier=${vault.tier} backend=${vault.backend}")
 
-        val store = CredentialsManager(
-            workDir = dir.toPath(),
-            json = Json { ignoreUnknownKeys = true },
-            vault = vault,
-        )
+        val file = dir.toPath().resolve(CredentialsManager.FILE)
+        val store = CredentialsManager(file, vault)
         val token = "probe-token-" + System.nanoTime()
         store.saveAccount(
             SessionData(playerName = "ProbePlayer", uuid = "00000000000000000000000000000001", uid = "42", accessToken = token, cachedPassword = "probe-password"),
-            providerId = "smartycraft",
+            providerId = "probe",
             makeActive = true,
         )
         val back = store.load()
@@ -44,7 +40,7 @@ object VaultProbe {
         Log.i(TAG, "credentials.json holds the token=${text.contains(token)} holds the password=${text.contains("probe-password")}")
 
         // A second store over the same directory and vault is what a restart looks like.
-        val reopened = CredentialsManager(dir.toPath(), Json { ignoreUnknownKeys = true }, vault)
+        val reopened = CredentialsManager(file, vault)
         Log.i(TAG, "after reopen: tokenMatches=${reopened.load()?.accessToken == token}")
         vault.close()
     }

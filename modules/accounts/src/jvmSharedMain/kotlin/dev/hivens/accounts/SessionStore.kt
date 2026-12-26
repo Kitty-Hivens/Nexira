@@ -4,8 +4,6 @@ import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -32,7 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * One for the app, because the accounts are the app's. Every window and every
  * composition reads the same session, so a second composition neither signs in
- * again, which for a stored SmartyCraft account is a login that invalidates the
+ * again, which for an account with a password is a login that may invalidate the
  * first one's session, nor stays signed in after another signed out.
  *
  * It holds the session with its tokens, so it is a host service: the host and the
@@ -48,7 +46,7 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Nothing here fails quietly. A startup sign-in that throws leaves the launcher
  * signed out rather than loading for ever, and a sign-out that throws leaves it as
- * it was. Either is logged and told to [host].
+ * it was. Either is logged and told to [troubles].
  *
  * Asking whether to sign out is not this store's business: the command signs out,
  * and whatever offers it asks first.
@@ -58,7 +56,7 @@ class SessionStore(
     private val settings: ISettingsService,
     private val registry: AuthProviderRegistry,
     private val renewals: SessionRenewals,
-    private val host: AccountsHost,
+    private val troubles: AccountTroubles,
     parent: CoroutineScope,
     /** Told whenever the stored accounts may have changed, so a list of them reads the store again. */
     private val accountsChanged: () -> Unit = {},
@@ -111,7 +109,7 @@ class SessionStore(
      */
     fun signIn(session: SessionData, provider: String = providerGuess(session), kept: Boolean = true) {
         set(Signed(session, provider, kept), resolved = true)
-        host.cleared(AccountTrouble.SignIn)
+        troubles.cleared(AccountTrouble.SignIn)
     }
 
     /**
@@ -159,22 +157,22 @@ class SessionStore(
                 throw e
             } catch (e: Exception) {
                 log.error("Signing out failed: the stored accounts could not be cleared", e)
-                host.failed(AccountTrouble.SignOut, e)
+                troubles.failed(AccountTrouble.SignOut, e)
                 // Some may have gone before the failure, so the list is read again.
                 accountsChanged()
                 return@launch
             }
-            host.cleared(AccountTrouble.SignOut)
+            troubles.cleared(AccountTrouble.SignOut)
             try {
                 withContext(Dispatchers.IO) {
                     settings.updateSettings { it.copy(preferredFaceProvider = null, offlinePlayerName = null) }
                 }
-                host.cleared(AccountTrouble.NameKept)
+                troubles.cleared(AccountTrouble.NameKept)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.error("Signed out, but the face choice and the offline name could not be cleared", e)
-                host.failed(AccountTrouble.NameKept, e)
+                troubles.failed(AccountTrouble.NameKept, e)
             }
             set(null, resolved = true)
             // After the names, so the list is read with the face choice already gone.
@@ -222,7 +220,7 @@ class SessionStore(
                 throw e
             } catch (e: Exception) {
                 log.error("The startup sign-in failed, the launcher stays signed out", e)
-                host.failed(AccountTrouble.SignIn, e)
+                troubles.failed(AccountTrouble.SignIn, e)
                 settleSignedOut()
                 return
             }
@@ -233,7 +231,7 @@ class SessionStore(
                     val taken = synchronized(lock) {
                         (current == null).also { if (it) set(Signed(resolution.session, resolution.provider), resolved = true) }
                     }
-                    if (taken) host.cleared(AccountTrouble.SignIn) else ActionRing.record("Auto-login answered after a manual sign-in; the manual one stays")
+                    if (taken) troubles.cleared(AccountTrouble.SignIn) else ActionRing.record("Auto-login answered after a manual sign-in; the manual one stays")
                     return
                 }
                 Resolved.Stop -> {

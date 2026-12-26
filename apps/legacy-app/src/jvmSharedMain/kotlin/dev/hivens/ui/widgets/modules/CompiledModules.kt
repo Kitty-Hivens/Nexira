@@ -5,31 +5,19 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleList
+import dev.hivens.modules.declared.DeclaredModules
 import dev.hivens.system.api.SystemApi
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.KernelContributions
 import dev.hivens.window.input.api.WindowInputApi
 
 /**
- * The modules this build is made of, which is whatever the build put on the class path: each names itself in [DECLARED], and
- * all of them run. An application that wants another set is another build. A document arranges what their widgets draw and
- * names no module.
+ * The modules this build is made of, which is whatever the build put on the class path, and all of them run. An
+ * application that wants another set is another build. A document arranges what their widgets draw and names no module.
  *
- * By their ids, since a class path promises no order. A contribution whose place among others is seen says the place itself.
+ * By their ids. A contribution whose place among others is seen says the place itself.
  */
-val CompiledModules: List<CompiledModule> by lazy { modulesDeclaredTo(checkNotNull(CompiledModule::class.java.classLoader)) }
-
-/** The file a module compiled in names its [CompiledModule] object in, one to a line. Not a service of a `ServiceLoader`, which makes no object. */
-internal const val DECLARED: String = "META-INF/nexira/compiled-module"
-
-/** Every module [loader] sees the declaration of. One that is declared and cannot be made stops the start by its name. */
-internal fun modulesDeclaredTo(loader: ClassLoader): List<CompiledModule> =
-    loader.getResources(DECLARED).asSequence()
-        .flatMap { file -> file.openStream().bufferedReader().use { it.readLines() } }
-        .map(String::trim).filter(String::isNotEmpty).distinct()
-        .map { name -> Class.forName(name, true, loader).getField("INSTANCE").get(null) as CompiledModule }
-        .sortedBy { it.id }
-        .toList()
+val CompiledModules: List<CompiledModule> by lazy { DeclaredModules.of() }
 
 /**
  * The kinds of contribution read out of every jar: the ones the widget kernel declares and

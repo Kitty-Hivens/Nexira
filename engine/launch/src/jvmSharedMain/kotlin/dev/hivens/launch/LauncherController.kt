@@ -487,6 +487,7 @@ class LauncherController(
                     attempt.fail(result.error)
                 }
                 is SpawnResult.Started -> {
+                    result.joinObstacle?.let { emit(LaunchLogEvent.JoinWillFail(it)) }
                     val handle = result.handle
                     spawned = handle
                     val live = LiveSession(launchTag, prepared.recordPlayed)
@@ -1133,7 +1134,7 @@ class LauncherController(
             }
             is SessionAnswer.NoAccount -> {
                 ActionRing.record("Pack launch ${instance.displayName}: needs an account of ${answer.provider}, none is signed in")
-                attempt.fail(LaunchError.MissingAuthProvider(answer.provider))
+                attempt.fail(LaunchError.MissingAuthProvider(answer.provider, answer.name, answer.licence))
                 null
             }
             SessionAnswer.GivenUp -> {

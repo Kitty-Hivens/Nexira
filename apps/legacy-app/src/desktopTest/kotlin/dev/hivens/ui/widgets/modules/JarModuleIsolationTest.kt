@@ -7,12 +7,11 @@ import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.auth.AccountStore
+import dev.hivens.accounts.AccountStore
 import dev.hivens.catalogue.BrowseState
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
@@ -104,7 +103,6 @@ class JarModuleIsolationTest {
     private val hidden = listOf(
         SessionStore::class.java.name,
         AccountStore::class.java.name,
-        ICredentialStore::class.java.name,
         "dev.hivens.ui.host.LauncherHostAccessKt",
         "dev.hivens.ui.host.HostGraphKt",
         "dev.hivens.launcher.di.LauncherGraph",

@@ -73,6 +73,9 @@ sealed class LaunchLogEvent {
     /** The launch goes ahead without the sounds and languages of Minecraft [version], whose assets have a layout nothing here builds. */
     data class NoSounds(val version: String) : LaunchLogEvent()
 
+    /** The game was started with a token, and a server is going to refuse the join because of [cause]. */
+    data class JoinWillFail(val cause: JoinObstacle) : LaunchLogEvent()
+
     data object Launching : LaunchLogEvent()
 
     /** A single line from the spawned game process's stdout or stderr. */
@@ -87,4 +90,13 @@ sealed class LaunchLogEvent {
      * (and only when) they want the full log.
      */
     data class Error(val reason: LaunchError) : LaunchLogEvent()
+}
+
+/** What keeps a server from accepting the session a game was started with. */
+enum class JoinObstacle {
+    /** What the provider of the session needs in the game is switched off. */
+    SwitchedOff,
+
+    /** What the provider of the session needs in the game is not in this build or could not be unpacked. */
+    NotPrepared,
 }

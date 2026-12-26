@@ -1,9 +1,8 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.accounts.AccountsHost
-import dev.hivens.auth.AccountStore
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
+import dev.hivens.libvault.SecretVault
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.packs.api.PackRepository
@@ -126,10 +125,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
     // Everything that acts with a person's credentials, behind the gate a prying jar is held to in
     // JarModuleKeysTest. See HostGates for why this one stays while the engine's id went.
-    HostGates.SECRETS to listOf(
-        AccountStore::class,
-        AccountsHost::class,
-    ),
+    HostGates.SECRETS to listOf(SecretVault::class),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),
 )

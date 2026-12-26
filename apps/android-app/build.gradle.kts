@@ -143,7 +143,6 @@ dependencies {
     implementation(project(":modules:player-api"))
     implementation(project(":kernel:scope"))
     implementation(project(":modules:system-api"))
-    implementation(project(":engine:client-auth"))
     implementation(project(":engine:launch"))
     implementation(project(":engine:client-core"))
     implementation(project(":engine:client-launcher"))
@@ -151,6 +150,8 @@ dependencies {
     implementation(project(":modules:app-files-api"))
     // The Xodus probe opens the store itself, and the app brings it only at run time through the shell.
     debugImplementation(project(":modules:pack-store-xodus"))
+    // The vault probe keeps an account the way the accounts module does.
+    debugImplementation(project(":modules:accounts"))
     implementation(libs.libvault.android)
     implementation(libs.touchcontroller.proxy.android)
     implementation(libs.kotlinx.serialization.json)

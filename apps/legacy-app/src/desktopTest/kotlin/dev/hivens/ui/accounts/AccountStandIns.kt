@@ -1,11 +1,10 @@
 package dev.hivens.ui.accounts
 
-import dev.hivens.auth.AccountStore
+import dev.hivens.accounts.AccountStore
 import dev.hivens.accounts.provider.api.AuthCapabilities
-import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.accounts.provider.api.NameAuthProvider
-import dev.hivens.auth.StoredAccount
+import dev.hivens.accounts.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
@@ -34,7 +33,7 @@ internal class NameOnly : NameAuthProvider {
     override val displayName: String = "Offline"
     override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = false)
     override fun named(name: String): SessionData =
-        SessionData(status = AuthStatus.OK, playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
+        SessionData(playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
 }
 
 internal class MemorySettings(initial: SettingsData = SettingsData()) : ISettingsService {
@@ -45,11 +44,7 @@ internal class MemorySettings(initial: SettingsData = SettingsData()) : ISetting
     }
 }
 
-/**
- * The engine services the accounts module reads from the host, as stand-ins with
- * nobody stored, for a test that brings the module in and is not about signing in.
- */
-internal fun Declarations.accountsEngineStandIns(accounts: AccountStore = MemoryAccounts()) {
-    single { accounts }
+/** The engine services the accounts module reads from the host, for a test that brings the module in and is not about signing in. */
+internal fun Declarations.accountsEngineStandIns() {
     single<ISettingsService> { MemorySettings() }
 }

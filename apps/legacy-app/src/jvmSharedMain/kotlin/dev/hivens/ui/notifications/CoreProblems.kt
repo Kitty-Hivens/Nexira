@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.reflect.KClass
 
 /**
  * The parts of the host, by what the person loses when one does not start. A key
@@ -34,34 +33,8 @@ enum class CorePart {
 
 /** A failure in the launcher's core the person has to be told about, because nothing on screen would say it. */
 sealed interface CoreProblem {
-    /** What the problem is told under. One notice per key, see [perAttempt]. */
+    /** What the problem is told under. One notice per key. */
     val key: String
-
-    /**
-     * Whether the problem answers something the person asked for and may ask for
-     * again, a sign-out say. Each attempt that fails is told, since the last
-     * notice may be dismissed by then and the new attempt otherwise says nothing.
-     * A problem that is not is told once for the life of the process, however many
-     * windows and reloads run into it.
-     */
-    val perAttempt: Boolean get() = false
-
-    /** The launcher's own sign-in threw, so the launcher was left signed out. */
-    data class SignInFailed(val cause: Throwable) : CoreProblem {
-        override val key: String get() = "core:sign-in"
-    }
-
-    /** Signing out threw before the accounts were cleared, so they are still on this device. */
-    data class SignOutFailed(val cause: Throwable) : CoreProblem {
-        override val key: String get() = "core:sign-out"
-        override val perAttempt: Boolean get() = true
-    }
-
-    /** Signed out, but the offline name could not be removed, so the next start may sign in under it. */
-    data class SignedOutNameKept(val cause: Throwable) : CoreProblem {
-        override val key: String get() = "core:sign-out:name"
-        override val perAttempt: Boolean get() = true
-    }
 
     /** A part of the core could not be made, so whatever reads its keys has nothing. */
     data class PartMissing(val part: CorePart, val cause: Throwable) : CoreProblem {
@@ -82,12 +55,6 @@ sealed interface CoreProblem {
 interface CoreProblems {
     /** Says [problem]. Returns at once, whatever thread calls it. */
     fun report(problem: CoreProblem)
-
-    /** Takes back every report of [kind] still standing, once what it said no longer holds. */
-    fun withdraw(kind: KClass<out CoreProblem>)
-
-    /** Takes back the report standing under [problem]'s key, once what it said no longer holds. */
-    fun withdraw(problem: CoreProblem)
 }
 
 /**
@@ -97,9 +64,7 @@ interface CoreProblems {
  *
  * Each problem is told once for the life of the process under its key, however many
  * times and from however many threads it is reported, so a part missing in every
- * window and in every reload is still one notice and one record in the history. A
- * report that was withdrawn can be told again, and so can one that answers an
- * attempt ([CoreProblem.perAttempt]), each time the attempt fails.
+ * window and in every reload is still one notice and one record in the history.
  *
  * The notice is put together and pushed on [dispatcher] under [scope], never on the
  * caller's thread: a report can come from inside a frame, and reading the language
@@ -114,48 +79,26 @@ class NotifiedCoreProblems(
     private val strings: () -> Strings,
 ) : CoreProblems {
 
-    // The keys told and not withdrawn, with the kind each was told for.
-    private val told = ConcurrentHashMap<String, KClass<out CoreProblem>>()
+    /** The keys told. */
+    private val told = ConcurrentHashMap.newKeySet<String>()
 
     override fun report(problem: CoreProblem) {
-        if (problem.perAttempt) {
-            told[problem.key] = problem::class
-        } else if (told.putIfAbsent(problem.key, problem::class) != null) {
-            return
-        }
+        if (!told.add(problem.key)) return
         scope.launch(dispatcher) {
-            // Withdrawn before it got here: there is nothing left to say.
-            if (told[problem.key] == null) return@launch
             val s = strings()
-            val board = notices() ?: return@launch
-            val _ = board.push(
+            val _ = notices()?.push(
                 sourceKey = problem.key,
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Critical,
                 kind      = Kind.Sticky,
                 title     = title(problem, s),
-                body      = body(problem, s),
+                body      = s.text("notifCorePartMissingBody"),
             )
-            // Withdrawn while it was being pushed: the withdraw found nothing to take down.
-            if (told[problem.key] == null) board.dismiss(problem.key)
         }
-    }
-
-    override fun withdraw(kind: KClass<out CoreProblem>) {
-        told.entries.filter { it.value == kind }.forEach { (key, _) ->
-            if (told.remove(key) != null) notices()?.dismiss(key)
-        }
-    }
-
-    override fun withdraw(problem: CoreProblem) {
-        if (told.remove(problem.key) != null) notices()?.dismiss(problem.key)
     }
 
     private fun title(problem: CoreProblem, s: Strings): String = when (problem) {
-        is CoreProblem.SignInFailed -> s.text("notifSignInFailedTitle")
-        is CoreProblem.SignOutFailed -> s.text("notifSignOutFailedTitle")
-        is CoreProblem.SignedOutNameKept -> s.text("notifSignOutNameKeptTitle")
         is CoreProblem.PartMissing -> when (problem.part) {
             CorePart.Session -> s.text("notifCoreSessionMissingTitle")
             CorePart.Appearance -> s.text("notifCoreAppearanceMissingTitle")
@@ -164,15 +107,4 @@ class NotifiedCoreProblems(
         }
         is CoreProblem.ModuleMissing -> s.text("notifCoreModuleMissingTitle", problem.name)
     }
-
-    private fun body(problem: CoreProblem, s: Strings): String = when (problem) {
-        is CoreProblem.SignInFailed -> detail(problem.cause, s)
-        is CoreProblem.SignOutFailed -> detail(problem.cause, s)
-        is CoreProblem.SignedOutNameKept -> s.text("notifSignOutNameKeptBody")
-        is CoreProblem.PartMissing -> s.text("notifCorePartMissingBody")
-        is CoreProblem.ModuleMissing -> s.text("notifCorePartMissingBody")
-    }
-
-    private fun detail(cause: Throwable, s: Strings): String =
-        cause.message?.takeIf { it.isNotBlank() }?.let { s.text("notifReasonInternalDetail", it) } ?: s.text("notifReasonInternal")
 }

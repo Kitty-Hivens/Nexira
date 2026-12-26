@@ -177,16 +177,19 @@ private fun Playing(instance: WidgetInstance, state: SessionState?, session: Ses
         }
         if (others.isNotEmpty()) Column(Modifier.padding(horizontal = CARD_EDGE).padding(top = 20.dp, bottom = if (wide) 20.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             NxText(s.text("accountsOthers"), Modifier.padding(bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
-            others.forEach { (account, chosen) -> AccountRow(account, providers.nameOf(account.providerKey), chosen, othersLeft = kept.size > 1) }
+            others.forEach { (account, chosen) -> AccountRow(account, providers.firstOrNull { it.key == account.providerKey }, chosen, othersLeft = kept.size > 1) }
         }
     }
 }
 
-/** An account that is not playing: a press plays as it. */
+/**
+ * An account that is not playing: a press plays as it. One whose [provider] this build does not carry, null then, can only
+ * be signed out of.
+ */
 @Composable
-private fun AccountRow(account: AccountView, provider: String, chosen: Boolean, othersLeft: Boolean) {
+private fun AccountRow(account: AccountView, provider: ProviderView?, chosen: Boolean, othersLeft: Boolean) {
     val s = strings(AccountsNxModule.ID)
-    val playAs = rememberScopedCommand(AccountKeys.PlayAs)
+    val playAs = rememberScopedCommand(AccountKeys.PlayAs).takeIf { provider != null }
     val copy = rememberScopedCommand(SystemKeys.CopyText).takeIf { account.uuid.isNotBlank() }
     // The API removes the chosen account of a provider, so only that one is offered to be signed out of.
     val signOut = rememberAccountSignOut(account.providerKey, othersLeft).takeIf { chosen }
@@ -202,9 +205,10 @@ private fun AccountRow(account: AccountView, provider: String, chosen: Boolean, 
         PlayerHead(account.player, 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NxText(account.name, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            NxText(if (account.online) provider else "$provider · ${s.text("accountsStale")}", fontSize = 14.sp, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val standing = if (provider == null) s.text("accountsNotHere") else s.text("accountsStale").takeIf { !account.online }
+            NxText(listOfNotNull(provider?.name ?: account.providerKey, standing).joinToString(" · "), fontSize = 14.sp, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (chosen) Symbol(NxIcon.Star, s.text("accountsChosen"), tint = NxColor.lead(), fill = 1f, size = 22.dp)
+        if (chosen && provider != null) Symbol(NxIcon.Star, s.text("accountsChosen"), tint = NxColor.lead(), fill = 1f, size = 22.dp)
         if (copy != null || signOut != null) Box {
             NxIconButton(IconKey.named("more_vert"), s.text("accountsMore"), onClick = { menu = true }, modifier = Modifier.size(40.dp), iconSize = 22.dp)
             NxContextMenu(menu, onDismissRequest = { menu = false }) {

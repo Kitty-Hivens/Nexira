@@ -3,11 +3,17 @@ package dev.hivens.settings.page
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.services.find
 import dev.hivens.services.get
+import dev.hivens.settings.page.api.SettingsSectionContribution
 import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
 import dev.hivens.module.api.HostFiles
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.module.api.ofKind
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.flowSource
@@ -15,6 +21,9 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * What the settings page is made from: the launcher's settings, the host's files of this module, whose [HostFiles.write]
@@ -28,6 +37,9 @@ class SettingsParts internal constructor(
 
 /** The settings page's own key to what it is made from. This module declares and answers it, and no API names it. */
 internal val SettingsPartsSource: SourceKey<SettingsParts> = SourceKey("settings.page.parts")
+
+/** The sections modules bring, as they come and go. The same: no API names it. */
+internal val SettingsSectionsSource: SourceKey<List<TakenContribution<SettingsSectionContribution>>> = SourceKey("settings.page.sections")
 
 /** What the settings page is made from, or null where this module is not brought in. */
 @Composable
@@ -54,6 +66,11 @@ internal object SettingsPageKeys : KeyContribution {
                     ),
                 ),
             )
+        }
+        keys.source(SettingsSectionsSource, sample = { emptyList() }) { app ->
+            val taken = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
+            fun sections(all: List<TakenContribution<ModuleContribution>>) = all.ofKind<SettingsSectionContribution>()
+            flowSource(taken.map(::sections).stateIn(app.coroutineScope, SharingStarted.Eagerly, sections(taken.value)))
         }
     }
 }

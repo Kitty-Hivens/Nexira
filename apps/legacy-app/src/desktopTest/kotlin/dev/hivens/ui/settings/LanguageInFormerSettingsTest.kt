@@ -4,6 +4,7 @@ import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nSettings
+import dev.hivens.launcher.LegacySettingsThroughService
 import dev.hivens.launcher.SettingsService
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

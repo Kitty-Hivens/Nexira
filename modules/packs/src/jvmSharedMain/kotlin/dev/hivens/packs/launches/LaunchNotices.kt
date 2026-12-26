@@ -128,7 +128,7 @@ internal class LaunchNotices(
     private fun Strings.reasonOf(reason: LaunchError): String = when (reason) {
         is LaunchError.ExitCode -> text("notifReasonExitCode", reason.code)
         is LaunchError.Internal -> reason.message.ifBlank { null }?.let { text("notifReasonInternalDetail", it) } ?: text("notifReasonInternal")
-        is LaunchError.MissingAuthProvider -> text("notifReasonMissingAuthProvider", reason.providerKey)
+        is LaunchError.MissingAuthProvider -> text("notifReasonMissingAuthProvider", reason.providerName, reason.licence)
         is LaunchError.InstanceBusy -> text("notifReasonInstanceBusy")
         LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
         LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")

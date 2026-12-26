@@ -6,7 +6,6 @@ import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
-import dev.hivens.auth.AccountStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.releasingFace
@@ -40,7 +39,8 @@ import java.util.concurrent.ConcurrentHashMap
 class AccountDirectory(
     private val accounts: AccountStore,
     private val settings: ISettingsService,
-    private val host: AccountsHost,
+    /** Saves a choice of the person's, its first argument naming it for the log. */
+    private val save: (what: String, write: () -> Unit) -> Unit,
     private val scope: CoroutineScope,
 ) {
     private val _accounts = MutableStateFlow<List<AccountView>?>(null)
@@ -167,7 +167,7 @@ class AccountDirectory(
         _remember.value = value
         // The choice outlives the form, so it is saved on the flip rather than at a
         // sign-in: a person who unticks and leaves without signing in has made it.
-        host.persist("remember me") {
+        save("remember me") {
             settings.updateSettings { it.copy(saveCredentials = value) }
             // As with the face: a read already under way shows the choice before this one.
             refresh()
@@ -176,7 +176,8 @@ class AccountDirectory(
 
     /**
      * Removes the active account of [request]'s provider, lets go of the face choice that
-     * named the provider where it has no other, and signs [session] in as the face that is left. Where the store gives
+     * named the provider where it has no other, and signs [session] in as the face that is left where the launcher was
+     * signed in as the one removed. Where the store gives
      * no face for what is left, the launcher stays signed in as it was and the outcome
      * says so, for whoever asked to put the sign-out question to the person: nothing
      * else is cleared without their word. A removal asked for while one of the same
@@ -188,14 +189,18 @@ class AccountDirectory(
         _removals.update { it + (provider to RemovalView(request.ticket, RemovalOutcome.Removing)) }
         inTurn {
             val outcome = try {
+                val removed = withContext(Dispatchers.IO) { accounts.listAccounts().firstOrNull { it.providerId == provider } }
+                val playing = removed == null || session.signedIn(provider)?.session?.accountId == removed.accountId
                 val face = withContext(Dispatchers.IO) {
-                    accounts.listAccounts().firstOrNull { it.providerId == provider }
-                        ?.let { accounts.removeAccount(it.providerId, it.accountId) }
+                    removed?.let { accounts.removeAccount(it.providerId, it.accountId) }
                     // The face choice goes with the last account of the provider it named.
                     if (accounts.listAccounts().none { it.providerId == provider }) settings.updateSettings { it.releasingFace(provider) }
                     faceSession()?.let { it to session.providerOf(it) }
                 }
-                if (face != null) {
+                if (!playing) {
+                    // Whoever the launcher is signed in as stays, or nobody where nobody was.
+                    RemovalOutcome.Moved
+                } else if (face != null) {
                     session.signIn(face.first, face.second)
                     RemovalOutcome.Moved
                 } else {

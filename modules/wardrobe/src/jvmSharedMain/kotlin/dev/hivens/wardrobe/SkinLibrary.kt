@@ -15,7 +15,7 @@ import java.util.stream.Collectors
  * Local, on-disk skin library: user-imported skin PNGs plus a small index.
  * Skins live at `<dir>/<id>.png`; `<dir>/library.json` holds the non-pixel
  * metadata. Provider-agnostic -- the wardrobe applies a chosen skin to whichever
- * account is targeted (SmartyCraft or Mojang upload) from the stored file, so the
+ * account is targeted (whichever service takes the upload) from the stored file, so the
  * library never talks to a server itself.
  *
  * Tolerant of a deleted png behind a live index entry ([bytes] returns null).

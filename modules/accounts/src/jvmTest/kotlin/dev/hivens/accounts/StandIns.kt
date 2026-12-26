@@ -1,13 +1,10 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.AccountStore
 import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.accounts.provider.api.RefreshableAuthProvider
-import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
@@ -77,14 +74,15 @@ internal class MemorySettings(initial: SettingsData = SettingsData()) : ISetting
     override fun updateSettings(transform: (SettingsData) -> SettingsData): SettingsData = transform(current).also { current = it }
 }
 
-/** A host that keeps what it was told. */
-internal class RecordingHost : AccountsHost {
+/** Keeps what it was told and was not taken back. */
+internal class RecordingTroubles : AccountTroubles {
     val failed = CopyOnWriteArrayList<AccountTrouble>()
     override fun failed(trouble: AccountTrouble, cause: Throwable) {
         failed += trouble
     }
-    override fun cleared(trouble: AccountTrouble) = Unit
-    override fun persist(what: String, write: () -> Unit) = write()
+    override fun cleared(trouble: AccountTrouble) {
+        failed -= trouble
+    }
 }
 
 /** A provider a name is enough for, giving the session the game derives from the name and no token. */
@@ -93,7 +91,7 @@ internal class NameOnly : NameAuthProvider {
     override val displayName: String = "Offline"
     override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = false)
     override fun named(name: String): SessionData =
-        SessionData(status = AuthStatus.OK, playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
+        SessionData(playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
 }
 
 /**
@@ -106,6 +104,7 @@ internal class ScriptedProvider(
 ) : AuthProvider {
     override val displayName: String = "SmartyCraft"
     override val capabilities = AuthCapabilities(supports2FA = secondFactor)
+    override var reusesSession = false
     val logins = ArrayDeque<Any>()
     val codes = ArrayDeque<Any>()
 

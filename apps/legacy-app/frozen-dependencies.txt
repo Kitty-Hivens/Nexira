@@ -41,7 +41,6 @@
 :modules:video-fetch-api
 :modules:video-fetch
 :modules:video-fetch-ytdlp
-:apps:authlib-agent
 :modules:background-api
 :pages:background-page
 :pages:background-page-api
@@ -55,7 +54,6 @@
 :pages:catalogue-kit
 :pages:catalogue-pack-page
 :pages:catalogue-pack-page-api
-:engine:client-auth
 :engine:client-core
 :engine:client-core-testing
 :engine:client-i18n
@@ -194,6 +192,7 @@
 :pages:project-page-api
 :artifacts:read-only-stores
 :artifacts:settings-files
+:artifacts:declared-modules
 :modules:recovery
 :modules:recovery-api
 :modules:sessions
@@ -233,8 +232,8 @@
 
 # Who a person can sign in with, each a module found on the class path. SmartyCraft answers the balance and the clan
 # of its accounts beside.
-:engine:client-auth-smartycraft
-:engine:client-auth-microsoft
+:modules:accounts-smartycraft
+:modules:accounts-microsoft
 :modules:smartycraft-api
 # The store of the records of installed packs, a provider of the packs API found on the class path. Added with the
 # move of the registry out of the engine, which no longer makes it.

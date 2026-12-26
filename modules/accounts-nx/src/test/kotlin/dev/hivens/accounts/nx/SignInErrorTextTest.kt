@@ -22,13 +22,14 @@ class SignInErrorTextTest {
         val codes = with(SignInError) {
             listOf(
                 EMPTY, UNKNOWN_LOGIN, WRONG_PASSWORD, NOT_ACTIVATED, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED,
-                DECLINED, DEVICE_CODE_EXPIRED, NO_GAME, NO_XBOX_PROFILE, REGION, CHILD_ACCOUNT, UNREACHABLE,
+                DECLINED, DEVICE_CODE_EXPIRED, NO_GAME, NO_PROFILE, REGION, CHILD_ACCOUNT, UNREACHABLE,
             )
         }
         for (language in languages) {
             val s = stringsIn(language)
             val said = codes.map { SignInError(it, "Invalid password").words(s) }
             assertEquals(codes.size, said.toSet().size, "$language: $said")
+            assertTrue("https://service.example" in SignInError(SignInError.NO_PROFILE, page = "https://service.example").words(s), "$language: the page is named where there is one")
             assertTrue(said.none { "Invalid password" in it || it.startsWith("loginError") || it.startsWith("auth2fa") }, "$language: $said")
         }
     }

@@ -43,10 +43,11 @@ sealed class LaunchError {
 
     /**
      * Nobody is signed in with the provider the pack needs. The UI renders a
-     * "sign in with <provider> to play this pack" hint.
-     * [providerKey] is a stable identifier the UI maps to a localized name.
+     * "sign in with <provider> to play this pack" hint out of [providerName],
+     * what the provider calls itself, and of [licence], whether what is wanted
+     * is a licence of the game.
      */
-    data class MissingAuthProvider(val providerKey: String) : LaunchError()
+    data class MissingAuthProvider(val providerKey: String, val providerName: String = providerKey, val licence: Boolean = false) : LaunchError()
 
     /**
      * The instance is in the middle of [work] that rewrites its files. A game started

@@ -1,5 +1,6 @@
 package dev.hivens.console
 
+import dev.hivens.launch.JoinObstacle
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.i18n.api.Translator
@@ -44,6 +45,14 @@ class LaunchLogCollectorTest {
         runBlocking { events.subscriptionCount.first { it > 0 } }
         events.tryEmit(LaunchLogEvent.Launching)
         assertEquals(listOf("console.launching"), lines(1))
+    }
+
+    @Test
+    fun `a join a server will refuse is said by what stands in its way`() {
+        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira.console") }.start(scope)
+        runBlocking { events.subscriptionCount.first { it > 0 } }
+        JoinObstacle.entries.forEach { events.tryEmit(LaunchLogEvent.JoinWillFail(it)) }
+        assertEquals(listOf("console.join.switched.off", "console.join.not.prepared"), lines(2))
     }
 
     @Test

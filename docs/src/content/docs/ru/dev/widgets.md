@@ -95,6 +95,59 @@ dependencies {
 
 Пользоваться дизайн-системой лаунчера вы не обязаны, и пример намеренно ей не пользуется: он объявляет собственную палитру и рисует собственные элементы. Оба пути нормальны.
 
+## Раздел в настройках
+
+То, что человек может менять в вашем модуле, может стоять отдельным разделом в настройках лаунчера. Компилируйтесь с `:pages:settings-page-api`, назовите `nexira.settings.page` в `Nexira-Module-Uses` и принесите `SettingsSectionContribution`:
+
+```kotlin
+class ClockSection : SettingsSectionContribution {
+    override val id = "mymodule.clock.section"
+    override val label = "clock.name"          // ключ в ваших словах, в списке и над разделом
+    override val icon = "schedule"             // имя из Material Symbols
+    override val settings = listOf(ModuleSetting.Toggle("seconds", "clock.seconds", hint = "clock.seconds.hint"))
+    override val values = ClockKeys.Values     // SourceKey<Map<String, String>>, по ключу настройки
+    override val change = ClockKeys.Set        // CommandKey<SettingValue>
+}
+```
+
+Страница рисует для каждой из `settings` переключатель, ползунок или ряд вариантов и сама ничего не хранит. Выбранное лежит в домене настроек вашего модуля: `values` отдаёт его так, как пишет `ModuleValues.encode`, а `change` получает ключ и новое значение. Раздел есть, пока есть модуль.
+
+## Аккаунты сервиса
+
+Через кого можно войти, приносят модули, по одному на сервис. SmartyCraft и Microsoft поставляются двумя такими, а ваш сервис будет третьим рядом с ними. Ни один сервис в лаунчере по имени не назван.
+
+Чтобы принести свой, назовите в манифесте `nexira.accounts.provider` и `nexira.accounts`, компилируйтесь с `:modules:account-provider-api` и реализуйте `AccountProviderContribution`:
+
+```kotlin
+class Example : AccountProviderContribution {
+    override val id = "example.accounts"
+    override val label = "example.name"         // ключ в ваших словах: example.name=Example
+    override val provider = "example"           // так его навсегда называют аккаунты и сборки
+
+    override fun open(services: LevelServices, kept: KeptSessions) = AccountProvider(ExampleSignIn())
+}
+
+class ExampleSignIn : AuthProvider {
+    override val id = "example"
+    override val displayName = "Example"
+    override val capabilities = AuthCapabilities(supports2FA = false)
+
+    override suspend fun login(username: String, password: String): SessionData {
+        val answer = ask(username, password)    // ваш запрос к вашему сервису
+        if (answer.refused) throw AuthException(AuthStatus.WRONG_PASSWORD, "the service refused the password")
+        return SessionData(playerName = answer.name, uuid = answer.uuid, accessToken = answer.token)
+    }
+}
+```
+
+и перечислите его в `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution`. Формы входа предложат его рядом с остальными, полученный аккаунт сохранится вместе с другими, а сборка, которая называет `example`, запустится от него.
+
+Сервис, в который входят по коду на странице, реализует ещё и `DeviceCodeAuthProvider`, а тот, что продлевает сессии, `RefreshableAuthProvider`. `AccountProvider` берёт ещё два ответа: как аккаунт выглядит и как надеть скин. `gameTerms` это то, с чем запускают игру, чтобы ваши серверы приняли сессию, в том числе ваш Java-агент.
+
+Отказ это `AuthStatus`, и лаунчер скажет о нём на языке человека. Сообщение `AuthException` идёт в лог: ответа сервиса в нём быть не должно, потому что в ответе на вход лежит токен.
+
+В `kept` вам отдают сохранённые сессии ваших аккаунтов и ничьих больше. Идентификатор, который принёс вкомпилированный модуль, занят, а из двух модулей с одним идентификатором его держит первый. Аккаунт переживает модуль, с которым пришёл: он остаётся в списке, никем не играет, и его можно удалить.
+
 ## Установка во время работы
 
 ```kotlin

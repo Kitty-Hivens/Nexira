@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// What another module compiles against to open the launcher's settings: its screen and the values it is opened with. Answered
-// by whichever module brings the page.
+// What another module compiles against to open the launcher's settings and to bring a section of its own to them. Answered by
+// whichever module brings the page.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -30,6 +30,20 @@ kotlin {
     }
 
     sourceSets {
+        // The contribution sits here rather than in commonMain: the module contract is the JVM's, Android included.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":kernel:module-api"))
+                api(project(":kernel:scope"))
+            }
+        }
+
         getByName("commonMain") {
             dependencies {
                 api(project(":pages:pages-api"))

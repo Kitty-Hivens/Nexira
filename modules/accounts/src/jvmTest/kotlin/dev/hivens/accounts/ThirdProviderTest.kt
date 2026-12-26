@@ -11,7 +11,6 @@ import dev.hivens.accounts.api.AccountName
 import dev.hivens.accounts.provider.api.AccountProvider
 import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.KeptSessions
 import dev.hivens.accounts.sessions.api.SessionAnswer
@@ -58,7 +57,8 @@ class ThirdProviderTest {
     ) : AccountProviderContribution {
         override val id = "$provider.accounts"
         override val label = "Third"
-        val auth = object : AuthProvider by ScriptedProvider(calledItself, secondFactor = false).also { one -> repeat(4) { one.logins.add(steve) } } {
+        private val scripted = ScriptedProvider(calledItself, secondFactor = false).also { one -> repeat(4) { one.logins.add(steve) } }
+        val auth = object : AuthProvider by scripted {
             override val displayName = "Third"
             override val licensed = true
             override fun gameTerms() = terms
@@ -103,15 +103,15 @@ class ThirdProviderTest {
         assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD)), providersOf(registry))
 
         val settings = MemorySettings()
-        val directory = AccountDirectory(store, settings, RecordingHost(), scope)
-        val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingHost(), scope, directory::refresh)
+        val directory = AccountDirectory(store, settings, { _, write -> write() }, scope)
+        val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope, directory::refresh)
         val signIns = SignIns(registry, store, settings, session, directory, scope)
         await(session.state) { it !is SessionState.Resolving }
         signIns.password(PasswordSignIn("third", "Steve", "secret", remember = true))
         assertEquals("third", assertIs<SessionState.SignedIn>(await(session.state) { it is SessionState.SignedIn }).session.providerKey)
 
         store.byProvider["third"] = steve.copy(cachedPassword = "secret")
-        val launch = LaunchSignIn(store, registry, SessionRenewals(registry), session::signedIn, reuses = { false })
+        val launch = LaunchSignIn(store, registry, SessionRenewals(registry), session::signedIn)
         val played = assertIs<SessionAnswer.Ready>(launch.open("third", "A pack"))
         assertEquals("third-token", played.session.accessToken)
         assertEquals(terms, played.terms)

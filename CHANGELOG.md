@@ -27,7 +27,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Who signs a person in is brought by a module
 
-- `AccountProviderContribution` in `client-auth` is how a module brings a service with accounts: its id, its place among the others, and what signs in, tells the look and dresses. The accounts module takes every one, compiled in or a jar, while the launcher runs as well. The engine made the two providers itself and handed the registry down, so a third needed changes across the engine, the APIs and the screens, and a build without the two did not compile.
+- `AccountProviderContribution` in `account-provider-api` (`nexira.accounts.provider` 1.0, one file) is how a module brings a service with accounts: its id, its place among the others, and what signs in, tells the look and dresses. The accounts module takes every one, compiled in or a jar, while the launcher runs as well. The engine made the two providers itself and handed the registry down, so a third needed changes across the engine, the APIs and the screens, and a build without the two did not compile.
 - SmartyCraft and Microsoft are modules (`nexira.smartycraft`, `nexira.microsoft`) that each assembly names on its runtime class path. Each reads its own file, `server-config.json` and `msa-config.json`, and `client-launcher` knows neither. `AppearancesByProvider` and `SkinUploaders` are gone.
 - A provider is handed the stored sessions of its own accounts and nothing else of the store.
 - `AuthProvider.licensed` says that an account is a licence of the game, and `GameSessions.open` with no provider asks for one. The packs API named Microsoft for it.
@@ -38,6 +38,25 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `wardrobe-api` 3.0: `PlayerRef` always names a provider and is kept by its uuid, or by its name where it has none, whichever service it is. SmartyCraft was the default and was keyed by name. Its cached skins are fetched once more.
 - `smartycraft-api` 1.1 has `PROVIDER`, the key of its accounts.
 - A mirror pack may name any provider in `auth`. A kind the launcher did not know was read as a pack that names nobody.
+- `account-sessions-api` (`nexira.accounts.sessions` 1.0) is who a game is played as: `GameSessions` and `LaunchSessions`. The packs read it and no longer compile against the accounts module. The answer for nobody signed in carries what the provider calls itself and whether its accounts are a licence, and the launch says it without knowing whose name it is.
+- `client-auth` is gone. The store of the accounts, the credentials and the registry of the providers are the accounts module's, which claims `credentials.json` itself and is handed the vault. The providers are `accounts-smartycraft` and `accounts-microsoft`.
+- The Java agent a SmartyCraft server is joined through is carried by its provider's module, on the desktop and on Android. It was among the resources of the old launcher, so an application that took the provider without that launcher started its games without the agent.
+- `GameTerms.joinRefused` is a fact where there was an English sentence, and an agent that could not be unpacked is told the same way. The console says both in the person's language.
+- A sign-in's refusal is an `AuthStatus` that names no service, and may carry the page the person puts it right on. An account with no Xbox profile is told of that way.
+- `ModuleKeys.service` takes an `Offer`: who reads the service besides the module that declared it. What the accounts module keeps a token, a password or a provider in is its own, and the two services a launch reads stand under `nexira.host.auth`. A jar that named `nexira.accounts` was handed all of them.
+- The accounts module posts what went wrong with a sign-in or a sign-out itself, in its own words. `AccountsHost`, which each application answered, is gone.
+- Where no keyring of the system is in use, each sign-in form says before the sign-in that what is kept goes to a file of the launcher's. `AccountKeys.KeptInFile` answers it.
+- `AccountProviderContribution.rank` is the order the providers are offered in and nothing else. Whose account fronts the launcher where the person named nobody goes by `licensed` first.
+- An account whose provider the build does not have can be removed, and its row says why it cannot be played as. Removing an account that is not the one playing leaves whoever is signed in alone.
+- The sign-in form names the provider it signs in to. It was headed "Nexira".
+- The sign-out on the rail keeps its place while nobody is signed in, so the entries beside it do not move.
+- What a person can adjust of SmartyCraft, the agent and keeping one session, is its module's, in `settings/smartycraft.json`, carried over from `settings.json`. The settings page drew it whether or not the build had the provider.
+- `settings-page-api` 2.1: `SettingsSectionContribution`, a section another module brings to the launcher's settings, declared as `ModuleSetting`s and kept by the module. `nx-ui` 2.3: `NxModuleSetting` draws one, for the settings page and for the effects of `decor` alike.
+- `AuthProvider.reusesSession` says whether a stored session is gone with as it is. The accounts module read one switch of SmartyCraft's for every provider.
+- `artifacts/declared-modules` makes the modules of a build from the class path. Mottie had a copy of the old launcher's.
+- Mottie removes an account whose provider it does not have, and says why it cannot be played as.
+- Mottie reads the former `settings.json` as the old launcher does, so a choice made before its module kept it holds there too. `LegacySettingsThroughService` moved to `client-launcher` for both.
+- [Writing an API](docs/src/content/docs/dev/apis.md) says what an API, a provider and any other module are, and what goes into the first.
 
 ### Minecraft 26.3 has a window on a phone
 

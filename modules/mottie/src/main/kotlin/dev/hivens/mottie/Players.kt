@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.scope.rememberScopedCommand
@@ -28,6 +29,15 @@ class Players(private val state: SessionState?, kept: List<AccountView>?, privat
 
     /** Nobody is signed in and nobody is kept, known and not merely not read yet. */
     val nobody: Boolean = state == SessionState.SignedOut && kept?.isEmpty() == true
+
+    /** The active account of each provider, which is the one a removal takes. */
+    private val active: Collection<AccountView> = kept.orEmpty().distinctBy { it.providerKey }
+
+    /**
+     * Whether [account] can only be let go of: its provider is none of [offered], what this build signs in with, null while
+     * that is not known. One at a time, since a removal takes the active account of a provider.
+     */
+    fun leftBehind(account: AccountView, offered: List<ProviderView>?): Boolean = offered != null && offered.none { it.key == account.providerKey } && account in active
 
     /** The kept account that is playing, null for one that was not kept. */
     val playing: AccountView? = session?.let { now -> accounts.find { it.isOf(now) } }

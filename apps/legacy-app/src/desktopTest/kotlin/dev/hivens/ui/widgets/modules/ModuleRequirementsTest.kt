@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
+import dev.hivens.accounts.CredentialsManager
 import dev.hivens.sound.api.SoundApi as ClipsApi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.activity.api.ActivityApi
@@ -160,6 +161,7 @@ class ModuleRequirementsTest {
         assertTrue(VideoFetchModule.CACHE in HandedOver, "the host hands over no folder by the name the fetched videos claim")
         assertTrue(VideoFetchYtDlpModule.TOOLS in HandedOver, "the host hands over no folder by the name yt-dlp claims")
         assertTrue(NoticesModule.HISTORY_FILE in HandedOver, "the host hands over no file by the name the notices claim")
+        assertTrue(CredentialsManager.FILE in HandedOver, "the host hands over no file by the name the accounts claim")
     }
 
     @Test
@@ -175,6 +177,13 @@ class ModuleRequirementsTest {
         val without = CompiledModules.filter { module -> module.contributions.none { it is AccountProviderContribution } }
         assertEquals(2, CompiledModules.size - without.size, "the providers the launcher ships")
         assertEquals(emptyMap(), moduleGraph(without).waiting)
+    }
+
+    /** The first is the form a launcher with no accounts opens on, and Microsoft has yet to approve the application the other signs in as. */
+    @Test
+    fun `SmartyCraft is offered before Microsoft`() {
+        val offered = CompiledModules.flatMap { it.contributions }.filterIsInstance<AccountProviderContribution>().sortedBy { it.rank }
+        assertEquals(listOf("smartycraft", "microsoft"), offered.map { it.provider })
     }
 
     @Test

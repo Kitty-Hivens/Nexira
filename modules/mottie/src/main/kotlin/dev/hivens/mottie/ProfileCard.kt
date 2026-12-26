@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +51,7 @@ import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.SessionView
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -79,7 +82,7 @@ fun ProfileCard(open: Boolean, players: Players, onDismiss: () -> Unit, modifier
                 var adding by remember { mutableStateOf(false) }
                 if (adding || players.nobody) SignIn(onDone = { adding = false }, onBack = { adding = false }.takeIf { !players.nobody })
                 else Playing(players, onAdd = { adding = true })
-                Troubles.standing.collectAsState().value.forEach { Trouble(Words["trouble.$it"]) }
+                rememberScopedSource(NoticesKeys.Board).valueOrNull()?.groups?.collectAsState()?.value.orEmpty().forEach { Trouble(it.latest.title) }
             }
         }
     }
@@ -91,6 +94,7 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val session = players.session
     val playAs = rememberScopedCommand(AccountKeys.PlayAs)
+    val offered = rememberScopedSource(AccountKeys.Providers).valueOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = scheme.primaryContainer, modifier = Modifier.size(104.dp)) {
             Portrait(players.face(players.playing), Modifier.padding(top = 14.dp), 52.dp)
@@ -104,10 +108,11 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
         Text(Words["accounts"], Modifier.padding(start = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall, color = scheme.onSurfaceVariant)
         players.accounts.forEachIndexed { i, account ->
             val here = account == players.playing
+            val absent = offered != null && offered.none { it.key == account.providerKey }
             val top = if (i == 0) 20.dp else 6.dp
             val bottom = if (i == players.accounts.lastIndex) 20.dp else 6.dp
             Surface(
-                onClick = { if (!here) playAs?.invoke(AccountRef(account.providerKey, account.accountId)) },
+                onClick = { if (!here) playAs?.invoke(AccountRef(account.providerKey, account.accountId)) }, enabled = !absent,
                 shape = if (here) RoundedCornerShape(20.dp) else RoundedCornerShape(top, top, bottom, bottom),
                 color = if (here) scheme.secondaryContainer else scheme.surfaceContainerHighest,
             ) {
@@ -117,9 +122,13 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
                     }
                     Column(Modifier.weight(1f)) {
                         Text(account.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(serviceOf(account.providerKey), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        Text(
+                            if (absent) "${account.providerKey}, ${Words["account.absent"]}" else serviceOf(account.providerKey),
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                        )
                     }
                     if (here) Icon("check_circle", tint = scheme.primary)
+                    if (players.leftBehind(account, offered)) Forget(account)
                 }
             }
         }
@@ -132,6 +141,22 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
 
 /** Whether leaving [session] leaves nobody: it goes by the account and not by its provider, which may have others. */
 internal fun isLast(session: SessionView, accounts: List<AccountView>): Boolean = accounts.all { it.isOf(session) }
+
+/** Letting go of an account whose provider this build does not have, asked first. Whoever is playing plays on. */
+@Composable
+private fun Forget(account: AccountView) {
+    val remove = rememberScopedCommand(AccountKeys.RemoveAccount) ?: return
+    var asking by remember(account.accountId) { mutableStateOf(false) }
+    IconButton(onClick = { asking = true }, shapes = IconButtonDefaults.shapes()) { Icon("person_remove") }
+    if (asking) Ask(
+        "person_remove", Words["forget.title"], Words["forget.yes"], line = "${account.name}, ${account.providerKey}. ${Words["forget.line"]}",
+        onNo = { asking = false },
+        onYes = {
+            asking = false
+            remove(AccountRemoval(account.providerKey, UUID.randomUUID().toString()))
+        },
+    )
+}
 
 /** Leaving the account that is playing, asked first. */
 @Composable

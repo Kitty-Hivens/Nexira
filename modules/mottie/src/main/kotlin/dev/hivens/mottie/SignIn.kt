@@ -71,8 +71,8 @@ internal fun ways(providers: List<ProviderView>): List<ProviderView> =
 internal fun SignInError.line(provider: String): String = when (code) {
     SignInError.EMPTY, SignInError.UNKNOWN_LOGIN, SignInError.WRONG_PASSWORD, SignInError.NOT_ACTIVATED,
     SignInError.WRONG_CODE, SignInError.SECOND_FACTOR_EXPIRED, SignInError.SECOND_FACTOR_UNSUPPORTED,
-    SignInError.DECLINED, SignInError.DEVICE_CODE_EXPIRED, SignInError.NO_GAME, SignInError.NO_XBOX_PROFILE, SignInError.REGION, SignInError.CHILD_ACCOUNT,
-    SignInError.UNREACHABLE, SignInError.UNAVAILABLE -> Words["error.$code"]
+    SignInError.DECLINED, SignInError.DEVICE_CODE_EXPIRED, SignInError.NO_GAME, SignInError.NO_PROFILE, SignInError.REGION, SignInError.CHILD_ACCOUNT,
+    SignInError.UNREACHABLE, SignInError.UNAVAILABLE -> listOfNotNull(Words["error.$code"], page).joinToString(": ")
     SignInError.REJECTED -> listOfNotNull("$provider ${Words["error.rejected"]}", message?.takeIf { it.isNotBlank() }).joinToString(": ")
     else -> listOfNotNull(Words["error.failed"], message?.takeIf { it.isNotBlank() }).joinToString(": ")
 }
@@ -229,6 +229,9 @@ private fun Keep(on: Boolean) {
     Row(Modifier.fillMaxWidth().clip(CircleShape).toggleable(on, role = Role.Switch) { set?.invoke(it) }.padding(start = 12.dp, end = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(Words["signin.keep"], Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(on, onCheckedChange = null)
+    }
+    if (on && rememberScopedSource(AccountKeys.KeptInFile).valueOrNull() == true) {
+        Text(Words["signin.file"], Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

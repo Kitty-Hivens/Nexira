@@ -87,6 +87,9 @@ class AccountCardRenderTest {
         account("smartycraft", "Steve"), account("smartycraft", "Alex"), account("smartycraft", "ANameOfSixteenCh"),
         account("microsoft", "Notch"),
     )
+
+    /** Kept by a build that carried its provider. */
+    private val orphan = account("elsewhere", "Far")
     private val playing = SessionState.SignedIn(SessionView("Steve", "id-Steve", "smartycraft", offline = false))
 
     /** A whole skin of the ordinary size: a face with eyes and a fringe, in [skin] and [hair], and the clothes in [shirt]. */
@@ -121,12 +124,13 @@ class AccountCardRenderTest {
     /** A window over the accounts of one state. */
     private class Window(val sources: SourceRegistry, val commands: CommandRegistry, val level: LevelScope)
 
-    private fun window(kept: List<AccountView>, flows: Map<String, SignInFlow>): Window {
+    private fun window(kept: List<AccountView>, flows: Map<String, SignInFlow>, inFile: Boolean): Window {
         val sources = SourceRegistry().apply {
             register(AccountKeys.Accounts, flowSource(MutableStateFlow<List<AccountView>?>(kept)))
             register(AccountKeys.Providers, flowSource(MutableStateFlow(providers)))
             register(AccountKeys.SignIns, flowSource(MutableStateFlow(flows)))
             register(AccountKeys.Remember, flowSource(MutableStateFlow(true)))
+            register(AccountKeys.KeptInFile, flowSource(MutableStateFlow(inFile)))
             register(AccountKeys.Removals, flowSource(MutableStateFlow(emptyMap())))
             register(WardrobeKeys.Players, flowSource(MutableStateFlow(skins)))
             register(WardrobeKeys.Wardrobe, flowSource(MutableStateFlow<WardrobeView?>(WardrobeView(emptyList(), listOf(standard), emptyList()))))
@@ -146,7 +150,7 @@ class AccountCardRenderTest {
         return Window(sources, commands, LevelScope.app(sources, NoServices, Dispatchers.Unconfined, commands).child(ScopeLevel.Window))
     }
 
-    private class Shown(val state: SessionState, val kept: List<AccountView>, val picked: String? = null, val flows: Map<String, SignInFlow> = emptyMap())
+    private class Shown(val state: SessionState, val kept: List<AccountView>, val picked: String? = null, val flows: Map<String, SignInFlow> = emptyMap(), val inFile: Boolean = false)
 
     private val states = listOf(
         Shown(playing, accounts),
@@ -154,6 +158,7 @@ class AccountCardRenderTest {
         Shown(playing, accounts.take(1), "smartycraft", mapOf("smartycraft" to SignInFlow.Failed(SignInError(SignInError.REJECTED, "Неверный логин или пароль")))),
         Shown(SessionState.SignedOut, emptyList()),
         Shown(playing, accounts.take(1), "microsoft"),
+        Shown(SessionState.SignedOut, listOf(orphan)),
     )
 
     /** The lists and the taller of the forms: what a phone may have no room for. */
@@ -164,7 +169,7 @@ class AccountCardRenderTest {
         name: String, dark: Boolean, states: List<Shown> = this.states, width: Int = 420, tall: Int = 812, wide: Boolean = false, look: @Composable (@Composable () -> Unit) -> Unit = { it() },
     ): List<Int> {
         val heights = IntArray(states.size)
-        val windows = states.map { window(it.kept, it.flows) }
+        val windows = states.map { window(it.kept, it.flows, it.inFile) }
         val scene = TestScene((width + 28) * states.size + 48, tall + 48, density = Density(1f)) {
             CompositionLocalProvider(LocalTranslator provides I18nEngine(null, "ru").apply { take(AccountsNxModule.ID, AccountsNxModule.strings) }.current.value) {
                 NxThemed(Themes.default, dark = dark) {
@@ -198,6 +203,15 @@ class AccountCardRenderTest {
             windows.forEach { it.level.close() }
         }
         return heights.toList()
+    }
+
+    @Test
+    fun `each form says where the sign-in goes where that is not the system's keyring, one with no password as well`() {
+        for (provider in providers) {
+            val forms = listOf(false, true).map { Shown(playing, accounts.take(1), provider.key, inFile = it) }
+            val (keyring, file) = draw("kept-in-file-${provider.key}", dark = true, forms)
+            assertTrue(file > keyring, "nothing more is drawn for ${provider.name}: $file against $keyring")
+        }
     }
 
     @Test

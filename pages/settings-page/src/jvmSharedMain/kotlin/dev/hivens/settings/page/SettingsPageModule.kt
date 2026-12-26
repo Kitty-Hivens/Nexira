@@ -18,6 +18,7 @@ import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenPresentation
 import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.settings.page.api.SettingsPageApi
+import dev.hivens.settings.page.api.SettingsSectionContribution
 import dev.hivens.system.api.SystemApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -74,6 +75,8 @@ object SettingsPageModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
+    // What another module lets be adjusted of its own.
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(SettingsSectionContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(
         SettingsPageKeys,
         // Over the page: a person opens settings, changes what they came for and closes them where they were.

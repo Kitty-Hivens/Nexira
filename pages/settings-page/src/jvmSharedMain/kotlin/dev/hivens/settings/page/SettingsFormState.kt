@@ -25,8 +25,6 @@ class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
     var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
-    var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
-    var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -38,8 +36,6 @@ class SettingsFormState(initial: SettingsData) {
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
-            useNetworkAgent             = useNetworkAgent,
-            experimentalReuseSession    = experimentalReuseSession,
         )
     }
 }

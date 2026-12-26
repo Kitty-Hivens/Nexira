@@ -1,18 +1,20 @@
 # accounts
 
-Answers [`accounts-api`](../accounts-api/README.md): signs in, signs the stored account in at the start, keeps which account is active and sends skins. It draws nothing.
+Answers [`accounts-api`](../accounts-api/README.md): keeps the accounts, signs in, signs the stored account in at the start, keeps which account is active and sends skins. It answers [`account-sessions-api`](../account-sessions-api/README.md) as well, which a launch reads, and takes what is brought by [`account-provider-api`](../account-provider-api/README.md). It draws nothing.
 
 ## Putting it into an assembly
 
-Bring `AccountsModule` in like any other compiled module. It needs `nexira.host.auth`, and takes these from the services:
+Bring `AccountsModule` in like any other compiled module. It takes these from the services:
 
-| Name               | Why                                                                            |
-|--------------------|--------------------------------------------------------------------------------|
-| `AccountStore`     | Required. Where the accounts and their secrets are kept.                       |
-| `ISettingsService` | Required. The person's choices.                                                |
-| `AccountsHost`     | Optional. Says out loud what went wrong. Without it that goes to the log only. |
+| Name               | Why                                                                                                                |
+|--------------------|--------------------------------------------------------------------------------------------------------------------|
+| `SecretVault`      | Required, under `nexira.host.auth`. What the secrets are kept in. The host opens it, a keyring being the system's. |
+| `HostFiles`        | Required. `credentials.json`, the list of the accounts, which the module claims.                                   |
+| `ISettingsService` | Required. The person's choices.                                                                                    |
 
-Who a person can sign in with is not a service. Each provider is a module of its own that carries an `AccountProviderContribution` ([`client-auth`](../../engine/client-auth/README.md) shows how to write one), and this module takes every one the host has. A build without any lists no providers and still starts.
+What went wrong is posted on the notices' board, in the module's own words, and goes to the log only where nothing keeps notices.
+
+Who a person can sign in with is not a service. Each provider is a module of its own that carries an `AccountProviderContribution` ([`account-provider-api`](../account-provider-api/README.md) shows how to write one), and this module takes every one the host has. A build without any lists no providers and still starts.
 
 ## What to know
 
@@ -22,4 +24,7 @@ Who a person can sign in with is not a service. Each provider is a module of its
 - **A launch signs its account in anew.** `LaunchSignIn` answers `GameSessions`: one login for each launch, and the code asked for through `AccountKeys.SecondFactor`.
 - **A launch renews what can be renewed.** The session of a `RefreshableAuthProvider` is renewed when its token would not last four hours more, since nothing renews the one a running game was given. `SessionRenewals` does it for the launch and for the start, one at a time. In offline mode nobody is asked.
 - **A sign-in that is not kept is who plays**, before the stored account of the same provider. `SessionStore.signedIn` answers by the provider the sign-in was made with and never by a name.
-- **Tokens leave only through `LaunchSessions` and `GameSessions`.** Neither is part of the API, so only code that compiles against this module or the engine can name them.
+- **Tokens leave only through `LaunchSessions` and `GameSessions`**, which are handed under `nexira.host.auth`. Every other service that holds one is offered to this module alone, so a module that depends on the accounts finds none.
+- **The secrets are in the vault and never in `credentials.json`.** `CredentialsManager` keeps both. Where the vault is a file of the launcher's, `AccountKeys.KeptInFile` says so.
+- **The second factor is of an account.** `markTwoFactor` and `clearTwoFactor` take whose it is, and leave the other accounts of the provider alone.
+- **The first account of a provider is its active one.** `CredentialsManager` keeps that order, and `setActive` changes it.

@@ -4,7 +4,7 @@ import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.Vault
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.VaultTier
-import dev.hivens.auth.LazySecretVault
+import dev.hivens.launcher.vault.LazySecretVault
 import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId

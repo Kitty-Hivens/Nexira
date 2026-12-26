@@ -4,6 +4,7 @@ package dev.hivens.scope
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.ModuleContribution
+import dev.hivens.services.Offer
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsChange
@@ -84,9 +85,19 @@ interface ModuleKeys {
      * read it through [LevelContext.services].
      */
     fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T)
+
+    /**
+     * The same, read by whom [offer] names besides this module, where a service declared without one is offered to every
+     * module that depends on this one ([Offer.Dependents]). One that holds a secret is [Offer.Owner]'s.
+     */
+    fun <T : Any> service(level: ScopeLevel, type: KClass<T>, offer: Offer, make: (ServiceContext) -> T) = service(level, type, make)
 }
 
 /** Declares a service of type [T]. See [ModuleKeys.service]. */
 inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
     service(level, T::class, make)
+
+/** Declares a service of type [T] read by whom [offer] names. See [ModuleKeys.service]. */
+inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, offer: Offer, noinline make: (ServiceContext) -> T) =
+    service(level, T::class, offer, make)
 

@@ -28,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.reflect.KClass
@@ -132,7 +133,16 @@ private class FilesUnder(private val data: Path, id: String, private val claims:
         Files.writeString(file, content)
     }
 
-    override fun write(what: String, block: () -> Unit) = block()
+    override fun write(what: String, block: () -> Unit) {
+        writing.launch { runCatching(block).onFailure { log.warn("Could not save {}", what, it) } }
+    }
 
     override fun newerBuild(file: Path, name: String) = Unit
+
+    private companion object {
+        val log = LoggerFactory.getLogger(FilesUnder::class.java)
+
+        /** One at a time and in the order they were made: two choices turned quickly end as the last of them. */
+        val writing = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
+    }
 }

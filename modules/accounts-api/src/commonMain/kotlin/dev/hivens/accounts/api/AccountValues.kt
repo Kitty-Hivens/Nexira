@@ -91,9 +91,10 @@ sealed interface SignInFlow {
  * Why a sign-in step failed. [code] says it in a word a widget can choose its own
  * text by, one of those below or another a newer build adds. [message] is the
  * provider's own words where there are any, in the provider's language: shown beside a
- * text for [REJECTED], [FAILED] and a code the reader does not know, and not needed for the rest.
+ * text for [REJECTED], [FAILED] and a code the reader does not know, and not needed for the rest. [page] is the address the person puts it right
+ * at, where the provider has one.
  */
-data class SignInError(val code: String, val message: String? = null) {
+data class SignInError(val code: String, val message: String? = null, val page: String? = null) {
     companion object {
         /** A name or a password left blank. */
         const val EMPTY: String = "empty"
@@ -126,8 +127,8 @@ data class SignInError(val code: String, val message: String? = null) {
         /** The account does not own the game. */
         const val NO_GAME: String = "no-game"
 
-        /** The account has no Xbox profile, which the service asks for. */
-        const val NO_XBOX_PROFILE: String = "no-xbox-profile"
+        /** The account lacks a profile the game asks for, which the person makes with the service, at [page] where there is one. */
+        const val NO_PROFILE: String = "no-profile"
 
         /** The provider does not serve the account's region. */
         const val REGION: String = "region"
@@ -167,7 +168,7 @@ data class RemovalView(val ticket: String, val outcome: RemovalOutcome)
 sealed interface RemovalOutcome {
     data object Removing : RemovalOutcome
 
-    /** Removed, and the launcher now fronts the account that was left. */
+    /** Removed, and the launcher fronts the account that is left, or whoever it did where that was another one. */
     data object Moved : RemovalOutcome
 
     /**

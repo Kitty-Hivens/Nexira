@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The launcher's settings: the page with its categories, the appearance, console, SmartyCraft, advanced and
-// diagnostics sections, and the screen widget screen.settings the pages draw it with. It answers the settings page's
+// The launcher's settings: the page with its categories, the appearance, console, advanced and
+// diagnostics sections, the sections other modules bring, and the screen widget screen.settings the pages draw it with. It answers the settings page's
 // API and contributes the screen. It knows the engine (the launcher's settings, where its files are, the diagnostic
 // bundle, all offered by the host or the engine's own), its configuration and the kernel, never the host.
 kotlin {

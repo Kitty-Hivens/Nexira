@@ -5,7 +5,6 @@ import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.sessions.api.SessionAnswer
 import dev.hivens.accounts.provider.api.SessionData
@@ -46,21 +45,19 @@ class LaunchSignInTest {
     private val provider = ScriptedProvider()
     private val renewing = RenewingProvider("renewing")
     private var signedIn: SessionStore.Signed? = null
-    private var reuses = false
     private var offline = false
     private val handedOn = CopyOnWriteArrayList<SessionData>()
     private val registry = AuthProviderRegistry(listOf(provider, DeviceCode, renewing))
     private val signIn = LaunchSignIn(
         store, registry, SessionRenewals(registry) { NOW },
         signedIn = { asked -> signedIn?.takeIf { it.provider == asked } },
-        reuses = { reuses },
         offline = { offline },
         renewed = { _, session -> handedOn += session },
     )
 
     private val stored = SessionData(playerName = "Steve", uuid = "u", accessToken = "old-token", cachedPassword = "secret")
     private val fresh = SessionData(playerName = "Steve", uuid = "u", accessToken = "new-token")
-    private val demand get() = TwoFactorRequiredException("uid-7", "Steve")
+    private val demand get() = TwoFactorRequiredException("uid-7")
 
     private fun opening(): Deferred<SessionAnswer> = scope.async { signIn.open("smartycraft", "Some pack") }
 
@@ -110,7 +107,7 @@ class LaunchSignInTest {
         store.byProvider["smartycraft"] = stored
         provider.logins += demand
         provider.codes += AuthException(AuthStatus.TWO_FACTOR_EXPIRED, "too late")
-        provider.logins += TwoFactorRequiredException("uid-8", "Steve")
+        provider.logins += TwoFactorRequiredException("uid-8")
         provider.codes += fresh.copy(twoFactor = true)
         val opening = opening()
 
@@ -139,11 +136,11 @@ class LaunchSignInTest {
     @Test
     fun `why there is no session is told apart, for a guarded account too`() {
         store.byProvider["smartycraft"] = stored.copy(twoFactor = true)
-        val network = AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true)
+        val network = AuthException(AuthStatus.OTHER, "no route", isNetworkError = true)
         val causes = listOf(
             network to SignInFailure.Unreachable,
-            AuthException(AuthStatus.PASSWORD, "wrong password") to SignInFailure.Rejected,
-            AuthException(AuthStatus.INTERNAL_ERROR, "boom") to SignInFailure.Unknown,
+            AuthException(AuthStatus.WRONG_PASSWORD, "wrong password") to SignInFailure.Rejected,
+            AuthException(AuthStatus.OTHER, "boom") to SignInFailure.Unknown,
             IOException("disk") to SignInFailure.Unknown,
         )
         for ((failure, cause) in causes) {
@@ -194,9 +191,9 @@ class LaunchSignInTest {
 
     @Test
     fun `nobody signed in, nothing to sign in with and no such provider are answers of their own`() {
-        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer())
         store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
-        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer())
         assertEquals(SessionAnswer.NoProvider, runBlocking { signIn.open("elyby", "Some pack") })
         assertTrue(provider.asked.isEmpty())
     }
@@ -223,13 +220,13 @@ class LaunchSignInTest {
     @Test
     fun `who is signed in with another provider is not played as, whatever their name is`() {
         signedIn = SessionStore.Signed(stored, "microsoft", kept = false)
-        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer())
         assertTrue(provider.asked.isEmpty())
     }
 
     @Test
     fun `the session there is goes to the game, where the person chose so, second factor or not`() {
-        reuses = true
+        provider.reusesSession = true
         store.byProvider["smartycraft"] = stored.copy(twoFactor = true)
         assertEquals(SessionAnswer.Ready(stored.copy(twoFactor = true)), opening().answer())
         assertTrue(provider.asked.isEmpty())
@@ -273,7 +270,7 @@ class LaunchSignInTest {
     @Test
     fun `with no network a licence is played as itself, on the token it has`() {
         store.byProvider["renewing"] = licence(-HOUR)
-        renewing.answers += AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true)
+        renewing.answers += AuthException(AuthStatus.OTHER, "no route", isNetworkError = true)
         assertEquals("m", assertIs<SessionAnswer.Ready>(openingLicence().answer()).session.uuid)
         assertEquals(licence(-HOUR, refreshToken = "r+"), store.accountFor("renewing"))
     }
@@ -281,7 +278,7 @@ class LaunchSignInTest {
     @Test
     fun `a renewal that fails leaves the game a token that is still good`() {
         store.byProvider["renewing"] = licence(HOUR)
-        renewing.answers += AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true)
+        renewing.answers += AuthException(AuthStatus.OTHER, "no route", isNetworkError = true)
         assertEquals(licence(HOUR).accessToken, assertIs<SessionAnswer.Ready>(openingLicence().answer()).session.accessToken)
     }
 

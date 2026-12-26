@@ -82,6 +82,8 @@ include(":artifacts:no-local-network")
 include(":artifacts:read-only-stores")
 // The files the modules' settings domains are kept in, which every application answers alike.
 include(":artifacts:settings-files")
+// The modules an application was built with, read off the class path, which every application does alike.
+include(":artifacts:declared-modules")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
 include(":artifacts:file-manifest")
@@ -133,12 +135,6 @@ include(":engine:client-core")
 include(":engine:client-core-testing")
 // A render of a component in one theme, for the tests that draw with :nx-ui.
 include(":ui:nx-ui-testing")
-// Auth seam carved out of the launcher god-module: :client-auth holds the
-// provider-agnostic AuthProvider SPI, :client-auth-smartycraft the SmartyCraft impl,
-// :client-auth-microsoft the Microsoft (MSA device-code) impl.
-include(":engine:client-auth")
-include(":engine:client-auth-smartycraft")
-include(":engine:client-auth-microsoft")
 include(":engine:pack-apply")
 include(":engine:pack-content")
 include(":engine:pack-scan")
@@ -404,6 +400,11 @@ include(":modules:account-provider-api")
 include(":modules:account-sessions-api")
 include(":modules:smartycraft-api")
 include(":modules:accounts")
+// Who a person can sign in with, each a module over :modules:account-provider-api, and what a game joins a server of
+// the first with.
+include(":modules:accounts-smartycraft")
+include(":modules:accounts-smartycraft-agent")
+include(":modules:accounts-microsoft")
 include(":modules:wardrobe-api")
 include(":modules:wardrobe")
 // The catalogue module: the keys a widget reads and fires to search the pack sources and
@@ -544,4 +545,3 @@ include(":look:sound-nx")
 include(":look:preview-api")
 include(":look:preview")
 include(":apps:profiler-agent")
-include(":apps:authlib-agent")

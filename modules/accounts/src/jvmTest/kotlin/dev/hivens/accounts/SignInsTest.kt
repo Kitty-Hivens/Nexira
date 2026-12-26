@@ -10,7 +10,6 @@ import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.accounts.provider.api.AuthStatus
@@ -49,12 +48,12 @@ class SignInsTest {
     private inner class Accounts(settings: SettingsData = SettingsData()) {
         val store = MemoryAccounts()
         val settings = MemorySettings(settings)
-        val host = RecordingHost()
+        val troubles = RecordingTroubles()
         val provider = ScriptedProvider()
         val registry = AuthProviderRegistry(listOf(provider, RenewingProvider(), NameOnly()))
-        val directory = AccountDirectory(store, this.settings, host, scope)
+        val directory = AccountDirectory(store, this.settings, { _, write -> write() }, scope)
         val session = SessionStore(
-            store, this.settings, registry, SessionRenewals(registry), host, scope, directory::refresh,
+            store, this.settings, registry, SessionRenewals(registry), troubles, scope, directory::refresh,
         )
         val signIns = SignIns(
             registry  = registry,
@@ -152,7 +151,7 @@ class SignInsTest {
         renewing.answers += stored.copy(accessToken = "fresh", refreshToken = "r+")
         val registry = AuthProviderRegistry(listOf(ScriptedProvider(), renewing))
         val session = SessionStore(
-            store, MemorySettings(), registry, SessionRenewals(registry), RecordingHost(), scope,
+            store, MemorySettings(), registry, SessionRenewals(registry), RecordingTroubles(), scope,
         )
         await(session.state, "the start") { it is SessionState.SignedIn }
         assertEquals("fresh", session.signedIn("microsoft")?.session?.accessToken)
@@ -190,11 +189,11 @@ class SignInsTest {
     @Test
     fun `a refusal says why in a word, with the provider's own words beside it`() {
         val refusals = listOf(
-            AuthException(AuthStatus.PASSWORD, "API: Wrong password") to SignInError(SignInError.WRONG_PASSWORD, "Wrong password"),
-            AuthException(AuthStatus.BAD_LOGIN, "User not found") to SignInError(SignInError.UNKNOWN_LOGIN, "User not found"),
-            AuthException(AuthStatus.ACTIVE, "Not activated") to SignInError(SignInError.NOT_ACTIVATED, "Not activated"),
-            AuthException(AuthStatus.INTERNAL_ERROR, "Virtual account") to SignInError(SignInError.REJECTED, "Virtual account"),
-            AuthException(AuthStatus.INTERNAL_ERROR, "no route", isNetworkError = true) to SignInError(SignInError.UNREACHABLE, "no route"),
+            AuthException(AuthStatus.WRONG_PASSWORD, "API: Wrong password") to SignInError(SignInError.WRONG_PASSWORD, "Wrong password"),
+            AuthException(AuthStatus.UNKNOWN_LOGIN, "User not found") to SignInError(SignInError.UNKNOWN_LOGIN, "User not found"),
+            AuthException(AuthStatus.NOT_ACTIVATED, "Not activated") to SignInError(SignInError.NOT_ACTIVATED, "Not activated"),
+            AuthException(AuthStatus.OTHER, "Virtual account") to SignInError(SignInError.REJECTED, "Virtual account"),
+            AuthException(AuthStatus.OTHER, "no route", isNetworkError = true) to SignInError(SignInError.UNREACHABLE, "no route"),
             IllegalStateException("boom") to SignInError(SignInError.FAILED, "boom"),
         )
         for ((failure, error) in refusals) {
@@ -209,14 +208,14 @@ class SignInsTest {
 
     @Test
     fun `a line for the log carries a refusal's words and none of a failure nobody foresaw`() {
-        assertEquals("PASSWORD (Invalid password)", signInLineOf(AuthException(AuthStatus.PASSWORD, "Invalid password")))
+        assertEquals("WRONG_PASSWORD (Invalid password)", signInLineOf(AuthException(AuthStatus.WRONG_PASSWORD, "Invalid password")))
         assertEquals("IllegalStateException", signInLineOf(IllegalStateException("JSON input: {token: abc}")))
     }
 
     @Test
     fun `a second factor is asked for, a wrong code says so, and the right one signs in`() {
         val accounts = Accounts()
-        accounts.provider.logins += TwoFactorRequiredException("uid-1", "Steve")
+        accounts.provider.logins += TwoFactorRequiredException("uid-1")
         accounts.provider.codes += AuthException(AuthStatus.WRONG_CODE, "wrong")
         accounts.provider.codes += steve.copy(twoFactor = true)
         accounts.password("Steve", "secret")
@@ -237,7 +236,7 @@ class SignInsTest {
     @Test
     fun `a second factor the provider let lapse sends the form back to the start`() {
         val accounts = Accounts()
-        accounts.provider.logins += TwoFactorRequiredException("uid-1", "Steve")
+        accounts.provider.logins += TwoFactorRequiredException("uid-1")
         accounts.provider.codes += AuthException(AuthStatus.TWO_FACTOR_EXPIRED, "expired")
         accounts.password("Steve", "secret")
         await(accounts.signIns.flows, "the question") { it["smartycraft"] is SignInFlow.SecondFactor }
@@ -253,7 +252,7 @@ class SignInsTest {
     fun `a provider that cannot answer a second factor says so instead of asking`() {
         val accounts = Accounts()
         val plain = ScriptedProvider(secondFactor = false)
-        plain.logins += TwoFactorRequiredException("uid-1", "Steve")
+        plain.logins += TwoFactorRequiredException("uid-1")
         val signIns = SignIns(
             AuthProviderRegistry(listOf(plain)), accounts.store, accounts.settings,
             accounts.session, accounts.directory, scope,
@@ -267,7 +266,7 @@ class SignInsTest {
     @Test
     fun `cancelling a sign-in forgets how it ended`() {
         val accounts = Accounts()
-        accounts.provider.logins += TwoFactorRequiredException("uid-1", "Steve")
+        accounts.provider.logins += TwoFactorRequiredException("uid-1")
         accounts.password("Steve", "secret")
         await(accounts.signIns.flows, "the question") { it["smartycraft"] is SignInFlow.SecondFactor }
         accounts.signIns.cancel("smartycraft")
@@ -297,6 +296,23 @@ class SignInsTest {
         assertEquals("Steve", accounts.session.state.value.name())
         assertNull(accounts.settings.current.preferredFaceProvider, "the face choice went with the account it named")
         await(accounts.directory.list, "the list read again") { it?.map { a -> a.providerKey } == listOf("smartycraft") }
+    }
+
+    /** Its provider fronts nothing, so there is no face to move to, and asking to sign out of everything would be wrong. */
+    @Test
+    fun `an account of a provider this build does not carry is removed and nobody else is touched`() {
+        val accounts = Accounts()
+        accounts.store.byProvider["elsewhere"] = SessionData(playerName = "Far", accessToken = "token-token-token")
+        accounts.directory.remove(AccountRemoval("elsewhere", "t4"), accounts.session)
+        await(accounts.directory.removals, "the removal") { it["elsewhere"] == RemovalView("t4", RemovalOutcome.Moved) }
+        assertTrue(accounts.store.byProvider.isEmpty())
+        assertIs<SessionState.SignedOut>(accounts.session.state.value)
+
+        accounts.store.byProvider["elsewhere"] = SessionData(playerName = "Far", accessToken = "token-token-token")
+        accounts.session.signIn(steve, "smartycraft", kept = false)
+        accounts.directory.remove(AccountRemoval("elsewhere", "t5"), accounts.session)
+        await(accounts.directory.removals, "the removal") { it["elsewhere"] == RemovalView("t5", RemovalOutcome.Moved) }
+        assertEquals("Steve", accounts.session.state.value.name(), "who is signed in stays, kept or not")
     }
 
     @Test

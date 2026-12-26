@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.Snapshot
@@ -55,7 +54,7 @@ private val COMPACT_BELOW = 600.dp
 
 /**
  * Settings orchestrator: form state, persistence, the "saved" banner,
- * and the [SettingsCategory] routing of the right pane. Sections live
+ * and the [SettingsEntry] routing of the right pane. Sections live
  * in their per-domain files in this package.
  */
 @Composable
@@ -77,11 +76,10 @@ fun SettingsScreen(
 
     val initialSettings = remember { settingsService.getSettings() }
     val form            = remember { SettingsFormState(initialSettings) }
-    // Saved by name rather than ordinal: an ordinal would quietly point somewhere
-    // else the first time the enum is reordered.
-    var selectedCategory by rememberSaveable(
-        stateSaver = Saver(save = { it.name }, restore = { SettingsCategory.valueOf(it) }),
-    ) { mutableStateOf(SettingsCategory.Appearance) }
+    val entries = entriesWith(rememberScopedSource(SettingsSectionsSource).valueOrNull().orEmpty())
+    var selected by rememberSaveable { mutableStateOf(SettingsCategory.Appearance.name) }
+    // A section goes with its module, and the page is then on its first category.
+    val current = entries.firstOrNull { it.id == selected } ?: entries.first()
 
     val sectionRetention = rememberSaveableStateHolder()
 
@@ -112,20 +110,22 @@ fun SettingsScreen(
             Row(Modifier.fillMaxSize().padding(16.dp)) {
                 if (!compact) {
                     SettingsCategoryNav(
-                        current  = selectedCategory,
-                        onSelect = { selectedCategory = it },
+                        entries  = entries,
+                        current  = current,
+                        onSelect = { selected = it.id },
                     )
                 }
                 // One scroll state per category, so a category opens at its top.
                 // Shared, it survived the switch: reading the bottom of Console
                 // and clicking Advanced landed part-way down a page that had
                 // never been scrolled.
-                val categoryScroll = remember(selectedCategory) { ScrollState(0) }
+                val categoryScroll = remember(current.id) { ScrollState(0) }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (compact) {
                     SettingsCategoryChips(
-                        current  = selectedCategory,
-                        onSelect = { selectedCategory = it },
+                        entries  = entries,
+                        current  = current,
+                        onSelect = { selected = it.id },
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
                 }
@@ -142,8 +142,8 @@ fun SettingsScreen(
                     // filled-in field -- outlives a look at a neighbouring category.
                     // The scroll above is deliberately NOT in here: a category opens
                     // at its top, which is the whole point of keying it per category.
-                    sectionRetention.SaveableStateProvider(selectedCategory.name) {
-                    when (selectedCategory) {
+                    sectionRetention.SaveableStateProvider(current.id) {
+                    if (current is SettingsEntry.Brought) BroughtSection(current.section) else when ((current as SettingsEntry.Own).category) {
                         SettingsCategory.Appearance -> AppearanceSection(
                             instance                     = instance,
                             form                         = form,
@@ -154,10 +154,6 @@ fun SettingsScreen(
                             onLanguageChanged            = onLanguageChanged,
                         )
                         SettingsCategory.Console -> ConsoleSection()
-                        SettingsCategory.Smarty -> SmartySection(
-                            form = form,
-                            save = ::save,
-                        )
                         SettingsCategory.Advanced -> AdvancedSection(
                             paths = paths,
                             form  = form,

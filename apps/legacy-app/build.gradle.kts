@@ -113,11 +113,11 @@ kotlin {
                 implementation(project(":artifacts:pictures"))
                 implementation(project(":artifacts:read-only-stores"))
                 implementation(project(":artifacts:settings-files"))
+                implementation(project(":artifacts:declared-modules"))
                 implementation(project(":artifacts:transfers"))
-                implementation(project(":engine:client-auth"))
                 // Who a person can sign in with, each a module found on the class path. Nothing here names one.
-                runtimeOnly(project(":engine:client-auth-smartycraft"))
-                runtimeOnly(project(":engine:client-auth-microsoft"))
+                runtimeOnly(project(":modules:accounts-smartycraft"))
+                runtimeOnly(project(":modules:accounts-microsoft"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-launcher"))
@@ -125,7 +125,9 @@ kotlin {
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(project(":look:manager-api"))
-                implementation(project(":modules:accounts"))
+                // The accounts, found on the class path like every module, and what the host opens for them to keep secrets in.
+                runtimeOnly(project(":modules:accounts"))
+                implementation(libs.libvault.core)
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:accounts-nx"))
                 implementation(project(":modules:activity-api"))
@@ -273,8 +275,6 @@ kotlin {
                 // The phone's own picker of files.
                 runtimeOnly(project(":modules:file-picker-android"))
             }
-            // A SmartyCraft-bound pack joins through the authlib-redirect agent on a phone too, see the agent block below
-            resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
         }
 
         val desktopMain = getByName("desktopMain") {
@@ -367,14 +367,13 @@ kotlin {
             }
         }
 
-        // The agent jars ship as OPAQUE resources under /runtime/, NOT compile
-        // dependencies: an agent jar carries its own Premain-Class manifest and must
+        // The profiler agent ships as an OPAQUE resource under /runtime/, NOT a compile
+        // dependency: an agent jar carries its own Premain-Class manifest and must
         // stay a self-contained jar, not be merged into the app classpath.
-        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling), and the
-        // SmartyCraft provider /runtime/authlib-agent.jar, at runtime. The bundle* tasks (below) fill these
-        // generated dirs; every *ProcessResources task depends on them.
+        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling) at runtime.
+        // The bundleProfilerAgent task (below) fills this generated dir, and every
+        // *ProcessResources task depends on it.
         desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/profilerAgent"))
-        desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
 
         // First UI-side test source set. Compose-MP auto-creates the
         // task `desktopTest`; explicit source-set wiring lets the
@@ -431,6 +430,7 @@ kotlin {
                 implementation(project(":look:type-api"))
                 implementation(project(":look:type-nx"))
                 implementation(project(":modules:media-api"))
+                implementation(project(":modules:accounts"))
                 implementation(project(":modules:app-notices"))
                 implementation(project(":modules:backgrounds"))
                 implementation(project(":modules:boot-screen"))
@@ -979,20 +979,8 @@ val bundleProfilerAgent = tasks.register<Copy>("bundleProfilerAgent") {
     from(project(":apps:profiler-agent").tasks.named("jar")) { rename { "profiler-agent.jar" } }
     into(layout.buildDirectory.dir("generated/profilerAgent/runtime"))
 }
-
-// Same staging for the authlib-redirect agent (separate generated dir / stable
-// name, under which the SmartyCraft provider reads it).
-val bundleAuthlibAgent = tasks.register<Copy>("bundleAuthlibAgent") {
-    from(project(":apps:authlib-agent").tasks.named("jar")) { rename { "authlib-agent.jar" } }
-    into(layout.buildDirectory.dir("generated/authlibAgent/runtime"))
-}
 tasks.matching { it.name.endsWith("ProcessResources") }.configureEach {
-    dependsOn(bundleProfilerAgent, bundleAuthlibAgent)
-}
-// The Android library collects its Java resources in tasks of its own (mergeAndroidMainJavaResource,
-// compressAndroidMainJavaRes), which the name match above does not reach.
-tasks.matching { it.name.contains("AndroidMainJavaRes") }.configureEach {
-    dependsOn(bundleAuthlibAgent)
+    dependsOn(bundleProfilerAgent)
 }
 
 // Portable ZIP packaging lives in the build_release workflow's

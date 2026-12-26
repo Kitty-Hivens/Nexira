@@ -30,6 +30,7 @@ object AccountKeys {
     const val PROVIDERS_ID: String = "accounts.providers"
     const val FACE_ID: String = "accounts.face"
     const val REMEMBER_ID: String = "accounts.remember"
+    const val KEPT_IN_FILE_ID: String = "accounts.remember.inFile"
     const val SIGN_INS_ID: String = "accounts.signIns"
     const val SECOND_FACTOR_ID: String = "accounts.secondFactor"
     const val SKIN_UPLOADS_ID: String = "accounts.skin.uploads"
@@ -74,6 +75,13 @@ object AccountKeys {
 
     /** Whether a sign-in keeps its account for the next start, as the person last chose. Changed through [SetRemember]. */
     val Remember: SourceKey<Boolean> = SourceKey(REMEMBER_ID)
+
+    /**
+     * Whether what a sign-in keeps, a password or a token, goes to an encrypted file of the launcher's, which another
+     * program of the person's could open, because no keyring of the system is in use. False until that is known. Say so
+     * wherever a sign-in is offered that is going to be kept.
+     */
+    val KeptInFile: SourceKey<Boolean> = SourceKey(KEPT_IN_FILE_ID)
 
     /** The sign-ins under way or failed, by provider key. A provider with none is absent. */
     val SignIns: SourceKey<Map<String, SignInFlow>> = SourceKey(SIGN_INS_ID)

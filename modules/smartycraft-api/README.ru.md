@@ -29,4 +29,4 @@ standings[account.uuid]?.let { BalanceCard(it.balance) }
 
 ## Кто отвечает
 
-[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.smartycraft=1.1`.
+[`accounts-smartycraft`](../accounts-smartycraft/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.smartycraft=1.1`.

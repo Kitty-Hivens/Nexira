@@ -62,7 +62,7 @@ private val CodeDigits = InputTransformation.byValue { _, proposed -> codeDigits
 private fun codeDigits(text: CharSequence): String = text.filter { it in '0'..'9' }.take(CODE_LENGTH).toString()
 
 /**
- * Six-digit TOTP prompt for the second factor of the SmartyCraft login.
+ * Six-digit TOTP prompt for the second factor of a sign-in.
  *
  * Pure presentation: filters input to digits only, caps at [CODE_LENGTH], surfaces
  * an inline error string supplied by the caller, disables the submit button until

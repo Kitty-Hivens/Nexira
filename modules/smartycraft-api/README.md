@@ -29,4 +29,4 @@ standings[account.uuid]?.let { BalanceCard(it.balance) }
 
 ## What answers it
 
-[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.md). A module outside this tree names the API in its manifest as `nexira.smartycraft=1.1`.
+[`accounts-smartycraft`](../accounts-smartycraft/README.md). A module outside this tree names the API in its manifest as `nexira.smartycraft=1.1`.

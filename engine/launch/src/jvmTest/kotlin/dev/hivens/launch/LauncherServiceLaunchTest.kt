@@ -6,6 +6,8 @@ import dev.hivens.machine.SystemMemory
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
+import dev.hivens.accounts.provider.api.GameAgent
+import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
@@ -38,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -134,11 +137,13 @@ class LauncherServiceLaunchTest {
         host: FakeHost,
         resolved: ResolvedRuntime = this.resolved,
         profiles: ProfilerProfileStore = mockk(relaxed = true),
+        unpacked: Path? = null,
     ): LauncherService {
         val provisioner = mockk<RuntimeProvisioner>()
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
         val agents = mockk<AgentExtractor>(relaxed = true)
         every { agents.ensureProfilerAgent() } returns null
+        every { agents.ensure(any()) } returns unpacked
         return LauncherService(
             host = host,
             envPreparer = mockk<EnvironmentPreparer>(relaxed = true),
@@ -158,12 +163,15 @@ class LauncherServiceLaunchTest {
         manifest: CachedManifestSnapshot = this@LauncherServiceLaunchTest.manifest,
         said: MutableList<String> = mutableListOf(),
         adaptive: Boolean = false,
+        terms: GameTerms = GameTerms(),
+        token: String = this@LauncherServiceLaunchTest.token,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
         runtime = runtime,
         clientRootPath = clientRoot,
         adaptiveEnabled = adaptive,
+        terms = terms,
         seal = seal,
         displayName = "Test pack",
         onLog = { line, _ -> said += line },
@@ -236,6 +244,19 @@ class LauncherServiceLaunchTest {
         assertTrue("-XX:+ZGenerational" !in startedWith(25))
         assertTrue("-XX:+ZGenerational" in startedWith(21), "the Java of the instance itself has it, whatever its pack asked for")
         assertTrue("-XX:+ZGenerational" in startedWith(null), "one that cannot be told is left what was typed for it")
+    }
+
+    @Test
+    fun `a join that will be refused is told by what stands in its way, and only where there is a token to join by`() = runTest {
+        val agent = GameTerms(agents = listOf(GameAgent("theirs", "host=example.invalid") { null }))
+        suspend fun obstacle(terms: GameTerms, unpacked: Path? = null, token: String = this@LauncherServiceLaunchTest.token) =
+            assertIs<SpawnResult.Started>(service(FakeHost(), unpacked = unpacked).launch(terms = terms, token = token)).joinObstacle
+
+        assertNull(obstacle(GameTerms()))
+        assertNull(obstacle(agent, unpacked = root.resolve("theirs.jar")))
+        assertEquals(JoinObstacle.NotPrepared, obstacle(agent))
+        assertEquals(JoinObstacle.SwitchedOff, obstacle(GameTerms(joinRefused = true)))
+        assertNull(obstacle(agent.copy(joinRefused = true), token = ""), "a game with no token joins nothing")
     }
 
     // -- the automatic heap ----------------------------------------------------

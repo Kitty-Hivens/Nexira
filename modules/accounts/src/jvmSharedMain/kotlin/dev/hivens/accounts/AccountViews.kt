@@ -3,8 +3,6 @@ package dev.hivens.accounts
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.SessionView
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.StoredAccount
 import dev.hivens.accounts.provider.api.SessionData
 
 /** [this] as a widget may read it, an account of [provider]: the name and the uuid, nothing secret. */

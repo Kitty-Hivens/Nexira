@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
  */
 fun Declarations.launcher(scope: CoroutineScope) {
     network()
-    auth()
     cache()
     runtime()
     mirror()

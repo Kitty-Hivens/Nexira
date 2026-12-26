@@ -50,6 +50,7 @@ export default defineConfig({
           items: [
             { label: 'What a module is', slug: 'modules', translations: { ru: 'Что такое модуль' } },
             { label: 'Writing a widget module', slug: 'dev/widgets', translations: { ru: 'Как написать модуль виджета' } },
+            { label: 'Writing an API', slug: 'dev/apis', translations: { ru: 'Как написать API' } },
             { label: 'The look, axis by axis', slug: 'look', translations: { ru: 'Внешний вид, ось за осью' } },
           ],
         },

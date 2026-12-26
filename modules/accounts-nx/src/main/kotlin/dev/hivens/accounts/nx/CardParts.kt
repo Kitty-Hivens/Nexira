@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.i18n.api.strings
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -112,6 +113,14 @@ internal fun TextAction(label: String, onClick: () -> Unit) {
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { NxText(label, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = NxColor.lead(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+}
+
+/** Says that what a sign-in keeps goes to a file of the launcher's, where that is so. For every form whose sign-in is going to be kept. */
+@Composable
+internal fun KeptInFileLine() {
+    if (rememberScopedSource(AccountKeys.KeptInFile).valueOrNull() == true) {
+        NxText(strings(AccountsNxModule.ID).text("loginKeptInFile"), fontSize = 14.sp, lineHeight = 20.sp, color = NxInk.quiet)
+    }
 }
 
 /** Whether the sign-in is kept for the next start. The choice is kept as it is turned. */

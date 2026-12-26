@@ -24,6 +24,7 @@ import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostGates
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.notices.api.NoticesApi
@@ -100,6 +101,8 @@ object PacksModule : CompiledModule {
         // Who a game is started as, and the session it is started with.
         AccountSessionsApi.ID to AccountSessionsApi.VERSION,
         AccountProviderApi.ID to AccountProviderApi.VERSION,
+        // The session carries a token, so the accounts hand it only to a module that asks for secrets.
+        HostGates.SECRETS to ApiVersion(1, 0),
         ActivityApi.ID to ActivityApi.VERSION,
         NoticesApi.ID to NoticesApi.VERSION,
         // Where the button of a waiting update leads.

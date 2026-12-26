@@ -43,6 +43,8 @@ object NxUi {
      *
      * 2.2: [NxRailItem] and [NxRailGlyph], an item of a rail, and [rememberWindowEdges], what the system keeps of the window.
      * `onKeyDown` reads a key for a jar of both platforms.
+     *
+     * 2.3: [NxModuleSetting], the control of a setting a module declares.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 2)
+    val VERSION: ApiVersion = ApiVersion(2, 3)
 }

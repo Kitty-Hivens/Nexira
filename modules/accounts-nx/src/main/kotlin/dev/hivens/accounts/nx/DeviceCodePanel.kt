@@ -65,6 +65,8 @@ fun DeviceCodePanel(
         NxText(s.text("deviceCodeHow", provider.name), fontSize = 16.sp, lineHeight = 23.sp, color = NxInk.quiet)
         // Errors from the request itself (before any dialog) show here. The dialog owns errors from the wait once it is open.
         if (flow is SignInFlow.Failed) Trouble(flow.error.words(s))
+        // No password is asked for here, and a refresh token is kept all the same.
+        KeptInFileLine()
         MainAction(s.text("loginWith", provider.name), onClick = ::start, working = flow == SignInFlow.Working)
     }
 }
@@ -88,7 +90,7 @@ fun SignInError.words(s: Strings): String = when (code) {
     SignInError.DECLINED -> s.text("loginErrorDeclined")
     SignInError.DEVICE_CODE_EXPIRED -> s.text("loginErrorDeviceCodeExpired")
     SignInError.NO_GAME -> s.text("loginErrorNoGame")
-    SignInError.NO_XBOX_PROFILE -> s.text("loginErrorNoXboxProfile")
+    SignInError.NO_PROFILE -> page?.let { s.text("loginErrorNoProfileAt", it) } ?: s.text("loginErrorNoProfile")
     SignInError.REGION -> s.text("loginErrorRegion")
     SignInError.CHILD_ACCOUNT -> s.text("loginErrorChildAccount")
     else -> listOfNotNull(s.text("loginErrorGeneric"), message?.takeIf { it.isNotBlank() }).joinToString(": ")

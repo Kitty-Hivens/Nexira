@@ -5,6 +5,7 @@ import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.provider.api.AccountProviderApi
+import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.ProviderView
@@ -12,14 +13,20 @@ import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.api.AccountAppearances
 import dev.hivens.accounts.provider.api.AccountProviderContribution
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.accounts.sessions.api.GameSessions
 import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
+import dev.hivens.i18n.api.I18nApi
+import dev.hivens.i18n.api.Strings
+import dev.hivens.i18n.api.Translations
+import dev.hivens.i18n.api.Translator
+import dev.hivens.libvault.SecretVault
+import dev.hivens.notices.api.NoticesApi
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.services.LevelServices
+import dev.hivens.services.Offer
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
@@ -31,10 +38,13 @@ import dev.hivens.services.get
 import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.slf4j.LoggerFactory
 
 /**
  * The accounts and sign-in module as the application carries it: compiled in.
@@ -51,8 +61,14 @@ object AccountsModule : CompiledModule {
         AccountSessionsApi.ID to AccountSessionsApi.VERSION,
     )
 
-    // The credentials, which the host hands only to a module that asks for them.
+    // What the secrets are kept in, which the host hands only to a module that asks for it.
     override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
+
+    // What went wrong with the session is posted where something keeps the notices, in the language the localization module answers.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        NoticesApi.ID to NoticesApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+    )
 
     // Who a person can sign in with: each a module of its own, and none of them known here.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(AccountProviderContribution::class.java)
@@ -63,14 +79,15 @@ object AccountsModule : CompiledModule {
 }
 
 /**
- * Every key in [AccountKeys], answered over the launcher's credential store and the
- * providers the modules brought, and the services behind them, one each for the app, and
- * the sign-out question, one for each window.
+ * Every key in [AccountKeys], answered over the accounts kept here and the providers the
+ * modules brought, and the services behind them, one each for the app, and the sign-out
+ * question, one for each window.
  *
  * A widget and any other module reach the accounts through the keys, which carry no
- * secret. The credential store is the engine's, which the host offers for now: it moves
- * into this module's own keeping next, with the session's tokens out of every other
- * module's reach by type.
+ * secret. What the secrets are kept in is opened by the host, a keyring being the system's.
+ *
+ * Every service that holds a token, a password or a provider is this module's alone, so a module that depends on the
+ * accounts finds none of them. What a game is started as is handed under the gate the vault stands behind.
  */
 object AccountKeysContribution : KeyContribution {
     override val id: String = "accounts.keys"
@@ -80,7 +97,15 @@ object AccountKeysContribution : KeyContribution {
     private val sample = SessionView(name = "Steve", uuid = "", providerKey = AccountKeys.OFFLINE, offline = true)
 
     override fun declare(keys: ModuleKeys) {
-        keys.service(ScopeLevel.App) { context ->
+        keys.files(CredentialsManager.FILE)
+        keys.service<AccountStore>(ScopeLevel.App, Offer.Owner) { context ->
+            val services = context.services
+            CredentialsManager(services.get<HostFiles>().claimed(CredentialsManager.FILE), services.get<SecretVault>()) { provider ->
+                // At every question, since the providers come and go, and are opened with what this store keeps for them.
+                services.get<AuthProviderRegistry>().faceOrderOf(provider)
+            }
+        }
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             // A host that hands over no contributions has no providers, and nobody signs in.
             val contributions = context.services.find<TakenContributions>()
             val shelf = AccountShelf(
@@ -91,32 +116,33 @@ object AccountKeysContribution : KeyContribution {
             AuthProviderRegistry(shelf::providers)
         }
         keys.service<AccountAppearances>(ScopeLevel.App) { context -> context.services.get<AuthProviderRegistry>() }
-        keys.service(ScopeLevel.App) { context ->
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             AccountDirectory(
                 accounts = services.get<AccountStore>(),
                 settings = services.get<ISettingsService>(),
-                host     = services.accountsHost(),
+                save     = services.get<HostFiles>()::write,
                 scope    = context.coroutineScope,
             )
         }
-        keys.service(ScopeLevel.App) { context -> SessionRenewals(context.services.get<AuthProviderRegistry>()) }
+        keys.service(ScopeLevel.App, Offer.Owner) { context -> AccountNotices { context.services.words() } }
+        keys.service(ScopeLevel.App, Offer.Owner) { context -> SessionRenewals(context.services.get<AuthProviderRegistry>()) }
         // Made the first time something reads the session, which starts the startup
         // sign-in, and closed with the app's services, which stops it.
-        keys.service(ScopeLevel.App) { context ->
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             SessionStore(
                 accounts          = services.get<AccountStore>(),
                 settings          = services.get<ISettingsService>(),
                 registry          = services.get<AuthProviderRegistry>(),
                 renewals          = services.get<SessionRenewals>(),
-                host              = services.accountsHost(),
+                troubles          = services.get<AccountNotices>(),
                 parent            = context.coroutineScope,
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
             )
         }
-        keys.service<LaunchSessions>(ScopeLevel.App) { context -> context.services.get<SessionStore>() }
-        keys.service(ScopeLevel.App) { context ->
+        keys.service<LaunchSessions>(ScopeLevel.App, Offer.Under(HostGates.SECRETS)) { context -> context.services.get<SessionStore>() }
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             SignIns(
                 registry     = services.get<AuthProviderRegistry>(),
@@ -127,7 +153,7 @@ object AccountKeysContribution : KeyContribution {
                 scope        = context.coroutineScope,
             )
         }
-        keys.service(ScopeLevel.App) { context ->
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             val store = services.get<SessionStore>()
             val settings = services.get<ISettingsService>()
@@ -136,14 +162,13 @@ object AccountKeysContribution : KeyContribution {
                 registry        = services.get<AuthProviderRegistry>(),
                 renewals        = services.get<SessionRenewals>(),
                 signedIn        = store::signedIn,
-                reuses          = { settings.getSettings().experimentalReuseSession },
                 offline         = { settings.getSettings().isOfflineMode },
                 renewed         = store::renewed,
                 accountsChanged = services.get<AccountDirectory>()::refresh,
             )
         }
-        keys.service<GameSessions>(ScopeLevel.App) { context -> context.services.get<LaunchSignIn>() }
-        keys.service(ScopeLevel.App) { context ->
+        keys.service<GameSessions>(ScopeLevel.App, Offer.Under(HostGates.SECRETS)) { context -> context.services.get<LaunchSignIn>() }
+        keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             SkinUploads(
                 uploader = services.get<AuthProviderRegistry>()::skinsOf,
@@ -153,12 +178,13 @@ object AccountKeysContribution : KeyContribution {
             )
         }
 
-        keys.service(ScopeLevel.Window) { context ->
+        keys.service(ScopeLevel.Window, Offer.Owner) { context ->
             val store = context.services.get<SessionStore>()
             SignOutQuestion(store.state, context.coroutineScope) { val _ = store.signOut() }
         }
 
         keys.source(AccountKeys.Session, sample = { SessionState.SignedIn(sample) }) { app ->
+            app.find(NoticesKeys.Board)?.state?.value?.let(app.services.get<AccountNotices>()::postOn)
             flowSource(app.services.get<SessionStore>().state)
         }
         keys.source(AccountKeys.Accounts, sample = { emptyList() }) { app -> flowSource(app.services.get<AccountDirectory>().list) }
@@ -170,6 +196,12 @@ object AccountKeysContribution : KeyContribution {
         }
         keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.services.get<AccountDirectory>().face) }
         keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.services.get<AccountDirectory>().remember) }
+        keys.source(AccountKeys.KeptInFile, sample = { false }) { app ->
+            val store = app.services.get<AccountStore>()
+            val inFile = MutableStateFlow(false)
+            app.coroutineScope.launch(Dispatchers.IO) { inFile.value = store.keepsInFile }
+            flowSource(inFile)
+        }
         keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { app -> flowSource(app.services.get<SignIns>().flows) }
         keys.source(AccountKeys.SecondFactor, sample = { null }) { app -> flowSource(app.services.get<LaunchSignIn>().question) }
         keys.source(AccountKeys.SkinUploads, sample = { emptyMap() }) { app -> flowSource(app.services.get<SkinUploads>().uploads) }
@@ -219,8 +251,18 @@ object AccountKeysContribution : KeyContribution {
     }
 }
 
-/** The host's [AccountsHost], or one that only logs where the host provides none. */
-private fun LevelServices.accountsHost(): AccountsHost = find<AccountsHost>() ?: LoggingAccountsHost
+/** The module's own words as they are now, or their keys where no localization module is brought in or it could not be made. */
+private fun LevelServices.words(): Strings {
+    val translations = try {
+        find<Translations>()
+    } catch (e: Exception) {
+        log.warn("The localized strings could not be had, so the notices show their keys", e)
+        null
+    }
+    return (translations?.current?.value ?: Translator.KEYS).strings(AccountsApi.ID)
+}
+
+private val log = LoggerFactory.getLogger("AccountsModule")
 
 /** The providers of [registry] as a widget reads them, by what each can do, the one a name is enough for last. */
 internal fun providersOf(registry: AuthProviderRegistry): List<ProviderView> =

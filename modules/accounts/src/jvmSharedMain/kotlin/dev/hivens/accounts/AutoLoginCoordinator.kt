@@ -21,11 +21,10 @@ import org.slf4j.LoggerFactory
  * - **No saved account, but an offline name was chosen.** The same offline
  *   identity. It is never stored as an account, having no secret, so without
  *   this a player who signed in offline was signed out by every restart.
- * - **Microsoft account active.** The session carries a refresh token (SC
- *   sessions never do). Silent-refresh it for a fresh Minecraft token; on any
- *   failure (or no configured client id) trust the cached token -- the MC
- *   token lives ~24h, and a stale one is rejected at launch, the same recovery
- *   as a stale SC token.
+ * - **The session carries a refresh token.** It is renewed for a fresh token
+ *   without asking. On any failure, or where the build has nothing to renew it
+ *   with, the cached token is trusted: a launch renews it again, and a stale one
+ *   is refused there.
  * - **Two-factor account.** Go with the stored session and make no request at
  *   all: a login mints a new uid and invalidates the previous one, so asking
  *   would revoke the session the player unlocked with a code. Checked before
@@ -55,7 +54,7 @@ object AutoLoginCoordinator {
     sealed interface Resolution {
         /**
          * [signedIn] says the session came from a sign-in made here rather than from
-         * the store. A SmartyCraft login retires the uid the store holds, so the
+         * the store. A login may retire the uid the store holds, so the
          * caller writes the fresh one back, the same as a launch that signs in.
          */
         data class Success(val session: SessionData, val signedIn: Boolean = false) : Resolution
@@ -95,40 +94,39 @@ object AutoLoginCoordinator {
             return byName?.let { Resolution.Success(it.named(name)) } ?: Resolution.NoCredentials
         }
 
-        // Experimental single-session: trust the saved SmartyCraft token and make no
-        // request. The re-login below is destructive on SmartyCraft -- it mints a new
-        // uid and invalidates the token in hand -- so for a 2FA account whose flag is
+        // The person keeps one session: trust the saved token and make no request. The
+        // re-login below may be destructive -- a service that mints a new uid
+        // invalidates the token in hand -- so for a 2FA account whose flag is
         // not set yet it signs in only to kill the session it was about to open on,
         // then returns that now-dead session as a success. With reuse on, the token
-        // is used until the server actually refuses it. Microsoft (a refresh token)
-        // keeps its own silent-refresh path; this is for the SC shape only.
-        if (settings.experimentalReuseSession &&
+        // is used until the server actually refuses it. A session with a refresh token
+        // is renewed below and is not one of these.
+        if (authService?.reusesSession == true &&
             saved.refreshToken == null &&
             !saved.offline &&
             saved.accessToken.isNotBlank()
         ) {
-            ActionRing.record("Auto-login: reusing the saved session, no sign-in (experimental)")
+            ActionRing.record("Auto-login: reusing the saved session, no sign-in")
             return Resolution.Success(saved)
         }
 
-        // Microsoft account: silent-refresh the stored token, falling back to the
-        // cached Minecraft token on any failure (or no configured client id).
-        // Only Microsoft sessions carry a refresh token, so this never shadows SC.
+        // Renews the stored session without asking, falling back to the cached token on
+        // any failure. One that carries no refresh token is signed in with its password.
         if (saved.refreshToken != null) {
             val refreshed = try {
                 renew?.invoke(saved)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.warn("MSA silent refresh failed -- trusting the cached Microsoft token: {}", signInLineOf(e))
+                log.warn("The stored session was not renewed, going with the token there is: {}", signInLineOf(e))
                 null
             }
             return Resolution.Success(refreshed ?: saved)
         }
 
         // A known two-factor account is never signed in from here. The damage is
-        // the REQUEST, not its refusal: SmartyCraft mints a uid per login and
-        // invalidates the previous one, so this call revokes the session the
+        // the REQUEST, not its refusal: a service may mint a uid per login and
+        // invalidate the previous one, so this call revokes the session the
         // player unlocked with a code, and a game already running is dropped with
         // a username verification error moments after the launcher window opens.
         // Nothing on screen connects the two.

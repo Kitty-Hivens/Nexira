@@ -1,5 +1,6 @@
 package dev.hivens.console
 
+import dev.hivens.launch.JoinObstacle
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
@@ -62,6 +63,15 @@ internal class LaunchLogCollector(
                 LogType.WARN,
             )
             is LaunchLogEvent.NoSounds -> gameConsole.print(s.text("console.no.sounds", event.version), LogType.WARN)
+            is LaunchLogEvent.JoinWillFail -> gameConsole.print(
+                s.text(
+                    when (event.cause) {
+                        JoinObstacle.SwitchedOff -> "console.join.switched.off"
+                        JoinObstacle.NotPrepared -> "console.join.not.prepared"
+                    },
+                ),
+                LogType.WARN,
+            )
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {
                 val uiType = when (event.severity) {
@@ -97,6 +107,6 @@ private fun localizeError(error: LaunchError, s: Strings): String = when (error)
     is LaunchError.OfflineNoClient      -> s.text("console.offline.no.client")
     is LaunchError.NoNatives            -> s.text("console.no.natives")
     is LaunchError.NoWindow             -> s.text("console.no.window")
-    is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerKey)
+    is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerName, error.licence)
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }

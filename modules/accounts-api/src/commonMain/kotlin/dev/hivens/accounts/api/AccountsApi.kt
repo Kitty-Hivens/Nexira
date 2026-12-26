@@ -48,6 +48,7 @@ object AccountsApi {
      * has a code for each reason a person can act on, [SignInError.WRONG_PASSWORD] among them. No provider is named: a
      * sign-in is a command per kind, [AccountKeys.SignInPassword] and [AccountKeys.SignInDeviceCode], with the provider's
      * key in its value. [AccountAppearances] is how an account looks, asked of its service.
+     * [AccountKeys.KeptInFile].
      */
     val VERSION: ApiVersion = ApiVersion(6, 0)
 }

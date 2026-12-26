@@ -49,7 +49,7 @@ The guarantee that needs no trust at all: the paths it carries are an allow list
 
 ## What is in the launcher now
 
-One client of a surface of our own, under `/v1`: a sign-in, a code, a page of the news archive, a player's standing, and a picture. The provider that speaks it is `client-auth-smartycraft`, and it is the only part of the launcher that knows that server exists.
+One client of a surface of our own, under `/v1`: a sign-in, a code, a page of the news archive, a player's standing, and a picture. The provider that speaks it is `accounts-smartycraft`, and it is the only part of the launcher that knows that server exists.
 
 Two seams keep the rest of the launcher out of it, and they live beside the sign-in rather than in a shared API, because an API carries data and pure functions and never a thing with implementors:
 

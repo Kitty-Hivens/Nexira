@@ -1,7 +1,5 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
 import dev.hivens.packs.api.PackRepository
@@ -12,6 +10,7 @@ import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.libvault.SecretVault
 import dev.hivens.services.HostApi
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,7 +19,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /**
  * The assembled graph, the way the entry points start it: through the bootstrap's own
@@ -73,11 +71,10 @@ class LauncherGraphTest {
     }
 
     @Test
-    fun `the account store is the host's alone until the host offers it`() {
-        // A module would read it only where the host offers it under the API it declared,
-        // and this graph holds the account store and the session tokens.
-        assertNotNull(graph.get<AccountStore>())
-        assertNull(graph.services.viewOf(graph.app, "a.module").find(AccountStore::class), "a module reached the account store unasked")
+    fun `the vault is the host's alone until the host offers it`() {
+        // A module would read it only where the host offers it under the gate it declared.
+        assertNotNull(graph.get<SecretVault>())
+        assertNull(graph.services.viewOf(graph.app, "a.module").find(SecretVault::class), "a module reached the vault unasked")
     }
 
     @Test
@@ -86,11 +83,5 @@ class LauncherGraphTest {
         graph.services.declaredLevels().filterValues { it == dev.hivens.services.ScopeLevel.App }.keys.forEach { type ->
             assertNotNull(graph.app.hostServices.find(type), "${type.qualifiedName} could not be made")
         }
-    }
-
-    @Test
-    fun `the account store and the credential store are one object`() {
-        // Two instances would mean a login saved through one is invisible to the other.
-        assertSame(graph.get<AccountStore>(), graph.get<ICredentialStore>())
     }
 }

@@ -27,14 +27,9 @@ class SettingsFormStateTest {
     }
 
     @Test
-    fun `auth-mechanism toggles seed and round-trip with their distinct defaults`() {
-        // Network agent defaults ON, SC authlib swap defaults OFF.
-        val form = SettingsFormState(SettingsData())
-        assertTrue(form.useNetworkAgent, "network agent seeds ON")
-
-        form.useNetworkAgent = false
-
-        val merged = form.mergeInto(SettingsData())
+    fun `a save keeps what a sign-in provider wrote of its own settings`() {
+        val merged = SettingsFormState(SettingsData()).mergeInto(SettingsData(useNetworkAgent = false, experimentalReuseSession = true))
         assertFalse(merged.useNetworkAgent)
+        assertTrue(merged.experimentalReuseSession)
     }
 }

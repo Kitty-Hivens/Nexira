@@ -2,7 +2,6 @@ package dev.hivens.ui
 
 import dev.hivens.window.input.api.WindowInputKeys
 import dev.hivens.rails.api.RailsKeys
-import dev.hivens.accounts.AccountsHost
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
@@ -22,7 +21,6 @@ import dev.hivens.services.get
 import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
-import dev.hivens.ui.accounts.ClientAccountsHost
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.RenderBackend
@@ -43,7 +41,6 @@ import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
 import dev.hivens.ui.notifications.NotifiedCoreProblems
-import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Commands
@@ -104,6 +101,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import dev.hivens.launcher.LegacySettingsThroughService
 import dev.hivens.launcher.SettingsService
 
 /**
@@ -282,10 +280,6 @@ fun Declarations.uiCore(
             override val retiredClients = paths.clientsDir
         }
     }
-
-    // What the accounts module needs from the application around it: where a failed
-    // sign-in or sign-out is said, and the writer for the person's choices.
-    single<AccountsHost> { ClientAccountsHost(problems = get(), preferences = get()) }
 
     // The app's keys: the host's own, those of every compiled module, and those of every
     // jar module that is switched on. Made together and

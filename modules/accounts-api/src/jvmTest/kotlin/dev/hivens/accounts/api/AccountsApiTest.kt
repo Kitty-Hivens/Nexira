@@ -25,6 +25,7 @@ class AccountsApiTest {
             AccountKeys.PROVIDERS_ID to AccountKeys.Providers,
             AccountKeys.FACE_ID to AccountKeys.Face,
             AccountKeys.REMEMBER_ID to AccountKeys.Remember,
+            AccountKeys.KEPT_IN_FILE_ID to AccountKeys.KeptInFile,
             AccountKeys.SIGN_INS_ID to AccountKeys.SignIns,
             AccountKeys.SECOND_FACTOR_ID to AccountKeys.SecondFactor,
             AccountKeys.SKIN_UPLOADS_ID to AccountKeys.SkinUploads,
