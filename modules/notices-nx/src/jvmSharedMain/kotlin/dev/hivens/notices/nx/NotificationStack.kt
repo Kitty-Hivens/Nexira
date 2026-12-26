@@ -3,6 +3,7 @@ package dev.hivens.notices.nx
 import dev.hivens.look.sound.api.SoundRole
 import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.rememberWindowEdges
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.core.tween
@@ -105,7 +106,8 @@ fun NotificationStack(center: Notices, muted: Boolean, run: (NoticeCall) -> Unit
     val motion = remember(motionMs) { tween<Float>(motionMs) }
     val placement = remember(motionMs) { tween<IntOffset>(motionMs) }
 
-    Box(modifier = Modifier.fillMaxSize().padding(top = 16.dp, end = 16.dp)) {
+    val edge = rememberWindowEdges()
+    Box(modifier = Modifier.fillMaxSize().padding(start = 16.dp + edge.start, top = 16.dp + edge.top, end = 16.dp + edge.end)) {
         // A LazyColumn (not a scrolling Column) is what carries the item
         // animations: keyed items fade in on arrival, fade out on dismissal --
         // which a plain Column cannot do, since a dismissed group is gone from
