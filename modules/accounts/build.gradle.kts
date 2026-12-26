@@ -50,6 +50,9 @@ kotlin {
                 // module's API are handed, so the types it is made of are part of its face.
                 implementation(project(":artifacts:action-ring"))
                 api(project(":engine:client-core"))
+                // The two contracts it answers beside its own: what a module brings accounts by, and who a game is played as.
+                api(project(":modules:account-provider-api"))
+                api(project(":modules:account-sessions-api"))
                 implementation(project(":engine:client-auth"))
                 implementation(libs.slf4j.api)
             }
@@ -60,8 +63,6 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.mockk)
-                // The startup sign-in's tests refresh through the real Microsoft provider's type.
-                implementation(project(":engine:client-auth-microsoft"))
             }
         }
     }

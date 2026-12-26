@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxNavRowContent
 import dev.hivens.ui.press.clickable
 import dev.hivens.scope.rememberScopedSource
@@ -24,33 +23,23 @@ import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.ui.theme.NxColor
 
-// Vertical category nav for the profile surface. Writes the page's
+// Vertical nav for the profile surface, one row for each provider of the build. Writes the page's
 // selection on tap, and the surface composable reads it to pick which
 // content slot to render. Removing this widget locks the user on
-// whichever category was last selected, and resetting the surface
+// whichever provider is shown, and resetting the surface
 // brings the nav back.
 @Widget(
     id = "profile.nav",
     displayName = "widget.profile.nav",
     minWidth = 150, minHeight = 160,
     maxWidth = 360, maxHeight = 1200,
-    needs = ["profile.category", "accounts.providers", "accounts.list", "accounts.face", "accounts.face.set"],
+    needs = ["app.state", "profile.category", "accounts.providers", "accounts.list", "accounts.face", "accounts.face.set"],
 )
 @Composable
 fun ProfileNavWidget() {
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: return
-    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull() ?: return
-    val s = strings(ProfilePageModule.ID)
-    val current = selection.category
-
-    // Microsoft / multi-account is deferred: its category shows only when a client
-    // id is configured (the device-code provider registers only then). Without one
-    // the profile is a single SmartyCraft section -- no dangling Microsoft tab into
-    // an empty pane.
-    val msaConfigured = providers.hasDeviceCodeProvider()
-    val categories = ProfileCategory.entries.filter {
-        it != ProfileCategory.Microsoft || msaConfigured
-    }
+    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull()?.withAccounts() ?: return
+    val shown = shownProvider(selection)
 
     Column(
         modifier = Modifier
@@ -58,9 +47,8 @@ fun ProfileNavWidget() {
             .padding(end = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        categories.forEach { category ->
-            val isSelected = category == current
-            val label = category.label(s)
+        providers.forEach { provider ->
+            val isSelected = provider.key == shown?.key
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -69,13 +57,13 @@ fun ProfileNavWidget() {
                         if (isSelected) NxColor.lead().copy(alpha = 0.18f)
                         else NxColor.page.copy(alpha = 0.0f),
                     )
-                    .clickable { selection.category = category }
+                    .clickable { selection.picked = provider.key }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NxNavRowContent(
-                    icon = category.icon,
-                    label = label,
+                    icon = provider.icon,
+                    label = provider.name,
                     isSelected = isSelected,
                 )
             }

@@ -6,20 +6,17 @@ Answers [`accounts-api`](../accounts-api/README.md): signs in, signs the stored 
 
 Bring `AccountsModule` in like any other compiled module. It needs `nexira.host.auth`, and takes these from the services:
 
-| Name                                 | Why                                                                                               |
-|--------------------------------------|---------------------------------------------------------------------------------------------------|
-| `AccountStore`                       | Required. Where the accounts and their secrets are kept.                                          |
-| `AuthProvider`                       | Required. The provider that takes a password.                                                     |
-| `AuthProviderRegistry`               | Required. Every provider of the build. One that refreshes its sessions is refreshed at the start. |
-| `NameAuthProvider`                   | Optional, in the registry. Playing under a name.                                                  |
-| `SkinUploaders`                      | Required for skins. What dresses the accounts of each provider.                                   |
-| `ISettingsService`                   | Required. The person's choices.                                                                   |
-| `AccountsHost`                       | Optional. Says out loud what went wrong. Without it that goes to the log only.                    |
+| Name               | Why                                                                            |
+|--------------------|--------------------------------------------------------------------------------|
+| `AccountStore`     | Required. Where the accounts and their secrets are kept.                       |
+| `ISettingsService` | Required. The person's choices.                                                |
+| `AccountsHost`     | Optional. Says out loud what went wrong. Without it that goes to the log only. |
 
-The providers are in [`client-auth`](../../engine/client-auth/README.md).
+Who a person can sign in with is not a service. Each provider is a module of its own that carries an `AccountProviderContribution` ([`client-auth`](../../engine/client-auth/README.md) shows how to write one), and this module takes every one the host has. A build without any lists no providers and still starts.
 
 ## What to know
 
+- **Providers come and go with their modules**, while the launcher runs. `AccountKeys.Providers` follows, and a stored account whose provider is absent stays stored and fronts nothing.
 - **The start signs in when `Session` is first read.** A launcher that never reads it lists the accounts and is signed in as nobody.
 - **Uploads go one at a time per provider.** A second one asked while the first is under way is dropped.
 - **A launch signs its account in anew.** `LaunchSignIn` answers `GameSessions`: one login for each launch, and the code asked for through `AccountKeys.SecondFactor`.

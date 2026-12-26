@@ -63,7 +63,7 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
-/** The ways in that are drawn here, out of those this build has. Microsoft is among them only where it was given a client id. */
+/** The ways in that are drawn here, out of those this build has. */
 internal fun ways(providers: List<ProviderView>): List<ProviderView> =
     providers.filter { it.kind == ProviderView.PASSWORD || it.kind == ProviderView.DEVICE_CODE }
 
@@ -127,7 +127,7 @@ internal fun SignIn(onDone: () -> Unit, onBack: (() -> Unit)?) {
 
 @Composable
 private fun Password(provider: ProviderView, flow: SignInFlow?, onEdited: () -> Unit) {
-    val signIn = rememberScopedCommand(AccountKeys.SignInSmartyCraft)
+    val signIn = rememberScopedCommand(AccountKeys.SignInPassword)
     val keep = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: true
     val login = rememberTextFieldState()
     val password = rememberTextFieldState()
@@ -136,7 +136,7 @@ private fun Password(provider: ProviderView, flow: SignInFlow?, onEdited: () -> 
     val first = remember { FocusRequester() }
     val working = flow == SignInFlow.Working
     fun go() {
-        if (!working) signIn?.invoke(PasswordSignIn(login.text.toString().trim(), password.text.toString(), remember = keep))
+        if (!working) signIn?.invoke(PasswordSignIn(provider.key, login.text.toString().trim(), password.text.toString(), remember = keep))
     }
     TypeAtOnce(first)
     // The fields are held and not turned off while the provider is asked, since a field turned off lets go of the keyboard.
@@ -187,14 +187,14 @@ private fun SecondFactor(provider: ProviderView, flow: SignInFlow.SecondFactor, 
 /** A code to type on the provider's own page, so no password is ever entered here. */
 @Composable
 private fun DeviceCode(provider: ProviderView, flow: SignInFlow?, onGiveUp: () -> Unit) {
-    val signIn = rememberScopedCommand(AccountKeys.SignInMicrosoft)
+    val signIn = rememberScopedCommand(AccountKeys.SignInDeviceCode)
     val keep = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: true
     val scheme = MaterialTheme.colorScheme
     if (flow !is SignInFlow.DeviceCode) {
         Text(Words["device.line"], style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
         Keep(keep)
         (flow as? SignInFlow.Failed)?.let { Trouble(it.error.line(provider.name)) }
-        Go(Words["device.get"], flow == SignInFlow.Working) { signIn?.invoke(DeviceCodeSignIn(remember = keep)) }
+        Go(Words["device.get"], flow == SignInFlow.Working) { signIn?.invoke(DeviceCodeSignIn(provider.key, remember = keep)) }
         return
     }
     Surface(shape = RoundedCornerShape(24.dp), color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {

@@ -1,7 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.auth.ICredentialStore
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 
 /** Non-secret summary of a stored account, for the account-manager UI. */
 data class StoredAccount(
@@ -65,9 +64,9 @@ interface AccountStore : ICredentialStore {
     /**
      * The session that should front the shell -- the "primary face". When
      * [preferredProviderId] names a provider with a signed-in account, that
-     * account wins; otherwise it falls back to licence priority (Microsoft, the
-     * licensed account, before SmartyCraft; unknown providers last) rather than
-     * to whichever account was saved last. Callers recompute it on add/remove so
+     * account wins; otherwise it falls back to the order of the providers rather than
+     * to whichever account was saved last. An account whose provider this build does
+     * not carry fronts nothing. Callers recompute it on add/remove so
      * the face follows the choice, or the highest-priority account when the
      * chosen provider has none. An offline identity is not an account, so it
      * never wins here -- it is reconstructed separately from

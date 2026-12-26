@@ -1,23 +1,51 @@
 package dev.hivens.auth
 
+import dev.hivens.accounts.api.AccountAppearance
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.AccountName
+import dev.hivens.accounts.provider.api.AccountProvider
+import dev.hivens.accounts.provider.api.AccountProviderContribution
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.SkinUploader
+
 /**
- * The set of auth providers the launcher can satisfy, keyed by [AuthProvider.id].
+ * The providers this build signs in with, by [AuthProvider.id], as they are when asked: one whose module leaves is gone.
  *
- * The content router maps a pack or server to a provider id; the launch gate then
- * enforces a requirement only when its provider is actually [contains]ed here. A
- * provider that has not landed yet (e.g. Microsoft before its phase) is therefore
- * advisory -- content routed to it still launches -- rather than a hard block.
+ * A service of the accounts module, over the [AccountProviderContribution]s the modules brought. An account of a provider
+ * that is not among them stays stored and is signed in by nobody.
  */
-class AuthProviderRegistry(providers: List<AuthProvider>) {
+class AuthProviderRegistry(
+    /** The providers opened, in the order of their rank. */
+    private val opened: () -> List<AccountProvider>,
+) : AccountAppearances {
 
-    private val byId: Map<String, AuthProvider> = providers.associateBy { it.id }
+    /** The same providers for good, each with nothing but its sign-in. */
+    constructor(providers: List<AuthProvider>) : this(always(providers.map { AccountProvider(it) }))
 
-    operator fun get(id: String): AuthProvider? = byId[id]
+    operator fun get(id: String): AuthProvider? = find(id)?.auth
 
-    fun contains(id: String): Boolean = id in byId
+    operator fun contains(id: String): Boolean = find(id) != null
+
+    val all: List<AuthProvider> get() = opened().map { it.auth }
 
     /** The provider a name alone is enough for, or null where this build carries none. */
-    val byName: NameAuthProvider? get() = byId.values.firstNotNullOfOrNull { it as? NameAuthProvider }
+    val byName: NameAuthProvider? get() = all.firstNotNullOfOrNull { it as? NameAuthProvider }
 
-    val all: List<AuthProvider> get() = byId.values.toList()
+    /** The first provider whose accounts are a licence of the game, or null where this build carries none. */
+    val licensed: AuthProvider? get() = all.firstOrNull { it.licensed }
+
+    /** Where [id] stands among the providers, the lowest first, or null where it is none of them. */
+    fun rankOf(id: String): Int? = all.indexOfFirst { it.id == id }.takeIf { it >= 0 }
+
+    /** What dresses the accounts of [id], or null where nothing does. */
+    fun skinsOf(id: String): SkinUploader? = find(id)?.skins
+
+    /** Asked of the account's own provider. One that has nobody to ask answers that nothing is known. */
+    override suspend fun of(account: AccountName, again: Boolean): AccountAppearance =
+        find(account.provider)?.appearances?.of(account, again) ?: AccountAppearance()
+
+    private fun find(id: String): AccountProvider? = opened().firstOrNull { it.auth.id == id }
 }
+
+private fun always(providers: List<AccountProvider>): () -> List<AccountProvider> = { providers }

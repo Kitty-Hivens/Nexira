@@ -1,13 +1,13 @@
 package dev.hivens.auth.microsoft
 
 import dev.hivens.accounts.api.SkinUploadStatus
-import dev.hivens.auth.AccountAppearance
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AccountName
-import dev.hivens.auth.OwnedCape
-import dev.hivens.auth.Permitted
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.api.AccountAppearance
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.AccountName
+import dev.hivens.accounts.api.OwnedCape
+import dev.hivens.accounts.api.Permitted
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.provider.api.SkinUploader
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent

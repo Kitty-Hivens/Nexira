@@ -30,14 +30,15 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 
 /**
- * Microsoft device-code prompt: shows the verification URL + the user code to
+ * The code of a sign-in at [service]: shows the verification URL + the user code to
  * enter on another device (selectable, with an open-browser shortcut), and a
  * spinner while the launcher polls for confirmation. Pure presentation: the poll and
- * the session it brings are the accounts module's, and [MicrosoftSignInButton] cancels
+ * the session it brings are the accounts module's, and [DeviceCodePanel] cancels
  * the sign-in when this dialog is dismissed.
  */
 @Composable
 fun DeviceCodeDialog(
+    service: String,
     userCode: String,
     verificationUri: String,
     onOpenBrowser: () -> Unit,
@@ -46,7 +47,7 @@ fun DeviceCodeDialog(
 ) {
     val s = strings(AccountsNxModule.ID)
 
-    NxDialog(onDismissRequest = onCancel, defaultWidth = false, paneTitle = s.text("msaTitle")) {
+    NxDialog(onDismissRequest = onCancel, defaultWidth = false, paneTitle = s.text("deviceCodeTitle", service)) {
         NxSurface(
             kind = SurfaceKind.Dialog,
             modifier = Modifier.width(420.dp),
@@ -57,12 +58,12 @@ fun DeviceCodeDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 NxText(
-                    s.text("msaTitle"),
+                    s.text("deviceCodeTitle", service),
                     style = NxType.titleMedium,
                     color = NxInk.main,
                 )
                 NxText(
-                    s.text("msaInstruction"),
+                    s.text("deviceCodeInstruction"),
                     style = NxType.bodyMedium,
                     color = NxInk.quiet,
                 )
@@ -101,7 +102,7 @@ fun DeviceCodeDialog(
                         )
                         Spacer(Modifier.width(10.dp))
                         NxText(
-                            s.text("msaWaiting"),
+                            s.text("deviceCodeWaiting"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
@@ -119,7 +120,7 @@ fun DeviceCodeDialog(
                         NxText(s.text("auth2faCancel"), color = NxInk.quiet)
                     }
                     Spacer(Modifier.width(8.dp))
-                    NxButton(label = s.text("msaOpenBrowser"), onClick = onOpenBrowser)
+                    NxButton(label = s.text("deviceCodeOpenPage"), onClick = onOpenBrowser)
                 }
             }
         }

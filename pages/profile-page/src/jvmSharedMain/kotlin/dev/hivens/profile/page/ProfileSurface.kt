@@ -50,8 +50,8 @@ private val STACK_BELOW = 560.dp
 
 // profile surface composable. What the profile config holds.
 // Slots: `nav` (left rail, fixed width), `signin` (right pane, the login
-// form when signed out / credential management when signed in), `account`
-// (right pane, the skin-forward identity hero when signed in). The `skin`
+// form of the provider shown while nobody is signed in there), `account`
+// (right pane, the skin-forward identity hero when somebody is). The `skin`
 // slot stays seeded but unrendered -- its widget is dormant until a
 // dedicated skin screen is built; the skin now leads the Account tab.
 // Header title stays in surface chrome -- a per-screen invariant the user
@@ -88,17 +88,15 @@ fun ProfileSurface(
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val page by rememberUpdatedState(instance)
-    val chosen by rememberUpdatedState(selection.category)
+    // The account of the provider the page shows, or its sign-in while there is none. Until the store has answered it is
+    // the account's place, which stays empty: a form meanwhile would offer to sign in an account that is signed in.
+    val provider = shownProvider(selection)
+    val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull()
+    val signedOut by rememberUpdatedState(accounts != null && accounts.none { it.providerKey == provider?.key })
     // Movable, so a resize across STACK_BELOW keeps what is typed into the sign-in form.
     val section = remember {
         movableContentOf { modifier: Modifier ->
-            // The slot ids are historical: "account" hosts the SmartyCraft
-            // section, "signin" the Microsoft one. Reused as-is so the
-            // bundled layout + reconcile stay untouched.
-            when (chosen) {
-                ProfileCategory.SmartyCraft -> SlotRenderer(page, SlotId("account"), modifier)
-                ProfileCategory.Microsoft -> SlotRenderer(page, SlotId("signin"), modifier)
-            }
+            SlotRenderer(page, SlotId(if (signedOut) "signin" else "account"), modifier)
         }
     }
 

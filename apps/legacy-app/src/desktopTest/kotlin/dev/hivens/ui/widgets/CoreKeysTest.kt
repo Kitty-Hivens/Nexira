@@ -24,10 +24,9 @@ import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthProvider
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameAuthProvider
 import dev.hivens.ui.accounts.NameOnly
 import dev.hivens.auth.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
@@ -46,8 +45,7 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploaders
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
@@ -500,6 +498,7 @@ class CoreKeysTest {
             standIn(PackOutcomes::class, PackOutcomes(operations, scope))
             standIn(PackUpdateStatusHub::class, hub)
             standIn(PackStartup::class, PackStartup({}, {}))
+            standIn(AuthProviderRegistry::class, AuthProviderRegistry(listOf(auth, NameOnly()).distinctBy { it.id }))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
@@ -529,10 +528,6 @@ class CoreKeysTest {
             // made, so only the pack actions are ever missing.
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
-            single<AuthProvider> { auth }
-            single<NameAuthProvider> { NameOnly() }
-            single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
-            single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<PackRepository> { packs }
             single<TakenContributions> { Shelf.taken }
@@ -647,7 +642,7 @@ class CoreKeysTest {
 
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
-        AccountKeys.SignInSmartyCraft, AccountKeys.SignInMicrosoft, AccountKeys.SignInOffline, AccountKeys.SignInCode,
+        AccountKeys.SignInPassword, AccountKeys.SignInDeviceCode, AccountKeys.SignInOffline, AccountKeys.SignInCode,
         AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )

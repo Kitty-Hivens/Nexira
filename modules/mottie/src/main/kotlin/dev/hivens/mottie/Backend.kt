@@ -4,12 +4,8 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
-import dev.hivens.auth.AccountAppearances
+import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.SkinUploaders
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -32,6 +28,7 @@ import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostGates
 import dev.hivens.pictures.PictureRechecks
 import dev.hivens.pictures.pictureLoader
@@ -59,19 +56,18 @@ import java.nio.file.Path
 fun backend(): BroughtUp {
     val paths = PlatformPaths.system()
     return BroughtUp(
-        modules = listOf(AccountsModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule, LaunchModule),
+        modules = listOf(AccountsModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule, LaunchModule) + accountProviders(),
         data = paths.dataDir,
-        claimable = setOf("skins", "skin-cache"),
+        claimable = setOf("skins", "skin-cache", "server-config.json", "msa-config.json"),
         offered = listOf(
-            ISettingsService::class, NameAuthProvider::class, WardrobeHost::class,
+            ISettingsService::class, WardrobeHost::class,
             // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
             PlatformPaths::class, CacheFactory::class, PackRepository::class, SmrtPackClient::class, ModrinthClient::class,
             HttpClientProvider::class, PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(
-                AccountStore::class, AuthProvider::class, AuthProviderRegistry::class,
-                SkinUploaders::class, AccountAppearances::class, AccountsHost::class,
+                AccountStore::class, AccountsHost::class,
             ),
         ),
     ) { scope ->
@@ -94,6 +90,18 @@ fun backend(): BroughtUp {
             }
         }
     }
+}
+
+/** Who a person can sign in with: every module on the class path that brings a provider, which is the assembly's to choose. */
+private fun accountProviders(): List<CompiledModule> {
+    val loader = checkNotNull(CompiledModule::class.java.classLoader)
+    return loader.getResources("META-INF/nexira/compiled-module").asSequence()
+        .flatMap { file -> file.openStream().bufferedReader().use { it.readLines() } }
+        .map(String::trim).filter(String::isNotEmpty).distinct()
+        .map { name -> Class.forName(name, true, loader).getField("INSTANCE").get(null) as CompiledModule }
+        .filter { module -> module.contributions.any { it is AccountProviderContribution } }
+        .sortedBy { it.id }
+        .toList()
 }
 
 /** The modules' own settings in [data], the same files Andromeda keeps them in. Written behind the thread that draws, in order. */

@@ -40,19 +40,20 @@ object ProfilePageModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION)
 
     // The sign-in forms are drawn by the module that draws the accounts, the wardrobe keeps the skins the profile shows,
-    // SmartyCraft has the balance of its own account, and the host offers where the launcher keeps its files, which a
+    // and the host offers where the launcher keeps its files, which a
     // picked skin is copied under.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
         WardrobeApi.ID to WardrobeApi.VERSION,
-        SmartyCraftApi.ID to SmartyCraftApi.VERSION,
         AccountsNxModule.ID to AccountsNxModule.version,
     )
 
-    // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.
+    // The accounts the sections show and sign in, the balance of SmartyCraft's, the words and the look of the kit, read
+    // where they are brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SmartyCraftApi.ID to SmartyCraftApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,

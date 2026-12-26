@@ -1,8 +1,8 @@
 package dev.hivens.launch
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.auth.GameTerms
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime

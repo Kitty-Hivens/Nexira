@@ -1,9 +1,9 @@
 package dev.hivens.packs.launches
 
-import dev.hivens.accounts.LaunchIdentity
+import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SignInFailure
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
@@ -90,7 +90,7 @@ class PackLaunchesTest {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack("a"))) }
         val actions = mockk<PackActions>()
         val settings = mockk<ISettingsService>().also { every { it.getSettings() } returns SettingsData() }
-        launchPack("a", LaunchIdentity.Nobody, packs, actions, settings, null, notices, this)
+        launchPack("a", LaunchIdentity.Nobody, packs, actions, settings, { null }, notices, this)
         withContext(Dispatchers.IO) { withTimeout(5.seconds) { while (board.posted.isEmpty()) delay(10) } }
         assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID)), board.posted.single().actions.map { it.call })
         assertEquals(s.text("notifReasonNobody"), board.posted.single().body)
@@ -166,7 +166,7 @@ class PackLaunchesTest {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns installed }
         val actions = mockk<PackActions>().also { every { it.launch(any(), any()) } returns true }
         val identity = LaunchIdentity.SignedIn(SessionData(playerName = "Alex"))
-        fun press() = launchPack("a", identity, packs, actions, mockk<ISettingsService>(), null, notices, backgroundScope)
+        fun press() = launchPack("a", identity, packs, actions, mockk<ISettingsService>(), { null }, notices, backgroundScope)
 
         press()
         press()

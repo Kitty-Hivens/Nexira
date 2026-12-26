@@ -25,6 +25,20 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Who signs a person in is brought by a module
+
+- `AccountProviderContribution` in `client-auth` is how a module brings a service with accounts: its id, its place among the others, and what signs in, tells the look and dresses. The accounts module takes every one, compiled in or a jar, while the launcher runs as well. The engine made the two providers itself and handed the registry down, so a third needed changes across the engine, the APIs and the screens, and a build without the two did not compile.
+- SmartyCraft and Microsoft are modules (`nexira.smartycraft`, `nexira.microsoft`) that each assembly names on its runtime class path. Each reads its own file, `server-config.json` and `msa-config.json`, and `client-launcher` knows neither. `AppearancesByProvider` and `SkinUploaders` are gone.
+- A provider is handed the stored sessions of its own accounts and nothing else of the store.
+- `AuthProvider.licensed` says that an account is a licence of the game, and `GameSessions.open` with no provider asks for one. The packs API named Microsoft for it.
+- `SessionAnswer.Ready` carries the terms of the provider that signed in, and `SessionAnswer.NoAccount` names the provider. The launch looked the terms up in the registry itself. A game played offline is started with none.
+- An account whose provider the build does not have stays stored and fronts nothing.
+- `accounts-api` signs in by the way and not by the service: `SignInPassword` and `SignInDeviceCode` take the provider's key, in place of `SignInSmartyCraft` and `SignInMicrosoft`. The constants of the two are gone.
+- `accounts-nx`, the profile page and Mottie draw a form for each provider of the build by its kind. The profile page had a section for each of the two, and a third could not be reached.
+- `wardrobe-api` 3.0: `PlayerRef` always names a provider and is kept by its uuid, or by its name where it has none, whichever service it is. SmartyCraft was the default and was keyed by name. Its cached skins are fetched once more.
+- `smartycraft-api` 1.1 has `PROVIDER`, the key of its accounts.
+- A mirror pack may name any provider in `auth`. A kind the launcher did not know was read as a pack that names nobody.
+
 ### Minecraft 26.3 has a window on a phone
 
 - The natives for LWJGL 3.4.3 on Android are pinned to the release `lwjgl-3.4.3-r2`, which has SDL 3.4.14 with a video driver over the host core, Shaderc and SPIRV-Cross. From 26.3 on the game opens its window, its input and its GL context through SDL and puts every shader through the other two, and a phone had none of them, so it was refused before the start. Gamepads are not wired to SDL yet, and a link pressed in the game does not open.

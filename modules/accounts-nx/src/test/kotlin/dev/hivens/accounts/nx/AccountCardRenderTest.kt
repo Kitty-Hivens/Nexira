@@ -78,16 +78,16 @@ class AccountCardRenderTest {
 
     // What the shipped build offers, and nothing it does not.
     private val providers = listOf(
-        ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD, registerUrl = "https://example.com"),
-        ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE),
+        ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD, registerUrl = "https://example.com"),
+        ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE),
     )
 
     private fun account(provider: String, name: String) = AccountView(provider, "id-$name", name, "id-$name", online = true)
     private val accounts = listOf(
-        account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"), account(AccountKeys.SMARTYCRAFT, "ANameOfSixteenCh"),
-        account(AccountKeys.MICROSOFT, "Notch"),
+        account("smartycraft", "Steve"), account("smartycraft", "Alex"), account("smartycraft", "ANameOfSixteenCh"),
+        account("microsoft", "Notch"),
     )
-    private val playing = SessionState.SignedIn(SessionView("Steve", "id-Steve", AccountKeys.SMARTYCRAFT, offline = false))
+    private val playing = SessionState.SignedIn(SessionView("Steve", "id-Steve", "smartycraft", offline = false))
 
     /** A whole skin of the ordinary size: a face with eyes and a fringe, in [skin] and [hair], and the clothes in [shirt]. */
     private fun skin(skin: Int, hair: Int, shirt: Int): String {
@@ -113,10 +113,10 @@ class AccountCardRenderTest {
     }
 
     private val skins = mapOf(
-        "Steve" to skin(0xB4846D, 0x2B1E0E, 0x2FA3A8), "Alex" to skin(0xEFC4A0, 0xE38A3C, 0x6FA35A), "microsoft:id-Notch" to skin(0xC99B7F, 0x5A3A22, 0x8A3B2E),
+        "smartycraft:id-Steve" to skin(0xB4846D, 0x2B1E0E, 0x2FA3A8), "smartycraft:id-Alex" to skin(0xEFC4A0, 0xE38A3C, 0x6FA35A), "microsoft:id-Notch" to skin(0xC99B7F, 0x5A3A22, 0x8A3B2E),
     ).mapValues { PlayerSkinView(PlayerSkinView.Status.Found, it.value, 1L) }
 
-    private val standard = LookView("standard", "Steve", LookKind.Skin, requireNotNull(skins.getValue("Alex").texture), slim = false, standard = true)
+    private val standard = LookView("standard", "Steve", LookKind.Skin, requireNotNull(skins.getValue("smartycraft:id-Alex").texture), slim = false, standard = true)
 
     /** A window over the accounts of one state. */
     private class Window(val sources: SourceRegistry, val commands: CommandRegistry, val level: LevelScope)
@@ -134,8 +134,8 @@ class AccountCardRenderTest {
         val commands = CommandRegistry().apply {
             register(AccountKeys.PlayAs, command<AccountRef> { })
             register(AccountKeys.RemoveAccount, command<AccountRemoval> { })
-            register(AccountKeys.SignInSmartyCraft, command { })
-            register(AccountKeys.SignInMicrosoft, command { })
+            register(AccountKeys.SignInPassword, command { })
+            register(AccountKeys.SignInDeviceCode, command { })
             register(AccountKeys.SignInCode, command { })
             registerFactory(AccountKeys.AskSignOut) { command<Unit> { } }
             register(AccountKeys.CancelSignIn, command<String> { })
@@ -151,9 +151,9 @@ class AccountCardRenderTest {
     private val states = listOf(
         Shown(playing, accounts),
         Shown(playing, accounts.take(1)),
-        Shown(playing, accounts.take(1), AccountKeys.SMARTYCRAFT, mapOf(AccountKeys.SMARTYCRAFT to SignInFlow.Failed(SignInError(SignInError.REJECTED, "Неверный логин или пароль")))),
+        Shown(playing, accounts.take(1), "smartycraft", mapOf("smartycraft" to SignInFlow.Failed(SignInError(SignInError.REJECTED, "Неверный логин или пароль")))),
         Shown(SessionState.SignedOut, emptyList()),
-        Shown(playing, accounts.take(1), AccountKeys.MICROSOFT),
+        Shown(playing, accounts.take(1), "microsoft"),
     )
 
     /** The lists and the taller of the forms: what a phone may have no room for. */

@@ -97,7 +97,7 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
         }
         Column {
             Text(session?.name ?: Words["account.nobody"], style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (session != null) Text(Words["provider.${session.providerKey}"], style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+            if (session != null) Text(serviceOf(session.providerKey), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
         }
     }
     if (players.accounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -117,7 +117,7 @@ private fun Playing(players: Players, onAdd: () -> Unit) {
                     }
                     Column(Modifier.weight(1f)) {
                         Text(account.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Words["provider.${account.providerKey}"], style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        Text(serviceOf(account.providerKey), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                     }
                     if (here) Icon("check_circle", tint = scheme.primary)
                 }
@@ -148,9 +148,10 @@ private fun Leave(session: SessionView, last: Boolean) {
         shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) { Icon("person_remove", 20.dp); Text(Words["signout"], Modifier.padding(start = 8.dp)) }
     val leaving = asking ?: return
+    val service = serviceOf(session.providerKey)
     Ask(
         "person_remove", Words["signout.title"], Words["signout.yes"],
-        line = "${session.name}, ${Words["provider.${session.providerKey}"]}. ${Words[if (leaving == Leaving.All) "signout.all" else "signout.one"]}",
+        line = "${session.name}, $service. ${Words[if (leaving == Leaving.All) "signout.all" else "signout.one"]}",
         onNo = { asking = null },
         onYes = {
             asking = null

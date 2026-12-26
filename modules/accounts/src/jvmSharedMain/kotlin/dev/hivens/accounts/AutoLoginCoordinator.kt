@@ -1,10 +1,10 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
@@ -73,7 +73,8 @@ object AutoLoginCoordinator {
     suspend fun resolveSession(
         settings: SettingsData,
         saved: SessionData?,
-        authService: AuthProvider,
+        /** The provider of the account in hand, or null where this build carries none. */
+        authService: AuthProvider?,
         /** Renews the session of an account that carries a refresh token, or null where nothing does. */
         renew: (suspend (SessionData) -> SessionData)? = null,
         byName: NameAuthProvider? = null,
@@ -140,6 +141,7 @@ object AutoLoginCoordinator {
         }
 
         val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
+        if (authService == null) return Resolution.NoCredentials
 
         return try {
             Resolution.Success(authService.login(saved.playerName, cachedPass), signedIn = true)

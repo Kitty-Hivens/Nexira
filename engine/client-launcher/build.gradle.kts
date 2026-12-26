@@ -64,8 +64,7 @@ kotlin {
                 implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
-                implementation(project(":engine:client-auth-smartycraft"))
-                implementation(project(":engine:client-auth-microsoft"))
+                implementation(project(":modules:account-sessions-api"))
 
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --
                 // fits the no-native-in-launcher policy below.

@@ -1,7 +1,6 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
@@ -71,7 +70,6 @@ class LauncherGraphTest {
         assertNotNull(graph.get<IJavaManager>())
         assertNotNull(graph.get<PackUpdateService>())
         assertNotNull(graph.get<PackImportService>())
-        assertNotNull(graph.get<AuthProviderRegistry>())
     }
 
     @Test

@@ -175,12 +175,12 @@ class JarModuleKeysTest {
      */
     private val secrets = listOf(
         "dev.hivens.accounts.SessionStore",
-        "dev.hivens.accounts.LaunchSessions",
+        "dev.hivens.accounts.sessions.api.LaunchSessions",
         "dev.hivens.accounts.AccountDirectory",
         "dev.hivens.accounts.SignIns",
         "dev.hivens.accounts.LaunchSignIn",
         "dev.hivens.accounts.SkinUploads",
-        "dev.hivens.auth.GameSessions",
+        "dev.hivens.accounts.sessions.api.GameSessions",
         "dev.hivens.auth.AccountStore",
         "dev.hivens.auth.ICredentialStore",
     ).map { Class.forName(it).kotlin }

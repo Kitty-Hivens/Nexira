@@ -1,12 +1,12 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.microsoft.MsaAuthProvider
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.NameUuid
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.RefreshableAuthProvider
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.NameUuid
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
 import io.mockk.coEvery
@@ -25,7 +25,7 @@ class AutoLoginCoordinatorTest {
     // mock here also asserts it is never called.
     private val authService: AuthProvider = mockk<AuthProvider>()
 
-    private suspend fun resolve(settings: SettingsData, saved: SessionData?, msa: MsaAuthProvider? = null) =
+    private suspend fun resolve(settings: SettingsData, saved: SessionData?, msa: RefreshableAuthProvider? = null) =
         AutoLoginCoordinator.resolveSession(
             settings = settings,
             saved = saved,
@@ -34,7 +34,7 @@ class AutoLoginCoordinatorTest {
             byName = NameOnly(),
         )
 
-    private fun renewingBy(msa: MsaAuthProvider): suspend (SessionData) -> SessionData = { saved -> msa.refresh(saved.refreshToken.orEmpty()) {} }
+    private fun renewingBy(msa: RefreshableAuthProvider): suspend (SessionData) -> SessionData = { saved -> msa.refresh(saved.refreshToken.orEmpty()) {} }
 
     private fun session(resolution: Resolution): SessionData {
         assertIs<Resolution.Success>(resolution)
@@ -112,6 +112,11 @@ class AutoLoginCoordinatorTest {
     }
 
     @Test
+    fun `an account whose provider the build does not carry is not signed in`() = runTest {
+        assertIs<Resolution.NoCredentials>(AutoLoginCoordinator.resolveSession(SettingsData(), scSaved, authService = null))
+    }
+
+    @Test
     fun `a saved account still wins over a remembered offline name`() = runTest {
         coEvery { authService.login("ScUser", "hunter2") } returns scSaved.copy(accessToken = "fresh-token")
         val session = session(resolve(SettingsData(offlinePlayerName = "Steve"), saved = scSaved))
@@ -121,7 +126,7 @@ class AutoLoginCoordinatorTest {
 
     @Test
     fun `active Microsoft account silent-refreshes to a fresh token`() = runTest {
-        val msa: MsaAuthProvider = mockk()
+        val msa: RefreshableAuthProvider = mockk()
         coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "new-mc-token", refreshToken = "rt-new")
 
         val session = session(resolve(SettingsData(), saved = msSaved, msa = msa))
@@ -132,7 +137,7 @@ class AutoLoginCoordinatorTest {
 
     @Test
     fun `Microsoft refresh failure falls back to the cached token`() = runTest {
-        val msa: MsaAuthProvider = mockk()
+        val msa: RefreshableAuthProvider = mockk()
         coEvery { msa.refresh(any(), any()) } throws RuntimeException("network down")
 
         val session = session(resolve(SettingsData(), saved = msSaved, msa = msa))
@@ -186,7 +191,7 @@ class AutoLoginCoordinatorTest {
     fun `with reuse-session on, a Microsoft account still silent-refreshes`() = runTest {
         // Reuse is for the SC shape; a refresh token means Microsoft, which has a
         // real silent refresh and must not be short-circuited.
-        val msa = mockk<MsaAuthProvider>()
+        val msa = mockk<RefreshableAuthProvider>()
         coEvery { msa.refresh("rt-old", any()) } returns msSaved.copy(accessToken = "fresh-mc", refreshToken = "rt-new")
         val resolution = resolve(
             SettingsData(experimentalReuseSession = true),

@@ -4,7 +4,7 @@ import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.VaultTier
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.stores.ReadOnlyStore
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -54,7 +54,8 @@ class CredentialsManagerTest {
         }
     }
 
-    private fun newManager() = CredentialsManager(workDir, json, vault)
+    private fun newManager(providers: List<String> = listOf("microsoft", "smartycraft")) =
+        CredentialsManager(workDir, json, vault) { id -> providers.indexOf(id).takeIf { it >= 0 } }
 
     private val scUuid = "550e8400e29b41d4a716446655440000"
     private fun scKey(field: String) = "smartycraft:$scUuid:$field"
@@ -305,6 +306,15 @@ class CredentialsManagerTest {
     fun `primarySession falls back to SmartyCraft when no Microsoft account`() {
         manager.saveAccount(session(), "smartycraft")
         assertEquals("ChaosA", manager.primarySession()?.playerName)
+    }
+
+    @Test
+    fun `an account whose provider the build does not carry fronts nothing and stays`() {
+        manager.saveAccount(session(), "smartycraft")
+        val without = newManager(listOf("microsoft"))
+        assertNull(without.primarySession())
+        assertNull(without.primarySession("smartycraft"))
+        assertEquals(listOf("smartycraft"), without.listAccounts().map { it.providerId })
     }
 
     @Test

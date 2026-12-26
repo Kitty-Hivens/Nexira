@@ -67,7 +67,7 @@ kotlin {
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":artifacts:redaction"))
                 // A launch bound to a server mints its session right before the spawn, so it asks the sign-in.
-                implementation(project(":engine:client-auth"))
+                implementation(project(":modules:account-sessions-api"))
 
                 implementation(libs.slf4j.api)
                 // Every line of one launch carries its own tag across each dispatcher hop, so a log can be sliced

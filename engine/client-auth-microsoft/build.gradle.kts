@@ -30,12 +30,17 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // SessionData / AuthStatus / AuthException / HttpClientProvider live in core.
+                // The client a request goes out on.
                 implementation(project(":artifacts:http"))
+                // The contract it answers, and what it is as a module.
+                api(project(":modules:account-provider-api"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
                 implementation(project(":modules:accounts-api"))
-                implementation(project(":engine:client-core"))
-                // AuthProvider SPI + DeviceCodeAuthProvider capability interface.
-                implementation(project(":engine:client-auth"))
+                // The file that names another application is read as strict UTF-8.
+                implementation(project(":artifacts:files"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)

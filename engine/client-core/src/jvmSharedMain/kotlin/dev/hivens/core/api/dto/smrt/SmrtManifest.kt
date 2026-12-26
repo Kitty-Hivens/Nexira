@@ -47,16 +47,9 @@ data class SmrtPackManifest(
     val loader: SmrtLoader,
     val java: SmrtJava,
     /**
-     * Auth provider the pack requires the user to be signed in with
-     * before launch. Absent for a pack that wants a licence alone; present
-     * (today only `smartycraft`) for packs played as another
-     * provider's account. The launcher uses this to (a) gate Play on the right
-     * sign-in and (b) refresh the session right before spawn so a
-     * cold mod-load does not age the token out. A future
-     * `kind` value the client does not recognise decodes to null
-     * (see [SmrtAuthLenientSerializer]) -- the launcher then wants
-     * a licence for the pack rather than failing the whole
-     * manifest parse.
+     * Whose account the pack is played as, absent for one that wants a licence alone. A block that
+     * cannot be read leaves the pack wanting a licence rather than failing the whole manifest
+     * (see [SmrtAuthLenientSerializer]).
      */
     @Serializable(with = SmrtAuthLenientSerializer::class)
     val auth: SmrtAuth? = null,
@@ -68,45 +61,26 @@ data class SmrtPackManifest(
 }
 
 /**
- * Wire shape of the optional `auth` block on a pack manifest.
- * Discriminated by `kind` so the mirror can add provider variants
- * (mojang / elyby / one_of) without breaking older clients --
- * `ignoreUnknownKeys` on the decoder lets a future field land
- * additively.
+ * Wire shape of the optional `auth` block on a pack manifest. [kind] is an open vocabulary: a licence
+ * of the game by either of two names, or the provider of the accounts the pack is played as.
  */
 @Serializable
-@OptIn(ExperimentalSerializationApi::class)
-@JsonClassDiscriminator("kind")
-sealed class SmrtAuth {
-    @Serializable
-    @SerialName("smartycraft")
-    data class Smartycraft(
-        /** The server the mirror still names on older packs. Read by nobody here: a session opens every server of theirs. */
-        @SerialName("server_id") val serverId: String? = null,
-    ) : SmrtAuth()
-}
+data class SmrtAuth(
+    val kind: String,
+    /** The server the mirror still names on older packs. Read by nobody here: a session opens every server of a provider. */
+    @SerialName("server_id") val serverId: String? = null,
+)
 
 /**
- * Bridge the wire-shape [SmrtAuth] to the domain
- * [SignInNeed] the launcher consumes. New provider variants
- * land here as the mirror grows additional `kind` values.
+ * What [SmrtAuth] asks of the launcher, or null for a licence, which a pack that names nobody wants as well. A provider the
+ * build does not carry starts the pack with no token.
  */
-fun SmrtAuth.toDomain(): SignInNeed = when (this) {
-    is SmrtAuth.Smartycraft -> SignInNeed("smartycraft")
-}
+fun SmrtAuth.toDomain(): SignInNeed? = if (kind in LICENCES) null else SignInNeed(kind)
 
-/**
- * Wire decoder that accepts the known [SmrtAuth] variants and silently
- * folds any other `kind` value (or a malformed payload) to null --
- * forward-compat for mirror manifests that gain `mojang` / `elyby` /
- * other providers before the client learns them. Without this the
- * default sealed-class serializer would throw on unknown discriminator
- * and abort the entire [SmrtPackManifest] decode, breaking browse +
- * install for older clients.
- *
- * Encoding stays on the standard sealed path so writing a known
- * requirement round-trips byte-identically.
- */
+/** The mirror's own words for a pack played on a licence, and for one that takes a licence beside another account. */
+private val LICENCES = setOf("", "microsoft", "both")
+
+/** Reads a block of a shape this client cannot make sense of as none, so that it does not cost the pack its manifest. */
 object SmrtAuthLenientSerializer : KSerializer<SmrtAuth?> {
     private val delegate = SmrtAuth.serializer().nullable
     private val log = LoggerFactory.getLogger(SmrtAuthLenientSerializer::class.java)
@@ -116,20 +90,10 @@ object SmrtAuthLenientSerializer : KSerializer<SmrtAuth?> {
         val jsonDecoder = decoder as? JsonDecoder ?: return delegate.deserialize(decoder)
         val element = jsonDecoder.decodeJsonElement()
         if (element is JsonNull) return null
-        val obj = element as? JsonObject ?: return null
-        val kind = obj["kind"]?.jsonPrimitive?.contentOrNull
-        return when (kind) {
-            // Same reading as the unknown kind, and for the same reason as in
-            // [SmrtSourceLenientSerializer]: a block this client cannot make sense
-            // of leaves the pack wanting a licence rather than unopenable. The launcher
-            // then asks for another sign-in than the mirror wanted, so it is logged
-            // at a level somebody reads.
-            "smartycraft" -> runCatching {
-                jsonDecoder.json.decodeFromJsonElement(SmrtAuth.Smartycraft.serializer(), obj)
-            }.onFailure { log.warn("smrt manifest: a {} auth block did not decode, the pack is read as one that wants a licence", kind, it) }
-                .getOrNull()
-            else          -> null
-        }
+        // The launcher then asks for another sign-in than the mirror wanted, so it is logged at a level somebody reads.
+        return runCatching { jsonDecoder.json.decodeFromJsonElement(SmrtAuth.serializer(), element) }
+            .onFailure { log.warn("smrt manifest: an auth block did not decode, the pack is read as one that wants a licence", it) }
+            .getOrNull()
     }
 
     override fun serialize(encoder: Encoder, value: SmrtAuth?) {

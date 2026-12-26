@@ -13,8 +13,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SigningInTest {
-    private val smartyCraft = ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD)
-    private val microsoft = ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE)
+    private val smartyCraft = ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD)
+    private val microsoft = ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE)
     private val offline = ProviderView(AccountKeys.OFFLINE, "Offline", ProviderView.OFFLINE)
 
     @Test
@@ -39,11 +39,11 @@ class SigningInTest {
     }
 
     private fun account(provider: String, name: String) = AccountView(provider, "id-$name", name, "id-$name")
-    private val steve = SessionView("Steve", "id-Steve", AccountKeys.SMARTYCRAFT, offline = false)
+    private val steve = SessionView("Steve", "id-Steve", "smartycraft", offline = false)
 
     @Test
     fun `two accounts of one provider are two, and leaving one is not leaving all`() {
-        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        val kept = listOf(account("smartycraft", "Steve"), account("smartycraft", "Alex"))
         assertFalse(isLast(steve, kept))
         assertEquals("Steve", Players(SessionState.SignedIn(steve), kept, emptyMap()).playing?.name)
         assertTrue(isLast(steve, kept.take(1)))
@@ -53,7 +53,7 @@ class SigningInTest {
 
     @Test
     fun `the accounts stand where they stood whichever of them is active`() {
-        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        val kept = listOf(account("smartycraft", "Steve"), account("smartycraft", "Alex"))
         fun order(all: List<AccountView>) = Players(null, all, emptyMap()).accounts.map { it.name }
         assertEquals(order(kept), order(kept.reversed()))
     }

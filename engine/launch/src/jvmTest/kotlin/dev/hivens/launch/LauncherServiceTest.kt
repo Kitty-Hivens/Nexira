@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LauncherService.Companion.adaptiveApplies
 import dev.hivens.launch.LauncherService.Companion.baselineMemory
 import dev.hivens.launch.LauncherService.Companion.carriesSession

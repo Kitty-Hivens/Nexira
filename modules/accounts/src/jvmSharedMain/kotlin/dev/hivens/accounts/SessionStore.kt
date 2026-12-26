@@ -1,13 +1,15 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.sessions.api.LaunchIdentity
+import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.RefreshableAuthProvider
+import dev.hivens.auth.AuthProviderRegistry
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -54,9 +56,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SessionStore(
     private val accounts: AccountStore,
     private val settings: ISettingsService,
-    private val auth: AuthProvider,
-    private val refreshable: RefreshableAuthProvider?,
-    private val byName: NameAuthProvider?,
+    private val registry: AuthProviderRegistry,
     private val renewals: SessionRenewals,
     private val host: AccountsHost,
     parent: CoroutineScope,
@@ -96,6 +96,10 @@ class SessionStore(
                 else -> LaunchIdentity.Nobody
             }
         }
+
+    override val byName: Boolean get() = registry.byName != null
+
+    override fun named(name: String): SessionData? = registry.byName?.named(name)
 
     init {
         scope.launch { signInFromStore() }
@@ -179,14 +183,14 @@ class SessionStore(
 
     /**
      * The provider [session] most likely came from, by its shape alone: an offline
-     * identity is offline's, a session that carries a refresh token is the refreshing
-     * provider's, and any other is the password provider's. For a caller that cannot
+     * identity is offline's, a session that carries a refresh token is of a provider that
+     * renews, and any other of one that does not. For a caller that cannot
      * ask the store, [providerOf] asks it.
      */
-    fun providerGuess(session: SessionData): String = when {
-        session.offline -> AccountKeys.OFFLINE
-        session.refreshToken != null -> (refreshable as? AuthProvider)?.id ?: auth.id
-        else -> auth.id
+    fun providerGuess(session: SessionData): String {
+        if (session.offline) return AccountKeys.OFFLINE
+        val accounts = registry.all.filter { it !is NameAuthProvider }
+        return (accounts.firstOrNull { (it is RefreshableAuthProvider) == (session.refreshToken != null) } ?: accounts.firstOrNull())?.id ?: AccountKeys.OFFLINE
     }
 
     /** The provider whose stored account [session] is, or [providerGuess] where none matches. Reads the store. */
@@ -273,9 +277,9 @@ class SessionStore(
             AutoLoginCoordinator.resolveSession(
                 settings    = current,
                 saved       = saved,
-                authService = auth,
+                authService = from?.let(registry::get),
                 renew       = from?.takeIf(renewals::renews)?.let(::renewing),
-                byName      = byName,
+                byName      = registry.byName,
             )
         }
         return when (resolution) {

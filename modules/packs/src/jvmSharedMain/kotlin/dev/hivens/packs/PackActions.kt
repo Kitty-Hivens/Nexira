@@ -1,7 +1,6 @@
 package dev.hivens.packs
 
-import dev.hivens.accounts.LaunchIdentity
-import dev.hivens.auth.NameAuthProvider
+import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.packs.instance.GameRunningException
@@ -19,7 +18,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LaunchState
 import dev.hivens.packs.update.PackUpdateStatusHub
 import dev.hivens.packs.api.PackUpdateView
@@ -316,7 +315,7 @@ internal fun launchPack(
     packs: PackRepository,
     actions: PackActions,
     settings: ISettingsService,
-    byName: NameAuthProvider?,
+    named: (String) -> SessionData?,
     notices: LaunchNotices,
     scope: CoroutineScope,
 ) {
@@ -333,11 +332,12 @@ internal fun launchPack(
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
         LaunchIdentity.Nobody -> scope.launch {
             val name = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
-            if (name.isNullOrBlank() || byName == null) {
+            val played = name?.takeIf { it.isNotBlank() }?.let(named)
+            if (played == null) {
                 notices.nobody(pack)
                 return@launch
             }
-            if (actions.launch(byName.named(name), pack)) notices.found(packId)
+            if (actions.launch(played, pack)) notices.found(packId)
         }
     }
 }
@@ -353,14 +353,15 @@ internal fun playOffline(
     packs: PackRepository,
     actions: PackActions,
     settings: ISettingsService,
-    byName: NameAuthProvider?,
+    named: (String) -> SessionData?,
     scope: CoroutineScope,
 ) {
     val pack = installed(packId, packs) ?: return
     scope.launch {
         val name = withContext(Dispatchers.IO) { offlineName(identity, settings) }
-        if (name == null || byName == null) log.info("Not launching pack {} offline: there is no name to play under", packId)
-        else actions.launch(byName.named(name), pack)
+        val played = name?.let(named)
+        if (played == null) log.info("Not launching pack {} offline: there is no name to play under", packId)
+        else actions.launch(played, pack)
     }
 }
 

@@ -1,14 +1,14 @@
 package dev.hivens.auth.microsoft
 
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.DeviceCodeAuthProvider
-import dev.hivens.auth.DeviceCodeChallenge
-import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.AuthException
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.DeviceCodeAuthProvider
+import dev.hivens.accounts.provider.api.DeviceCodeChallenge
+import dev.hivens.accounts.provider.api.RefreshableAuthProvider
+import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionData
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -58,6 +58,7 @@ class MsaAuthProvider(
     override val displayName: String = "Microsoft"
     override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
     override val gameUserType: String = "msa"
+    override val licensed: Boolean = true
 
     override suspend fun login(username: String, password: String): SessionData =
         throw UnsupportedOperationException("Microsoft uses the device-code flow, not username/password")

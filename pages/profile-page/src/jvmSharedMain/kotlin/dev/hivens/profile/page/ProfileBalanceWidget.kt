@@ -35,7 +35,7 @@ import dev.hivens.widget.model.Widget
 @Widget(id = "profile.balance", displayName = "widget.profile.balance", needs = ["app.state"])
 @Composable
 fun ProfileBalanceWidget() {
-    val session = rememberSession()?.takeIf { it.providerKey == ProfileCategory.SmartyCraft.providerKey } ?: return
+    val session = rememberSession()?.takeIf { it.providerKey == SmartyCraftApi.PROVIDER } ?: return
     val standing = rememberScopedSource(SmartyCraftKeys.Standings).valueOrNull()?.get(session.uuid) ?: return
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val s = strings(ProfilePageModule.ID)

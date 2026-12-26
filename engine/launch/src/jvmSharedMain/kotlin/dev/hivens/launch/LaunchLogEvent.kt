@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.SignInFailure
+import dev.hivens.accounts.sessions.api.SignInFailure
 
 
 /**

@@ -1,6 +1,5 @@
 package dev.hivens.core.data
 
-import dev.hivens.packs.api.SignInNeed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -14,7 +13,7 @@ import kotlin.test.assertNull
 class PreferredFaceTest {
 
     private val sc = "smartycraft"
-    private val ms = SignInNeed.MICROSOFT
+    private val ms = "microsoft"
 
     @Test
     fun `signing out of the chosen provider releases the choice`() {

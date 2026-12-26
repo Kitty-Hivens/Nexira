@@ -231,9 +231,10 @@
 :artifacts:http
 :artifacts:transfers
 
-# The balance and the clan, which left the accounts every provider shares: SmartyCraft answers them as a module of
-# its own, compiled in beside the rest.
+# Who a person can sign in with, each a module found on the class path. SmartyCraft answers the balance and the clan
+# of its accounts beside.
 :engine:client-auth-smartycraft
+:engine:client-auth-microsoft
 :modules:smartycraft-api
 # The store of the records of installed packs, a provider of the packs API found on the class path. Added with the
 # move of the registry out of the engine, which no longer makes it.

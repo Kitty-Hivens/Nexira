@@ -1,6 +1,5 @@
 package dev.hivens.wardrobe.api
 
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SkinUploadStatus
 
 enum class LookKind { Skin, Cape }
@@ -51,9 +50,9 @@ data class WardrobeView(
 enum class CapeStanding { Allowed, Refused, Unknown, Given }
 
 /** A player of the service [provider], by name and, where the service has one, uuid. */
-data class PlayerRef(val name: String, val provider: String = AccountKeys.SMARTYCRAFT, val uuid: String = "") {
-    /** The identity key: the name at SmartyCraft, the uuid elsewhere. */
-    val key: String get() = if (provider == AccountKeys.SMARTYCRAFT) name else "$provider:${uuid.ifBlank { name }}"
+data class PlayerRef(val name: String, val provider: String, val uuid: String = "") {
+    /** The identity key: the service with the uuid there, or the name where it has none. */
+    val key: String get() = "$provider:${uuid.ifBlank { name }}"
 }
 
 /** A look to apply. [ticket] is the caller's, returned in [WearingView]. */

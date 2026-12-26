@@ -1,8 +1,8 @@
 package dev.hivens.auth.microsoft
 
 import dev.hivens.accounts.api.SkinUploadStatus
-import dev.hivens.auth.AccountName
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.api.AccountName
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

@@ -34,7 +34,7 @@ internal fun rememberSession(): SessionView? =
  * Which signed-in account fronts the shell, when more than one is signed in.
  *
  * The accounts module resolves this properly (a named provider wins, and a provider
- * with no account signed in falls back to licence priority), and this is the act of
+ * with no account signed in falls back to the order of the providers), and this is the act of
  * choosing.
  *
  * Hidden below two accounts: with one account the choice has a single outcome,
@@ -51,7 +51,8 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
     // that had just been removed wrote the preference for it.
     // Missing and not read yet alike leave nothing to choose from.
     val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull() ?: return
-    val face =rememberScopedSource(AccountKeys.Face).valueOrNull() ?: return
+    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull()?.withAccounts() ?: return
+    val face = rememberScopedSource(AccountKeys.Face).valueOrNull() ?: return
     val setFace = rememberScopedCommand(AccountKeys.SetFace) ?: return
     val s = strings(ProfilePageModule.ID)
     if (accounts.size < 2) return
@@ -65,9 +66,7 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
     // as the top of the list rather than as one more provider.
     val options = buildList {
         add(null to s.text("accountFaceAuto"))
-        ProfileCategory.entries
-            .filter { category -> accounts.any { it.providerKey == category.providerKey } }
-            .forEach { add(it.providerKey to it.label(s)) }
+        providers.filter { provider -> accounts.any { it.providerKey == provider.key } }.forEach { add(it.key to it.name) }
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {

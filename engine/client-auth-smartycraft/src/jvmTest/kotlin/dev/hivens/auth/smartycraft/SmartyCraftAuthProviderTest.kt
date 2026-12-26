@@ -1,9 +1,9 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.smartycraft.api.SmartyCraftStanding
 import io.ktor.client.HttpClient

@@ -24,8 +24,9 @@ standings[account.uuid]?.let { BalanceCard(it.balance) }
 
 - **Если аккаунта нет, это не нулевой баланс.** SmartyCraft сообщает баланс и клан только при входе, между запусками они не хранятся. Для такого аккаунта не рисуйте ничего.
 - **Данные того же возраста, что и вход.** Потраченное на сайте после него сюда не попадёт.
+- **`SmartyCraftApi.PROVIDER` это ключ таких аккаунтов** в `accounts-api`. Сравнивайте с ним `providerKey`, прежде чем рисовать что-то из этого.
 - **`SmartyCraftApi.TOP_UP_URL` это страница для браузера.** Открывайте её системной командой.
 
 ## Кто отвечает
 
-[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.smartycraft=1.0`.
+[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.smartycraft=1.1`.

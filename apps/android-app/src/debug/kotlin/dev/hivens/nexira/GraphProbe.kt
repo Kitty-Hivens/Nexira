@@ -3,7 +3,6 @@ package dev.hivens.nexira
 import android.content.Context
 import android.util.Log
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
 import dev.hivens.packs.api.PackRepository
@@ -32,7 +31,6 @@ object GraphProbe {
         probe("settings") { graph.get<ISettingsService>().also { it.getSettings() } }
         probe("launcher service") { graph.get<ILauncherService>() }
         probe("launcher controller") { graph.get<LauncherController>() }
-        probe("auth providers") { graph.get<AuthProviderRegistry>() }
         probe("account store") { graph.get<AccountStore>().also { Log.i(TAG, "graph accounts=${it.listAccounts().size}") } }
         probe("game host") { graph.get<GameHost>() }
         probe("java manager") { graph.get<IJavaManager>() }

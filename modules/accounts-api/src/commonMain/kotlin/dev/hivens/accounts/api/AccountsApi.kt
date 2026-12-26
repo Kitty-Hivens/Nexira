@@ -45,7 +45,9 @@ object AccountsApi {
      * 5.1: [AccountKeys.ShowAccounts].
      *
      * 6.0: [SecondFactorQuestion.error] is a [SignInError] rather than the provider's sentence, and a refused sign-in
-     * has a code for each reason a person can act on, [SignInError.WRONG_PASSWORD] among them.
+     * has a code for each reason a person can act on, [SignInError.WRONG_PASSWORD] among them. No provider is named: a
+     * sign-in is a command per kind, [AccountKeys.SignInPassword] and [AccountKeys.SignInDeviceCode], with the provider's
+     * key in its value. [AccountAppearances] is how an account looks, asked of its service.
      */
     val VERSION: ApiVersion = ApiVersion(6, 0)
 }

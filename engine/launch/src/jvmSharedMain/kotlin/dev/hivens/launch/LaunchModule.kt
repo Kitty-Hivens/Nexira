@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.accounts.provider.api.AccountProviderApi
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
@@ -54,7 +56,12 @@ object LaunchModule : CompiledModule {
     // The record a launch is handed, which the packs API publishes: a pack's runtime settings, its manifest
     // snapshot and the files it laid down. Used and not required: nothing here brings the packs in, and a
     // launcher with no packs module has nothing asking it to start anything.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(
+        PacksApi.ID to PacksApi.VERSION,
+        // Who a game is played as, asked of the accounts, and the session it runs as with what its provider wants.
+        AccountSessionsApi.ID to AccountSessionsApi.VERSION,
+        AccountProviderApi.ID to AccountProviderApi.VERSION,
+    )
 
     // The launcher's own name and version, which the game is told it was started by.
     override val requires: Map<String, ApiVersion> = mapOf(AppInformationApi.ID to AppInformationApi.VERSION)

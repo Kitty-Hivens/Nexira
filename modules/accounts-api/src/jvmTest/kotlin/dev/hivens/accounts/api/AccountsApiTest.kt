@@ -29,8 +29,8 @@ class AccountsApiTest {
             AccountKeys.SECOND_FACTOR_ID to AccountKeys.SecondFactor,
             AccountKeys.SKIN_UPLOADS_ID to AccountKeys.SkinUploads,
             AccountKeys.REMOVALS_ID to AccountKeys.Removals,
-            AccountKeys.SIGN_IN_SMARTYCRAFT_ID to AccountKeys.SignInSmartyCraft,
-            AccountKeys.SIGN_IN_MICROSOFT_ID to AccountKeys.SignInMicrosoft,
+            AccountKeys.SIGN_IN_PASSWORD_ID to AccountKeys.SignInPassword,
+            AccountKeys.SIGN_IN_DEVICE_CODE_ID to AccountKeys.SignInDeviceCode,
             AccountKeys.SIGN_IN_OFFLINE_ID to AccountKeys.SignInOffline,
             AccountKeys.SIGN_IN_CODE_ID to AccountKeys.SignInCode,
             AccountKeys.CANCEL_SIGN_IN_ID to AccountKeys.CancelSignIn,
@@ -81,15 +81,8 @@ class AccountsApiTest {
 
     @Test
     fun `a password sign-in written out leaves the password out`() {
-        val written = PasswordSignIn("Steve", "hunter2", remember = true).toString()
+        val written = PasswordSignIn("third", "Steve", "hunter2", remember = true).toString()
         assertTrue("hunter2" !in written, written)
         assertTrue("Steve" in written, written)
-    }
-
-    @Test
-    fun `a sign-in per provider is named after the provider`() {
-        assertEquals("auth.signIn.smartycraft", AccountKeys.SIGN_IN_SMARTYCRAFT_ID)
-        assertEquals("auth.signIn.microsoft", AccountKeys.SIGN_IN_MICROSOFT_ID)
-        assertEquals("auth.signIn.offline", AccountKeys.SIGN_IN_OFFLINE_ID)
     }
 }

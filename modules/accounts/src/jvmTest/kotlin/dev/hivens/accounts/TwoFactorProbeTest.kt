@@ -1,6 +1,6 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

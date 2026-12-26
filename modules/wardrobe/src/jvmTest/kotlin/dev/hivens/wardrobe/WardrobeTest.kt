@@ -1,17 +1,16 @@
 package dev.hivens.wardrobe
 
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.CapeChoice
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
-import dev.hivens.auth.AccountAppearance
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AccountName
-import dev.hivens.auth.OwnedCape
-import dev.hivens.auth.Permitted
+import dev.hivens.accounts.api.AccountAppearance
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.AccountName
+import dev.hivens.accounts.api.OwnedCape
+import dev.hivens.accounts.api.Permitted
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.wardrobe.api.AddLook
 import dev.hivens.wardrobe.api.AddedView
@@ -97,7 +96,7 @@ class WardrobeTest {
     private suspend fun <T> StateFlow<T>.until(what: (T) -> Boolean): T = withTimeout(5_000) { first(what) }
     private suspend fun Wardrobe.until(what: (WardrobeView) -> Boolean): WardrobeView = withTimeout(5_000) { view.filterNotNull().first(what) }
 
-    private fun playing(name: String = "player", provider: String = AccountKeys.SMARTYCRAFT, uuid: String = "") {
+    private fun playing(name: String = "player", provider: String = "smartycraft", uuid: String = "") {
         session.value = SessionState.SignedIn(SessionView(name, uuid, provider, offline = false))
     }
 
@@ -162,7 +161,7 @@ class WardrobeTest {
 
     @Test
     fun `what the account wears is taken in and is the one worn`() = runBlocking {
-        players.file(PlayerRef("player")).writeBytes(png(GREEN))
+        players.file(PlayerRef("player", "smartycraft")).writeBytes(png(GREEN))
         val wardrobe = wardrobe(AccountAppearance(Permitted.Yes))
         wardrobe.meet(dressing)
         playing()
@@ -175,7 +174,7 @@ class WardrobeTest {
 
     @Test
     fun `an account wearing a standard skin brings no copy of it in`() = runBlocking {
-        players.file(PlayerRef("player")).writeBytes(png(RED))
+        players.file(PlayerRef("player", "smartycraft")).writeBytes(png(RED))
         val wardrobe = wardrobe()
         wardrobe.meet(dressing)
         playing()
@@ -198,17 +197,17 @@ class WardrobeTest {
 
     @Test
     fun `whoever is playing is dressed, and the one before leaves nothing on them`() = runBlocking {
-        players.file(PlayerRef("player")).writeBytes(png(GREEN))
+        players.file(PlayerRef("player", "smartycraft")).writeBytes(png(GREEN))
         val wardrobe = wardrobe()
         wardrobe.meet(dressing)
         playing()
         wardrobe.until { it.wornSkin != null }
-        playing("Gamer", AccountKeys.MICROSOFT, "aaaa")
-        val view = wardrobe.until { it.account?.provider == AccountKeys.MICROSOFT }
+        playing("Gamer", "microsoft", "aaaa")
+        val view = wardrobe.until { it.account?.provider == "microsoft" }
         assertNull(view.wornSkin)
         wardrobe.wear(WearLook("standard:steve", "t"))
         wardrobe.wearing.until { it?.ticket == "t" && it.status == SkinUploadStatus.Done }
-        assertEquals(AccountKeys.MICROSOFT to true, sent.single().let { it.providerKey to it.asSignedIn })
+        assertEquals("microsoft" to true, sent.single().let { it.providerKey to it.asSignedIn })
     }
 
     @Test
@@ -217,7 +216,7 @@ class WardrobeTest {
         cache.resolve("cape_a.png").writeBytes(png(GREEN))
         val wardrobe = wardrobe(AccountAppearance(Permitted.Yes, capes = listOf(OwnedCape("c1", "Migrator", "https://t.example/a", worn = false))))
         wardrobe.meet(dressing)
-        playing("Gamer", AccountKeys.MICROSOFT, "aaaa")
+        playing("Gamer", "microsoft", "aaaa")
         val view = wardrobe.until { it.capeStanding == CapeStanding.Given }
         assertEquals(listOf("Migrator"), view.capes.map { it.name })
         wardrobe.wear(WearLook(view.capes.single().id, "t"))

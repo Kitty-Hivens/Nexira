@@ -2,14 +2,7 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameAuthProvider
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploaders
-import dev.hivens.auth.smartycraft.SmartyCraftNews
-import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
@@ -122,14 +115,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     TransferEngine::class,
     // What a download that did not finish left behind, which an install takes up again.
     KeptDownloads::class,
-
-    // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
-    // of the sign-in machinery is.
-    NameAuthProvider::class,
-    // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
-    SmartyCraftStandings::class,
-    // The news of its site, which its own module brings as a channel.
-    SmartyCraftNews::class,
 )
 
 /**
@@ -143,10 +128,6 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
     // JarModuleKeysTest. See HostGates for why this one stays while the engine's id went.
     HostGates.SECRETS to listOf(
         AccountStore::class,
-        AuthProvider::class,
-        AuthProviderRegistry::class,
-        SkinUploaders::class,
-        AccountAppearances::class,
         AccountsHost::class,
     ),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),

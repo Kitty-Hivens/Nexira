@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.PasswordSignIn
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.i18n.api.strings
@@ -27,7 +28,7 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
 /**
- * The SmartyCraft sign-in form.
+ * The sign-in form of [provider], one that takes a name and a password.
  *
  * Everything it does goes through the accounts module's keys: the sign-in, the second
  * factor the provider may ask for and the remember choice. It keeps the
@@ -37,6 +38,7 @@ import dev.hivens.scope.valueOrNull
  */
 @Composable
 fun LoginPanel(
+    provider: ProviderView,
     /** Drawn inside a card that names the provider and offers the other ways in itself: no title and no margins. */
     inCard: Boolean = false,
     /** The name typed, held by whoever outlives the form where it can close over a sign-in. */
@@ -47,9 +49,8 @@ fun LoginPanel(
     onSecret: (Boolean) -> Unit = {},
 ) {
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull() ?: return
-    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull() ?: return
     val rememberMe = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: return
-    val signIn = rememberScopedCommand(AccountKeys.SignInSmartyCraft) ?: return
+    val signIn = rememberScopedCommand(AccountKeys.SignInPassword) ?: return
     val answerCode = rememberScopedCommand(AccountKeys.SignInCode) ?: return
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn) ?: return
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
@@ -59,24 +60,23 @@ fun LoginPanel(
     var name         by login
     var password     by remember { mutableStateOf("") }
 
-    val provider = AccountKeys.SMARTYCRAFT
-    val flow = flows[provider]
-    val registerUrl = providers.firstOrNull { it.key == provider }?.registerUrl
+    val flow = flows[provider.key]
+    val registerUrl = provider.registerUrl
     val isLoading = flow == SignInFlow.Working
     val errorMessage = (flow as? SignInFlow.Failed)?.error?.words(s)
 
     // Typing over a failure says it was read: the form stops showing it.
     fun edited() {
-        if (flow is SignInFlow.Failed) cancel(provider)
+        if (flow is SignInFlow.Failed) cancel(provider.key)
     }
 
     fun doLogin() {
         // The button is off while one is in flight, and Enter in the password field was not.
-        // The module holds one sign-in at a time as well, since on SmartyCraft each login
-        // retires the uid the one before it got.
+        // The module holds one sign-in at a time as well, since a login may retire what the
+        // one before it got.
         if (isLoading) return
         if (name.isNotBlank() && password.isNotBlank()) focusManager.clearFocus()
-        signIn(PasswordSignIn(name, password, remember = rememberMe))
+        signIn(PasswordSignIn(provider.key, name, password, remember = rememberMe))
     }
 
     // The 2FA prompt renders only while the provider waits for a code. Decoupled
@@ -84,8 +84,8 @@ fun LoginPanel(
     // Dismissal gives the sign-in up without clearing the form, letting the user retry.
     (flow as? SignInFlow.SecondFactor)?.let { asked ->
         ConfirmCodeDialog(
-            onDismiss = { onGiveUp(); cancel(provider) },
-            onSubmit = { code -> answerCode(SignInCode(provider, code)) },
+            onDismiss = { onGiveUp(); cancel(provider.key) },
+            onSubmit = { code -> answerCode(SignInCode(provider.key, code)) },
             errorMessage = asked.error?.words(s),
             isSubmitting = asked.checking,
         )

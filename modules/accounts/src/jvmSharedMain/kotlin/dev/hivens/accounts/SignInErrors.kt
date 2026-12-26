@@ -1,8 +1,9 @@
 package dev.hivens.accounts
 
 import dev.hivens.accounts.api.SignInError
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthStatus
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.sessions.api.SignInFailure
 
 /** [failure] of a sign-in as a widget reads it: a code for what a person can act on, and the provider's words beside it. */
 internal fun signInErrorOf(failure: Exception): SignInError {
@@ -26,6 +27,15 @@ internal fun signInErrorOf(failure: Exception): SignInError {
         }
     }
     return SignInError(code, said)
+}
+
+/** Why [failure] gave a game no session, as the launch is told it. */
+internal fun signInFailureOf(failure: Exception): SignInFailure = when {
+    failure !is AuthException -> SignInFailure.Unknown
+    failure.isNetworkError -> SignInFailure.Unreachable
+    // The catch-all of the providers for what they could not attribute, so it is no verdict on the password.
+    failure.status == AuthStatus.INTERNAL_ERROR -> SignInFailure.Unknown
+    else -> SignInFailure.Rejected
 }
 
 /**

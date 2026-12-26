@@ -52,7 +52,7 @@ class GreetingTest {
         override fun close() = Unit
     }
 
-    private val alex = SessionView(name = "Alex", uuid = "0123456789abcdef0123456789abcdef", providerKey = AccountKeys.MICROSOFT, offline = false)
+    private val alex = SessionView(name = "Alex", uuid = "0123456789abcdef0123456789abcdef", providerKey = "third", offline = false)
     private val session = MutableStateFlow<SessionState>(SessionState.SignedIn(alex))
     private var signedOut = 0
 

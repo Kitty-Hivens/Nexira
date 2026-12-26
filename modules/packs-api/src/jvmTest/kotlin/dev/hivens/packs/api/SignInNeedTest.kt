@@ -11,7 +11,7 @@ class SignInNeedTest {
 
     private val written = mapOf(
         SignInNeed("smartycraft") to """{"type":"hivens.core.data.PackAuthRequirement.SmartyCraft","serverId":""}""",
-        SignInNeed.LICENCE to """{"type":"hivens.core.data.PackAuthRequirement.Microsoft"}""",
+        SignInNeed("microsoft") to """{"type":"hivens.core.data.PackAuthRequirement.Microsoft"}""",
         SignInNeed("elyby") to """{"provider":"elyby"}""",
     )
 

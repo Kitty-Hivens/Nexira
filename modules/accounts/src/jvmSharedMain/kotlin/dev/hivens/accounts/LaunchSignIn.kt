@@ -4,16 +4,16 @@ import dev.hivens.accounts.api.SecondFactorQuestion
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.actions.ActionRing
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthProvider
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.GameSessions
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.SessionAnswer
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SignInFailure
-import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.sessions.api.SignInFailure
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -69,9 +69,16 @@ class LaunchSignIn(
     @Volatile private var asking: Deferred<SessionAnswer>? = null
     @Volatile private var code: CompletableDeferred<String>? = null
 
-    override suspend fun open(provider: String, label: String): SessionAnswer {
-        val auth = registry[provider] ?: return SessionAnswer.NoProvider
-        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return SessionAnswer.NoAccount
+    override suspend fun open(provider: String?, label: String): SessionAnswer {
+        val auth = (if (provider == null) registry.licensed else registry[provider]) ?: return SessionAnswer.NoProvider
+        val answer = sessionOf(auth, label)
+        if (answer !is SessionAnswer.Ready) return answer
+        return SessionAnswer.Ready(answer.session.copy(gameUserType = auth.gameUserType), auth.gameTerms())
+    }
+
+    private suspend fun sessionOf(auth: AuthProvider, label: String): SessionAnswer {
+        val provider = auth.id
+        val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return SessionAnswer.NoAccount(provider)
         if (renewals.renews(provider)) return renewedFor(provider, account, label)
         if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(account)
         if (reuses() && account.accessToken.isNotBlank() && account.playerName.isNotBlank()) {
@@ -80,7 +87,7 @@ class LaunchSignIn(
         }
         if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
             ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
-            return SessionAnswer.NoAccount
+            return SessionAnswer.NoAccount(provider)
         }
         return oneAtATime.withLock {
             try {
@@ -136,7 +143,7 @@ class LaunchSignIn(
         } catch (e: Exception) {
             log.info("Launch of {}: the session of {} was not renewed: {}", label, provider, signInLineOf(e))
             ActionRing.record("Launch of $label: $provider did not renew the session: ${signInLineOf(e).take(60)}")
-            val cause = SignInFailure.of(e)
+            val cause = signInFailureOf(e)
             // With no network the token opens nothing whether it is good or not, and the account's own uuid is what the statistics of a world are kept under.
             if ((left(account) ?: 0L) > 0L || cause == SignInFailure.Unreachable) SessionAnswer.Ready(account) else SessionAnswer.Failed(account.playerName, cause, e.message)
         }
@@ -181,7 +188,7 @@ class LaunchSignIn(
         } catch (e: Exception) {
             log.info("Launch of {}: {} gave no session: {}", label, auth.id, signInLineOf(e))
             ActionRing.record("Launch of $label: no session from ${auth.id}: ${signInLineOf(e).take(60)}")
-            SessionAnswer.Failed(account.playerName, SignInFailure.of(e), e.message)
+            SessionAnswer.Failed(account.playerName, signInFailureOf(e), e.message)
         }
 
         private suspend fun signIn(): SessionData {

@@ -1,11 +1,12 @@
 package dev.hivens.packs
 
 import dev.hivens.system.api.SystemApi
-import dev.hivens.accounts.LaunchIdentity
-import dev.hivens.accounts.LaunchSessions
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
+import dev.hivens.accounts.sessions.api.LaunchIdentity
+import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.accounts.provider.api.AccountProviderApi
 import dev.hivens.activity.api.ActivityApi
-import dev.hivens.auth.NameAuthProvider
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.PackDetails
@@ -96,6 +97,9 @@ object PacksModule : CompiledModule {
         SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
+        // Who a game is started as, and the session it is started with.
+        AccountSessionsApi.ID to AccountSessionsApi.VERSION,
+        AccountProviderApi.ID to AccountProviderApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,
         NoticesApi.ID to NoticesApi.VERSION,
         // Where the button of a waiting update leads.
@@ -207,10 +211,9 @@ object PackKeysContribution : KeyContribution {
             val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
             val settings = services.get<ISettingsService>()
-            val byName = services.find<NameAuthProvider>()
             command { id ->
-                val identity = services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody
-                launchPack(id, identity, packs, actions, settings, byName, notices, app.coroutineScope)
+                val sessions = services.find<LaunchSessions>()
+                launchPack(id, sessions?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, { sessions?.named(it) }, notices, app.coroutineScope)
             }
         }
         keys.command(PackKeys.PlayOffline) { app ->
@@ -218,9 +221,9 @@ object PackKeysContribution : KeyContribution {
             val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
             val settings = services.get<ISettingsService>()
-            val byName = services.find<NameAuthProvider>()
             command { id ->
-                playOffline(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, byName, app.coroutineScope)
+                val sessions = services.find<LaunchSessions>()
+                playOffline(id, sessions?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, { sessions?.named(it) }, app.coroutineScope)
             }
         }
         keys.command(PackKeys.StopPack) { app -> command(app.packs.get<PackActions>()::stop) }

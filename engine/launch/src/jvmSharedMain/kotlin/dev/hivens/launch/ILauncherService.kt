@@ -3,8 +3,8 @@ package dev.hivens.launch
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.GameTerms
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.SpawnResult
 import java.nio.file.Path
 

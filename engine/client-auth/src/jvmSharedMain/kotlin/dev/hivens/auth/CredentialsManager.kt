@@ -3,10 +3,9 @@ package dev.hivens.auth
 import dev.hivens.libvault.SecretVault
 import dev.hivens.files.readUtf8
 import dev.hivens.files.writeStringOwnerOnly
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.stores.ReadOnlyStore
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -58,6 +57,8 @@ class CredentialsManager(
     workDir: Path,
     private val json: Json,
     private val vault: SecretVault,
+    /** Where a provider stands among those of this build, the lowest first, or null for one it does not carry. */
+    private val rankOf: (providerId: String) -> Int? = { 0 },
 ) : AccountStore {
     private val log = LoggerFactory.getLogger(CredentialsManager::class.java)
     private val credentialsFile = workDir.resolve("credentials.json")
@@ -204,19 +205,16 @@ class CredentialsManager(
     }
 
     override fun primarySession(preferredProviderId: String?): SessionData? {
-        val accounts = readAccountsFile()?.accounts ?: return null
+        val accounts = readAccountsFile()?.accounts?.filter { rankOf(it.providerId) != null } ?: return null
         if (preferredProviderId != null) {
             accounts.firstOrNull { it.providerId == preferredProviderId }
                 ?.let { account -> sessionOf(account)?.let { return it } }
         }
-        for (account in accounts.sortedBy { facePriorityIndex(it.providerId) }) {
+        for (account in accounts.sortedBy { rankOf(it.providerId) ?: Int.MAX_VALUE }) {
             sessionOf(account)?.let { return it }
         }
         return null
     }
-
-    private fun facePriorityIndex(providerId: String): Int =
-        FACE_PRIORITY.indexOf(providerId).let { if (it < 0) FACE_PRIORITY.size else it }
 
     override fun loadSession(providerId: String, accountId: String): SessionData? =
         readAccountsFile()?.accounts
@@ -374,7 +372,7 @@ class CredentialsManager(
         // Prefer the flat key; fall back to a composite key already written by an
         // interrupted prior run (idempotent re-key).
         val token = vault.retrieve(LEGACY_KEY_ACCESS_TOKEN)?.decodeToString()?.takeIf { it.isNotBlank() }
-            ?: vault.retrieve(compositeKey(PROVIDER_SMARTYCRAFT, accountId, FIELD_ACCESS_TOKEN))?.decodeToString()
+            ?: vault.retrieve(compositeKey(V5_PROVIDER, accountId, FIELD_ACCESS_TOKEN))?.decodeToString()
         if (token.isNullOrBlank()) {
             // No stamp. The v5 file carries the only copy of the username, the uuid
             // and the uid, and the flat vault keys are dropped on the success path
@@ -385,10 +383,10 @@ class CredentialsManager(
             log.warn("v5 credentials present and the vault returned no token -- leaving them for the next launch")
             return SavedAccountsFile()
         }
-        val tokenStored = vault.store(compositeKey(PROVIDER_SMARTYCRAFT, accountId, FIELD_ACCESS_TOKEN), token.toByteArray())
+        val tokenStored = vault.store(compositeKey(V5_PROVIDER, accountId, FIELD_ACCESS_TOKEN), token.toByteArray())
         val pass = vault.retrieve(LEGACY_KEY_PASSWORD)?.decodeToString()
-            ?: vault.retrieve(compositeKey(PROVIDER_SMARTYCRAFT, accountId, FIELD_PASSWORD))?.decodeToString()
-        val passStored = pass == null || vault.store(compositeKey(PROVIDER_SMARTYCRAFT, accountId, FIELD_PASSWORD), pass.toByteArray())
+            ?: vault.retrieve(compositeKey(V5_PROVIDER, accountId, FIELD_PASSWORD))?.decodeToString()
+        val passStored = pass == null || vault.store(compositeKey(V5_PROVIDER, accountId, FIELD_PASSWORD), pass.toByteArray())
         if (!tokenStored || !passStored) {
             // The flat keys are the only copy until the new ones are written, and the
             // stamp below drops them, so a vault that reads but refuses a write keeps
@@ -400,10 +398,10 @@ class CredentialsManager(
         // Into the vault with the other secrets, or left in the file when it will not
         // take it: the v5 file is the only other copy.
         val uidStored = v5.uid.isNullOrBlank() ||
-            vault.store(compositeKey(PROVIDER_SMARTYCRAFT, accountId, FIELD_UID), v5.uid.toByteArray())
+            vault.store(compositeKey(V5_PROVIDER, accountId, FIELD_UID), v5.uid.toByteArray())
 
         val account = SavedAccount(
-            PROVIDER_SMARTYCRAFT, accountId, v5.username, v5.uuid, if (uidStored) null else v5.uid, v5.username,
+            V5_PROVIDER, accountId, v5.username, v5.uuid, if (uidStored) null else v5.uid, v5.username,
         )
         val file = SavedAccountsFile(CURRENT_VERSION, accountId, listOf(account))
         writeAccountsFile(file)                       // stamp v6 only AFTER the re-key
@@ -505,12 +503,9 @@ class CredentialsManager(
 
     private companion object {
         const val CURRENT_VERSION = 6
-        const val PROVIDER_SMARTYCRAFT = "smartycraft"
-        const val PROVIDER_MICROSOFT = "microsoft"
 
-        // Primary-face precedence: the licensed (Microsoft) account fronts the
-        // shell before a SmartyCraft one. Unknown providers sort after both.
-        val FACE_PRIORITY = listOf(PROVIDER_MICROSOFT, PROVIDER_SMARTYCRAFT)
+        /** Whose account a v5 file holds, which knew no other. */
+        const val V5_PROVIDER = "smartycraft"
         const val FIELD_ACCESS_TOKEN = "accessToken"
         const val FIELD_PASSWORD = "password"
         const val FIELD_REFRESH_TOKEN = "refreshToken"

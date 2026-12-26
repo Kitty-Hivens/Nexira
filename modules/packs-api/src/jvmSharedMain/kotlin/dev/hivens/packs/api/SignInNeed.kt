@@ -13,18 +13,11 @@ import kotlinx.serialization.encoding.Encoder
  * Who a pack needs the person signed in as before its game starts, carried on [CachedManifestSnapshot.authRequirement]:
  * with [provider], by its id in the launcher's registry.
  *
- * A pack that names nobody needs [LICENCE], whatever source it came from. A build that signs nobody in with the provider
- * starts the pack with no token.
+ * A pack that names nobody needs a licence of the game, whatever source it came from and whoever it is with. A build that
+ * signs nobody in with the provider starts the pack with no token.
  */
 @Serializable(with = SignInNeedSerializer::class)
-data class SignInNeed(val provider: String) {
-    companion object {
-        const val MICROSOFT: String = "microsoft"
-
-        /** The player's own licence of the game. */
-        val LICENCE: SignInNeed = SignInNeed(MICROSOFT)
-    }
-}
+data class SignInNeed(val provider: String)
 
 /**
  * Reads and writes the two needs there were before a need could name any provider the way they were written, so a record
@@ -34,6 +27,7 @@ internal object SignInNeedSerializer : KSerializer<SignInNeed> {
     private const val OF_SMARTYCRAFT = "hivens.core.data.PackAuthRequirement.SmartyCraft"
     private const val OF_MICROSOFT = "hivens.core.data.PackAuthRequirement.Microsoft"
     private val SMARTYCRAFT = SignInNeed("smartycraft")
+    private val MICROSOFT = SignInNeed("microsoft")
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
@@ -50,7 +44,7 @@ internal object SignInNeedSerializer : KSerializer<SignInNeed> {
         Written.serializer(),
         when {
             value == SMARTYCRAFT -> Written(type = OF_SMARTYCRAFT, serverId = "")
-            value == SignInNeed.LICENCE -> Written(type = OF_MICROSOFT)
+            value == MICROSOFT -> Written(type = OF_MICROSOFT)
             else -> Written(provider = value.provider)
         },
     )
@@ -59,7 +53,7 @@ internal object SignInNeedSerializer : KSerializer<SignInNeed> {
         val written = decoder.decodeSerializableValue(Written.serializer())
         return when (written.type) {
             OF_SMARTYCRAFT -> SMARTYCRAFT
-            OF_MICROSOFT -> SignInNeed.LICENCE
+            OF_MICROSOFT -> MICROSOFT
             else -> SignInNeed(written.provider ?: throw SerializationException("a sign-in need of '${written.type}' names no provider"))
         }
     }

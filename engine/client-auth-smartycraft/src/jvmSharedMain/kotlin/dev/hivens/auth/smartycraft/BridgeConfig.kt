@@ -93,8 +93,7 @@ data class BridgeConfig(
 }
 
 /**
- * Reads [BridgeConfig] from `<dataDir>/server-config.json` where there is one, and from the
- * defaults where there is not. A file somebody hand-edited wrong is a warning and the defaults,
+ * Reads [BridgeConfig] from its file where there is one, and from the defaults where there is not. A file somebody hand-edited wrong is a warning and the defaults,
  * never a launcher that will not start.
  */
 class BridgeConfigLoader(
@@ -103,9 +102,8 @@ class BridgeConfigLoader(
     private val logger = LoggerFactory.getLogger(BridgeConfigLoader::class.java)
 
     @OptIn(ExperimentalConduitOverride::class)
-    fun load(dataDir: Path): BridgeConfig {
-        val file = dataDir.resolve(BridgeConfig.CONFIG_FILE_NAME)
-        val loaded = if (Files.exists(file)) {
+    fun load(file: Path?): BridgeConfig {
+        val loaded = if (file != null && Files.exists(file)) {
             try {
                 json.decodeFromString(BridgeConfig.serializer(), readUtf8(file))
             } catch (e: SerializationException) {

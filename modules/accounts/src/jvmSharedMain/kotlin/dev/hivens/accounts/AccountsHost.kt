@@ -1,6 +1,5 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.SessionData
 import org.slf4j.LoggerFactory
 
 /**
@@ -45,26 +44,4 @@ internal object LoggingAccountsHost : AccountsHost {
             log.warn("Could not save {}", what, e)
         }
     }
-}
-
-/** Who a launch runs as. */
-sealed interface LaunchIdentity {
-    /** The startup sign-in is still finding out. A launch now is refused rather than run as the wrong person. */
-    data object Resolving : LaunchIdentity
-
-    /** Nobody is signed in, so a launch runs as the offline name, when there is one. */
-    data object Nobody : LaunchIdentity
-
-    /** Signed in as [session], tokens and all. */
-    data class SignedIn(val session: SessionData) : LaunchIdentity
-}
-
-/**
- * Who a launch started now runs as, read at the moment it starts.
- *
- * It carries the session with its tokens, so it is no part of the accounts API: only
- * code that compiles against the module itself can name it.
- */
-interface LaunchSessions {
-    val identity: LaunchIdentity
 }

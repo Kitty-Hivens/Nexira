@@ -1,8 +1,9 @@
 package dev.hivens.auth
 
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionData
 import kotlinx.coroutines.CancellationException
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory

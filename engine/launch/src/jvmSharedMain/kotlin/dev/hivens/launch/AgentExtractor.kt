@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.GameAgent
+import dev.hivens.accounts.provider.api.GameAgent
 import dev.hivens.files.AtomicFiles
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of

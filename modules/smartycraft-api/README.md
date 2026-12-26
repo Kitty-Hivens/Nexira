@@ -24,8 +24,9 @@ standings[account.uuid]?.let { BalanceCard(it.balance) }
 
 - **An absent account is not a balance of zero.** SmartyCraft says both only as it signs somebody in, and nothing is kept between runs. Draw nothing for it.
 - **It is as old as the sign-in.** Money spent on the site since is not in it.
+- **`SmartyCraftApi.PROVIDER` is the key of these accounts** in `accounts-api`. Compare `providerKey` with it before drawing any of this.
 - **`SmartyCraftApi.TOP_UP_URL` is a page for the browser.** Open it with the system's command.
 
 ## What answers it
 
-[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.md). A module outside this tree names the API in its manifest as `nexira.smartycraft=1.0`.
+[`client-auth-smartycraft`](../../engine/client-auth-smartycraft/README.md). A module outside this tree names the API in its manifest as `nexira.smartycraft=1.1`.

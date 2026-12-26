@@ -44,7 +44,7 @@ class SignInDrawnTest {
                 override val id = "made.up.keys"
                 override val label = id
                 override fun declare(keys: ModuleKeys) {
-                    val ways = listOf(ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD), ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE))
+                    val ways = listOf(ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD), ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE))
                     keys.source(AccountKeys.Providers, sample = { ways }) { flowSource(MutableStateFlow(ways)) }
                     keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { flowSource(flows) }
                     keys.source(AccountKeys.Session, sample = { SessionState.SignedOut }) { flowSource(MutableStateFlow<SessionState>(SessionState.SignedOut)) }
@@ -73,7 +73,7 @@ class SignInDrawnTest {
                 val picture = checkNotNull(run { scene.render(time) }.encodeToData(EncodedImageFormat.PNG))
                 File("build/render").apply { mkdirs() }.resolve("$name.png").writeBytes(picture.bytes)
             }
-            fun microsoft(flow: SignInFlow?) { flows.value = if (flow == null) emptyMap() else mapOf(AccountKeys.MICROSOFT to flow) }
+            fun microsoft(flow: SignInFlow?) { flows.value = if (flow == null) emptyMap() else mapOf("microsoft" to flow) }
 
             microsoft(SignInFlow.Failed(SignInError(SignInError.FAILED)))
             draw("microsoft-failed")

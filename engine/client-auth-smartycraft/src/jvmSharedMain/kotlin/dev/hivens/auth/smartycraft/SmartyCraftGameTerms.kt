@@ -1,7 +1,7 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.auth.GameAgent
-import dev.hivens.auth.GameTerms
+import dev.hivens.accounts.provider.api.GameAgent
+import dev.hivens.accounts.provider.api.GameTerms
 
 /**
  * What a game joins a server of SmartyCraft with: its authlib asks the bridge about sessions and not Mojang.

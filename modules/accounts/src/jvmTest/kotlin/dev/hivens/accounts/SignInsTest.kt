@@ -11,10 +11,10 @@ import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,13 +51,13 @@ class SignInsTest {
         val settings = MemorySettings(settings)
         val host = RecordingHost()
         val provider = ScriptedProvider()
+        val registry = AuthProviderRegistry(listOf(provider, RenewingProvider(), NameOnly()))
         val directory = AccountDirectory(store, this.settings, host, scope)
         val session = SessionStore(
-            store, this.settings, provider, null, NameOnly(), SessionRenewals(AuthProviderRegistry(listOf(provider))), host, scope, directory::refresh,
+            store, this.settings, registry, SessionRenewals(registry), host, scope, directory::refresh,
         )
         val signIns = SignIns(
-            registry  = AuthProviderRegistry(listOf(provider, NameOnly())),
-            password  = provider,
+            registry  = registry,
             accounts  = store,
             settings  = this.settings,
             session   = session,
@@ -70,7 +70,7 @@ class SignInsTest {
         }
 
         fun password(login: String, password: String, remember: Boolean = true) =
-            signIns.password("smartycraft", PasswordSignIn(login, password, remember))
+            signIns.password(PasswordSignIn("smartycraft", login, password, remember))
     }
 
     private fun <T> await(flow: StateFlow<T>, what: String, predicate: (T) -> Boolean): T = runBlocking {
@@ -150,8 +150,9 @@ class SignInsTest {
         val stored = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", accessToken = "old", refreshToken = "r")
         store.byProvider["microsoft"] = stored
         renewing.answers += stored.copy(accessToken = "fresh", refreshToken = "r+")
+        val registry = AuthProviderRegistry(listOf(ScriptedProvider(), renewing))
         val session = SessionStore(
-            store, MemorySettings(), ScriptedProvider(), renewing, null, SessionRenewals(AuthProviderRegistry(listOf(renewing))), RecordingHost(), scope,
+            store, MemorySettings(), registry, SessionRenewals(registry), RecordingHost(), scope,
         )
         await(session.state, "the start") { it is SessionState.SignedIn }
         assertEquals("fresh", session.signedIn("microsoft")?.session?.accessToken)
@@ -181,7 +182,7 @@ class SignInsTest {
     @Test
     fun `a provider this build does not carry fails as unavailable`() {
         val accounts = Accounts()
-        accounts.signIns.password("elsewhere", PasswordSignIn("Steve", "secret", remember = true))
+        accounts.signIns.password(PasswordSignIn("elsewhere", "Steve", "secret", remember = true))
         assertEquals(SignInFlow.Failed(SignInError(SignInError.UNAVAILABLE)), accounts.signIns.flows.value["elsewhere"])
         assertTrue(accounts.provider.asked.isEmpty())
     }
@@ -254,10 +255,10 @@ class SignInsTest {
         val plain = ScriptedProvider(secondFactor = false)
         plain.logins += TwoFactorRequiredException("uid-1", "Steve")
         val signIns = SignIns(
-            AuthProviderRegistry(listOf(plain)), plain, accounts.store, accounts.settings,
+            AuthProviderRegistry(listOf(plain)), accounts.store, accounts.settings,
             accounts.session, accounts.directory, scope,
         )
-        signIns.password("smartycraft", PasswordSignIn("Steve", "secret", remember = true))
+        signIns.password(PasswordSignIn("smartycraft", "Steve", "secret", remember = true))
         await(signIns.flows, "the refusal") {
             it["smartycraft"] == SignInFlow.Failed(SignInError(SignInError.SECOND_FACTOR_UNSUPPORTED))
         }
@@ -278,8 +279,8 @@ class SignInsTest {
     @Test
     fun `a device-code sign-in in a build with no such provider fails as unavailable`() {
         val accounts = Accounts()
-        accounts.signIns.deviceCode(DeviceCodeSignIn(), "microsoft")
-        assertEquals(SignInFlow.Failed(SignInError(SignInError.UNAVAILABLE)), accounts.signIns.flows.value["microsoft"])
+        accounts.signIns.deviceCode(DeviceCodeSignIn("elsewhere"))
+        assertEquals(SignInFlow.Failed(SignInError(SignInError.UNAVAILABLE)), accounts.signIns.flows.value["elsewhere"])
     }
 
     @Test

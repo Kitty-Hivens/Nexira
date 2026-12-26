@@ -36,7 +36,10 @@ kotlin {
                 // shapes rather than any one provider's answers, and the keyring contract says
                 // what a secret store does rather than whose secret it keeps.
                 // Where an upload stands, which is data the accounts API already carries.
-                api(project(":modules:accounts-api"))
+                api(project(":modules:account-provider-api"))
+                // What a module brings a provider by, and what the provider is opened with.
+                api(project(":kernel:module-api"))
+                api(project(":kernel:services"))
                 implementation(project(":artifacts:files"))
                 // The store says once that it will not write itself back, which the shell reads.
                 implementation(project(":artifacts:read-only-stores"))

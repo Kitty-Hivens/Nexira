@@ -1,7 +1,6 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.smartycraft.BridgeConfig
 import io.ktor.client.engine.okhttp.OkHttpEngine
 import okhttp3.Call
 import okhttp3.OkHttpClient
@@ -44,7 +43,6 @@ class NetworkModuleGraphTest {
 
     @Test
     fun `every network binding resolves`() {
-        graph.get<BridgeConfig>()
         graph.get<HttpClientProvider>().current
         graph.get<Call.Factory>()
     }

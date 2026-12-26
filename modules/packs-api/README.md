@@ -130,7 +130,7 @@ An entry is followed from build to build by its `key`, since a path mostly carri
 
 - **A widget reads `PackView`, never `PackInstance`.** The record is the shape kept on disk and changes for its own reasons.
 - **`PackInstance.installedVersion` is the build a pack is on**, and `folderIn(dataDir)` is where its files are. Neither is put together by hand from the fields.
-- **`SignInNeed` names a provider.** Null on the record is a pack that names nobody, and it needs `SignInNeed.LICENCE`.
+- **`SignInNeed` names a provider by its id**, any the build carries. Null on the record is a pack that names nobody, and it is played on a licence of the game.
 - **`CreatePack` and `ImportPack` take a key you choose**, and `Installs` answers under it. A key still running is not started again. The work is the app's, so leaving the page does not stop it.
 - **`PackView.iconUrl` and `bannerUrl` are the pictures to draw**, and they change when the source answers. Do not write them down: one can be a file of this machine.
 - **A null field is one the source does not publish.** `PackBuild.modsCount` null is not known, zero is none.

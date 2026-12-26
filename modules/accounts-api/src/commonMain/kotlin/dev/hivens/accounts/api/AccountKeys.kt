@@ -22,8 +22,7 @@ import dev.hivens.scope.SourceKey
  * [SkinUploads].
  */
 object AccountKeys {
-    const val SMARTYCRAFT: String = "smartycraft"
-    const val MICROSOFT: String = "microsoft"
+    /** The key of a name with no provider behind it. Every other key is its provider's own, listed in [Providers]. */
     const val OFFLINE: String = "offline"
 
     const val SESSION_ID: String = "app.state"
@@ -36,8 +35,8 @@ object AccountKeys {
     const val SKIN_UPLOADS_ID: String = "accounts.skin.uploads"
     const val REMOVALS_ID: String = "accounts.removals"
 
-    const val SIGN_IN_SMARTYCRAFT_ID: String = "auth.signIn.$SMARTYCRAFT"
-    const val SIGN_IN_MICROSOFT_ID: String = "auth.signIn.$MICROSOFT"
+    const val SIGN_IN_PASSWORD_ID: String = "auth.signIn.password"
+    const val SIGN_IN_DEVICE_CODE_ID: String = "auth.signIn.deviceCode"
     const val SIGN_IN_OFFLINE_ID: String = "auth.signIn.$OFFLINE"
     const val SIGN_IN_CODE_ID: String = "auth.signIn.code"
     const val CANCEL_SIGN_IN_ID: String = "auth.signIn.cancel"
@@ -91,15 +90,14 @@ object AccountKeys {
     /** The latest removal of each provider's account and how it ended, by provider key. Started by [RemoveAccount]. */
     val Removals: SourceKey<Map<String, RemovalView>> = SourceKey(REMOVALS_ID)
 
-    /** Signs in with a SmartyCraft name and password. Its progress is in [SignIns]. */
-    val SignInSmartyCraft: CommandKey<PasswordSignIn> = CommandKey(SIGN_IN_SMARTYCRAFT_ID)
-
     /**
-     * Starts a Microsoft device-code sign-in. Its code and progress are in [SignIns].
-     * Fails as `unavailable` in a build with no Microsoft client, which
-     * [Providers] lists no Microsoft provider for.
+     * Signs in with a name and a password at a provider of [ProviderView.PASSWORD]. Its progress is in [SignIns], and at a
+     * provider the build does not carry it fails as `unavailable`.
      */
-    val SignInMicrosoft: CommandKey<DeviceCodeSignIn> = CommandKey(SIGN_IN_MICROSOFT_ID)
+    val SignInPassword: CommandKey<PasswordSignIn> = CommandKey(SIGN_IN_PASSWORD_ID)
+
+    /** Starts a sign-in with a code at a provider of [ProviderView.DEVICE_CODE]. Its code and progress are in [SignIns]. */
+    val SignInDeviceCode: CommandKey<DeviceCodeSignIn> = CommandKey(SIGN_IN_DEVICE_CODE_ID)
 
     /** Signs in offline under this name, and keeps the name for the next start. */
     val SignInOffline: CommandKey<String> = CommandKey(SIGN_IN_OFFLINE_ID)

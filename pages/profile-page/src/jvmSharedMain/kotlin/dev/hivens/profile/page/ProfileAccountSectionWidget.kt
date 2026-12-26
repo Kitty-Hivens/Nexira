@@ -1,8 +1,6 @@
 package dev.hivens.profile.page
 
-import dev.hivens.accounts.nx.LoginPanel
 import dev.hivens.accounts.nx.rememberAccountSignOut
-import dev.hivens.accounts.nx.rememberSignOutRequest
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -36,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
@@ -57,58 +56,41 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 
-private const val SC_KEY = AccountKeys.SMARTYCRAFT
-
 /** From this width the balance and its top-up button share a line. */
 private val SIDE_BY_SIDE_FROM = 420.dp
 
-// SmartyCraft profile section (slot "account"). Signed into SmartyCraft it is the
-// skin-forward account view -- name + status, balance + top-up, the 3D skin and
-// its upload/refresh -- with a sign-out. Signed out of SmartyCraft (but present
-// in the shell via another provider) it shows the SmartyCraft sign-in form.
-// Resolves the SmartyCraft account directly rather than the shell face, since the
-// face may belong to a different provider; Microsoft lives in its own section.
+// The account of the page's provider (slot "account"): name and status, what the
+// service alone says of it, the 3D skin with its upload and refresh, and a sign-out.
+// Resolves the account of the provider directly rather than the shell face, since the
+// face may belong to a different one. Signed out of the provider the page shows its
+// sign-in instead, see [ProfileSignInSectionWidget].
 @Widget(
     id = "profile.account.section",
     displayName = "widget.profile.account.section",
-    needs = [
-        "accounts.list", "accounts.signIns", "accounts.providers", "accounts.remember", "accounts.remember.set",
-        "auth.signIn.smartycraft", "auth.signIn.code", "auth.signIn.cancel",
-        "accounts.remove", "accounts.removals", "auth.signOut", "accounts.skin.upload",
-    ],
+    needs = ["app.state", "accounts.list", "accounts.providers", "accounts.remove", "accounts.removals", "auth.signOut", "accounts.skin.upload"],
 )
 @Composable
 fun ProfileAccountSectionWidget() {
-    // Nothing until the store has answered: drawing the sign-in form meanwhile
-    // would offer to sign in an account that is signed in. The list is the app's,
-    // so the nav's face picker hears about a sign-out that happens here.
+    val provider = shownProvider() ?: return
+    // The list is the app's, so the nav's face picker hears about a sign-out that happens here.
     val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull() ?: return
-    val sc = accounts.firstOrNull { it.providerKey == SC_KEY }
+    val account = accounts.firstOrNull { it.providerKey == provider.key } ?: return
 
     Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.widthIn(max = 520.dp)) {
-            if (sc == null) {
-                // A sign-in that works signs the launcher in, as the face the accounts give.
-                LoginPanel()
-            } else {
-                SmartyCraftAccount(sc, othersLeft = accounts.size > 1)
-            }
-        }
+        Column(Modifier.widthIn(max = 520.dp)) { Account(provider, account, othersLeft = accounts.size > 1) }
     }
 }
 
 @Composable
-private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
-    // Signing out of SmartyCraft removes its account. If it was the only one, or no
+private fun Account(provider: ProviderView, account: AccountView, othersLeft: Boolean) {
+    // Signing out of a provider removes its account. If it was the only one, or no
     // face is left after it, that is a full logout, which asks first through the
     // window's sign-out question, so a dismissed dialog leaves the account intact.
     // The question stays open when this section leaves once its account is gone.
-    val signOut = rememberAccountSignOut(SC_KEY, othersLeft) ?: return
-    // Automation's full logout asks the window's question directly.
-    val signOutAll = rememberSignOutRequest() ?: return
+    val signOut = rememberAccountSignOut(provider.key, othersLeft) ?: return
     val s = strings(ProfilePageModule.ID)
 
-    val uploader = rememberSkinUploader(SC_KEY, account.name)
+    val uploader = rememberSkinUploader(provider.key, account.name, uuid = account.uuid)
 
     // Its own scroll: a phone has less height than the page needs, and nothing in it is lazy, so
     // unbounded height is safe here (see the note on the surface).
@@ -117,6 +99,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         AccountPanel(account)
+        if (account.uuid.isNotBlank()) UuidCard(account.uuid)
 
         // Skin below the panel, with upload + refresh directly under it. The
         // hero idles (breath + head drift) instead of the turntable spin --
@@ -143,7 +126,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
         }
 
         NxButton(
-            label = s.text("profileSignOutSmartycraft"),
+            label = s.text("profileSignOutOf", provider.name),
             onClick = signOut,
             modifier = Modifier.widthIn(min = 200.dp),
             style = NxButtonStyle.Secondary,
@@ -153,10 +136,6 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
 
 @Composable
 private fun AccountPanel(account: AccountView) {
-    val s = strings(ProfilePageModule.ID)
-    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-    val standing = rememberScopedSource(SmartyCraftKeys.Standings).valueOrNull()?.get(account.uuid)
-
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Name with the status pill on its right.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,37 +149,49 @@ private fun AccountPanel(account: AccountView) {
             StatusPill(online = account.online)
         }
 
-        // Balance with the top-up button on its right. IntrinsicSize.Min lets
-        // the button match the balance card's height (taller than a default
-        // button), and a min width gives it a bit more length than its text.
-        // Where the two would squeeze the label out of the card, the button goes under it.
-        // The balance comes with a sign-in, so until one was made the button stands alone.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val topUp: @Composable (Modifier) -> Unit = { modifier ->
-                NxButton(
-                    label = s.text("profileTopUp"),
-                    onClick = { openUrl?.invoke(SmartyCraftApi.TOP_UP_URL) },
-                    modifier = modifier,
-                    style = NxButtonStyle.Secondary,
-                    enabled = openUrl != null,
-                )
+        Balance(account)
+    }
+}
+
+/** What the account has to spend, where its service is the one whose accounts have that. */
+@Composable
+private fun Balance(account: AccountView) {
+    if (account.providerKey != SmartyCraftApi.PROVIDER) return
+    val standings = rememberScopedSource(SmartyCraftKeys.Standings).valueOrNull() ?: return
+    val standing = standings[account.uuid]
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    val s = strings(ProfilePageModule.ID)
+
+    // Balance with the top-up button on its right. IntrinsicSize.Min lets
+    // the button match the balance card's height (taller than a default
+    // button), and a min width gives it a bit more length than its text.
+    // Where the two would squeeze the label out of the card, the button goes under it.
+    // The balance comes with a sign-in, so until one was made the button stands alone.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val topUp: @Composable (Modifier) -> Unit = { modifier ->
+            NxButton(
+                label = s.text("profileTopUp"),
+                onClick = { openUrl?.invoke(SmartyCraftApi.TOP_UP_URL) },
+                modifier = modifier,
+                style = NxButtonStyle.Secondary,
+                enabled = openUrl != null,
+            )
+        }
+        if (standing == null) {
+            topUp(Modifier.widthIn(min = 150.dp))
+        } else if (maxWidth < SIDE_BY_SIDE_FROM) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BalanceCard(standing.balance, Modifier.fillMaxWidth())
+                topUp(Modifier.fillMaxWidth())
             }
-            if (standing == null) {
-                topUp(Modifier.widthIn(min = 150.dp))
-            } else if (maxWidth < SIDE_BY_SIDE_FROM) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BalanceCard(standing.balance, Modifier.fillMaxWidth())
-                    topUp(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    BalanceCard(standing.balance, Modifier.weight(1f))
-                    topUp(Modifier.fillMaxHeight().widthIn(min = 150.dp))
-                }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BalanceCard(standing.balance, Modifier.weight(1f))
+                topUp(Modifier.fillMaxHeight().widthIn(min = 150.dp))
             }
         }
     }

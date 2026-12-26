@@ -9,7 +9,7 @@ data class SessionView(
     val name: String,
     /** The player's uuid without dashes, or empty where the provider gave none. */
     val uuid: String,
-    /** The provider the session came from, `smartycraft`, `microsoft` or `offline` among them. */
+    /** The provider the session came from, by [ProviderView.key], or [AccountKeys.OFFLINE]. */
     val providerKey: String,
     /** Whether it is an offline identity, a name with no provider behind it. */
     val offline: Boolean,
@@ -126,7 +126,7 @@ data class SignInError(val code: String, val message: String? = null) {
         /** The account does not own the game. */
         const val NO_GAME: String = "no-game"
 
-        /** The Microsoft account has no Xbox profile. */
+        /** The account has no Xbox profile, which the service asks for. */
         const val NO_XBOX_PROFILE: String = "no-xbox-profile"
 
         /** The provider does not serve the account's region. */
@@ -147,11 +147,11 @@ data class SignInError(val code: String, val message: String? = null) {
 }
 
 /**
- * A sign-in with a name and a password. [remember] keeps the account for the next
- * start. Its text form leaves the password out, so a log line never carries it.
+ * A sign-in with a name and a password at [providerKey]. [remember] keeps the account for the
+ * next start. Its text form leaves the password out, so a log line never carries it.
  */
-data class PasswordSignIn(val login: String, val password: String, val remember: Boolean) {
-    override fun toString(): String = "PasswordSignIn(login=$login, password=<hidden>, remember=$remember)"
+data class PasswordSignIn(val providerKey: String, val login: String, val password: String, val remember: Boolean) {
+    override fun toString(): String = "PasswordSignIn(providerKey=$providerKey, login=$login, password=<hidden>, remember=$remember)"
 }
 
 /**
@@ -181,8 +181,8 @@ sealed interface RemovalOutcome {
     data class Failed(val message: String? = null) : RemovalOutcome
 }
 
-/** A device-code sign-in. [remember] keeps the account for the next start. */
-data class DeviceCodeSignIn(val remember: Boolean = true)
+/** A sign-in with a code at [providerKey]. [remember] keeps the account for the next start. */
+data class DeviceCodeSignIn(val providerKey: String, val remember: Boolean = true)
 
 /** The second factor of the sign-in under way with [providerKey]. */
 data class SignInCode(val providerKey: String, val code: String)

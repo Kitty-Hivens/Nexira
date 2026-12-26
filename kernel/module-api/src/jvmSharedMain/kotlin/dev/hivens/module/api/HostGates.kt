@@ -23,8 +23,7 @@ package dev.hivens.module.api
  */
 object HostGates {
     /**
-     * Everything that acts with a person's credentials: the account store, the sign-in providers and their registry,
-     * and the skin upload that signs with the session.
+     * What is kept of a person's credentials: the account store. Who signs in with them is brought by modules.
      */
     const val SECRETS: String = "nexira.host.auth"
 }

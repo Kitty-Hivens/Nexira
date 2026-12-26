@@ -6,7 +6,7 @@ import dev.hivens.machine.SystemMemory
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.SpawnResult

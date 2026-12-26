@@ -10,7 +10,8 @@ object WardrobeApi {
     /**
      * A minor step only adds, a major step removes or changes. Equal to the `nexira.wardrobeApi` Gradle property.
      *
+     * 3.0: [PlayerRef.provider] has no default, and [PlayerRef.key] is made alike for every service.
      * 2.0: a player is a [PlayerRef], not a name. [WardrobeView.account] and [CapeStanding.Given].
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

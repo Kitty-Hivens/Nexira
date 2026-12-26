@@ -3,15 +3,11 @@ package dev.hivens.launcher.di
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.auth.GameSessions
+import dev.hivens.accounts.sessions.api.GameSessions
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.libvault.SecretVault
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.microsoft.MsaAuthProvider
-import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
 import kotlinx.coroutines.flow.StateFlow
@@ -19,22 +15,9 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LaunchDefaultsNow
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.api.LaunchDefaults
-import dev.hivens.launcher.network.MsaConfig
-import dev.hivens.launcher.network.MsaConfigLoader
-import dev.hivens.auth.smartycraft.BridgeConfig
-import dev.hivens.auth.smartycraft.BridgeConfigLoader
-import dev.hivens.auth.smartycraft.SmartyCraftNews
-import dev.hivens.auth.smartycraft.SmartyCraftAppearances
-import dev.hivens.auth.smartycraft.SmartyCraftSite
-import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
-import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AppearancesByProvider
-import dev.hivens.auth.SkinUploaders
-import dev.hivens.auth.microsoft.MsaWardrobe
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.packs.api.PackRepository
@@ -126,7 +109,7 @@ private const val CONNECT_TIMEOUT_SECONDS = 30L
 private const val READ_TIMEOUT_SECONDS = 300L
 
 /**
- * What the launcher asks the network with: the one client, the downloader over it, and where the SmartyCraft bridge and Microsoft answer.
+ * What the launcher asks the network with: the one client and the downloader over it.
  */
 fun Declarations.network() {
 
@@ -194,24 +177,6 @@ fun Declarations.network() {
         KeptDownloads(get<Path>().resolve("downloads").resolve("kept"))
             .also { get<CoroutineScope>().launch(Dispatchers.IO) { it.prune() } }
     }
-
-    // ── The bridge ──────────────────────────────────────────────────────────
-    // Everything about a SmartyCraft account is asked of the bridge, which speaks their protocol so
-    // the launcher does not: no hash of their jar, no signature, no status string, and nothing about
-    // the machine this runs on.
-    //
-    // Where it answers is read from <dataDir>/server-config.json where there is one, defaults where
-    // there is not, and the nexira.conduit.baseurl property overrides the base for a second machine
-    // or a staging one.
-    single<BridgeConfig> {
-        BridgeConfigLoader(get()).load(get<Path>())
-    }
-
-    // Which application Microsoft sign-in goes out as, the launcher's own unless the file or the environment says another.
-    single<MsaConfig> {
-        MsaConfigLoader(get()).load(get<Path>())
-    }
-
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -220,60 +185,15 @@ fun Declarations.network() {
 // dashboard cache) lives in named factories below. All are declared together, so
 // which part a service is in does not affect resolution, only grouping.
 
-/**
- * Auth + credential storage seam. The load-bearing target of the client-auth
- * extraction: the credential manager and the SmartyCraft auth provider.
- */
+/** Where the accounts are kept. Who signs them in is brought by modules, see [AuthProviderRegistry]. */
 fun Declarations.auth() {
-    single { CredentialsManager(get(), get(), get<SecretVault>()) }
+    // The accounts module's providers, found where one is brought in and at every question. Without it every account counts.
+    single { CredentialsManager(get(), get(), get<SecretVault>()) { provider -> find<AuthProviderRegistry>().let { if (it == null) 0 else it.rankOf(provider) } } }
     // Interface aliases for the launch-flow seam. LauncherController binds the
     // I* slices; other consumers keep the concrete type. get<Concrete>() reuses
     // the single instance rather than building a second.
     single<ICredentialStore> { get<CredentialsManager>() }
     single<AccountStore> { get<CredentialsManager>() }
-
-    // One instance: it holds the session cache and the pending second-factor state, and a second one
-    // would not know of a code completed through the first.
-    single { SmartyCraftStandings() }
-    single<AuthProvider> {
-        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get()) {
-            get<ISettingsService>().getSettings().useNetworkAgent
-        }
-    }
-
-    // The Microsoft provider + the registry the content
-    // router and launch gate consult. Microsoft is always constructible but only
-    // JOINS the registry -- and so surfaces in the login UI and activates its
-    // launch gate -- when a client id is configured.
-    single { MsaAuthProvider(get<HttpClientProvider>(), get<MsaConfig>().clientId) }
-
-    // How the accounts look and what dresses them, each asked of the service that holds the account.
-    single { get<AccountStore>().let { kept -> MsaWardrobe(get<HttpClientProvider>()) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
-    single<AccountAppearances> {
-        AppearancesByProvider(
-            mapOf(
-                get<AuthProvider>().id to SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()),
-                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
-            ),
-        )
-    }
-    single {
-        SkinUploaders(
-            mapOf(
-                get<AuthProvider>().id to SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()),
-                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
-            ),
-        )
-    }
-    single {
-        AuthProviderRegistry(
-            buildList {
-                add(get<AuthProvider>())
-                find<NameAuthProvider>()?.let(::add)
-                if (get<MsaConfig>().enabled) add(get<MsaAuthProvider>())
-            },
-        )
-    }
 }
 
 /**
@@ -470,7 +390,6 @@ fun Declarations.launchPipeline() {
             work                 = get(),
             // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
             launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
-            providers            = { find<AuthProviderRegistry>() },
             startsWithoutSounds  = { version -> get<RuntimeProvisioner>().startsWithoutSounds(version) },
             findGame             = { process -> get<GameHost>().find(process) },
         )
@@ -551,8 +470,6 @@ fun Declarations.app(scope: CoroutineScope) {
         )
     }
 
-    // SmartyCraft's news, which its module brings as a channel.
-    single { SmartyCraftNews(get(), get()) }
 
     // The records of installed packs, kept by whichever store the assembly brings.
     single<PackRepository> { PackRepository.found }

@@ -1,6 +1,7 @@
 public final class dev/hivens/smartycraft/api/SmartyCraftApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/smartycraft/api/SmartyCraftApi;
+	public static final field PROVIDER Ljava/lang/String;
 	public static final field TOP_UP_URL Ljava/lang/String;
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }

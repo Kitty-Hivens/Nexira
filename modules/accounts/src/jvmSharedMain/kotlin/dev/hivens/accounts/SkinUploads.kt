@@ -5,8 +5,8 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.provider.api.SkinUploader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

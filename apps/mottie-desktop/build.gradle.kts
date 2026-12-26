@@ -19,6 +19,10 @@ assembly {
 dependencies {
     runtimeOnly(project(":modules:mottie"))
 
+    // Who a person can sign in with.
+    runtimeOnly(project(":engine:client-auth-smartycraft"))
+    runtimeOnly(project(":engine:client-auth-microsoft"))
+
     // Who it is, and where its files are, which is Nexira's folder for now: the skins and the accounts are the same ones.
     runtimeOnly(project(":modules:mottie-information"))
     runtimeOnly(project(":modules:app-files"))

@@ -1,13 +1,14 @@
 package dev.hivens.auth.smartycraft
 
 import dev.hivens.auth.AbstractCachingAuthProvider
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.GameTerms
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
+import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.smartycraft.api.SmartyCraftStanding
 import java.security.MessageDigest
 
@@ -42,7 +43,7 @@ class SmartyCraftAuthProvider internal constructor(
         agentOn: () -> Boolean = { true },
     ) : this(BridgeClient(clientProvider, config), registerUrl, standings, SmartyCraftGameTerms(config, agentOn))
 
-    override val id = "smartycraft"
+    override val id = PROVIDER_KEY
     override val displayName = "SmartyCraft"
 
     override val capabilities = AuthCapabilities(supports2FA = true)
@@ -153,4 +154,8 @@ class SmartyCraftAuthProvider internal constructor(
         MessageDigest.getInstance("SHA-256")
             .digest(password.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
+
+    companion object {
+        const val PROVIDER_KEY: String = SmartyCraftApi.PROVIDER
+    }
 }

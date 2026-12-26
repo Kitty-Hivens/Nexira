@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
@@ -36,9 +35,9 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 
-/** The providers there is a form for here. A form is its provider's own, so another one that takes a password too has none. */
+/** The providers there is a form for here: by a password and by a code. */
 internal fun ways(providers: List<ProviderView>): List<ProviderView> =
-    providers.filter { (it.key == AccountKeys.SMARTYCRAFT && it.kind == ProviderView.PASSWORD) || (it.key == AccountKeys.MICROSOFT && it.kind == ProviderView.DEVICE_CODE) }
+    providers.filter { it.kind == ProviderView.PASSWORD || it.kind == ProviderView.DEVICE_CODE }
 
 /** Signing in: the providers as tiles that say what each asks for, and the form of the [open] one. [onSecret] tells whether a password is being typed. */
 @Composable
@@ -51,8 +50,8 @@ internal fun SignInStep(offered: List<ProviderView>, open: ProviderView, login: 
                 }
             }
         }
-        if (open.kind == ProviderView.PASSWORD) LoginPanel(inCard = true, login = login, onGiveUp = onGiveUp, onSecret = onSecret)
-        else MicrosoftSignInButton(onGiveUp = onGiveUp)
+        if (open.kind == ProviderView.PASSWORD) LoginPanel(open, inCard = true, login = login, onGiveUp = onGiveUp, onSecret = onSecret)
+        else DeviceCodePanel(open, onGiveUp = onGiveUp)
     }
 }
 

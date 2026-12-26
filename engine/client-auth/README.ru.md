@@ -15,26 +15,46 @@
 | `AccountAppearances`      | Он знает, что надето на аккаунте: скин, надетый сейчас плащ, можно ли плащ, какие плащи он выдал. |
 | `SkinUploader`            | Он принимает скин или плащ либо даёт выбрать один из своих плащей.                                |
 
-Затем добавьте его в `AuthProviderRegistry`, а последние два ещё и в `AppearancesByProvider` и `SkinUploaders` под тем же ключом. В лаунчере всё это делается в `engine/client-launcher`, в `Modules.kt`.
+Затем принесите его отдельным модулем, как `AccountProviderContribution`:
+
+```kotlin
+object ExampleAccounts : AccountProviderContribution {
+    override val id = "example.accounts"
+    override val label = "example.name"
+    override val provider = "example"  // так его называют сохранённые аккаунты и сборки, поэтому он не меняется
+    override val rank = 30             // наименьший предлагается первым
+
+    override fun open(services: LevelServices, kept: KeptSessions): AccountProvider {
+        val http = services.get<HttpClientProvider>()
+        return AccountProvider(ExampleAuthProvider(http), appearances = ExampleAppearances(http), skins = ExampleSkins(http))
+    }
+}
+```
+
+Модуль, вкомпилированный в лаунчер, перечисляет его среди своих `contributions`. Jar перечисляет его в `META-INF/services/dev.hivens.auth.AccountProviderContribution`. Больше ничего менять не нужно: модуль [`accounts`](../../modules/accounts/README.ru.md) берёт все, какие есть, а экраны входа, запуск и гардероб находят провайдера через него. Уберите модуль из сборки приложения, и провайдера в ней не станет.
 
 ## Кем играют
 
 `GameSessions` это то, что запуск спрашивает один раз, а отвечает модуль [`accounts`](../../modules/accounts/README.ru.md):
 
 ```kotlin
-when (val answer = sessions.open(need.provider, pack.displayName)) {
-    is SessionAnswer.Ready -> start(answer.session)
+when (val answer = sessions.open(need?.provider, pack.displayName)) {
+    is SessionAnswer.Ready -> start(answer.session, answer.terms)
     is SessionAnswer.Failed -> startOffline(answer.name)   // cause: отказ, не дошли или ни то ни другое
-    SessionAnswer.NoAccount -> askToSignIn(need.provider)
+    is SessionAnswer.NoAccount -> askToSignIn(answer.provider)
     SessionAnswer.NoProvider -> startOffline(shown.playerName)
     SessionAnswer.GivenUp -> Unit                          // у человека спросили код, и он передумал
 }
 ```
 
-Вызов длится столько, сколько думает человек, а его отмена убирает вопрос.
+Null вместо провайдера просит лицензию игры, кто бы её ни давал. Вызов длится столько, сколько думает человек, а его отмена убирает вопрос.
 
 ## Что важно знать
 
+- **`open` может вернуть null.** Так отвечают, когда в сборке или её настройках нечем входить, и провайдер не предлагается.
+- **В `KeptSessions` лежат аккаунты вашего провайдера и ничьи больше**, вместе с токенами. Остального хранилища вам не дают.
+- **Идентификатор принадлежит тому, кто принёс его первым**, а принесённый вкомпилированным модулем всем остальным недоступен. Провайдер, у которого `AuthProvider.id` не совпадает с идентификатором, под которым его принесли, не берётся.
+- **`licensed` говорит, что аккаунт это лицензия игры.** Сборка, которая не называет провайдера, запускается от такого аккаунта. По умолчанию false.
 - **`gameUserType` это то, чем игре называют аккаунт**, её `--userType`. Для сервиса, который стоит на месте Mojang, оставьте `mojang`, в остальных случаях назовите свой.
 - **`gameTerms` это то, с чем запускают игру**, чтобы вашу сессию приняли: параметры JVM, агенты, имя лаунчера. Запуск их применяет и провайдеров не знает. По умолчанию там пусто.
 - **Провайдер это бекенд.** Он говорит со своим сервисом и отдаёт значения. Он ничего не рисует и не разбирает картинок: узкие ли у скина руки, ему говорят в `upload`, а неподходящий размер отклоняет сам сервис.
@@ -45,3 +65,4 @@ when (val answer = sessions.open(need.provider, pack.displayName)) {
 - **Ошибка не цитирует ответ.** Сообщение `AuthException` попадает в лог и на экран, а в ответе на вход лежит токен. Исключение декодера тоже отбросьте: оно цитирует то, что читало.
 - **Второй фактор принадлежит аккаунту.** `markTwoFactor` и `clearTwoFactor` принимают, чей он, и не трогают другие аккаунты провайдера.
 - **Первый аккаунт провайдера и есть активный.** Этот порядок держит `CredentialsManager`, меняет его `setActive`.
+- **Аккаунт переживает своего провайдера.** Если такого провайдера в сборке нет, аккаунт остаётся в хранилище и лаунчер не представляет, а с возвращением провайдера возвращается и он.

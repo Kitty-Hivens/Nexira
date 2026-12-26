@@ -44,7 +44,7 @@ kotlin {
                 implementation(project(":artifacts:clock"))
                 implementation(project(":modules:raster-api"))
                 // Where an account's texture is and whether it may wear a cape, answered by whoever holds the account.
-                implementation(project(":engine:client-auth"))
+                implementation(project(":modules:accounts-api"))
                 implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)

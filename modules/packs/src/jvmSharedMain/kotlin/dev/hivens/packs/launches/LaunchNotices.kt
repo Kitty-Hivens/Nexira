@@ -1,7 +1,7 @@
 package dev.hivens.packs.launches
 
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.auth.SignInFailure
+import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launch.LaunchError

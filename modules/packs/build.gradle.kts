@@ -12,11 +12,11 @@ plugins {
 // into the application for now and handed to the host as a CompiledModule.
 //
 // Installs, updates, repairs, detaches and deletes are its own services, and so is what a
-// pack's source is asked. It knows the engine (client-core, client-launcher, client-auth)
+// pack's source is asked. It knows the engine (client-core, client-launcher)
 // for what a pack's files are changed with, and the kernel, and never app: what it needs
 // from the application around it, the launch notices, comes in through PacksHost, which
-// the host implements. Who a launch runs as is the
-// accounts module's, read through the service it keeps for the modules that use its API.
+// the host implements. Who a launch runs as is asked
+// of the accounts by account-sessions-api.
 // A catalogue pack is installed from the source that lists it, as the catalogue module
 // opened it and hands it to the modules that use the catalogue API, by its contract.
 kotlin {
@@ -51,7 +51,9 @@ kotlin {
                 implementation(project(":artifacts:file-manifest"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:file-picker-api"))
-                implementation(project(":modules:accounts"))
+                // Who a game is started as, and what a widget reads of the accounts.
+                implementation(project(":modules:account-sessions-api"))
+                implementation(project(":modules:accounts-api"))
                 // The list of what the launcher is doing, which this module tells of its work.
                 implementation(project(":modules:activity-api"))
                 // What a pack is installed from: the sources the catalogue lists from.
@@ -70,7 +72,6 @@ kotlin {
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:pack-apply"))
                 implementation(project(":engine:pack-content"))
-                implementation(project(":engine:client-auth"))
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }

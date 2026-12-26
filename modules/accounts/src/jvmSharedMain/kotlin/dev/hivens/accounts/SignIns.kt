@@ -7,13 +7,13 @@ import dev.hivens.accounts.api.SignInCode
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
+import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.DeviceCodeAuthProvider
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.DeviceCodeAuthProvider
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,8 +50,6 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class SignIns(
     private val registry: AuthProviderRegistry,
-    /** The provider bound for a password sign-in where the registry carries none of that key. */
-    private val password: AuthProvider,
     private val accounts: AccountStore,
     private val settings: ISettingsService,
     private val session: SessionStore,
@@ -82,10 +80,11 @@ class SignIns(
 
     /** The provider of [key] that takes a password, or null where this build carries none. */
     private fun passwordProvider(key: String): AuthProvider? =
-        (registry[key] ?: password.takeIf { it.id == key })?.takeIf { !it.capabilities.supportsDeviceCode && it !is NameAuthProvider }
+        registry[key]?.takeIf { !it.capabilities.supportsDeviceCode && it !is NameAuthProvider }
 
-    /** Signs in with a name and a password at the provider of [providerKey]. */
-    fun password(providerKey: String, request: PasswordSignIn) {
+    /** Signs in with a name and a password at the provider [request] names. */
+    fun password(request: PasswordSignIn) {
+        val providerKey = request.providerKey
         if (busy(providerKey)) return
         val provider = passwordProvider(providerKey)
         if (provider == null) {
@@ -205,13 +204,14 @@ class SignIns(
     }
 
     /**
-     * Starts a device-code sign-in with the provider of [providerKey], which has to
+     * Starts a device-code sign-in with the provider [request] names, which has to
      * offer one: found by what it can do, so a build that carries none fails the flow
      * as unavailable. The request can fail before any code is shown (a bad client id,
      * no network), which fails the flow, and the wait that follows keeps the code on
      * show with its error.
      */
-    fun deviceCode(request: DeviceCodeSignIn, providerKey: String) {
+    fun deviceCode(request: DeviceCodeSignIn) {
+        val providerKey = request.providerKey
         val found = registry[providerKey]?.takeIf { it.capabilities.supportsDeviceCode }
         val provider = found as? DeviceCodeAuthProvider
         if (found == null || provider == null) {

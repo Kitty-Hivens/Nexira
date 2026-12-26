@@ -1,8 +1,6 @@
 package dev.hivens.packs
 
-import dev.hivens.accounts.LaunchIdentity
-import dev.hivens.accounts.LaunchSessions
-import dev.hivens.auth.NameAuthProvider
+import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.i18n.api.Strings
@@ -157,7 +155,7 @@ internal fun declareServices(keys: ModuleKeys) {
         LaunchNotices(
             iconOf = { pack -> art.published(pack)?.iconUrl },
             canPlayOffline = {
-                services.find<NameAuthProvider>() != null && offlineName(services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, settings) != null
+                services.find<LaunchSessions>()?.let { it.byName && offlineName(it.identity, settings) != null } == true
             },
             strings = { services.packStrings() },
         )

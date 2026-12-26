@@ -17,14 +17,12 @@ import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameUuid
+import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.auth.GameSessions
-import dev.hivens.auth.GameTerms
-import dev.hivens.auth.SessionAnswer
-import dev.hivens.auth.SessionData
-import dev.hivens.packs.api.SignInNeed
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.actions.ActionRing
 import dev.hivens.files.DirectoryLock
@@ -84,8 +82,6 @@ class LauncherController(
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
-    /** The sign-in providers of this build, each of which names what a game played as its accounts is told and started with. */
-    private val providers: () -> AuthProviderRegistry? = { null },
     /** Whether a version of Minecraft starts with no sounds, see [LaunchLogEvent.NoSounds]. */
     private val startsWithoutSounds: suspend (gameVersion: String) -> Boolean = { false },
     /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
@@ -758,7 +754,7 @@ class LauncherController(
         // - A provider that gave no session: covered in openSession.
         // - No binding: the manifest names no provider. Covered below, where the token
         //   is decided.
-        val need = manifestSnapshot.authRequirement ?: SignInNeed.LICENCE
+        val provider = manifestSnapshot.authRequirement?.provider
 
         // 2b. Hold the instance to the pack -- but only where a token is at stake.
         // A server-bound pack is the case that matters: we are about to hand the
@@ -769,8 +765,7 @@ class LauncherController(
         //
         // Held against the roster written to the instance at sync time, so it answers
         // with no network and an offline launch is covered too.
-        // The manifest's OWN declaration, not [need]: a pack that names nobody needs a
-        // licence, which would put every instance under the strict rule.
+        // A pack that names nobody needs a licence, which is not under the strict rule.
         val serverBound = manifestSnapshot.authRequirement != null
         val firstLook = if (serverBound) {
             roster.enforce(clientDir, modBaseline(refreshedInstance))
@@ -805,14 +800,22 @@ class LauncherController(
         }
 
         var session = currentSession
+        // Of the provider the session was opened by and no other, since they say where its token is presented.
+        var terms = GameTerms()
         if (!serverBound) {
             // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
             // game runs and not who may play it. No other session goes to such a launch. The guards above are
             // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
             // scoped to one server.
             attempt.setStage(PrepareStage.AUTH, 0.4f)
-            val licensed = openSession(attempt, need, currentSession, refreshedInstance, bound = false) ?: return Prepared.Bail
-            session = if (settings.isOfflineMode && !licensed.offline) licensed.toOffline().also { emit(LaunchLogEvent.OfflineSkipAuth) } else licensed
+            val licensed = openSession(attempt, provider, currentSession, refreshedInstance, bound = false) ?: return Prepared.Bail
+            if (settings.isOfflineMode && !licensed.session.offline) {
+                session = licensed.session.toOffline()
+                emit(LaunchLogEvent.OfflineSkipAuth)
+            } else {
+                session = licensed.session
+                terms = licensed.terms
+            }
         } else if (settings.isOfflineMode || !verdict.verified) {
             if (verdict.verified) {
                 emit(LaunchLogEvent.OfflineSkipAuth)
@@ -823,7 +826,9 @@ class LauncherController(
             session = session.toOffline()
         } else {
             attempt.setStage(PrepareStage.AUTH, 0.4f)
-            session = openSession(attempt, need, currentSession, refreshedInstance, bound = true) ?: return Prepared.Bail
+            val opened = openSession(attempt, provider, currentSession, refreshedInstance, bound = true) ?: return Prepared.Bail
+            session = opened.session
+            terms = opened.terms
         }
 
         // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
@@ -853,9 +858,7 @@ class LauncherController(
                     runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
-                    // Of the provider the session was asked of and no other, since
-                    // they say where its token is presented.
-                    terms                = providers()?.get(need.provider)?.gameTerms() ?: GameTerms(),
+                    terms                = terms,
                     // Same partition the roster sweep uses, and for the same
                     // reason: a bound launch is handed a token, so the loader
                     // hooks it inherits are a way to run code beside it. Taken
@@ -1106,31 +1109,31 @@ class LauncherController(
     }
 
     /**
-     * The session the launch of [instance] runs with, asked of the accounts as [need] says. They may put a question to the
-     * person, and the launch waits for the answer.
+     * The session the launch of [instance] runs with, asked of the accounts: of [provider], or where it is null of whoever
+     * holds a licence of the game. They may put a question to the person, and the launch waits for the answer.
      *
      * A provider that could not be reached or refused leaves the launch without a token and not without a game: a launch
      * that could not reach it is an offline one, and saying so up front beats a client that looks online until the server
      * refuses the join. Null once the launch has ended here.
      */
-    private suspend fun openSession(attempt: Attempt, need: SignInNeed, shown: SessionData, instance: PackInstance, bound: Boolean): SessionData? =
-        when (val answer = sessions()?.open(need.provider, instance.displayName) ?: SessionAnswer.NoProvider) {
+    private suspend fun openSession(attempt: Attempt, provider: String?, shown: SessionData, instance: PackInstance, bound: Boolean): SessionAnswer.Ready? =
+        when (val answer = sessions()?.open(provider, instance.displayName) ?: SessionAnswer.NoProvider) {
             is SessionAnswer.Ready -> {
                 if (bound) emit(LaunchLogEvent.AuthSucceeded(answer.session.uuid))
-                providers()?.get(need.provider)?.let { answer.session.copy(gameUserType = it.gameUserType) } ?: answer.session
+                answer
             }
             SessionAnswer.NoProvider -> {
                 emit(if (bound) LaunchLogEvent.OfflineSkipAuth else LaunchLogEvent.UnboundOffline)
-                shown.toOffline()
+                SessionAnswer.Ready(shown.toOffline())
             }
             is SessionAnswer.Failed -> {
                 emit(LaunchLogEvent.AuthFailed(answer.message, answer.cause))
                 emit(LaunchLogEvent.OfflineSkipAuth)
-                offlineAs(answer.name)
+                SessionAnswer.Ready(offlineAs(answer.name))
             }
-            SessionAnswer.NoAccount -> {
-                ActionRing.record("Pack launch ${instance.displayName}: needs an account of ${need.provider}, none is signed in")
-                attempt.fail(LaunchError.MissingAuthProvider(need.provider))
+            is SessionAnswer.NoAccount -> {
+                ActionRing.record("Pack launch ${instance.displayName}: needs an account of ${answer.provider}, none is signed in")
+                attempt.fail(LaunchError.MissingAuthProvider(answer.provider))
                 null
             }
             SessionAnswer.GivenUp -> {

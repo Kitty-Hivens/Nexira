@@ -33,7 +33,8 @@ kotlin {
                 // MimicVersion, the one wire value of this protocol that is not kept here. See its own note.
                 // The dashboard's servers and news, which the dashboard response carries and the packs read.
                 implementation(project(":engine:client-core"))
-                // AuthProvider SPI, AbstractCachingAuthProvider and SessionData.
+                // The contract it answers, and what one that takes a password is written with.
+                api(project(":modules:account-provider-api"))
                 api(project(":engine:client-auth"))
                 // The two things an account service does for a module: an upload and a player's standing.
                 api(project(":modules:accounts-api"))

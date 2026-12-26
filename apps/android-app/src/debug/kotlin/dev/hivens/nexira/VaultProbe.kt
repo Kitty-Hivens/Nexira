@@ -6,7 +6,7 @@ import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
 import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.LazySecretVault
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import kotlinx.serialization.json.Json
 import java.io.File
 

@@ -115,7 +115,9 @@ kotlin {
                 implementation(project(":artifacts:settings-files"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":engine:client-auth"))
-                implementation(project(":engine:client-auth-smartycraft"))
+                // Who a person can sign in with, each a module found on the class path. Nothing here names one.
+                runtimeOnly(project(":engine:client-auth-smartycraft"))
+                runtimeOnly(project(":engine:client-auth-microsoft"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-launcher"))

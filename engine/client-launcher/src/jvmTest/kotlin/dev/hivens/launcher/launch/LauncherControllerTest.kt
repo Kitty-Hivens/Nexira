@@ -25,12 +25,10 @@ import dev.hivens.launch.SpawnResult
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
 
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.GameSessions
-import dev.hivens.auth.GameTerms
-import dev.hivens.auth.SessionAnswer
-import dev.hivens.auth.SignInFailure
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.RosterVerdict
@@ -38,7 +36,7 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launcher.sources.EngineSources
 import io.mockk.coEvery
@@ -97,26 +95,17 @@ class LauncherControllerTest {
 
     private lateinit var sandbox: Path
 
-    /** What the accounts answer a launch, by the provider: a SmartyCraft account signed in anew, and no other provider. */
-    private var accounts: suspend (provider: String) -> SessionAnswer = { provider ->
+    /** What the accounts answer a launch, by the provider or null for a licence: a SmartyCraft account signed in anew, and no other. */
+    private var accounts: suspend (provider: String?) -> SessionAnswer = { provider ->
         if (provider == "smartycraft") SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token"))
         else SessionAnswer.NoProvider
     }
 
-    /** The sign-in providers of the build, or null where a test asks nothing of them. */
-    private var providers: AuthProviderRegistry? = null
-
-    private fun provider(id: String, terms: GameTerms = GameTerms(), type: String = SessionData.MOJANG_USER) = mockk<AuthProvider> {
-        every { this@mockk.id } returns id
-        every { gameUserType } returns type
-        every { gameTerms() } returns terms
-    }
-
-    /** The providers a session was asked of. */
-    private val asked = mutableListOf<String>()
+    /** The providers a session was asked of, null for a licence. */
+    private val asked = mutableListOf<String?>()
 
     private val sessions = object : GameSessions {
-        override suspend fun open(provider: String, label: String): SessionAnswer {
+        override suspend fun open(provider: String?, label: String): SessionAnswer {
             asked += provider
             return accounts(provider)
         }
@@ -189,7 +178,6 @@ class LauncherControllerTest {
         appScope           = scope,
         work               = work,
         launchDefaults     = defaults,
-        providers          = { providers },
         startsWithoutSounds = startsWithoutSounds,
         playTick           = playTick,
         nanoTime           = nanoTime,
@@ -878,7 +866,7 @@ class LauncherControllerTest {
 
         assertEquals(LaunchState.Idle, controller.state.value)
         assertEquals("fresh-token", sessionPassed.captured.accessToken, "spawn must use the refreshed session")
-        assertEquals(listOf("smartycraft"), asked)
+        assertEquals(listOf<String?>("smartycraft"), asked)
     }
 
     /** "Auto" shows the Microsoft account. A bound pack still signs in as the SmartyCraft one, name and password both. */
@@ -925,7 +913,7 @@ class LauncherControllerTest {
     fun `a bound pack is refused by name where nobody is signed in with its provider`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
-        accounts = { SessionAnswer.NoAccount }
+        accounts = { SessionAnswer.NoAccount("smartycraft") }
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
@@ -1011,7 +999,7 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        assertEquals(listOf(SignInNeed.MICROSOFT), asked, "a licence is asked for")
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for")
         assertNull(manifestPassed.captured.authRequirement, "no binding reaches the service")
         assertEquals(GameTerms(), terms.captured, "and the game is started with nothing of a provider")
         assertEquals(false, bound.captured)
@@ -1052,7 +1040,7 @@ class LauncherControllerTest {
 
     @Test
     fun `a pack that names nobody is not started with another provider's terms`() = runTest {
-        providers = AuthProviderRegistry(listOf(provider("microsoft"), provider("smartycraft", GameTerms(launcherName = "theirs"))))
+        accounts = { provider -> SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), GameTerms(launcherName = provider)) }
         every { settingsService.getSettings() } returns SettingsData()
 
         val handle = mockk<LaunchHandle>()
@@ -1075,13 +1063,13 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        assertEquals(GameTerms(), terms.captured, "a licence's token goes to nobody but Mojang")
+        assertEquals(GameTerms(), terms.captured, "the terms are of whoever gave the session")
     }
 
     @Test
     fun `a bound pack is started with the terms of the provider it names`() = runTest {
         val theirs = GameTerms(jvmArgs = listOf("-Dsessions.at=example.invalid"), launcherName = "theirs")
-        providers = AuthProviderRegistry(listOf(provider("microsoft"), provider("smartycraft", theirs)))
+        accounts = { SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), theirs) }
         every { settingsService.getSettings() } returns SettingsData()
 
         val handle = mockk<LaunchHandle>()
@@ -1157,17 +1145,6 @@ class LauncherControllerTest {
         assertEquals("licensed", captured.captured.playerName)
     }
 
-    /** Every session was told as a Mojang one, a Microsoft account included. */
-    @Test
-    fun `the game is told what the provider of its account names it`() = runTest {
-        providers = AuthProviderRegistry(listOf(provider(SignInNeed.MICROSOFT, type = "msa"), provider("smartycraft")))
-        accounts = { SessionAnswer.Ready(SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "token")) }
-        val shown = SessionData(playerName = "tester", uuid = "u")
-
-        assertEquals("msa", capturePackSession(shown, scBoundPackInstance(authRequirement = null))?.gameUserType)
-        assertEquals("mojang", capturePackSession(shown, scBoundPackInstance())?.gameUserType)
-    }
-
     /** A pack that names nobody wants a licence, and a SmartyCraft account is none. Offline mode does not stand in for one. */
     @Test
     fun `an unbound pack is refused by name where nobody is signed in with Microsoft`() = runTest {
@@ -1175,7 +1152,7 @@ class LauncherControllerTest {
     }
 
     private suspend fun TestScope.refusesUnlicensed(offlineMode: Boolean) {
-        accounts = { SessionAnswer.NoAccount }
+        accounts = { SessionAnswer.NoAccount("microsoft") }
         every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
         coJustRun { packRepository.put(any()) }
 
@@ -1187,7 +1164,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
 
         assertEquals(
-            LaunchState.Error(LaunchError.MissingAuthProvider(SignInNeed.MICROSOFT)), controller.state.value,
+            LaunchState.Error(LaunchError.MissingAuthProvider("microsoft")), controller.state.value,
             "offline mode $offlineMode",
         )
     }
@@ -1395,7 +1372,7 @@ class LauncherControllerTest {
         lateinit var controller: LauncherController
         accounts = {
             controller.abort()
-            SessionAnswer.NoAccount
+            SessionAnswer.NoAccount("smartycraft")
         }
         controller = newController(this)
 
@@ -1431,7 +1408,7 @@ class LauncherControllerTest {
             if (provider == "smartycraft") {
                 controller.abort()
                 nextAccepted = controller.launchPackInstance(session, next)
-                SessionAnswer.NoAccount
+                SessionAnswer.NoAccount("smartycraft")
             } else {
                 SessionAnswer.NoProvider
             }
@@ -1586,7 +1563,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
 
         assertEquals(LaunchState.Idle, controller.state.value)
-        assertEquals(listOf(SignInNeed.MICROSOFT), asked, "a licence is asked for")
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for")
         coVerify(exactly = 1) {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }

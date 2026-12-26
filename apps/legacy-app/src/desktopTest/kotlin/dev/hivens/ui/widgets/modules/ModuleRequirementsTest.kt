@@ -43,6 +43,9 @@ import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.accounts.provider.api.AccountProviderApi
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
+import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.app.notices.api.AppNoticesApi
@@ -129,7 +132,7 @@ class ModuleRequirementsTest {
      * so a new one cannot quietly widen what a module may name without declaring.
      */
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, BackgroundApi.ID to BackgroundApi, ClipsApi.ID to ClipsApi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, PlaybackApi.ID to PlaybackApi, PlayerApi.ID to PlayerApi, VideoApi.ID to VideoApi, VideoFetchApi.ID to VideoFetchApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DecorApi.ID to DecorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, FilePickerApi.ID to FilePickerApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RailsApi.ID to RailsApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
+        (listOf(NxUi.ID to NxUi, BackgroundApi.ID to BackgroundApi, ClipsApi.ID to ClipsApi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AccountProviderApi.ID to AccountProviderApi, AccountSessionsApi.ID to AccountSessionsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, PlaybackApi.ID to PlaybackApi, PlayerApi.ID to PlayerApi, VideoApi.ID to VideoApi, VideoFetchApi.ID to VideoFetchApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DecorApi.ID to DecorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, FilePickerApi.ID to FilePickerApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RailsApi.ID to RailsApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -164,6 +167,14 @@ class ModuleRequirementsTest {
         val graph = moduleGraph()
         assertEquals(emptyMap(), graph.waiting)
         assertEquals(CompiledModules.map { it.id }.toSet() + HOST_ID, graph.order.toSet(), "every module, and the host, which offers its APIs")
+    }
+
+    /** Who signs a person in is a build's to choose, the ones it ships among them. */
+    @Test
+    fun `a build without the account providers it ships is whole`() {
+        val without = CompiledModules.filter { module -> module.contributions.none { it is AccountProviderContribution } }
+        assertEquals(2, CompiledModules.size - without.size, "the providers the launcher ships")
+        assertEquals(emptyMap(), moduleGraph(without).waiting)
     }
 
     @Test
@@ -264,7 +275,6 @@ class ModuleRequirementsTest {
             "nexira.home.page -> nexira.launch",
             "nexira.pack.page -> nexira.launch",
             "nexira.console -> nexira.launch",
-            "nexira.packs -> nexira.accounts",
             "nexira.settings.page -> nexira.console.page",
             "nexira.pack.page -> nexira.console.page",
             "nexira.profile.page -> nexira.wardrobe.page",

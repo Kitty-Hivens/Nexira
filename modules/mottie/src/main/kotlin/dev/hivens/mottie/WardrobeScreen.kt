@@ -58,7 +58,7 @@ fun WardrobeScreen(looks: Looks, modifier: Modifier) {
     val given = looks.capeStanding == CapeStanding.Given
     val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
     val signedOut = rememberScopedSource(AccountKeys.Session).valueOrNull() == SessionState.SignedOut
-    val service = looks.account?.let { Words["provider.${it.provider}"] }.orEmpty()
+    val service = looks.account?.let { serviceOf(it.provider) }.orEmpty()
     val chosen = if (capes) cape else skin
     val wornHere = if (capes) looks.wornCape else looks.wornSkin
 

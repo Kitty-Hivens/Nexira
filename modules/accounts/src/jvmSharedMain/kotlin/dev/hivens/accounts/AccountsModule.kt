@@ -1,19 +1,21 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
+import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.accounts.provider.api.AccountProviderApi
 import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.GameSessions
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.SkinUploaders
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -21,6 +23,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.scope.command
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
@@ -29,6 +32,9 @@ import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * The accounts and sign-in module as the application carries it: compiled in.
@@ -37,10 +43,19 @@ object AccountsModule : CompiledModule {
     override val id: String = AccountsApi.ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(AccountsModule::class.java, AccountsApi.ID)
-    override val provides: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
+    override val provides: Map<String, ApiVersion> = mapOf(
+        AccountsApi.ID to AccountsApi.VERSION,
+        // What a module brings the accounts of a service by.
+        AccountProviderApi.ID to AccountProviderApi.VERSION,
+        // Who a game is played as.
+        AccountSessionsApi.ID to AccountSessionsApi.VERSION,
+    )
 
-    // The sign-in machinery and the credentials it keeps, which the host hands only to a module that asks for them.
+    // The credentials, which the host hands only to a module that asks for them.
     override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
+
+    // Who a person can sign in with: each a module of its own, and none of them known here.
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(AccountProviderContribution::class.java)
 
     override val contributions: List<ModuleContribution> = listOf(AccountKeysContribution)
 
@@ -48,14 +63,14 @@ object AccountsModule : CompiledModule {
 }
 
 /**
- * Every key in [AccountKeys], answered over the launcher's credential store and its
- * sign-in providers, and the services behind them, one each for the app, and the
- * sign-out question, one for each window.
+ * Every key in [AccountKeys], answered over the launcher's credential store and the
+ * providers the modules brought, and the services behind them, one each for the app, and
+ * the sign-out question, one for each window.
  *
  * A widget and any other module reach the accounts through the keys, which carry no
- * secret. The services stand on the engine's credential store and sign-in providers,
- * which the host offers for now: they move into this module's own keeping next, with
- * the session's tokens out of every other module's reach by type.
+ * secret. The credential store is the engine's, which the host offers for now: it moves
+ * into this module's own keeping next, with the session's tokens out of every other
+ * module's reach by type.
  */
 object AccountKeysContribution : KeyContribution {
     override val id: String = "accounts.keys"
@@ -65,6 +80,17 @@ object AccountKeysContribution : KeyContribution {
     private val sample = SessionView(name = "Steve", uuid = "", providerKey = AccountKeys.OFFLINE, offline = true)
 
     override fun declare(keys: ModuleKeys) {
+        keys.service(ScopeLevel.App) { context ->
+            // A host that hands over no contributions has no providers, and nobody signs in.
+            val contributions = context.services.find<TakenContributions>()
+            val shelf = AccountShelf(
+                taken      = contributions?.all ?: MutableStateFlow(emptyList()),
+                keptOf     = { provider, accountId -> context.services.get<AccountStore>().loadSession(provider, accountId) },
+                compiledIn = contributions?.compiledIn.orEmpty(),
+            )
+            AuthProviderRegistry(shelf::providers)
+        }
+        keys.service<AccountAppearances>(ScopeLevel.App) { context -> context.services.get<AuthProviderRegistry>() }
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             AccountDirectory(
@@ -82,11 +108,7 @@ object AccountKeysContribution : KeyContribution {
             SessionStore(
                 accounts          = services.get<AccountStore>(),
                 settings          = services.get<ISettingsService>(),
-                auth              = services.get<AuthProvider>(),
-                // Present only where the build carries a provider that refreshes its
-                // sessions, so the startup sign-in refreshes such an account exactly then.
-                refreshable       = services.get<AuthProviderRegistry>().all.filterIsInstance<RefreshableAuthProvider>().firstOrNull(),
-                byName            = services.get<AuthProviderRegistry>().byName,
+                registry          = services.get<AuthProviderRegistry>(),
                 renewals          = services.get<SessionRenewals>(),
                 host              = services.accountsHost(),
                 parent            = context.coroutineScope,
@@ -98,7 +120,6 @@ object AccountKeysContribution : KeyContribution {
             val services = context.services
             SignIns(
                 registry     = services.get<AuthProviderRegistry>(),
-                password     = services.get<AuthProvider>(),
                 accounts     = services.get<AccountStore>(),
                 settings     = services.get<ISettingsService>(),
                 session      = services.get<SessionStore>(),
@@ -125,7 +146,7 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
-                uploader = services.get<SkinUploaders>()::of,
+                uploader = services.get<AuthProviderRegistry>()::skinsOf,
                 accounts = services.get<AccountStore>(),
                 signedIn = { provider -> services.get<SessionStore>().signedIn(provider)?.session },
                 scope    = context.coroutineScope,
@@ -141,7 +162,12 @@ object AccountKeysContribution : KeyContribution {
             flowSource(app.services.get<SessionStore>().state)
         }
         keys.source(AccountKeys.Accounts, sample = { emptyList() }) { app -> flowSource(app.services.get<AccountDirectory>().list) }
-        keys.source(AccountKeys.Providers, sample = { emptyList() }) { app -> flowSource(MutableStateFlow(providersOf(app.services))) }
+        keys.source(AccountKeys.Providers, sample = { emptyList() }) { app ->
+            // Asked again whenever a module that brings one comes or goes.
+            val registry = app.services.get<AuthProviderRegistry>()
+            val brought = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
+            flowSource(brought.map { providersOf(registry) }.stateIn(app.coroutineScope, SharingStarted.Eagerly, providersOf(registry)))
+        }
         keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.services.get<AccountDirectory>().face) }
         keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.services.get<AccountDirectory>().remember) }
         keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { app -> flowSource(app.services.get<SignIns>().flows) }
@@ -149,17 +175,8 @@ object AccountKeysContribution : KeyContribution {
         keys.source(AccountKeys.SkinUploads, sample = { emptyMap() }) { app -> flowSource(app.services.get<SkinUploads>().uploads) }
         keys.source(AccountKeys.Removals, sample = { emptyMap() }) { app -> flowSource(app.services.get<AccountDirectory>().removals) }
 
-        // The per-provider sign-in keys are declared by their ids, since a declaration
-        // runs before the provider registry can be read. Each goes to the provider of
-        // its key, found in the registry, and fails as unavailable where there is none.
-        keys.command(AccountKeys.SignInSmartyCraft) { app ->
-            val signIns = app.services.get<SignIns>()
-            command { request -> signIns.password(AccountKeys.SMARTYCRAFT, request) }
-        }
-        keys.command(AccountKeys.SignInMicrosoft) { app ->
-            val signIns = app.services.get<SignIns>()
-            command { request -> signIns.deviceCode(request, AccountKeys.MICROSOFT) }
-        }
+        keys.command(AccountKeys.SignInPassword) { app -> command(app.services.get<SignIns>()::password) }
+        keys.command(AccountKeys.SignInDeviceCode) { app -> command(app.services.get<SignIns>()::deviceCode) }
         keys.command(AccountKeys.SignInOffline) { app -> command(app.services.get<SignIns>()::offline) }
         keys.command(AccountKeys.SignInCode) { app -> command(app.services.get<SignIns>()::code) }
         keys.command(AccountKeys.CancelSignIn) { app -> command(app.services.get<SignIns>()::cancel) }
@@ -205,16 +222,9 @@ object AccountKeysContribution : KeyContribution {
 /** The host's [AccountsHost], or one that only logs where the host provides none. */
 private fun LevelServices.accountsHost(): AccountsHost = find<AccountsHost>() ?: LoggingAccountsHost
 
-/**
- * The providers this build signs in with: the one that takes a password, and every one
- * the registry carries, by what each can do, the one a name is enough for last. Fixed
- * for the run, since the registry is.
- */
-internal fun providersOf(services: LevelServices): List<ProviderView> {
-    val password = services.find<AuthProvider>()
-    val registered = services.find<AuthProviderRegistry>()?.all.orEmpty()
-    return (listOfNotNull(password) + registered)
-        .distinctBy { it.id }
+/** The providers of [registry] as a widget reads them, by what each can do, the one a name is enough for last. */
+internal fun providersOf(registry: AuthProviderRegistry): List<ProviderView> =
+    registry.all
         .sortedBy { it is NameAuthProvider }
         .map { provider ->
             ProviderView(
@@ -229,4 +239,3 @@ internal fun providersOf(services: LevelServices): List<ProviderView> {
                 registerUrl  = provider.registerUrl,
             )
         }
-}

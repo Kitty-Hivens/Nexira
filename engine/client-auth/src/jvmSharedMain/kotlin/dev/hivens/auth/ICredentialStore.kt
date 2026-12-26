@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 
 /**
  * The view of the persisted player session the launch flow consumes. Narrowing

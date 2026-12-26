@@ -13,7 +13,7 @@ Add `nexira.accounts.nx` to the build and place its widgets:
 
 What only one provider has of an account is a widget the document puts in its slot `extras`, SmartyCraft's balance say.
 
-A page draws the same forms: `LoginPanel`, `MicrosoftSignInButton`, and `PlayerHead` for a face, whose skin `AskForSkins` asks for.
+A page draws the same forms: `LoginPanel` for a provider that takes a password, `DeviceCodePanel` for one that gives a code, both handed the `ProviderView`, and `PlayerHead` for a face, whose skin `AskForSkins` asks for.
 
 ## What to know
 

@@ -400,6 +400,8 @@ include(":modules:accounts-nx")
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
 include(":modules:accounts-api")
+include(":modules:account-provider-api")
+include(":modules:account-sessions-api")
 include(":modules:smartycraft-api")
 include(":modules:accounts")
 include(":modules:wardrobe-api")

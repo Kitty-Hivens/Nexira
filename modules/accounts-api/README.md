@@ -30,21 +30,22 @@ accounts.forEach { account ->
 | `SkinUploads`, `Removals` | How the latest upload and the latest removal ended, by provider.                                  |
 | `SignOutAsked`            | Whether this window is asking about signing out.                                                  |
 
-| Command                                                 | What it does                                                            |
-|---------------------------------------------------------|-------------------------------------------------------------------------|
-| `SignInSmartyCraft`, `SignInMicrosoft`, `SignInOffline` | Signs in. Read the progress from `SignIns`.                             |
-| `SignInCode`, `CancelSignIn`                            | Answers the second factor of a sign-in, or gives the sign-in up.        |
-| `PlayAs`                                                | Makes an account its provider's active one and plays as it.             |
-| `RemoveAccount`, `SignOut`                              | Forgets one account, or all of them. At once, so ask first.             |
-| `AskSignOut`, `AnswerSignOut`                           | Asks that question in the window, and answers it.                       |
-| `ShowAccounts`                                          | Shows the accounts in this window. Unanswered where nothing draws them. |
-| `UploadSkin`                                            | Puts a skin or a cape on an account.                                    |
-| `ChooseCape`                                            | Wears a cape the service itself gave, or takes it off.                  |
-| `SetFace`, `SetRemember`                                | Changes `Face` and `Remember`.                                          |
-| `AnswerSecondFactor`, `DismissSecondFactor`             | Answers the code a launch waits for, or gives the launch up.            |
+| Command                                               | What it does                                                                             |
+|-------------------------------------------------------|------------------------------------------------------------------------------------------|
+| `SignInPassword`, `SignInDeviceCode`, `SignInOffline` | Signs in with a provider, by the way its `kind` names. Read the progress from `SignIns`. |
+| `SignInCode`, `CancelSignIn`                          | Answers the second factor of a sign-in, or gives the sign-in up.                         |
+| `PlayAs`                                              | Makes an account its provider's active one and plays as it.                              |
+| `RemoveAccount`, `SignOut`                            | Forgets one account, or all of them. At once, so ask first.                              |
+| `AskSignOut`, `AnswerSignOut`                         | Asks that question in the window, and answers it.                                        |
+| `ShowAccounts`                                        | Shows the accounts in this window. Unanswered where nothing draws them.                  |
+| `UploadSkin`                                          | Puts a skin or a cape on an account.                                                     |
+| `ChooseCape`                                          | Wears a cape the service itself gave, or takes it off.                                   |
+| `SetFace`, `SetRemember`                              | Changes `Face` and `Remember`.                                                           |
+| `AnswerSecondFactor`, `DismissSecondFactor`           | Answers the code a launch waits for, or gives the launch up.                             |
 
 ## What to know
 
+- **Name no provider in a screen.** Draw a form for each of `Providers` by its `kind`, `PASSWORD` or `DEVICE_CODE`, and pass its `key` on. A service nobody had heard of when the screen was written is then signed in with as well.
 - **One provider has one active account, out of any number.** It is the first of its provider in `Accounts`, and it is the one meant wherever a command names a provider alone.
 - **A command answers nothing.** Give an upload or a removal a `ticket` and look for the same one in the source. `outcomeOf` waits for it.
 - **A failure is a word, not a sentence.** Choose your own text by `code`. `detail` and `message` are the service's own words, shown beside it.

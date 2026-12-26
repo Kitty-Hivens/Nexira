@@ -46,12 +46,12 @@ class LoginPasswordTypingTest {
 
     private val data = SourceRegistry().apply {
         register(AccountKeys.SignIns, flowSource(MutableStateFlow<Map<String, SignInFlow>>(emptyMap())))
-        register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD)))))
+        register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD)))))
         register(AccountKeys.Remember, flowSource(MutableStateFlow(false)))
     }
 
     private val commands = CommandRegistry().apply {
-        register(AccountKeys.SignInSmartyCraft, command { request -> signIns += request })
+        register(AccountKeys.SignInPassword, command { request -> signIns += request })
         register(AccountKeys.SignInCode, command { })
         register(AccountKeys.CancelSignIn, command { })
         register(AccountKeys.SetRemember, command { })
@@ -78,7 +78,7 @@ class LoginPasswordTypingTest {
                         ) {
                             ChildLevel(ScopeLevel.Window) {
                                 ChildLevel(ScopeLevel.Composition) {
-                                    LoginPanel()
+                                    LoginPanel(ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD))
                                 }
                             }
                         }
@@ -111,7 +111,7 @@ class LoginPasswordTypingTest {
         "hunter2".forEach { commit(it.toString()) }
         press(Key.Enter)
         settle()
-        assertEquals(listOf(PasswordSignIn("Steve", "hunter2", remember = false)), signIns.toList())
+        assertEquals(listOf(PasswordSignIn("smartycraft", "Steve", "hunter2", remember = false)), signIns.toList())
     }
 
     @Test

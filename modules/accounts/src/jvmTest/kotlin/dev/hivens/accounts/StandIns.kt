@@ -1,15 +1,15 @@
 package dev.hivens.accounts
 
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.NameUuid
-import dev.hivens.auth.RefreshableAuthProvider
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.NameUuid
+import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred

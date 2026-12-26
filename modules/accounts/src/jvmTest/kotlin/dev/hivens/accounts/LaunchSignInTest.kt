@@ -2,15 +2,15 @@ package dev.hivens.accounts
 
 import dev.hivens.accounts.api.SecondFactorQuestion
 import dev.hivens.accounts.api.SignInError
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.AuthProvider
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.AuthStatus
-import dev.hivens.auth.SessionAnswer
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SignInFailure
-import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthStatus
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.sessions.api.SignInFailure
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -194,9 +194,9 @@ class LaunchSignInTest {
 
     @Test
     fun `nobody signed in, nothing to sign in with and no such provider are answers of their own`() {
-        assertEquals(SessionAnswer.NoAccount, opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
         store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
-        assertEquals(SessionAnswer.NoAccount, opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
         assertEquals(SessionAnswer.NoProvider, runBlocking { signIn.open("elyby", "Some pack") })
         assertTrue(provider.asked.isEmpty())
     }
@@ -223,7 +223,7 @@ class LaunchSignInTest {
     @Test
     fun `who is signed in with another provider is not played as, whatever their name is`() {
         signedIn = SessionStore.Signed(stored, "microsoft", kept = false)
-        assertEquals(SessionAnswer.NoAccount, opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft"), opening().answer())
         assertTrue(provider.asked.isEmpty())
     }
 
@@ -239,7 +239,8 @@ class LaunchSignInTest {
     fun `an account with no password is given as it is stored`() {
         val licensed = SessionData(playerName = "Alex", uuid = "m", accessToken = "licence", refreshToken = "r")
         store.byProvider["microsoft"] = licensed
-        assertEquals(SessionAnswer.Ready(licensed), runBlocking { signIn.open("microsoft", "Some pack") })
+        assertEquals(SessionAnswer.Ready(licensed.copy(gameUserType = "msa")), runBlocking { signIn.open("microsoft", "Some pack") }, "told as what its provider calls it")
+        assertEquals(SessionAnswer.Ready(licensed.copy(gameUserType = "msa")), runBlocking { signIn.open(null, "A pack that names nobody") }, "a licence is asked for by no name")
     }
 
     private fun licence(runsOutIn: Long, refreshToken: String? = "r") =
@@ -319,6 +320,8 @@ class LaunchSignInTest {
     private object DeviceCode : AuthProvider {
         override val id = "microsoft"
         override val displayName = "Microsoft"
+        override val gameUserType = "msa"
+        override val licensed = true
         override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
         override suspend fun login(username: String, password: String): SessionData = error("it takes no password")
         override suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData =
