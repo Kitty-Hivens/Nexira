@@ -4,7 +4,6 @@ import dev.hivens.window.input.api.WindowInputKeys
 import dev.hivens.rails.api.RailsKeys
 import dev.hivens.accounts.AccountsHost
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
@@ -46,7 +45,6 @@ import dev.hivens.ui.notifications.CoreProblems
 import dev.hivens.ui.notifications.NotifiedCoreProblems
 import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
-import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Commands
 import dev.hivens.ui.widgets.modules.CompiledModules
@@ -164,9 +162,6 @@ fun Declarations.uiCore(
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
         }
     }
-    // One owner of console.json for the three surfaces that read it: the shell's
-    // window, Settings > Console and the pack's Logs tab.
-    single { ConsoleSettingsStore(get<Path>(), get(), get()) }
     // Dev UI-debug overlay switchboard. Process-lifetime so the toggle survives
     // shell recomposition + the crash-restart loop; inert on release builds.
     single { DebugOverlayState() }
@@ -468,7 +463,6 @@ internal fun uiDataRegistry(
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
     }
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
-    registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above: a composition of no document in particular.
@@ -500,7 +494,6 @@ internal fun uiCommandRegistry(
         val windows = app.hostServices.get<CompositionWindows>()
         command { windows.show(LauncherConfigs.ConsoleComposition) }
     }
-    registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }

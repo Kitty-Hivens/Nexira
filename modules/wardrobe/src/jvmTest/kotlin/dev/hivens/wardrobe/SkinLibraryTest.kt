@@ -189,12 +189,21 @@ class SkinLibraryTest {
     fun `fingerprints are written anew from the files, and one that cannot be read stays`() {
         val read = lib.add(png, "Read", slim = false, now = 100, sha = "old")
         val unread = lib.add(png, "Unread", slim = false, now = 200, sha = "kept")
-        lib.refingerprint { null }
-        assertEquals(listOf("kept", "old"), lib.list().map { it.sha })
-
         Files.write(lib.file(unread.id), byteArrayOf(9))
         lib.refingerprint { bytes -> if (bytes.size == png.size) "new" else null }
         assertEquals(listOf("kept", "new"), lib.list().map { it.sha })
         assertEquals(read.id, lib.addUnique(png, "Again", slim = false, now = 300, sha = "new").id)
+    }
+
+    @Test
+    fun `the fingerprints are written anew once and not at every start`() {
+        val e = lib.add(png, "Alpha", slim = false, now = 100, sha = "old")
+        lib.refingerprint { "new" }
+        lib.rename(e.id, "Beta")
+        lib.markApplied(e.id, 200)
+        lib.delete(lib.add(png, "Gone", slim = false, now = 300, sha = "gone").id)
+
+        SkinLibrary(root / "skins", json).refingerprint { error("read again") }
+        assertEquals("new", lib.list().single().sha)
     }
 }

@@ -27,12 +27,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.icons.NxIcon
@@ -114,6 +121,28 @@ class NxLayersTest {
             window.settle(frames = 40)
             window.click(Offset(3f, 200f))
             assertEquals(0, closed)
+        }
+    }
+
+    // A phone on its side: the status bar along the top, the camera's cutout down the left.
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun `an overlay that takes the whole window runs under the cutout and keeps its title clear of the bar`() = run {
+        val phone = object : PlatformWindowInsets {
+            override val systemBars = PlatformInsets(top = 48)
+            override val displayCutout = PlatformInsets(left = 60)
+        }
+        LayersWindow {
+            CompositionLocalProvider(LocalPlatformWindowInsets provides phone) {
+                Box(Modifier.fillMaxSize().background(MENU_INK))
+                NxOverlay(title = "Settings", onDismissRequest = {}, closeDescription = "Close") {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            assertEquals(0, window.inkBounds(DIALOG_SCRIM.compositeOver(MENU_INK)).count, "no band of scrim along an edge")
+            assertTrue(window.topOf("Settings") >= 48f, "the title is under the status bar")
         }
     }
 
@@ -661,6 +690,14 @@ private class LayersWindow(side: Int = 400, content: @Composable () -> Unit) : A
             }
         }
         settle()
+    }
+
+    /** Where the text [label] begins, down from the window's top edge. */
+    fun topOf(label: String): Float = scene.semantics { owners ->
+        fun within(node: SemanticsNode): Sequence<SemanticsNode> = sequenceOf(node) + node.children.asSequence().flatMap { within(it) }
+        owners.asSequence().flatMap { within(it.unmergedRootSemanticsNode) }
+            .first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
+            .positionInRoot.y
     }
 
     /** Where [ink] is in the last frame: how many pixels, and the middle of them. */

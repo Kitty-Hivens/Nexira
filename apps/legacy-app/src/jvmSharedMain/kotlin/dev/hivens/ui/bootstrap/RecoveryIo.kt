@@ -24,13 +24,11 @@ import dev.hivens.settings.files.SettingsDomainFiles
 object RecoveryIo {
 
     // Customization leaf files, each of which its owner re-seeds when absent
-    // (ThemeManager, the backgrounds module, ConsoleSettings).
+    // (ThemeManager, the backgrounds and console modules).
     // Kept as literals mirroring those owners -- they are not Storage constants
     // there.
-    //
-    // customization.json is an older build's.
     private val CUSTOMIZATION_FILES =
-        listOf("themes.json", "background.json", "console.json", "customization.json")
+        listOf("themes.json", "background.json", "console.json")
 
     // The modules' settings that are appearance: the theme chosen, the look's pack and providers, and what
     // is set for each effect. A reset that left one would open on what it was meant to undo. The dark flag and the mode

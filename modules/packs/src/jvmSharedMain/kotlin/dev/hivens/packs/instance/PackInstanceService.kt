@@ -6,6 +6,7 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
+import dev.hivens.files.deleteTree as deleteEntry
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.packs.api.PackArt
@@ -280,7 +281,7 @@ class PackInstanceService(
         var ok = true
         Files.walk(dir).use { stream ->
             stream.sorted(Comparator.reverseOrder()).forEach { path ->
-                runCatching { Files.delete(path) }.onFailure { e ->
+                runCatching { deleteEntry(path) }.onFailure { e ->
                     ok = false
                     log.warn("delete instance dir: could not remove {} -- {}", path, e.toString())
                 }

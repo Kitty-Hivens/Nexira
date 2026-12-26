@@ -3,15 +3,12 @@ package dev.hivens.launcher.imports
 import org.slf4j.LoggerFactory
 
 /**
- * Aggregates the per-launcher [LauncherInstanceSource]s: the single entry point
- * the import wizard calls to answer "what can I import from launchers already on
- * this machine?". A failure in one source (a corrupt config, a permission error)
- * is logged and isolated so it cannot hide the instances the others found.
+ * What can be imported from the launchers already on this machine, over every
+ * [LauncherInstanceSource]. A failure in one source (a corrupt config, a permission
+ * error) is logged and isolated so it cannot hide the instances the others found.
  *
- * This is the discovery half. The copy/dedup import step -- reserving a Nexira
- * instance dir, copying mods/config/saves, deduping the vanilla runtime into the
- * shared roots, and registering the resulting PackInstance -- layers on top and
- * runs through the app-scoped install path so it survives navigation.
+ * Discovery alone: [ForeignInstanceImporter] copies one of them. Nothing in the
+ * interface asks either yet.
  */
 class LauncherImportService(
     private val sources: List<LauncherInstanceSource>,

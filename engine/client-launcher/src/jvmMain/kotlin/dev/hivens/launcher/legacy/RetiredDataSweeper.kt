@@ -1,5 +1,6 @@
 package dev.hivens.launcher.legacy
 
+import dev.hivens.files.deleteTree as deleteEntry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -136,7 +137,8 @@ class RetiredDataSweeper(
             Files.walk(path).use { tree ->
                 tree.sorted(Comparator.reverseOrder()).forEach { entry ->
                     try {
-                        if (Files.deleteIfExists(entry)) removed++
+                        deleteEntry(entry)
+                        removed++
                     } catch (e: IOException) {
                         log.warn("sweep: could not remove {}", entry, e)
                     }

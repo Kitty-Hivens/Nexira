@@ -119,6 +119,18 @@ class RetiredDataSweeperTest {
         assertFalse(a.dir.exists())
     }
 
+    /** Windows refuses to delete a file marked read-only. Elsewhere the mark holds nothing. */
+    @Test
+    fun `a client that holds a read-only file is swept whole`() = runTest {
+        val a = client("Industrial")
+        val _ = runCatching { Files.setAttribute(a.dir / "options.txt", "dos:readonly", true) }
+
+        val swept = RetiredDataSweeper(data).sweep(listOf(a))
+
+        assertContentEquals(listOf("Industrial"), swept.clients)
+        assertFalse(a.dir.exists())
+    }
+
     @Test
     fun `a client already gone is reported as swept rather than as a failure`() = runTest {
         val a = client("Industrial")

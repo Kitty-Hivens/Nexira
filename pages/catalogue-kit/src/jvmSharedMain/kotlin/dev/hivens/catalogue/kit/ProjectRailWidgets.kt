@@ -132,7 +132,7 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
             ) {
                 p.gameVersions.forEach { group ->
                     val tag = ProjectTag.GameVersions(group.versions)
-                    NxMetaChip(group.label, tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
+                    NxMetaChip(s.gameVersionLabel(group), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
                 }
             }
         }

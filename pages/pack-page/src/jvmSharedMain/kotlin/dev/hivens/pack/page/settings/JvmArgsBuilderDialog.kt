@@ -406,7 +406,7 @@ private fun CdsTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
             LabelledField(
                 label = s.text("jvmCdsArchivePathLabel"),
                 value = config.cds.archivePath ?: "",
-                placeholder = "/path/to/aura.jsa",
+                placeholder = "/path/to/pack.jsa",
             ) { onChange(config.copy(cds = config.cds.copy(archivePath = it.ifBlank { null }))) }
         }
     }
@@ -544,7 +544,7 @@ private fun CustomTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
         LabelledField(
             label = s.text("jvmCustomLabel"),
             value = text,
-            placeholder = "-Daura.weird.flag=42 -XX:+SomeNewThing",
+            placeholder = "-Dsome.flag=42 -XX:+SomeNewThing",
             singleLine = false,
             fieldModifier = Modifier.heightIn(min = 80.dp),
         ) {

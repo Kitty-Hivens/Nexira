@@ -131,11 +131,6 @@ data class WidgetModuleScan(
  * There the context class loader is whatever the thread has, so such a library is
  * handed its loader explicitly or finds the launcher's providers.
  *
- * This closes the paths a module can take by naming things. It is not a sandbox: a
- * jar runs with whatever access the JVM has, and code determined to reach past this
- * with reflection or class loading machinery of its own is outside what a loader can
- * hold back.
- *
  * [shadowDir], when given, is where each jar is copied before it is opened, under
  * a name made of its contents. The loader then holds the copy and never the file
  * the person put there, so that file can be replaced or deleted while the launcher

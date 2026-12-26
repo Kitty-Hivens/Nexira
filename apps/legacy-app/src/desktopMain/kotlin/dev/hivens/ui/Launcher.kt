@@ -9,9 +9,6 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.textinput.api.TextInput
 import dev.hivens.window.api.Windows
-import kotlin.coroutines.EmptyCoroutineContext
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
 import dev.hivens.toolkit.compose.ComposeToolkit
@@ -305,8 +302,6 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
     val drawing = DrawTargets.found(dataDir.resolve("cache").resolve("gl-probe.attempt"))
-    // What the fields copy to. Absent where the assembly brought nothing that holds a clipboard.
-    val clipboard: Clipboard? = Clipboard.found?.let { OnTheSystemThread(it, platform) }
     val app = AppWindows(
         platform = platform,
         windows = Windows.found,
@@ -314,7 +309,7 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
         // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
         // one thing still named outright: what an interface is written in is what the application chose to write
         // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
-        toolkit = ComposeToolkit(platform, Cursors.found, clipboard),
+        toolkit = ComposeToolkit(platform, Cursors.found, Clipboard.found),
         typing = TextInput.found,
     )
     // What it draws with, now and where a window refused for the GPU changes it. Unconfined, so the first value is
@@ -560,41 +555,3 @@ private fun runShellWithRecovery(
  * this one, and that is not inside it.
  */
 internal fun sinceStart(): Long = ManagementFactory.getRuntimeMXBean().uptime
-
-/**
- * A clipboard that may be asked from any thread, over one that may not.
- *
- * The contract says every call belongs on the windowing system's thread, and holding every caller to that would put
- * the system's threading rule in front of code that shares a file with Android, where there is no such system. So the
- * rule is answered here, in the one place that already knows both: a copy is handed to that thread and not waited
- * for, since a command is fire and forget, and a read runs there and is waited for, since there is an answer to carry
- * back. Already on it, both run as they are, which is the common case: almost everything that asks is drawing.
- */
-private class OnTheSystemThread(
-    private val held: Clipboard,
-    private val platform: Platform,
-) : Clipboard {
-
-    override fun put(text: String) {
-        if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
-    }
-
-    override fun text(): String? = answered { held.text() }
-
-    override fun hasText(): Boolean = answered { held.hasText() } ?: false
-
-    private fun <T> answered(body: () -> T): T? {
-        if (platform.onMain()) return body()
-        val answer = CompletableFuture<T>()
-        platform.main.dispatch(EmptyCoroutineContext) {
-            try {
-                answer.complete(body())
-            } catch (e: Throwable) {
-                answer.completeExceptionally(e)
-            }
-        }
-        // Bounded, because what is being waited for is the thread that draws: if it is not free in this long,
-        // something is holding it that a clipboard should not wait behind.
-        return runCatching { answer.get(2, TimeUnit.SECONDS) }.getOrNull()
-    }
-}

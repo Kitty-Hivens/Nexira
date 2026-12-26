@@ -126,6 +126,22 @@ class PackInstanceServiceTest {
         assertNull(repo.get("1"), "registry entry dropped")
     }
 
+    /** Windows refuses to delete a file marked read-only, which is what git leaves its objects as. Elsewhere the mark holds nothing. */
+    @Test
+    fun `a pack that holds a read-only file is deleted`() = runTest {
+        val data = Files.createTempDirectory("pis")
+        val instDir = data.resolve("instances").resolve("industrial")
+        Files.createDirectories(instDir)
+        val marked = Files.writeString(instDir.resolve("object"), "x")
+        val _ = runCatching { Files.setAttribute(marked, "dos:readonly", true) }
+        val repo = FakeRepo()
+        val pack = instance("1", dir = "industrial")
+        repo.put(pack)
+
+        assertEquals(DeleteOutcome.Deleted, service(repo, data).deleteCompletely(pack))
+        assertFalse(Files.exists(instDir))
+    }
+
     @Test
     fun `deleteCompletely on a missing dir still drops the entry`() = runTest {
         val data = Files.createTempDirectory("pis")

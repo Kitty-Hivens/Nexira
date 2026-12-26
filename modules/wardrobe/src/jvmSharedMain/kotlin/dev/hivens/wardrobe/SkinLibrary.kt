@@ -56,7 +56,11 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
     )
 
     @Serializable
-    private data class Index(val skins: List<Entry> = emptyList())
+    private data class Index(
+        val skins: List<Entry> = emptyList(),
+        /** Which reader the fingerprints are of, [FINGERPRINTS] where they are of this one. */
+        val fingerprints: Int = 0,
+    )
 
     private val indexFile: Path get() = dir.resolve("library.json")
 
@@ -77,7 +81,8 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
             val id = UUID.randomUUID().toString().take(12)
             AtomicFiles.writeBytes(file(id), png)
             val entry = Entry(id, name.ifBlank { kind.name.lowercase() }, slim, now, kind = kind, sha = sha)
-            writeIndex(Index(readIndex().skins + entry))
+            val index = readIndex()
+            writeIndex(index.copy(skins = index.skins + entry))
             log.info("Imported {} {} ({} bytes)", kind.name.lowercase(), id, png.size)
             entry
         }
@@ -99,21 +104,22 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
         }
 
     /**
-     * Writes every entry's fingerprint anew from its file with [print], where [print] can read it.
+     * Writes every entry's fingerprint anew from its file with [print], where [print] can read it, once for [FINGERPRINTS].
      *
      * A fingerprint is derived from the pixels, and how a codec hands over a half transparent pixel differs between
      * codecs, so one written by an older build would never match the same picture read now. Recomputing it from the
-     * file keeps the comparison between fingerprints of one reader. The index is written only where one changed.
+     * file keeps the comparison between fingerprints of one reader.
      */
     fun refingerprint(print: (ByteArray) -> String?) = synchronized(lock) {
-        val skins = readIndex().skins
-        val fresh = skins.map { entry -> bytes(entry.id)?.let(print)?.let { entry.copy(sha = it) } ?: entry }
-        if (fresh != skins) writeIndex(Index(fresh))
+        val index = readIndex()
+        if (index.fingerprints == FINGERPRINTS || index.skins.isEmpty()) return@synchronized
+        writeIndex(Index(index.skins.map { entry -> bytes(entry.id)?.let(print)?.let { entry.copy(sha = it) } ?: entry }, FINGERPRINTS))
     }
 
     /** Rewrites the index under [lock]; [transform] sees the entries as they are on disk. */
     private fun mutate(transform: (List<Entry>) -> List<Entry>) = synchronized(lock) {
-        writeIndex(Index(transform(readIndex().skins)))
+        val index = readIndex()
+        writeIndex(index.copy(skins = transform(index.skins)))
     }
 
     fun rename(id: String, name: String) = mutate { skins ->
@@ -132,7 +138,8 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
 
     fun delete(id: String) = synchronized(lock) {
         val _ = runCatching { Files.deleteIfExists(file(id)) }
-        writeIndex(Index(readIndex().skins.filterNot { it.id == id }))
+        val index = readIndex()
+        writeIndex(index.copy(skins = index.skins.filterNot { it.id == id }))
     }
 
     private fun readIndex(): Index {
@@ -169,5 +176,10 @@ internal class SkinLibrary(private val dir: Path, private val json: Json) {
 
     private fun writeIndex(index: Index) {
         AtomicFiles.writeString(indexFile, json.encodeToString(Index.serializer(), index))
+    }
+
+    private companion object {
+        /** Raised where [fingerprint] or what decodes a picture for it comes to answer the same picture differently. */
+        const val FINGERPRINTS = 1
     }
 }

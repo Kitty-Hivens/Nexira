@@ -614,8 +614,8 @@ private class ComposeClipboard(
 /**
  * [held] in the shape Compose's text menu asks synchronously.
  *
- * Read only on the platform's thread, as the contract asks. Asked from anywhere else it says there is nothing on it
- * rather than break that rule, and a write from elsewhere is sent there.
+ * Read only on the platform's thread, as the contract asks. Asked from anywhere else it logs that and answers that
+ * there is nothing on it, and a write from elsewhere is sent there.
  */
 internal class HeldClipboard(
     private val held: SystemClipboard,
@@ -628,7 +628,7 @@ internal class HeldClipboard(
         if (isDataFlavorAvailable(DataFlavor.stringFlavor)) arrayOf(DataFlavor.stringFlavor) else emptyArray()
 
     override fun isDataFlavorAvailable(flavor: DataFlavor): Boolean =
-        flavor == DataFlavor.stringFlavor && platform.onMain() && held.hasText()
+        flavor == DataFlavor.stringFlavor && readable() && held.hasText()
 
     override fun getData(flavor: DataFlavor): Any =
         text()?.takeIf { flavor == DataFlavor.stringFlavor } ?: throw UnsupportedFlavorException(flavor)
@@ -638,7 +638,11 @@ internal class HeldClipboard(
         if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
     }
 
-    private fun text(): String? = if (platform.onMain()) held.text() else null
+    private fun text(): String? = if (readable()) held.text() else null
+
+    private fun readable(): Boolean = platform.onMain().also {
+        if (!it) LoggerFactory.getLogger(HeldClipboard::class.java).warn("The clipboard was asked off the platform's thread, and nothing was read")
+    }
 }
 
 /**

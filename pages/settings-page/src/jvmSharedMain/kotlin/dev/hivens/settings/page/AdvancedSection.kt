@@ -56,16 +56,15 @@ import dev.hivens.ui.theme.Status
 private val log = LoggerFactory.getLogger("AdvancedSection")
 
 /**
- * Everything a user reaches for once the defaults stop fitting, on three planes per
+ * Everything a user reaches for once the defaults stop fitting, on four planes per
  * the island model: what updates itself (the launcher and the packs it installed),
- * what a launch is handed (heap, JVM args, the version string the protocol sees),
- * and where the data lives.
+ * how the heap of a launch is settled, where the news comes from, and where the data
+ * lives.
  *
  * These knobs used to sit behind a master switch labelled "experimental", which
  * defaulted on and therefore said nothing about any of them, while gating, among
  * others, the heap every instance launches with. Each one now stands on its own
- * default. What is genuinely experimental is the SmartyCraft client auto-sync, and
- * it lives beside the rest of the SmartyCraft controls.
+ * default.
  *
  * The data-directory move is scheduled on restart through the host's actions (the copy runs
  * on next start, before [PlatformPaths] is consulted), so this screen only persists

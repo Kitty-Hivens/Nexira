@@ -112,8 +112,8 @@ class RecoveryIoTest {
     }
 
     @Test
-    fun `resetCustomization clears every appearance file, customization included`() {
-        val files = listOf("themes.json", "background.json", "console.json", "customization.json")
+    fun `resetCustomization clears every appearance file`() {
+        val files = listOf("themes.json", "background.json", "console.json")
             .map { dataDir / it }
         files.forEach { Files.writeString(it, "{}") }
 

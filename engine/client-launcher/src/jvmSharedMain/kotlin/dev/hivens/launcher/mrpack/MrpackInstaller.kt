@@ -294,7 +294,7 @@ class MrpackInstaller(
             )
             ResourcePackChoice.recordBuild(clientDir, selected.orEmpty())
             // The build fields onto the record as it is now: the update took minutes,
-            // and what was written meanwhile (playtime at a game's exit) is not ours.
+            // and what was written meanwhile (playtime as a game runs) is not ours.
             val written = repository.update(instance.id) { it.withBuildOf(updated) } ?: updated
             log.info("mrpack update: {} now at {}", instance.instanceDirName, pinned ?: "an unnamed version")
             written
@@ -425,7 +425,7 @@ class MrpackInstaller(
             }
             written++
         }
-        log.info("mrpack update: wrote {} of {} override(s)", written, overrides.size)
+        log.info("mrpack: wrote {} of {} override(s)", written, overrides.size)
     }
 
     private fun budgetFor(archive: Path): UnpackBudget =

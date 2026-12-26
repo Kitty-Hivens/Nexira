@@ -355,11 +355,11 @@ private fun VersionFilterBar(
                 summary = facets.gameVersionGroups
                     .filter { filters.gameVersions.containsAll(it.versions) }
                     .takeIf { it.isNotEmpty() }
-                    ?.joinToString(", ") { it.label },
+                    ?.joinToString(", ") { s.gameVersionLabel(it) },
                 onClear = { onFilters(filters.clearGameVersions()) },
             ) {
                 facets.gameVersionGroups.forEach { g ->
-                    NxChoiceChip(g.label, filters.gameVersions.containsAll(g.versions)) {
+                    NxChoiceChip(s.gameVersionLabel(g), filters.gameVersions.containsAll(g.versions)) {
                         onFilters(filters.toggleGameVersions(g.versions))
                     }
                 }
@@ -693,6 +693,7 @@ private fun ChipColumn(
     selected: (GameVersionGroup) -> Boolean,
     onToggle: (GameVersionGroup) -> Unit,
 ) {
+    val s = kitWords()
     Box(Modifier.width(CHIP_COLUMN)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -700,7 +701,7 @@ private fun ChipColumn(
         ) {
             groups.take(cap).forEach { g ->
                 NxMetaChip(
-                    g.label,
+                    s.gameVersionLabel(g),
                     tone = if (selected(g)) NxMetaChipTone.Success else NxMetaChipTone.Surface,
                     modifier = Modifier.widthIn(max = CHIP_COLUMN),
                     onClick = { onToggle(g) },
@@ -712,7 +713,7 @@ private fun ChipColumn(
                 // same thing toggled each other.
                 OverflowChips(
                     title = title,
-                    labels = groups.drop(cap).map { it.label to it },
+                    labels = groups.drop(cap).map { s.gameVersionLabel(it) to it },
                     selected = selected,
                     onToggle = onToggle,
                 )

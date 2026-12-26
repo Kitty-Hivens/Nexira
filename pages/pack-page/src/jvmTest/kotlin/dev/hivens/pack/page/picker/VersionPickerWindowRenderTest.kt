@@ -86,7 +86,7 @@ class VersionPickerWindowRenderTest {
                         packName = "Industrial",
                         packIcon = null,
                         versions = versions,
-                        intentFor = { PickerIntent.Install },
+                        intentFor = { PickerIntent.Upgrade },
                         onConfirm = {},
                         onDismiss = {},
                     )

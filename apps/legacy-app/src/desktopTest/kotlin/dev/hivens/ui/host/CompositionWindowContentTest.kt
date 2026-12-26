@@ -6,6 +6,7 @@ import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.console.page.ConsolePageModule
 import dev.hivens.console.api.ConsoleKeys
+import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.ui.testGraph
 import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hivens.scope.flowSource
@@ -21,7 +22,6 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
-import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.console.GameConsoleService
 import dev.hivens.ui.widgets.modules.NoWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
@@ -76,15 +76,14 @@ class CompositionWindowContentTest {
 
     /** The launcher's graph as far as a window drawing widgets reaches into it. */
     private val graph = testGraph { graph ->
-        single { ConsoleSettingsStore(dir.resolve("console.json"), json, scope) }
         single<Document> { StandardDocument.load() }
         single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
         single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, withConsole, scope, NoWidgetModuleHost) }
         single { WidgetServiceRegistry() }
-        // What the console reads, answered the way the host answers it.
+        // What the console reads, answered the way its module answers it.
         single {
             SourceRegistry().apply {
-                register(ConsoleKeys.Settings, flowSource(get<ConsoleSettingsStore>().settings))
+                register(ConsoleKeys.Settings, flowSource(MutableStateFlow(ConsoleSettings())))
                 register(ConsoleKeys.Console, flowSource(MutableStateFlow(console)))
             }
         }

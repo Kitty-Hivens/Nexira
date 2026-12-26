@@ -79,7 +79,7 @@ fun PackDetailScreen(
 
     // Following the record covers every writer at once: the settings window, an
     // update or repair running on the app scope, the auto-updater, and the launch
-    // writing playtime back when the game exits.
+    // writing playtime back while the game runs.
     LaunchedEffect(state) { state.observe() }
 
     when (val resolution = state.resolution) {

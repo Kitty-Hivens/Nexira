@@ -272,8 +272,7 @@ class SmrtSyncService(
             val entry = index[path] ?: continue
             if (path.startsWith(MODS_PREFIX)) {
                 val filename = path.removePrefix(MODS_PREFIX)
-                // An asset the pack places under mods/ is no mod and has no switch.
-                val enabled = on[path] ?: true
+                val enabled = on.getValue(path)
                 val active = resolveSafe(clientDir, path, "mod $filename")
                 val disabled = resolveSafe(clientDir, OffName.of(path), "mod $filename")
                 val dest = if (enabled) active else disabled

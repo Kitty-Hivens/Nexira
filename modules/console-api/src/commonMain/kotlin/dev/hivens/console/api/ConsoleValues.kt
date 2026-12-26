@@ -3,7 +3,7 @@ package dev.hivens.console.api
 import kotlinx.serialization.Serializable
 
 /**
- * How the console draws what the game prints. The host keeps it in a file of its own, so it is serializable, and its
+ * How the console draws what the game prints. The console module keeps it in a file of its own, so it is serializable, and its
  * fields stay flat so a newer build adds a field without changing the file's shape.
  */
 @Serializable

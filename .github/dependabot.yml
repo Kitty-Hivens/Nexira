@@ -21,6 +21,9 @@ updates:
       compose:
         patterns:
           - "org.jetbrains.compose*"
+      android-gradle-plugin:
+        patterns:
+          - "com.android*"
       ktor:
         patterns:
           - "io.ktor*"

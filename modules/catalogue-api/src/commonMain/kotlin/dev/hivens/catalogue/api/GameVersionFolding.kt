@@ -11,7 +11,7 @@ package dev.hivens.catalogue.api
 //  * A partial major becomes a range inside itself, `1.21.1-1.21.4`.
 //  * A single minor is just itself, and `.0` is dropped, so `1.21.0` reads `1.21`.
 //  * Anything older than the release line groups by adjacency in the catalogue's own
-//    list, and the whole spans get the names people use for them.
+//    list. The names people use for the whole spans are words, so whoever shows them has them.
 //  * Snapshots are shown only when there are no releases at all, because a project
 //    that supports a release supports the snapshots behind it. The exception is a
 //    snapshot newer than the newest supported release, which gets its own chip first.
@@ -125,19 +125,10 @@ private fun adjacentRanges(versions: List<String>, reference: List<GameVersionTa
         if (!broken) continue
         val run = sorted.subList(start, i)
         // The reference runs newest first, so the run reads back to front.
-        out += GameVersionGroup(namedSpan("${run.last()}-${run.first()}"), run.toList())
+        out += GameVersionGroup(if (run.size == 1) run.first() else "${run.last()}-${run.first()}", run.toList())
         start = i
     }
     return out
-}
-
-private fun namedSpan(range: String): String = when (range) {
-    "rd-132211-b1.8.1" -> "all legacy versions"
-    "a1.0.4-b1.8.1" -> "all alpha and beta versions"
-    "a1.0.4-a1.2.6" -> "all alpha versions"
-    "b1.0-b1.8.1" -> "all beta versions"
-    "rd-132211-inf20100618" -> "all pre-alpha versions"
-    else -> range.split('-').let { if (it.size == 2 && it[0] == it[1]) it[0] else range }
 }
 
 /**

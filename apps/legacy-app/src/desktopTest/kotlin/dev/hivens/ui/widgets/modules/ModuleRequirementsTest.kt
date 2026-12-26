@@ -10,6 +10,7 @@ import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.boot.api.BootApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
+import dev.hivens.console.ConsoleModule
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.home.page.api.HomePageApi
@@ -151,6 +152,7 @@ class ModuleRequirementsTest {
         assertTrue(CuratedModule.POOL_FILE in HandedOver, "the host hands over no file by the name the curated channel claims")
         assertTrue(BackgroundsModule.SETTINGS_FILE in HandedOver, "the host hands over no file by the name the backgrounds claim")
         assertTrue(BackgroundsModule.COPIES in HandedOver, "the host hands over no folder by the name the backgrounds claim")
+        assertTrue(ConsoleModule.SETTINGS_FILE in HandedOver, "the host hands over no file by the name the console claims")
         assertTrue(MediaSessionModule.COVERS in HandedOver, "the host hands over no folder by the name the media session claims")
         assertTrue(VideoFetchModule.CACHE in HandedOver, "the host hands over no folder by the name the fetched videos claim")
         assertTrue(VideoFetchYtDlpModule.TOOLS in HandedOver, "the host hands over no folder by the name yt-dlp claims")

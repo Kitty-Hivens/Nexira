@@ -112,7 +112,7 @@ private const val EDIT_SETTLE_MS = 250L
  * lives here rather than in each section: one write per settled edit, applied
  * through [PackRepository.update] to the record as it is at that moment. Writing
  * the copy this sheet was showing put back whatever had changed underneath it
- * during the edit: playtime recorded at exit, a build an update had committed.
+ * during the edit: playtime recorded as the game runs, a build an update had committed.
  */
 @Composable
 fun PackSettingsSheet(

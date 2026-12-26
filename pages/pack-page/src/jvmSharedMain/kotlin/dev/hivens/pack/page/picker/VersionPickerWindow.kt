@@ -80,8 +80,7 @@ import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 
 /**
- * One version as the picker draws it, mapped by whichever host opened it: the
- * catalogue (a pack not installed yet) or an installed instance.
+ * One version as the picker draws it, a build of a file the pack holds.
  */
 data class PickerVersion(
     val id: String,
@@ -112,11 +111,10 @@ data class PickerVersion(
 )
 
 /** Which way picking [target] would move the instance, so the action can say so. */
-enum class PickerIntent { Install, Upgrade, Rollback, Switch }
+enum class PickerIntent { Upgrade, Rollback, Switch }
 
 /**
- * The version picker, shared by the catalogue's install flow and an instance's
- * version change.
+ * The version picker of a file the pack holds.
  *
  * Master and detail, and the proportions are the whole of it. The window used to
  * take 88 percent of the app in both axes with a proportional split, so eight
@@ -641,7 +639,6 @@ private fun Footer(
         val label = when {
             selected?.installed == true -> s.text("packVersionCurrentTag")
             else -> when (intent) {
-                PickerIntent.Install -> s.text("versionPickerInstall", selected?.label.orEmpty())
                 PickerIntent.Upgrade -> s.text("versionPickerUpgrade", selected?.label.orEmpty())
                 PickerIntent.Rollback -> s.text("versionPickerRollback", selected?.label.orEmpty())
                 PickerIntent.Switch, null -> s.text("versionPickerSwitch", selected?.label.orEmpty())

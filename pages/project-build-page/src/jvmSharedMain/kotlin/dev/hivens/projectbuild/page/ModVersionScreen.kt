@@ -73,6 +73,8 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 import dev.hivens.catalogue.kit.loaderDot
 import dev.hivens.catalogue.kit.compactCount
+import dev.hivens.catalogue.kit.gameVersionLabel
+import dev.hivens.catalogue.kit.kitWords
 import dev.hivens.catalogue.kit.ProjectTag
 import dev.hivens.catalogue.kit.tagSearch
 import dev.hivens.catalogue.kit.InstallNotes
@@ -283,7 +285,7 @@ private fun Compatibility(v: ProjectBuild, project: ProjectPageView) {
             }
             Chips {
                 groups.forEach {
-                    NxMetaChip(it.label, tone = NxMetaChipTone.Surface, onClick = tagSearch(type, project.packId, ProjectTag.GameVersions(it.versions)))
+                    NxMetaChip(kitWords().gameVersionLabel(it), tone = NxMetaChipTone.Surface, onClick = tagSearch(type, project.packId, ProjectTag.GameVersions(it.versions)))
                 }
             }
         }

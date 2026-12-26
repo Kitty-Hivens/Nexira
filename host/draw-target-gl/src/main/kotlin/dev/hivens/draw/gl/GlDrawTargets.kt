@@ -100,9 +100,6 @@ class GlDrawTargets : DrawTargets {
          * of what fails. Everything it made is given back before it answers.
          *
          * On the thread that started the windowing system, like everything else that touches a window.
-         */
-        /**
-         * Whether this machine can be drawn on through its GPU, asked somewhere the answer cannot kill the asker.
          *
          * Asking can KILL a process rather than fail it. Measured on Fedora under a virtual X server and
          * reproduced here: the launcher dies with a fault inside Skia's own assembly of its interface, on a

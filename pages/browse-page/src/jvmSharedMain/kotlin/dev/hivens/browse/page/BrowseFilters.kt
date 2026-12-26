@@ -16,6 +16,7 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.catalogue.kit.categoryLabel
+import dev.hivens.catalogue.kit.gameVersionLabel
 
 internal const val MODPACK = ProjectTypes.MODPACK
 
@@ -225,7 +226,7 @@ internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVe
     val sorted = chosen.sortedWith(compareBy({ it.field.ordinal }, { it.value }))
     val (picked, rest) = sorted.partition { it.field == FilterField.GameVersion && !it.excluded }
     val groups = groupGameVersions(picked.map { it.value }, versions)
-    val folded = groups.map { g -> ChosenChip(g.label, g.versions.map { SearchFilter(FilterField.GameVersion, it) }) }
+    val folded = groups.map { g -> ChosenChip(categories.gameVersionLabel(g), g.versions.map { SearchFilter(FilterField.GameVersion, it) }) }
     val covered = groups.flatMapTo(HashSet()) { it.versions }
     val loose = picked.filter { it.value !in covered }.map { ChosenChip(it.value, listOf(it)) }
     return folded + loose + rest.map { ChosenChip(filterLabel(it, s, categories), listOf(it), it.excluded) }

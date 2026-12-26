@@ -247,17 +247,12 @@ private fun FileTreeRow(
                 else Color.Transparent
 
     val s = strings(PackPageModule.ID)
-    val clickHandler: () -> Unit = when {
-        node.isEmpty -> ({})              // empty-folder placeholder is read-only
-        node.isDir   -> onToggleExpand
-        else         -> onSelect
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(NxShapes.card)
             .background(rowBg)
-            .clickable(onClick = clickHandler)
+            .then(if (node.isEmpty) Modifier else Modifier.clickable(onClick = if (node.isDir) onToggleExpand else onSelect))
             .padding(start = (12 * node.depth).dp, top = 4.dp, bottom = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -66,7 +66,7 @@ internal class PackDetailState(
      *
      * Every write re-emits the whole registry -- a rename or a toggle from the
      * settings window, a build applied on the app scope, the auto-updater at
-     * startup, the playtime the launch writes back when the game exits -- so the
+     * startup, the playtime the launch writes back while the game runs -- so the
      * screen is one of the readers of the record rather than the holder of a copy
      * taken when it opened. The first answer is taken at construction rather than
      * from this collector, so the screen opens on the pack instead of on a spinner;

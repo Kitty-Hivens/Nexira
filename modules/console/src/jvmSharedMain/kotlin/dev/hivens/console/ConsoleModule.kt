@@ -11,13 +11,16 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.command
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
@@ -33,6 +36,9 @@ import org.slf4j.LoggerFactory
  * prints them in the language module's words where that is brought in.
  */
 object ConsoleModule : CompiledModule {
+    /** How the console draws, under the data directory, where a launcher from before the module kept it. */
+    const val SETTINGS_FILE: String = "console.json"
+
     override val id: String = ConsoleApi.ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(ConsoleModule::class.java, ConsoleApi.ID)
@@ -45,8 +51,8 @@ object ConsoleModule : CompiledModule {
 }
 
 /**
- * [ConsoleKeys.Console], one console for the app. It starts writing the launches, following the game's input and the
- * host's limit on the lines it keeps when it is first asked for, which the host does as the shell comes up to add its
+ * [ConsoleKeys.Console], one console for the app, and how it draws. It starts writing the launches, following the game's
+ * input and the limit on the lines it keeps when it is first asked for, which the host does as the shell comes up to add its
  * own commands, so no launch goes unwritten.
  */
 object ConsoleKeysContribution : KeyContribution {
@@ -55,6 +61,14 @@ object ConsoleKeysContribution : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context -> GameConsoleService(context.services.get<PlatformPaths>()) }
+        keys.files(ConsoleModule.SETTINGS_FILE)
+        keys.service(ScopeLevel.App) { context ->
+            val files = context.services.find<HostFiles>()
+            val file = files?.claimed(ConsoleModule.SETTINGS_FILE)
+            KeptConsoleSettings(file) { content -> if (files != null && file != null) files.write("the console's settings") { files.publish(file, content()) } }
+        }
+        keys.source(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.services.get<KeptConsoleSettings>().value) }
+        keys.command(ConsoleKeys.UpdateSettings) { app -> command(app.services.get<KeptConsoleSettings>()::update) }
         keys.source(ConsoleKeys.Console) { app ->
             val console = app.services.get<GameConsoleService>()
             console.startWith(app)

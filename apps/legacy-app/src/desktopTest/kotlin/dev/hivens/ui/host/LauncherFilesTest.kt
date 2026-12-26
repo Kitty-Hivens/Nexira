@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -75,12 +74,6 @@ class LauncherFilesTest {
         assertFailsWith<IllegalArgumentException> { files.publish(files.claimed("themes.json"), "{}") }
         assertFalse(outside.resolve("file.json").exists())
         assertEquals("kept", outside.resolve("theirs.json").readText())
-    }
-
-    @Test
-    fun `the host's files from before the modules are handed over to read, and only those`() {
-        assertEquals(data.resolve("customization.json"), files.carried("customization.json"))
-        assertNull(files.carried("settings.json"))
     }
 
     @Test

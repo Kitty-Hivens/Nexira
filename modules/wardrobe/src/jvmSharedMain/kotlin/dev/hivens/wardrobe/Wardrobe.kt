@@ -109,7 +109,10 @@ internal class Wardrobe(
 
     init {
         change("read the wardrobe") {
-            library.refingerprint { bytes -> decode(bytes)?.fingerprint() }
+            // A library that cannot be written costs its own fingerprints and not the standard skins.
+            if (rasters != null) {
+                runCatching { library.refingerprint { bytes -> decode(bytes)?.fingerprint() } }.onFailure { log.warn("Could not renew the fingerprints of the skins", it) }
+            }
             val read = standard().mapNotNull { skin ->
                 val raster = runCatching { decode(skin.file.readBytes()) }.getOrNull() ?: return@mapNotNull null
                 val look = LookView("$STANDARD${skin.name.lowercase()}", skin.name, LookKind.Skin, skin.file.toString(), raster.isSlim, standard = true)
