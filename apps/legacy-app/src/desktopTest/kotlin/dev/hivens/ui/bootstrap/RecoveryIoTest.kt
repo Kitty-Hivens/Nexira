@@ -181,6 +181,16 @@ class RecoveryIoTest {
     }
 
     @Test
+    fun `resetSettings drops the effects an earlier build kept in the list of modules too`() {
+        val list = dataDir / "widget-modules.json"
+        Files.writeString(list, """{"disabled":{},"settings":{"looks/crt":{"enabled":"true"}}}""")
+
+        RecoveryIo.resetSettings(dataDir)
+
+        assertEquals(Json.parseToJsonElement("""{"disabled":{}}"""), Json.parseToJsonElement(Files.readString(list)))
+    }
+
+    @Test
     fun `resetWidgetState deletes the widget content and nothing else`() {
         val themes = dataDir / "themes.json"
         val widgetState = dataDir / "widget-state.json"

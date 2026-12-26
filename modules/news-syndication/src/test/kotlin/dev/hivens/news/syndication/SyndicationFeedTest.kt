@@ -5,6 +5,7 @@ import dev.hivens.news.api.NewsAddress
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -14,7 +15,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /** One request, to the address the person named and only to an http one, and the address moved out of the launcher's file. */
@@ -25,6 +28,7 @@ class SyndicationFeedTest {
     private fun feed(address: String, status: HttpStatusCode = HttpStatusCode.OK, body: String = RSS): SyndicationFeed {
         val engine = MockEngine { request ->
             asked += request.url.toString()
+            if (status == HttpStatusCode.RequestTimeout) throw HttpRequestTimeoutException(request.url.toString(), 1L)
             respond(body, status)
         }
         val named = object : NewsAddress {
@@ -54,6 +58,15 @@ class SyndicationFeedTest {
     fun `an answer that is no feed is a failure and not an empty channel`() = runTest {
         assertFailsWith<IllegalStateException> { feed("https://example.invalid/", body = "<html><body>hello</body></html>").page(1) }
         assertFailsWith<IllegalStateException> { feed("https://example.invalid/", status = HttpStatusCode.NotFound).page(1) }
+    }
+
+    @Test
+    fun `a failure does not tell the address, which is the key of a private feed`() = runTest {
+        val address = "https://example.invalid/rss?token=SECRET"
+        listOf(HttpStatusCode.NotFound to RSS, HttpStatusCode.OK to "<html/>", HttpStatusCode.RequestTimeout to RSS).forEach { (status, body) ->
+            val failure = assertFails { feed(address, status, body).page(1) }
+            assertFalse("SECRET" in failure.stackTraceToString(), failure.stackTraceToString())
+        }
     }
 
     @Test

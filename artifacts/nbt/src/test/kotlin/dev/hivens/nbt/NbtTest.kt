@@ -2,6 +2,7 @@ package dev.hivens.nbt
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -226,5 +227,21 @@ class NbtTest {
         assertFailsWith<NbtException> { Nbt.read(ByteArrayInputStream(ByteArray(0))) }
         val packed = written("n" to NbtValue.Int(1), gzipped = true)
         assertFailsWith<NbtException> { Nbt.read(ByteArrayInputStream(packed.copyOf(packed.size / 2))) }
+    }
+
+    /** One byte each in the file and a hundred in memory, so the bytes alone let a small file take the whole heap. */
+    @Test
+    fun `a list of more empty compounds than memory is given for is refused`() {
+        fun list(length: Int) = ByteArrayOutputStream().also { bytes ->
+            DataOutputStream(bytes).run {
+                writeByte(Nbt.TYPE_COMPOUND); writeUTF("")
+                writeByte(Nbt.TYPE_LIST); writeUTF("a"); writeByte(Nbt.TYPE_COMPOUND); writeInt(length)
+                repeat(length) { writeByte(Nbt.TYPE_END) }
+                writeByte(Nbt.TYPE_END)
+            }
+        }.toByteArray()
+
+        assertEquals(100_000, Nbt.read(ByteArrayInputStream(list(100_000))).value.list("a")!!.items.size)
+        assertFailsWith<NbtException> { Nbt.read(ByteArrayInputStream(list(2_000_000))) }
     }
 }

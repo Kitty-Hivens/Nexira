@@ -6,8 +6,9 @@
 # have, which no compiler says. This reads the classes and looks every call up among those the phone carries.
 #
 #   ./gradlew :apps:android-app:writeClasspath
-#   scripts/android-links.py [module ...]     the modules named, or every one the phone carries
+#   scripts/android-links.py [module ...]     the modules named, or every such jar the phone carries
 #
+# A module with sources of its own for Android is compiled against it, so with no name given it is passed over.
 # Calls into the platform itself (java, android) are check-android-api.py's.
 
 from __future__ import annotations
@@ -100,6 +101,8 @@ def main() -> int:
     missing: dict[str, set[str]] = {}
     looked = 0
     for module in modules:
+        if not sys.argv[1:] and not (ROOT / module / "src/main").is_dir():
+            continue
         base = next((d for d in (ROOT / module / "build/classes/kotlin" / t for t in ("jvm/main", "main")) if d.is_dir()), None)
         if base is None:
             continue

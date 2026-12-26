@@ -133,6 +133,7 @@ object RecoveryIo {
         val _ = runCatching {
             Files.newDirectoryStream(dataDir.resolve(SettingsDomainFiles.DIRECTORY), "*.json").use { files -> files.forEach(::deleteQuietly) }
         }
+        forgetCarriedEffects(dataDir)
         val _ = runCatching { FirstRunDefaults.seedDomains(dataDir) }
     }
 

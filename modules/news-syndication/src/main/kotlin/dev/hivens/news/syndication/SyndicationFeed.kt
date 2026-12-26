@@ -12,11 +12,14 @@ import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.URI
 
 /**
  * The document at [address] as one page, which is all a syndication document is: the last entries its publisher chose to
  * expose. One GET to the host the person named and to no other, see [SyndicationParser].
+ *
+ * What goes wrong is told by the host alone: the address of a private feed is the key to it, and a failure is logged.
  */
 class SyndicationFeed(
     private val clients: HttpClientProvider,
@@ -27,11 +30,18 @@ class SyndicationFeed(
         if (page > 1) return NewsPage(emptyList())
         val from = address.value.value
         // The settings file is edited by hand too, and a `file:` address would turn the news into a reader of the disk.
-        val scheme = runCatching { URI(from).scheme }.getOrNull()?.lowercase()
+        val uri = runCatching { URI(from) }.getOrNull()
+        val scheme = uri?.scheme?.lowercase()
         require(scheme == "http" || scheme == "https") { "the address of the feed is not an http one" }
         return withContext(Dispatchers.IO) {
-            val items = SyndicationParser.parse(fetch(from))
-            check(items.isNotEmpty()) { "$from has no entries, so it is not a feed" }
+            val text = try {
+                fetch(from)
+            } catch (e: IOException) {
+                // The client's own words name the whole address.
+                throw IOException("${uri.host} could not be read: ${e.javaClass.simpleName}")
+            }
+            val items = SyndicationParser.parse(text)
+            check(items.isNotEmpty()) { "What ${uri.host} answered has no entries, so it is not a feed" }
             NewsPage(items)
         }
     }
@@ -42,7 +52,7 @@ class SyndicationFeed(
      */
     private suspend fun fetch(from: String): String =
         clients.current.prepareGet(from) { metadataTimeout() }.execute { response ->
-            check(response.status.isSuccess()) { "GET $from -> HTTP ${response.status}" }
+            check(response.status.isSuccess()) { "The feed answered HTTP ${response.status}" }
             val channel = response.bodyAsChannel()
             val sink = ByteArrayOutputStream()
             val buffer = ByteArray(BUFFER_BYTES)

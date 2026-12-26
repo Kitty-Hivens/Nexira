@@ -23,12 +23,13 @@ object Nbt {
 
     /**
      * The root of [stream], which is left open. Throws [NbtException] for anything that is not a whole tree of tags,
-     * takes more than [maxBytes] once unpacked or is nested deeper than [MAX_DEPTH], and whatever [stream] throws itself.
+     * takes more than [maxBytes] once unpacked, holds more tags than that leaves memory for or is nested deeper than
+     * [MAX_DEPTH], and whatever [stream] throws itself.
      */
     fun read(stream: InputStream, maxBytes: Long = MAX_BYTES): RootCompound {
         val raw = BufferedInputStream(stream)
         try {
-            return Reader(DataInputStream(Budget(if (isGzip(raw)) BufferedInputStream(GZIPInputStream(raw)) else raw, maxBytes))).root()
+            return Reader(DataInputStream(Budget(if (isGzip(raw)) BufferedInputStream(GZIPInputStream(raw)) else raw, maxBytes)), maxBytes * ROOM).root()
         } catch (e: EOFException) {
             throw NbtException("The data ends inside a tag", e)
         } catch (e: ZipException) {
@@ -68,7 +69,13 @@ object Nbt {
         }
     }
 
-    private class Reader(private val input: DataInputStream) {
+    /** [room] is how many bytes the tree may take in memory, roughly: an empty compound in a list is one byte of the file. */
+    private class Reader(private val input: DataInputStream, private var room: Long) {
+        private fun take(bytes: Int) {
+            room -= bytes
+            if (room < 0) throw NbtException("The data holds more tags than it may")
+        }
+
         fun root(): RootCompound {
             val type = input.readByte().toInt()
             if (type != TYPE_COMPOUND) throw NbtException("The root is a tag of type $type, not a compound")
@@ -78,10 +85,12 @@ object Nbt {
 
         private fun compound(depth: Int): NbtCompound {
             if (depth > MAX_DEPTH) throw NbtException("Tags are nested deeper than $MAX_DEPTH")
+            take(COMPOUND_TAKES)
             val entries = LinkedHashMap<String, NbtValue>()
             while (true) {
                 val type = input.readByte().toInt()
                 if (type == TYPE_END) return NbtCompound(entries)
+                take(ENTRY_TAKES)
                 entries[input.readUTF()] = value(type, depth)
             }
         }
@@ -109,7 +118,10 @@ object Nbt {
             // Its elements take no bytes, so the budget would not stop a length made up.
             if (type == TYPE_END && length > 0) throw NbtException("A list of $length end tags")
             val items = ArrayList<NbtValue>(minOf(length, FIRST))
-            repeat(length) { items += value(type, depth) }
+            repeat(length) {
+                take(ITEM_TAKES)
+                items += value(type, depth)
+            }
             return NbtValue.List(type, items)
         }
 
@@ -161,6 +173,12 @@ object Nbt {
     const val MAX_DEPTH: Int = 512
 
     private const val FIRST = 1024
+
+    /** How many times its bytes a tree may take in memory, and what its parts take there. */
+    private const val ROOM = 4L
+    private const val COMPOUND_TAKES = 96
+    private const val ENTRY_TAKES = 96
+    private const val ITEM_TAKES = 32
 
     const val TYPE_END        = 0
     const val TYPE_BYTE       = 1

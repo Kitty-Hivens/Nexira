@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class PacksFeedTest {
@@ -59,6 +60,12 @@ class PacksFeedTest {
     fun `a source that does not answer or does not date its builds leaves the others`() = runTest {
         val items = feed(listOf(pack("a", "down", 3), pack("b", "undated", 2), pack("c", "fine", 1)), mapOf("undated" to listOf(build("1", "")), "fine" to listOf(build("1", "2026-01-01T00:00:00Z")))).page(1).items
         assertEquals(listOf("c"), items.map { it.packId })
+    }
+
+    @Test
+    fun `a page none of whose sources answers is a failure and not an empty one`() = runTest {
+        assertFailsWith<IOException> { feed(listOf(pack("a", "down", 3), pack("b", "gone", 2)), emptyMap()).page(1) }
+        assertEquals(emptyList(), feed(listOf(pack("mine", "own", 1, origin = "Local")), emptyMap()).page(1).items, "nobody was asked")
     }
 
     @Test

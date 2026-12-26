@@ -1,5 +1,6 @@
 package dev.hivens.news.packs
 
+import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.news.api.NewsFeed
@@ -16,7 +17,8 @@ import java.time.OffsetDateTime
 
 /**
  * The newest build of each pack a source publishes, for the packs played last. One entry a pack, whether the build is
- * installed or not: what came out is news either way. The sources asked are the ones the packs came from.
+ * installed or not: what came out is news either way. The sources asked are the ones the packs came from, and where not
+ * one of them answers the page fails, which is asked again sooner than one with nothing on it.
  */
 internal class PacksFeed(private val packs: PackRepository, private val sources: PackSources) : NewsFeed {
 
@@ -24,20 +26,24 @@ internal class PacksFeed(private val packs: PackRepository, private val sources:
         if (page > 1) return NewsPage(emptyList())
         // Two copies of one pack are one piece of news, about the copy played last.
         val asked = packs.list().sortedByDescending { maxOf(it.lastPlayedEpochOrZero, it.createdAtEpoch) }.distinctBy { it.packRef.origin to it.packRef.id }.take(MOST)
-        val items = coroutineScope { asked.map { pack -> async { entry(pack) } }.awaitAll() }
-        return NewsPage(items.filterNotNull().sortedByDescending { it.dateEpochSeconds })
+        val read = coroutineScope {
+            asked.mapNotNull { pack -> sources.listing(pack.packRef.origin.id)?.let { pack to it } }.map { (pack, listing) -> async { builds(pack, listing) } }.awaitAll()
+        }
+        read.firstNotNullOfOrNull { it.exceptionOrNull() }?.takeIf { read.all(Result<NewsItem?>::isFailure) }?.let { throw it }
+        return NewsPage(read.mapNotNull { it.getOrNull() }.sortedByDescending { it.dateEpochSeconds })
     }
 
-    private suspend fun entry(pack: PackInstance): NewsItem? {
-        val listing = sources.listing(pack.packRef.origin.id) ?: return null
-        val build = try {
-            listing.versions(pack.packRef.id).filter { it.epochSeconds > 0L }.maxByOrNull { it.epochSeconds }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.debug("The builds of {} could not be read, so it has no news", pack.packRef.id, e)
-            null
-        } ?: return null
+    private suspend fun builds(pack: PackInstance, listing: PackListing): Result<NewsItem?> = try {
+        Result.success(newest(pack, listing))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.debug("The builds of {} could not be read, so it has no news", pack.packRef.id, e)
+        Result.failure(e)
+    }
+
+    private suspend fun newest(pack: PackInstance, listing: PackListing): NewsItem? {
+        val build = listing.versions(pack.packRef.id).filter { it.epochSeconds > 0L }.maxByOrNull { it.epochSeconds } ?: return null
         return NewsItem(
             id = "${pack.id}:${build.id}",
             title = "${pack.displayName} ${build.label}",
