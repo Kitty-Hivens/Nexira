@@ -2,6 +2,7 @@ package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -22,9 +23,10 @@ class FingerPressTest {
     /** Whether a press of a finger and one of the mouse's second button were taken by the figure. */
     private fun taken(interactive: Boolean, zoomable: Boolean): List<Boolean> {
         val heard = ArrayList<Boolean>()
-        val skin = ImageBitmap(64, 64)
         val at = Offset(80f, 120f)
         TestScene(160, 240) {
+            // Made in the scene, which is what brings the graphics a bitmap is made with.
+            val skin = remember { ImageBitmap(64, 64) }
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     awaitPointerEventScope {
