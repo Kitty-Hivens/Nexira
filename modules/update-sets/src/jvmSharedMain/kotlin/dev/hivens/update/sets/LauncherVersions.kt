@@ -1,5 +1,7 @@
 package dev.hivens.update.sets
 
+import java.math.BigInteger
+
 /**
  * How two versions of the launcher order: the numeric base first, then the prerelease tier and its number, so the
  * channel logic and the wrapper that picks which set to run agree on which build is newer.
@@ -41,16 +43,22 @@ object LauncherVersions {
      *      `alpha < beta < rc1 < rc2 < rc10`. Pure lex compare would
      *      incorrectly rank `rc10 < rc2`; the failure mode is silent
      *      so the natural-order path is the load-bearing one.
+     * 3. What follows a `+` is build metadata and says nothing of the order.
+     *
+     * A run of digits may be of any length: it is read out of a tag, and one
+     * that threw took the whole update check with it.
      */
-    fun compare(v1: String, v2: String): Int {
+    fun compare(v1: String, v2: String): Int = compareOrdered(v1.substringBefore('+'), v2.substringBefore('+'))
+
+    private fun compareOrdered(v1: String, v2: String): Int {
         val base1 = v1.substringBefore('-')
         val base2 = v2.substringBefore('-')
-        val parts1 = base1.split('.').map { it.toIntOrNull() ?: 0 }
-        val parts2 = base2.split('.').map { it.toIntOrNull() ?: 0 }
+        val parts1 = base1.split('.').map { it.toBigIntegerOrNull() ?: BigInteger.ZERO }
+        val parts2 = base2.split('.').map { it.toBigIntegerOrNull() ?: BigInteger.ZERO }
 
         for (i in 0 until maxOf(parts1.size, parts2.size)) {
-            val p1 = parts1.getOrNull(i) ?: 0
-            val p2 = parts2.getOrNull(i) ?: 0
+            val p1 = parts1.getOrNull(i) ?: BigInteger.ZERO
+            val p2 = parts2.getOrNull(i) ?: BigInteger.ZERO
             if (p1 != p2) return p1.compareTo(p2)
         }
 
@@ -99,7 +107,7 @@ object LauncherVersions {
     }
 
     private sealed class SuffixToken {
-        data class Num(val value: Long) : SuffixToken()
+        data class Num(val value: BigInteger) : SuffixToken()
         data class Text(val value: String) : SuffixToken()
     }
 
@@ -110,7 +118,7 @@ object LauncherVersions {
             val start = i
             if (s[i].isDigit()) {
                 while (i < s.length && s[i].isDigit()) i++
-                tokens.add(SuffixToken.Num(s.substring(start, i).toLong()))
+                tokens.add(SuffixToken.Num(s.substring(start, i).toBigInteger()))
             } else {
                 while (i < s.length && !s[i].isDigit()) i++
                 tokens.add(SuffixToken.Text(s.substring(start, i)))

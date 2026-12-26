@@ -103,6 +103,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The notice that a pack could not be checked, or that a session was not renewed, is taken back by the next launch of that pack. It stood beside a game that had neither fault.
 - A mod is no longer told to lack a library it brings itself. Of a jar nested in it `ArchiveReader` took the id from the first manifest alone, and one built for several loaders has another id in each, so TouchController on Fabric read as missing `touchcontroller-common`.
 - Updating the content of a pack names every file with its versions before it starts.
+- A tag of the launcher with a very long number no longer ends the check for updates, and `2.5.1+x` is newer than 2.5.0. What follows the plus was read into the version.
 
 ### What a press, a page and a window do
 
