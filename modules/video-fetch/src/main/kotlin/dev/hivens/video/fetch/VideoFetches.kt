@@ -58,7 +58,8 @@ internal class VideoFetches(
 
     @Synchronized
     fun fetch(url: String) {
-        if (running[url]?.isActive == true) return
+        // One that failed is still on its way out for a moment, and is no answer to being asked again.
+        if (running[url]?.isActive == true && states.value[url] !is VideoFetch.Failed) return
         // Said again it would be taken from whoever is watching it.
         val there = fileOf(url)?.takeIf { sizeOf(it) > 0L }
         if (there != null) return watchedNow(there)
