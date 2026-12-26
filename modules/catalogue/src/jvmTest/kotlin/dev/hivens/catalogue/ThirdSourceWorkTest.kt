@@ -202,6 +202,7 @@ class ThirdSourceWorkTest {
                 sha1 = assertNotNull(build.download?.sha1),
                 size = -1L,
                 source = MrpackSource(PackOrigin(CRATE), build.packId, build.version, buildKey = build.key),
+                title = build.title,
                 iconUrl = build.iconUrl,
                 onReserveDir = onReserveDir,
                 progress = progress,

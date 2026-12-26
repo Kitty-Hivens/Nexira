@@ -34,6 +34,15 @@ class BrowseNoticeTest {
         }
     }
 
+    /** A search for a pack the mirror does not have said the mirror lists none. */
+    @Test
+    fun `a search that finds nothing says nothing of the catalogue`() {
+        languages.forEach { language ->
+            val words = browseWords(language)
+            assertEquals(BrowseNotice(words.text("contentEmpty")), browseNotice(SearchStatus.Empty, "Shelf", words, narrowed = true), language)
+        }
+    }
+
     @Test
     fun `what a source threw is not said to a person`() {
         assertEquals(notice(SearchStatus.Failed(), "ru"), notice(SearchStatus.Failed("Failed to connect to /127.0.0.1:9"), "ru"))

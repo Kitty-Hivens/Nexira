@@ -70,9 +70,11 @@ class MrpackInstaller(
 ) {
     private val log = LoggerFactory.getLogger(MrpackInstaller::class.java)
 
+    /** [title] is what the source calls the pack. The archive's own name is often that of the build, and names a pack that came as a file. */
     suspend fun install(
         mrpack: Path,
         source: MrpackSource? = null,
+        title: String? = null,
         iconUrl: String? = null,
         bannerUrl: String? = null,
         onReserveDir: (Path) -> Unit = {},
@@ -83,7 +85,7 @@ class MrpackInstaller(
             val mcVersion = index.dependencies[DEP_MINECRAFT]
                 ?: throw IOException("mrpack has no '$DEP_MINECRAFT' dependency")
             val (loaderName, loaderVersion) = resolveLoader(index.dependencies)
-            val displayName = index.name.ifBlank { "Imported pack" }
+            val displayName = title?.ifBlank { null } ?: index.name.ifBlank { "Imported pack" }
 
             val instanceId = UUID.randomUUID().toString()
             val instanceDirName = instanceDirName(displayName, instanceId)
@@ -623,6 +625,7 @@ class MrpackInstaller(
         sha1: String,
         size: Long = -1L,
         source: MrpackSource,
+        title: String? = null,
         iconUrl: String? = null,
         bannerUrl: String? = null,
         onReserveDir: (Path) -> Unit = {},
@@ -637,7 +640,7 @@ class MrpackInstaller(
         transfers.fetch(
             Transfer(url = url, dest = archive, expect = Digest(DigestAlgorithm.SHA1, sha1), size = size, skip = SkipIfPresent.ByDigest),
         )
-        val instance = install(archive, source, iconUrl, bannerUrl, onReserveDir, progress)
+        val instance = install(archive, source, title, iconUrl, bannerUrl, onReserveDir, progress)
         // Dropped only once the install is through. A failure leaves the archive for
         // the next attempt to continue from instead of pulling it again.
         val _ = runCatching { Files.deleteIfExists(archive) }

@@ -39,6 +39,7 @@ class ModrinthPackWork(
             size = archive.size ?: -1L,
             // Stamped so the update flow finds newer versions of this project later.
             source = MrpackSource(origin, build.packId, build.version, buildKey = build.key),
+            title = build.title,
             iconUrl = build.iconUrl,
             bannerUrl = build.bannerUrl,
             onReserveDir = onReserveDir,

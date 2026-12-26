@@ -203,8 +203,11 @@ class MrpackInstallerTest {
         val instance = installer.install(
             buildMrpack(),
             source = MrpackSource(EngineSources.Modrinth, id = "AABBCCDD", version = "1.5.0"),
+            title = "Simply Optimized",
         )
 
+        assertEquals("Simply Optimized", instance.displayName, "by its project, and not by what the archive calls the build")
+        assertTrue(instance.instanceDirName.startsWith("Simply Optimized-"), instance.instanceDirName)
         assertEquals(EngineSources.Modrinth, instance.packRef.origin, "Modrinth install is tracked, not Local")
         assertEquals("AABBCCDD", instance.packRef.id, "pack id is the Modrinth project id")
         assertEquals("1.5.0", instance.packRef.version)

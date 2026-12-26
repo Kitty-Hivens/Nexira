@@ -194,11 +194,14 @@ internal fun PackBrowse(
 
     when (val status = results.status) {
         SearchStatus.Loading -> BrowseLoading()
-        SearchStatus.Empty, SearchStatus.NoSource -> BrowseEmpty(
-            notice = checkNotNull(browseNotice(status, sourceName, s)),
-            // Nobody was asked where no source is loaded, so there is nothing to ask again.
-            onRetry = if (status == SearchStatus.Empty) fun() { retry?.invoke() } else null,
-        )
+        SearchStatus.Empty, SearchStatus.NoSource -> {
+            val narrowed = results.question?.let { it.query.isNotBlank() || it.filters.isNotEmpty() } == true
+            BrowseEmpty(
+                notice = checkNotNull(browseNotice(status, sourceName, s, narrowed)),
+                // Nobody was asked where no source is loaded, and a search that found nothing was answered.
+                onRetry = if (status == SearchStatus.Empty && !narrowed) fun() { retry?.invoke() } else null,
+            )
+        }
         is SearchStatus.Failed -> BrowseEmpty(checkNotNull(browseNotice(status, sourceName, s)), onRetry = { retry?.invoke() }, icon = NxIcon.Warning)
         SearchStatus.Loaded -> {
             val visible = results.packs.filter(shown)
@@ -390,11 +393,12 @@ internal data class BrowseNotice(val title: String, val message: String? = null)
 /**
  * What a pack list with nothing to show says for [status], in the name of the source
  * called [source], or null for a list that shows something or is still on its way.
+ * [narrowed] is a search by words or filters, which says nothing of the catalogue where it finds nothing.
  * No source loaded is its own case: nothing was asked, so nothing is said to be empty
  * or unreachable. What the source threw is the machine's English with an address in it, so it stays in the log.
  */
-internal fun browseNotice(status: SearchStatus, source: String, s: Strings): BrowseNotice? = when (status) {
-    SearchStatus.Empty -> BrowseNotice(s.text("browseEmptyTitle"), s.text("browseEmptyMessage", source))
+internal fun browseNotice(status: SearchStatus, source: String, s: Strings, narrowed: Boolean = false): BrowseNotice? = when (status) {
+    SearchStatus.Empty -> if (narrowed) BrowseNotice(s.text("contentEmpty")) else BrowseNotice(s.text("browseEmptyTitle"), s.text("browseEmptyMessage", source))
     is SearchStatus.Failed -> BrowseNotice(s.text("browseErrorTitle", source), s.text("browseErrorMessage", source))
     SearchStatus.NoSource -> BrowseNotice(s.text("browseNoSourceTitle"), s.text("browseNoSourceMessage"))
     SearchStatus.Loading, SearchStatus.Loaded -> null

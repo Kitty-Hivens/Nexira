@@ -146,11 +146,22 @@ private fun parseMarkdown(markdown: String): String {
     // non-deprecated MarkdownParser API; the bare-flavour constructor and the
     // String buildMarkdownTreeFromString overload are deprecated. NonCancellable
     // is the constructor default -- passed only to reach the primary constructor.
-    val source: CharSequence = markdown
+    val text = readable(markdown)
+    val source: CharSequence = text
     val tree = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable)
         .buildMarkdownTreeFromString(source)
-    return HtmlGenerator(markdown, tree, flavour).generateHtml()
+    return HtmlGenerator(text, tree, flavour).generateHtml()
 }
+
+/**
+ * [markdown] without two things the parser loses link references by. It finds no definition between line ends of
+ * Windows. One whose address is a page long, as a badge with its picture inside is, it does not take for a definition,
+ * and with it none of those that follow in the same block, so such a one stands in a block of its own.
+ */
+private fun readable(markdown: String): String =
+    markdown.replace("\r\n", "\n").replace(LONG_DEFINITION) { "\n${it.value}\n" }
+
+private val LONG_DEFINITION = Regex("(?m)^ {0,3}\\[[^\\]\\n]+]:[ \\t]*\\S{900,}.*$")
 
 /**
  * True when [url] is safe for the page to fetch by itself.

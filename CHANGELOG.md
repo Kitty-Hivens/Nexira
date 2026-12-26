@@ -94,6 +94,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The folder of a new pack keeps the letters of its name, Russian and Japanese among them, and two local packs are never referred to by one id.
 - Minecraft 1.6 to 1.7.2 has its sounds and languages: the older layout of the assets is laid out for it.
 - A resource or shader pack from the catalogue is listed and searched by the name of its project. It stood under its file name.
+- A pack installed from Modrinth has the name of its project. It took the one in its archive, which for many is that of the build: "Simply Optimized Reloaded" stood in the library as "26.3-NeoForge".
 - A pack, or a retired SmartyCraft client, that holds a read-only file is deleted whole on Windows.
 - An update of a mirror pack no longer guesses that a file it knows nothing of is on.
 - A pack that names a sign-in and brings no mods gets its session. Its empty list of mods read as a pack nothing is known of, so the game started signed out and no repair could help. Whatever a loader would read from `mods/` of such a pack is not of the pack, as with any other.
@@ -107,6 +108,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A press on the rail is answered at once and its page is made after. Rows of a list do not carry their closed menus, the Content tab is not composed anew at each step of a scroll, and the editor opens without making every tile of its palette.
 - The 3D figure of a skin is not copied where the graphics card draws it. With a skin in high definition the window stood still while the wardrobe or the profile opened, and the copy stayed in memory.
 - The game versions of the search filter are made as they come into view. With "All versions" on some nine hundred rows were made in the moment of the press.
+- A search in the packs of a source that finds nothing says so. It said that the source lists no pack at all.
+- Link references in a description work between line ends of Windows, and behind a definition whose address is a page long. The page of LambDynamicLights showed every one of its links as text.
 - Covers of the catalogue leave memory once it is left.
 - A dialog draws an answer that comes in the frame it opens in. The layer kept the first one, so an install could stand at "reading" for good (`LayerHost` composes a layer as the frame is measured).
 - The warning about a switch to another build and the chips of the search filter move in and out. They appeared at once.
@@ -125,6 +128,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - Home stands once in a rail that was arranged in 2.5.2, and the screen effects of 2.5.2 stay on after the update.
 - The start does not ask again whether the graphics card can be drawn on until its driver changes. A yes is kept in the cache folder with the driver it was given on, and a no is asked again.
+- A launcher left open over two of its own updates keeps the files it runs from (`SetStore.prune` is told the running version). The second update deleted them.
+- Where GitHub's name resolves and nothing of it can be reached, the update asks again ever later. It asked with no pause, for as long as the launcher ran.
+- A download is not taken up from a journal whose file is gone. One without a digest, a Java or a loader's installer, failed for good or was put together with holes.
 - A newer version with no build for this computer is told of on the about page (`UpdatePhase.NotBuiltHere`, `update-api` 4.0). The launcher read as up to date.
 - The wardrobe does not decode and hash every stored skin again at each start.
 - The interface's sounds and those of the notices are heard on a phone: `audio-android` answers `audio-api` over `AudioTrack`, and the ringer on silent keeps them silent.
