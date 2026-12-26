@@ -271,7 +271,7 @@ class CoreKeysTest {
 
     /** What the launcher's controller and services were asked to do, by the commands. */
     private class RecordingActions : PackActions {
-        val launched = CopyOnWriteArrayList<Pair<SessionData, PackInstance>>()
+        val launched = CopyOnWriteArrayList<Pair<PackInstance, Boolean>>()
         val stopped = CopyOnWriteArrayList<String>()
         val installed = CopyOnWriteArrayList<SourceBuild>()
         val created = CopyOnWriteArrayList<CreatePackRequest>()
@@ -288,8 +288,8 @@ class CoreKeysTest {
         val reattached = CopyOnWriteArrayList<Pair<PackInstance, ReattachConfirmation>>()
         override val launchState = MutableStateFlow<LaunchState>(LaunchState.Idle)
         override val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
-        override fun launch(session: SessionData, pack: PackInstance): Boolean {
-            launched += session to pack
+        override fun launch(pack: PackInstance, offline: Boolean): Boolean {
+            launched += pack to offline
             return true
         }
         override fun stop(packId: String) {
@@ -897,27 +897,23 @@ class CoreKeysTest {
     // ── Packs ─────────────────────────────────────────────────────────
 
     @Test
-    fun `launch runs as the launcher's session, and offline as the chosen name when nobody is signed in`() {
-        val launcher = Launcher()
+    fun `nothing is launched while nobody is signed in, whatever name is kept, and offline is asked for by its own command`() {
+        val launcher = Launcher(withBoard = false)
         settled(launcher)
 
         launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Steve")
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        awaitTrue("the offline launch") { launcher.actions.launched.isNotEmpty() }
-        val (offline, launchedPack) = launcher.actions.launched.single()
-        assertEquals("Steve", offline.playerName)
-        assertTrue(offline.offline)
-        assertEquals(pack, launchedPack)
+        launcher.drain()
+        assertTrue(launcher.actions.launched.isEmpty())
 
         launcher.session.signIn(SessionData(playerName = "Alex"))
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        assertEquals("Alex", launcher.actions.launched.last().first.playerName, "a signed-in launch runs as the session, at once")
+        launcher.fire(launcher.app, PackKeys.PlayOffline, pack.id)
+        assertEquals(listOf(pack to false, pack to true), launcher.actions.launched.toList())
     }
 
     // The launcher's own Play reads "signing in" and does nothing while the launcher
-    // finds out who it is. A launch started at once ran under the offline name in
-    // front of the account about to sign in, and one kept waiting showed nothing and
-    // could wait for good.
+    // finds out who it is. A launch kept waiting showed nothing and could wait for good.
     @Test
     fun `a launch asked for while the startup sign-in runs is refused, as Play is`() {
         val hold = CountDownLatch(1)
@@ -934,16 +930,7 @@ class CoreKeysTest {
         assertTrue(launcher.actions.launched.isEmpty(), "nothing started, then or once the sign-in settled")
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        assertEquals("Alex", launcher.actions.launched.single().first.playerName, "a press after it runs as the account")
-    }
-
-    @Test
-    fun `nobody signed in and no offline name starts nothing`() {
-        val launcher = Launcher(withBoard = false)
-        settled(launcher)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        launcher.drain()
-        assertTrue(launcher.actions.launched.isEmpty())
+        assertEquals(listOf(pack to false), launcher.actions.launched.toList(), "a press after it is taken")
     }
 
     @Test
@@ -1053,7 +1040,7 @@ class CoreKeysTest {
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
         awaitTrue("the answer to the launch") { launcher.center.groups.value.isNotEmpty() }
-        assertTrue(launcher.actions.launched.isEmpty(), "the name to play under is the accounts' as well")
+        assertTrue(launcher.actions.launched.isEmpty())
         assertEquals(listOf("pack:${pack.id}:launch"), launcher.center.groups.value.map { it.sourceKey }, "a module left out is not a part that failed")
     }
 
@@ -1387,7 +1374,7 @@ class CoreKeysTest {
         assertEquals("Steve", session.name())
         assertEquals(true, dark)
         assertNotNull(launch).invoke(pack.id)
-        assertEquals("Steve", launcher.actions.launched.single().first.playerName)
+        assertEquals(listOf(pack to false), launcher.actions.launched.toList())
         assertNotNull(stop).invoke(pack.id)
         assertEquals(listOf(pack.id), launcher.actions.stopped)
         assertNotNull(show).invoke()

@@ -46,9 +46,21 @@ sealed class LaunchError {
      * Nobody is signed in with the provider the pack needs. The UI renders a
      * "sign in with <provider> to play this pack" hint out of [providerName],
      * what the provider calls itself, and of [licence], whether what is wanted
-     * is a licence of the game.
+     * is a licence of the game. [signedInBefore] is an account that is here and
+     * wants its sign-in again, which the game may be played offline by.
      */
-    data class MissingAuthProvider(val providerKey: String, val providerName: String = providerKey, val licence: Boolean = false) : LaunchError()
+    data class MissingAuthProvider(
+        val providerKey: String,
+        val providerName: String = providerKey,
+        val licence: Boolean = false,
+        val signedInBefore: Boolean = false,
+    ) : LaunchError()
+
+    /**
+     * The pack needs a sign-in this build has no provider for: [provider] by its id, or null for a licence of the game.
+     * Nobody can have signed in with it here, so the game is not played offline either.
+     */
+    data class NoSuchProvider(val provider: String?) : LaunchError()
 
     /**
      * The instance is in the middle of [work] that rewrites its files. A game started

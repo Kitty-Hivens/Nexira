@@ -73,7 +73,7 @@ A pack that is not bound to a SMARTYcraft server wants a licence, the ones from 
 
 **Offline mode**
 
-The switch in the settings starts the game without the account's token, and the launcher signs in nowhere as it starts. Single player works with no network, and servers that check accounts refuse you. An account is needed to start a game all the same.
+The switch in the settings starts the game without the account's token, and the launcher signs in nowhere as it starts. Single player works with no network, and servers that check accounts refuse you. A game starts this way only for an account you have signed in to before, with the service the pack needs. Where that sign-in has run out, the notice about it offers **Play offline** as well.
 
 ---
 

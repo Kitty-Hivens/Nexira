@@ -26,7 +26,7 @@ sealed interface LaunchView {
     /**
      * The launch failed. [code] says why in a word a widget can choose its own text
      * by: `exit-code`, `internal`, `content-changed`, `offline-no-client`,
-     * `missing-auth-provider`, `busy`, `no-natives`, `no-window`, or
+     * `missing-auth-provider`, `no-such-provider`, `busy`, `no-natives`, `no-window`, or
      * another a newer build adds. [detail] is what goes with it, the exit code or the
      * message, where there is one.
      */

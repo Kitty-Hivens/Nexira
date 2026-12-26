@@ -48,7 +48,6 @@ internal class LaunchLogCollector(
                 LogType.INFO,
             )
             is LaunchLogEvent.OfflineSkipAuth -> gameConsole.print(s.text("console.offline.skip.auth"), LogType.WARN)
-            is LaunchLogEvent.UnboundOffline -> gameConsole.print(s.text("console.unbound.offline"), LogType.INFO)
             is LaunchLogEvent.AuthSucceeded -> gameConsole.print(s.text("console.auth.success", event.uuid), LogType.INFO)
             is LaunchLogEvent.AuthFailed -> gameConsole.print(
                 "${s.text("console.auth.fail")}: ${event.message ?: ""}",
@@ -101,5 +100,6 @@ private fun localizeError(error: LaunchError, s: Strings, loaderName: (String) -
         if (error.loaders.isEmpty()) s.text("console.no.natives.no.loader") else s.text("console.no.natives", error.loaders.joinToString(", ", transform = loaderName))
     is LaunchError.NoWindow             -> s.text("console.no.window")
     is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerName, error.licence)
+    is LaunchError.NoSuchProvider       -> error.provider?.let { s.text("console.no.such.provider", it) } ?: s.text("console.no.licence.provider")
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }

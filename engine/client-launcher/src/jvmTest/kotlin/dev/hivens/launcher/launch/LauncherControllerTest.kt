@@ -19,8 +19,6 @@ import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.LauncherLogType
-import dev.hivens.launch.PrepareStage
 import dev.hivens.launch.SpawnResult
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
@@ -97,11 +95,13 @@ class LauncherControllerTest {
 
     private lateinit var sandbox: Path
 
-    /** What the accounts answer a launch, by the provider or null for a licence: a SmartyCraft account signed in anew, and no other. */
-    private var accounts: suspend (provider: String?) -> SessionAnswer = { provider ->
-        if (provider == "smartycraft") SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token"))
-        else SessionAnswer.NoProvider
+    /** What the accounts answer a launch, by the provider or null for a licence: a session made anew. */
+    private var accounts: suspend (provider: String?) -> SessionAnswer = {
+        SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token"))
     }
+
+    /** The accounts somebody signed in to before, by the same. */
+    private var kept: (provider: String?) -> SessionAnswer = { SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "kept-token")) }
 
     /** The providers a session was asked of, null for a licence. */
     private val asked = mutableListOf<String?>()
@@ -111,6 +111,8 @@ class LauncherControllerTest {
             asked += provider
             return accounts(provider)
         }
+
+        override suspend fun known(provider: String?): SessionAnswer = kept(provider)
     }
     private val repairer = mockk<PackRepairer>()
     private val contents = mockk<BuildReader>()
@@ -249,8 +251,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -315,8 +316,7 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value, "nothing is playing before the launch")
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -355,7 +355,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle, resolvedLoaderVersion = resolved)
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), pack)
+        newController(this).launchPackInstance(pack)
         advanceUntilIdle()
         return puts
     }
@@ -399,7 +399,7 @@ class LauncherControllerTest {
         } returns SpawnResult.Failed(LaunchError.NoNatives())
 
         val naming = PackWorks { object : SourcePackWork { override val namesJava = true } }
-        newController(this, works = naming).launchPackInstance(SessionData(playerName = "tester", uuid = "u"), pack)
+        newController(this, works = naming).launchPackInstance(pack)
         advanceUntilIdle()
 
         assertEquals(17, launched.captured.declaredJava)
@@ -490,7 +490,7 @@ class LauncherControllerTest {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), clicked)
+        newController(this).launchPackInstance(clicked)
         advanceUntilIdle()
 
         val stamped = puts.first()
@@ -535,9 +535,8 @@ class LauncherControllerTest {
         } answers { SpawnResult.Started(handles.removeFirst()) }
 
         val controller = newController(this)
-        val session = SessionData(playerName = "tester", uuid = "u", accessToken = "tok")
 
-        controller.launchPackInstance(session, first)
+        controller.launchPackInstance(first)
         advanceUntilIdle()
         assertEquals("first", controller.runningPackInstanceId.value)
 
@@ -545,7 +544,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
         assertIs<LaunchState.Stopping>(controller.state.value, "stopping, not idle, while the process is alive")
         coVerify(exactly = 1) { firstHandle.terminate() }
-        assertEquals(false, controller.launchPackInstance(session, second), "nothing starts beside a game still going")
+        assertEquals(false, controller.launchPackInstance(second), "nothing starts beside a game still going")
         assertEquals("first", controller.runningPackInstanceId.value, "its files are still in use")
 
         firstExit.complete(143)
@@ -554,7 +553,7 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value)
         assertTrue(puts.any { it.id == "first" && it.lastPlayedEpochOrZero == 0L }, "the exit wrote the session's playtime")
 
-        assertTrue(controller.launchPackInstance(session, second), "and the launcher is free again")
+        assertTrue(controller.launchPackInstance(second), "and the launcher is free again")
         advanceUntilIdle()
     }
 
@@ -574,7 +573,7 @@ class LauncherControllerTest {
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         advanceUntilIdle()
 
         controller.abort("some-other-pack")
@@ -613,7 +612,7 @@ class LauncherControllerTest {
         val second = 1_000_000_000L
 
         val controller = newController(this, playTick = 30.seconds, nanoTime = { clock })
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         runCurrent()
 
         clock += 30 * second
@@ -651,7 +650,7 @@ class LauncherControllerTest {
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         advanceUntilIdle()
         val beforeQuit = puts.size
 
@@ -681,7 +680,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(game(seenByFirst))
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        newController(this).launchPackInstance(playing)
         runCurrent()
 
         var clock = 0L
@@ -788,8 +787,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -809,7 +807,7 @@ class LauncherControllerTest {
         every { settingsService.getSettings() } returns SettingsData()
         coEvery { roster.enforce(any(), any(), any()) } returns
             RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
-        coEvery { repairer.repair(any(), any()) } throws java.io.IOException("offline")
+        coEvery { repairer.repair(any(), any()) } throws IOException("offline")
 
         val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
@@ -830,8 +828,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -865,8 +862,7 @@ class LauncherControllerTest {
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -879,7 +875,6 @@ class LauncherControllerTest {
     @Test
     fun `a bound launch signs in as the SmartyCraft account when another one is shown`() = runTest {
         val session = capturePackSession(
-            SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r"),
             packInstance = scBoundPackInstance(),
         )
 
@@ -902,8 +897,7 @@ class LauncherControllerTest {
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -923,8 +917,7 @@ class LauncherControllerTest {
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -960,7 +953,7 @@ class LauncherControllerTest {
 
         val controller = newController(this, defaults = { defaults })
         defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC")
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
+        controller.launchPackInstance(instance)
         advanceUntilIdle()
 
         assertEquals(6144, launched.captured.memoryMb)
@@ -974,18 +967,17 @@ class LauncherControllerTest {
      * under read the manifest and stayed off: a live session for an unchecked game.
      */
     @Test
-    fun `an smartycraft-origin record with no auth block launches unbound and offline`() = runTest {
+    fun `a smartycraft-origin record with no auth block launches unbound`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
         val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
-        val sessionPassed = slot<SessionData>()
         val manifestPassed = slot<dev.hivens.packs.api.CachedManifestSnapshot>()
         val terms = slot<GameTerms>()
         val bound = slot<Boolean>()
         coEvery {
             launcherService.launchPackClient(
-                sessionData = capture(sessionPassed), manifest = capture(manifestPassed), runtime = any(),
+                sessionData = any(), manifest = capture(manifestPassed), runtime = any(),
                 clientRootPath = any(),
                 adaptiveEnabled = any(), terms = capture(terms), boundLaunch = capture(bound),
                 seal = any(), displayName = any(), onLog = any(),
@@ -995,8 +987,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live"),
-            packInstance   = scBoundPackInstance(
+            packInstance = scBoundPackInstance(
                 packId          = "Industrial",
                 displayName     = "Industrial",
                 authRequirement = null,
@@ -1009,8 +1000,6 @@ class LauncherControllerTest {
         assertNull(manifestPassed.captured.authRequirement, "no binding reaches the service")
         assertEquals(GameTerms(), terms.captured, "and the game is started with nothing of a provider")
         assertEquals(false, bound.captured)
-        assertEquals("", sessionPassed.captured.accessToken, "so the game gets no token")
-        assertEquals(true, sessionPassed.captured.offline)
     }
 
     /**
@@ -1035,8 +1024,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(displayName = "Cozy", authRequirement = null, origin = PackOrigin("Curseforge")),
+            packInstance = scBoundPackInstance(displayName = "Cozy", authRequirement = null, origin = PackOrigin("Curseforge")),
         )
         advanceUntilIdle()
 
@@ -1064,8 +1052,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "ms-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null, origin = EngineSources.Mirror),
+            packInstance = scBoundPackInstance(authRequirement = null, origin = EngineSources.Mirror),
         )
         advanceUntilIdle()
 
@@ -1093,8 +1080,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -1102,24 +1088,64 @@ class LauncherControllerTest {
     }
 
     @Test
-    fun `a pack with no server binding is not swept, and gets no token`() = runTest {
+    fun `a pack with no server binding is not swept`() = runTest {
         // The strictness exists because a bound pack is handed a session that logs
         // into someone's server. A pack with no binding has no server, so what its
-        // owner keeps in mods/ is their own game. For the same reason it is not
-        // handed the session in hand, which would let that game use it.
+        // owner keeps in mods/ is their own game.
         coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
-        val events = mutableListOf<LaunchLogEvent>()
 
-        val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-sc-token"),
-            packInstance = scBoundPackInstance(authRequirement = null),
-            events = events,
-        )
+        val session = capturePackSession(packInstance = scBoundPackInstance(authRequirement = null))
 
         coVerify(exactly = 0) { roster.enforce(any(), any(), any()) }
-        assertEquals("", session?.accessToken, "the SmartyCraft token in hand must not reach an unbound game")
+        assertEquals(false, session?.offline)
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for, and no other account")
+    }
+
+    /** The game started offline as whoever the launcher showed. */
+    @Test
+    fun `a pack whose sign-in this build does not have is refused, online and offline`() = runTest {
+        accounts = { SessionAnswer.NoProvider }
+        kept = { SessionAnswer.NoProvider }
+        for (need in listOf(SignInNeed("elyby"), null)) for (offlineMode in listOf(false, true)) {
+            assertEquals(LaunchError.NoSuchProvider(need?.provider), refusalOf(need, offlineMode), "$need, offline mode $offlineMode")
+        }
+    }
+
+    /** With any other account signed in, offline mode started a server's game for whoever asked. */
+    @Test
+    fun `nobody plays offline who never signed in with the provider of the pack`() = runTest {
+        kept = { SessionAnswer.NoAccount("smartycraft", "SmartyCraft") }
+        val missing = LaunchError.MissingAuthProvider("smartycraft", "SmartyCraft")
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = true))
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = false, askedOffline = true))
+
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = false), "nor by a pack nothing vouches for")
+        assertTrue(asked.isEmpty(), "and nobody is signed in for a game that gets no token")
+    }
+
+    @Test
+    fun `an account that wants its sign-in again may be played offline, by its own name and with no token`() = runTest {
+        accounts = { SessionAnswer.NoAccount("smartycraft", "SmartyCraft", signedInBefore = true) }
+        assertEquals(LaunchError.MissingAuthProvider("smartycraft", "SmartyCraft", signedInBefore = true), refusalOf(SignInNeed("smartycraft"), offlineMode = false))
+
+        asked.clear()
+        val session = capturePackSession(packInstance = scBoundPackInstance(), offline = true)
+
+        assertEquals("tester", session?.playerName)
+        assertEquals("", session?.accessToken)
         assertEquals(true, session?.offline)
-        assertTrue(events.any { it is LaunchLogEvent.UnboundOffline }, "and the console says why, got $events")
+        assertTrue(asked.isEmpty())
+    }
+
+    private suspend fun TestScope.refusalOf(need: SignInNeed?, offlineMode: Boolean, askedOffline: Boolean = false): LaunchError? {
+        every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
+        coJustRun { packRepository.put(any()) }
+        coEvery { repairer.repair(any(), any()) } throws IOException("nothing to repair with")
+        val controller = newController(this)
+        controller.launchPackInstance(scBoundPackInstance(authRequirement = need), askedOffline)
+        advanceUntilIdle()
+        return (controller.state.value as? LaunchState.Error)?.reason
     }
 
     /** The one token an unbound launch may carry is the player's own licence. */
@@ -1142,8 +1168,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live-sc-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1159,13 +1184,13 @@ class LauncherControllerTest {
 
     private suspend fun TestScope.refusesUnlicensed(offlineMode: Boolean) {
         accounts = { SessionAnswer.NoAccount("microsoft") }
+        kept = { SessionAnswer.NoAccount("microsoft") }
         every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
         coJustRun { packRepository.put(any()) }
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live-sc-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1183,7 +1208,6 @@ class LauncherControllerTest {
     @Test
     fun `a launch settles what a held file left owing before it checks the roster`() = runTest {
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance(),
         )
 
@@ -1194,7 +1218,6 @@ class LauncherControllerTest {
     @Test
     fun `an unbound launch settles what a held file left owing too`() = runTest {
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance(authRequirement = null),
         )
 
@@ -1208,11 +1231,9 @@ class LauncherControllerTest {
         val settingsAlone = FileManifest(files = mapOf("options.txt" to FileData(sha1 = "0a")))
 
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance().copy(installedManifest = settingsAlone),
         )
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance(),
         )
 
@@ -1227,7 +1248,6 @@ class LauncherControllerTest {
         coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
 
         val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-token"),
             // The strict rule applies to a pack that declares a binding -- that is the
             // launch which would otherwise be handed a session for someone's server.
             packInstance = scBoundPackInstance(),
@@ -1243,7 +1263,6 @@ class LauncherControllerTest {
         val events = mutableListOf<LaunchLogEvent>()
 
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live"),
             packInstance = scBoundPackInstance(),
             events = events,
         )
@@ -1260,7 +1279,6 @@ class LauncherControllerTest {
         val events = mutableListOf<LaunchLogEvent>()
 
         val session = capturePackSession(
-            SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token"),
             packInstance = scBoundPackInstance(),
             events = events,
         )
@@ -1287,7 +1305,7 @@ class LauncherControllerTest {
         suspend fun launchWith(sounds: suspend (String) -> Boolean) {
             val controller = newController(this, startsWithoutSounds = sounds)
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { controller.events.toList(events) }
-            controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u"), scBoundPackInstance(authRequirement = null))
+            controller.launchPackInstance(scBoundPackInstance(authRequirement = null))
             advanceUntilIdle()
             collector.cancel()
         }
@@ -1309,7 +1327,7 @@ class LauncherControllerTest {
         val states = mutableListOf<LaunchState>()
         val watcher = launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.toList(states) }
 
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "stale"), scBoundPackInstance())
+        controller.launchPackInstance(scBoundPackInstance())
         advanceUntilIdle()
         watcher.cancel()
 
@@ -1323,9 +1341,9 @@ class LauncherControllerTest {
 
     /** Launches a pack and returns the [SessionData] the spawn actually received. */
     private suspend fun TestScope.capturePackSession(
-        currentSession: SessionData,
         packInstance: PackInstance = scBoundPackInstance(authRequirement = null),
         events: MutableList<LaunchLogEvent>? = null,
+        offline: Boolean = false,
     ): SessionData? {
         every { settingsService.getSettings() } returns SettingsData()
         val handle = gameHandle()
@@ -1343,10 +1361,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         val collectorJob = events?.let { sink -> launch { controller.events.toList(sink) } }
-        controller.launchPackInstance(
-            currentSession = currentSession,
-            packInstance = packInstance,
-        )
+        controller.launchPackInstance(packInstance, offline)
         advanceUntilIdle()
         collectorJob?.cancel()
         return if (captured.isCaptured) captured.captured else null
@@ -1366,7 +1381,6 @@ class LauncherControllerTest {
         val collector = launch { controller.events.toList(events) }
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
@@ -1402,8 +1416,7 @@ class LauncherControllerTest {
         controller = newController(this)
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -1426,23 +1439,22 @@ class LauncherControllerTest {
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
         val next = scBoundPackInstance(id = "i-next", authRequirement = null)
-        val session = SessionData(playerName = "tester", uuid = "u", accessToken = "stale")
         lateinit var controller: LauncherController
         var nextAccepted = false
         accounts = { provider ->
             if (provider == "smartycraft") {
                 controller.abort()
-                nextAccepted = controller.launchPackInstance(session, next)
+                nextAccepted = controller.launchPackInstance(next)
                 SessionAnswer.NoAccount("smartycraft")
             } else {
-                SessionAnswer.NoProvider
+                SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u"))
             }
         }
         controller = newController(this)
         val states = mutableListOf<LaunchState>()
         val watcher = launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.toList(states) }
 
-        controller.launchPackInstance(currentSession = session, packInstance = scBoundPackInstance())
+        controller.launchPackInstance(packInstance = scBoundPackInstance())
         advanceUntilIdle()
         watcher.cancel()
 
@@ -1473,8 +1485,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1497,8 +1508,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1536,8 +1546,7 @@ class LauncherControllerTest {
 
         controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         assertEquals("i-sc", controller.runningPackInstanceId.value, "claimed as soon as the launch is accepted")
         advanceUntilIdle()
@@ -1582,8 +1591,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 

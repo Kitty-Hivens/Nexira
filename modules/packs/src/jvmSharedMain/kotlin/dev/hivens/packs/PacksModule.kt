@@ -13,7 +13,6 @@ import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.InstanceWorkRegistry
@@ -205,29 +204,20 @@ object PackKeysContribution : KeyContribution {
             )
         }
 
-        // What is done to packs is the same whoever asks. A launch runs as the session
-        // the accounts module keeps, read at the press, and as nobody where no accounts
-        // module is brought in.
+        // What is done to packs is the same whoever asks. Who the launcher is signed in as is
+        // read at the press, and is nobody where no accounts module is brought in.
         keys.command(PackKeys.LaunchPack) { app ->
             val services = app.packs
             val notices = services.get<LaunchNotices>()
             val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
-            val settings = services.get<ISettingsService>()
-            command { id ->
-                val sessions = services.find<LaunchSessions>()
-                launchPack(id, sessions?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, { sessions?.named(it) }, notices, app.coroutineScope)
-            }
+            command { id -> launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices) }
         }
         keys.command(PackKeys.PlayOffline) { app ->
             val services = app.packs
             val packs = services.get<PackRepository>()
             val actions = services.get<PackActions>()
-            val settings = services.get<ISettingsService>()
-            command { id ->
-                val sessions = services.find<LaunchSessions>()
-                playOffline(id, sessions?.identity ?: LaunchIdentity.Nobody, packs, actions, settings, { sessions?.named(it) }, app.coroutineScope)
-            }
+            command { id -> installed(id, packs)?.let { val _ = actions.launch(it, offline = true) } }
         }
         keys.command(PackKeys.StopPack) { app -> command(app.packs.get<PackActions>()::stop) }
         keys.command(PackKeys.InstallPack) { app ->

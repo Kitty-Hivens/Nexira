@@ -6,13 +6,13 @@ Installs, updates, repairs, detaches and deletes packs, and starts their games. 
 
 Add `nexira.packs` to the build. It needs the launch module, which starts the games, and `PackRepository` and `AppFiles` on the class path. The rest it uses where it is there:
 
-| Module      | What it is used for                                                     | Without it                         |
-|-------------|-------------------------------------------------------------------------|------------------------------------|
-| `catalogue` | The sources packs are installed from and updated through, `PackSources` | Every source reads as not loaded   |
-| `accounts`  | Who a game runs as                                                      | The offline name, where one is set |
-| `activity`  | The list of what is under way                                           | Nothing is told of the work        |
-| `notices`   | Where the end of an install or an update is posted                      | Nothing is posted                  |
-| `i18n`      | The language of the notices                                             | The notices show the message keys  |
+| Module      | What it is used for                                                     | Without it                        |
+|-------------|-------------------------------------------------------------------------|-----------------------------------|
+| `catalogue` | The sources packs are installed from and updated through, `PackSources` | Every source reads as not loaded  |
+| `accounts`  | Who a game runs as                                                      | Nothing is launched               |
+| `activity`  | The list of what is under way                                           | Nothing is told of the work       |
+| `notices`   | Where the end of an install or an update is posted                      | Nothing is posted                 |
+| `i18n`      | The language of the notices                                             | The notices show the message keys |
 
 The module needs nothing of the application around it. It posts through `notices-api` and reads who plays from the accounts module, where the build carries them.
 

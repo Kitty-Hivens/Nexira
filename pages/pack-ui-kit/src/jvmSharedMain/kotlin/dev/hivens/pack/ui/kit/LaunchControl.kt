@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.launch.LaunchBlock
 import dev.hivens.launch.LaunchControlMode
@@ -106,7 +105,6 @@ fun rememberLaunchControl(
     val s = strings(PackUiKitModule.ID)
     val kit = packKit()
     val controller = kit.controller
-    val settingsService = kit.settings
     val show = rememberScopedCommand(PagesKeys.Show)
     val accounts = rememberScopedCommand(AccountKeys.ShowAccounts)
     val paths = kit.paths
@@ -143,11 +141,6 @@ fun rememberLaunchControl(
         }
     }
 
-    // Only consulted while signed out: the name an offline launch would run as, where a provider plays under one.
-    val byName = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty().any { it.kind == ProviderView.OFFLINE }
-    val offlineName by produceState<String?>(null, session == null, byName) {
-        if (session == null && byName) value = withContext(Dispatchers.IO) { settingsService.getSettings().offlinePlayerName }
-    }
     // Re-asked when the record changes and when work on it ends, which are the two
     // moments the folder can have appeared or gone.
     val present by produceState(true, folder, work) {
@@ -164,7 +157,7 @@ fun rememberLaunchControl(
         null
     } else {
         launchBlockFor(
-            hasIdentity = session != null || !offlineName.isNullOrBlank(),
+            hasIdentity = session != null,
             work = work,
             instancePresent = present,
             otherLaunchActive = !launcherIdle,
@@ -222,7 +215,7 @@ fun rememberLaunchControl(
         else -> LaunchControl(
             mode = mode,
             block = null,
-            label = if (session == null) s.text("loginPlayOffline") else playLabel ?: s.text("packDetailPlay"),
+            label = playLabel ?: s.text("packDetailPlay"),
             icon = NxIcon.PlayArrow,
             tone = PlayTone.Ready,
             progress = null,

@@ -104,17 +104,17 @@ object PackKeys {
     val Settings: SourceKey<PackUpdateSettings> = SourceKey(SETTINGS_ID)
 
     /**
-     * Starts the game of the pack with this id as the launcher's session, or as the
-     * offline name when nobody is signed in. Refused while the startup sign-in is
-     * still finding out who the launcher is. A pack that is not installed fails out
+     * Starts the game of the pack with this id as the account it needs. Refused with
+     * nobody signed in, and while the startup sign-in is still finding out who the
+     * launcher is. A pack that is not installed fails out
      * loud. Paired with [Launches].
      */
     val LaunchPack: CommandKey<String> = CommandKey(LAUNCH_PACK_ID)
 
     /**
-     * Starts the game of the pack with this id under a name alone, whoever is signed in: the offline name the person
-     * chose, or the signed in account's. For a pack whose sign-in failed, which plays alone this way and joins no
-     * server that checks accounts. Nothing starts where there is no name to play under.
+     * Starts the game of the pack with this id with no sign-in for it, as the account it needs. It plays alone this way
+     * and joins no server that checks accounts. The launch fails where nobody ever signed in with the provider of that
+     * account.
      */
     val PlayOffline: CommandKey<String> = CommandKey(PLAY_OFFLINE_ID)
 

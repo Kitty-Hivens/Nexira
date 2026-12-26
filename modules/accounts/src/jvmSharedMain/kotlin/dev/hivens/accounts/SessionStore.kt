@@ -96,10 +96,6 @@ class SessionStore(
             }
         }
 
-    override val byName: Boolean get() = registry.byName != null
-
-    override fun named(name: String): SessionData? = registry.byName?.named(name)
-
     init {
         scope.launch { signInFromStore() }
     }

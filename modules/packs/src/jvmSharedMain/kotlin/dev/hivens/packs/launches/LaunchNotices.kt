@@ -21,8 +21,6 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class LaunchNotices(
     private val iconOf: (PackInstance) -> String?,
-    /** Whether there is a name the pack could be played under without an account. */
-    private val canPlayOffline: () -> Boolean,
     /** The module's own strings, asked for at each notice, so it is in the language of that moment. */
     private val strings: () -> Strings,
     /** How a loader writes its name, by the id a refusal carries. */
@@ -51,9 +49,9 @@ internal class LaunchNotices(
     fun failed(pack: PackInstance, reason: LaunchError) {
         val s = strings()
         val actions = buildList {
-            if (reason.isOfSignIn()) add(s.signIn())
+            if (reason is LaunchError.MissingAuthProvider) add(s.signIn())
             add(NotifAction(s.text("notifActionShowConsole"), NoticeCall(ConsoleKeys.Show.id)))
-            if (reason.isOfSignIn() && canPlayOffline()) add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, pack.id)))
+            if (reason is LaunchError.MissingAuthProvider && reason.signedInBefore) add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, pack.id)))
         }
         pack.say(launchOf(pack), Severity.Critical, Kind.Sticky, s.text("notifPackFailed", pack.displayName), s.reasonOf(reason), actions)
     }
@@ -90,7 +88,7 @@ internal class LaunchNotices(
         }
     }
 
-    /** [pack] was asked for with nobody signed in and no name to play under. */
+    /** [pack] was asked for with nobody signed in. */
     fun nobody(pack: PackInstance) {
         val s = strings()
         pack.say(
@@ -142,12 +140,11 @@ internal class LaunchNotices(
 
     private fun missingOf(packId: String): String = "pack:$packId:missing"
 
-    private fun LaunchError.isOfSignIn(): Boolean = this is LaunchError.MissingAuthProvider
-
     private fun Strings.reasonOf(reason: LaunchError): String = when (reason) {
         is LaunchError.ExitCode -> text("notifReasonExitCode", reason.code)
         is LaunchError.Internal -> reason.message.ifBlank { null }?.let { text("notifReasonInternalDetail", it) } ?: text("notifReasonInternal")
         is LaunchError.MissingAuthProvider -> text("notifReasonMissingAuthProvider", reason.providerName, reason.licence)
+        is LaunchError.NoSuchProvider -> reason.provider?.let { text("notifReasonNoSuchProvider", it) } ?: text("notifReasonNoLicenceProvider")
         is LaunchError.InstanceBusy -> text("notifReasonInstanceBusy")
         LaunchError.ContentChangedDuringLaunch -> text("stateContentChanged")
         LaunchError.OfflineNoClient -> text("notifReasonOfflineNoClient")

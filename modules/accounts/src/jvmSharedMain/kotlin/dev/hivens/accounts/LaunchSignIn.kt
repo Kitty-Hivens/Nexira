@@ -74,6 +74,12 @@ class LaunchSignIn(
         return SessionAnswer.Ready(answer.session.copy(gameUserType = auth.gameUserType), auth.gameTerms())
     }
 
+    override suspend fun known(provider: String?): SessionAnswer {
+        val auth = (if (provider == null) registry.licensed else registry[provider]) ?: return SessionAnswer.NoProvider
+        if (auth is NameAuthProvider) return auth.noAccount()
+        return withContext(Dispatchers.IO) { whoPlays(auth.id) }?.let { SessionAnswer.Ready(it) } ?: auth.noAccount()
+    }
+
     private suspend fun sessionOf(auth: AuthProvider, label: String): SessionAnswer {
         val provider = auth.id
         val known = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
@@ -89,7 +95,7 @@ class LaunchSignIn(
             }
             if (account.playerName.isBlank() || account.cachedPassword.isNullOrEmpty()) {
                 ActionRing.record("Launch of $label: nothing is kept to sign in to $provider with")
-                return@withLock auth.noAccount()
+                return@withLock auth.noAccount(signedInBefore = true)
             }
             try {
                 coroutineScope {
@@ -113,7 +119,7 @@ class LaunchSignIn(
         }
     }
 
-    private fun AuthProvider.noAccount() = SessionAnswer.NoAccount(id, displayName, licensed)
+    private fun AuthProvider.noAccount(signedInBefore: Boolean = false) = SessionAnswer.NoAccount(id, displayName, licensed, signedInBefore)
 
     /** Whose games of [provider] these are: who is signed in and was not kept, or the active account of the store. */
     private fun whoPlays(provider: String): SessionData? {

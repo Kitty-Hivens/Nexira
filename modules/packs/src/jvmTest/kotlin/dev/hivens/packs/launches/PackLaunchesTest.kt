@@ -5,8 +5,6 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
@@ -30,17 +28,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 
 /** Where the launch of a pack stands and what is said of it, over the states a launch reports. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,9 +45,8 @@ class PackLaunchesTest {
     private val states = MutableStateFlow<LaunchState>(LaunchState.Idle)
     private val events = MutableSharedFlow<LaunchLogEvent>()
     private val board = PostedNotices()
-    private var offline = false
     private val s = packStrings("en")
-    private val notices = LaunchNotices(iconOf = { null }, canPlayOffline = { offline }, strings = { s }, loaderName = { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(board) }
+    private val notices = LaunchNotices(iconOf = { null }, strings = { s }, loaderName = { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(board) }
 
     private fun TestScope.launches() = PackLaunches(states, events, notices, backgroundScope)
 
@@ -88,12 +80,10 @@ class PackLaunchesTest {
     }
 
     @Test
-    fun `Play with nobody signed in and no name leads to the sign-in`() = test {
+    fun `Play with nobody signed in leads to the sign-in`() = test {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack("a"))) }
         val actions = mockk<PackActions>()
-        val settings = mockk<ISettingsService>().also { every { it.getSettings() } returns SettingsData() }
-        launchPack("a", LaunchIdentity.Nobody, packs, actions, settings, { null }, notices, this)
-        withContext(Dispatchers.IO) { withTimeout(5.seconds) { while (board.posted.isEmpty()) delay(10) } }
+        launchPack("a", LaunchIdentity.Nobody, packs, actions, notices)
         assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID)), board.posted.single().actions.map { it.call })
         assertEquals(s.text("notifReasonNobody"), board.posted.single().body)
     }
@@ -114,7 +104,7 @@ class PackLaunchesTest {
         for (language in listOf("en", "ru", "de", "ja")) {
             val said = packStrings(language)
             val posted = PostedNotices()
-            val notices = LaunchNotices({ null }, { false }, { said }, { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(posted) }
+            val notices = LaunchNotices({ null }, { said }, { if (it == "unheard") "UnHeard Of" else it }).also { it.postOn(posted) }
             notices.failed(pack("a"), LaunchError.NoNatives(listOf("unheard", "other")))
             notices.failed(pack("a"), LaunchError.NoNatives())
 
@@ -126,7 +116,7 @@ class PackLaunchesTest {
     }
 
     @Test
-    fun `a failure stays with its pack and leads to the console, and one of a sign-in to the accounts and offline where there is a name`() = test {
+    fun `a failure stays with its pack and leads to the console, one of a sign-in to the accounts, and offline only where there was one`() = test {
         val launches = launches()
         states.value = LaunchState.Error(LaunchError.ExitCode(1))
         launches.follow(pack("a"))
@@ -137,13 +127,30 @@ class PackLaunchesTest {
         launches.follow(pack("a"))
         assertEquals(listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
 
-        offline = true
+        states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft", signedInBefore = true))
         launches.follow(pack("a"))
         assertEquals(
             listOf(NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID), NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
             board.posted.last().actions.map { it.call },
         )
         assertEquals(Severity.Critical, board.posted.last().severity)
+    }
+
+    @Test
+    fun `a sign-in this build does not have is named, and offers neither a sign-in nor offline`() {
+        for (language in listOf("en", "ru", "de", "ja")) {
+            val said = packStrings(language)
+            val posted = PostedNotices()
+            val notices = LaunchNotices({ null }, { said }, { it }).also { it.postOn(posted) }
+            notices.failed(pack("a"), LaunchError.NoSuchProvider("elyby"))
+            notices.failed(pack("a"), LaunchError.NoSuchProvider(null))
+
+            val (named, licence) = posted.posted.map { it.body.orEmpty() }
+            assertTrue("elyby" in named, "$language: $named")
+            assertEquals(said.text("notifReasonNoLicenceProvider"), licence, language)
+            assertFalse(licence == "notifReasonNoLicenceProvider", language)
+            assertEquals(listOf(NoticeCall(ConsoleKeys.SHOW_ID)), posted.posted.flatMap { p -> p.actions.map { it.call } }.distinct(), language)
+        }
     }
 
     @Test
@@ -203,7 +210,7 @@ class PackLaunchesTest {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns installed }
         val actions = mockk<PackActions>().also { every { it.launch(any(), any()) } returns true }
         val identity = LaunchIdentity.SignedIn(SessionData(playerName = "Alex"))
-        fun press() = launchPack("a", identity, packs, actions, mockk<ISettingsService>(), { null }, notices, backgroundScope)
+        fun press() = launchPack("a", identity, packs, actions, notices)
 
         press()
         press()

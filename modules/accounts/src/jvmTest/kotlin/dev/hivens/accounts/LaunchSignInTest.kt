@@ -199,9 +199,24 @@ class LaunchSignInTest {
     fun `nobody signed in, nothing to sign in with and no such provider are answers of their own`() {
         assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer())
         store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
-        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer())
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft", signedInBefore = true), opening().answer())
         assertEquals(SessionAnswer.NoProvider, runBlocking { signIn.open("elyby", "Some pack") })
         assertTrue(provider.asked.isEmpty())
+    }
+
+    /** What a game may be played offline by. */
+    @Test
+    fun `an account somebody signed in to before is known, and nobody is asked for it`() {
+        fun known(of: String?) = runBlocking { signIn.known(of) }
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), known("smartycraft"))
+        assertEquals(SessionAnswer.NoProvider, known("elyby"))
+
+        store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
+        assertEquals(SessionAnswer.Ready(stored.copy(cachedPassword = null)), known("smartycraft"))
+        assertTrue(provider.asked.isEmpty())
+
+        val byName = LaunchSignIn(store, AuthProviderRegistry(listOf(NameOnly())), SessionRenewals(registry) { NOW }, signedIn = { SessionStore.Signed(stored, it, kept = false) })
+        assertIs<SessionAnswer.NoAccount>(runBlocking { byName.known(NameOnly().id) }, "a name proves nothing")
     }
 
     @Test
@@ -255,7 +270,7 @@ class LaunchSignInTest {
 
         store.byProvider["smartycraft"] = stored.copy(cachedPassword = null)
         provider.checks += SessionCheck.IS_OVER
-        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft"), opening().answer(), "and with nothing to sign in with there is nobody")
+        assertEquals(SessionAnswer.NoAccount("smartycraft", "SmartyCraft", signedInBefore = true), opening().answer(), "and with nothing to sign in with there is nobody")
     }
 
     /** The check may take the way a game's own join takes, and a sign-in would end the session the game is played with. */

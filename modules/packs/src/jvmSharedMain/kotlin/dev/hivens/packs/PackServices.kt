@@ -1,8 +1,6 @@
 package dev.hivens.packs
 
-import dev.hivens.accounts.sessions.api.LaunchSessions
 import dev.hivens.catalogue.api.PackSources
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
@@ -159,12 +157,8 @@ internal fun declareServices(keys: ModuleKeys) {
     keys.service(ScopeLevel.App) { context ->
         val services = context.services
         val art = services.get<PackArtResolver>()
-        val settings = services.get<ISettingsService>()
         LaunchNotices(
             iconOf = { pack -> art.published(pack)?.iconUrl },
-            canPlayOffline = {
-                services.find<LaunchSessions>()?.let { it.byName && offlineName(it.identity, settings) != null } == true
-            },
             strings = { services.packStrings() },
             loaderName = services::loaderName,
         )

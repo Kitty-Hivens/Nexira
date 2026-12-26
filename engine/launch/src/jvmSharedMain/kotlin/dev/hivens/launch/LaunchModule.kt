@@ -161,6 +161,7 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     is LaunchError.ExitCode -> LaunchView.Failed("exit-code", code.toString())
     is LaunchError.Internal -> LaunchView.Failed("internal", message)
     is LaunchError.MissingAuthProvider -> LaunchView.Failed("missing-auth-provider", providerKey)
+    is LaunchError.NoSuchProvider -> LaunchView.Failed("no-such-provider", provider.orEmpty())
     is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")

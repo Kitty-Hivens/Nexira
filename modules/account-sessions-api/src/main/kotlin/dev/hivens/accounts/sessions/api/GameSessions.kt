@@ -18,6 +18,13 @@ interface GameSessions {
      * launched. Cancelling the call takes the question away.
      */
     suspend fun open(provider: String?, label: String): SessionAnswer
+
+    /**
+     * The account [open] would sign in, as it is kept, with nobody asked and nothing renewed. A game may be played offline
+     * by this alone: [SessionAnswer.Ready] says that a sign-in with the provider was confirmed before. A name is no such
+     * sign-in.
+     */
+    suspend fun known(provider: String?): SessionAnswer
 }
 
 /** What [GameSessions.open] came to. */
@@ -28,8 +35,14 @@ sealed interface SessionAnswer {
     /**
      * Nobody is signed in with [provider], or nothing is kept to sign them in again with. [name] is what the provider
      * calls itself, and [licence] whether an account there is a licence of the game, for whoever tells the person.
+     * [signedInBefore] is the second case: the account is here and [GameSessions.known] answers with it.
      */
-    data class NoAccount(val provider: String, val name: String = provider, val licence: Boolean = false) : SessionAnswer
+    data class NoAccount(
+        val provider: String,
+        val name: String = provider,
+        val licence: Boolean = false,
+        val signedInBefore: Boolean = false,
+    ) : SessionAnswer
 
     /** This build signs nobody in with it. */
     data object NoProvider : SessionAnswer

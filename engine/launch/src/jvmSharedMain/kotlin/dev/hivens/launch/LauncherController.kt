@@ -671,14 +671,14 @@ class LauncherController(
      * [preparePackLaunch] supplies the manifest resolve + pack auth + spawn
      * binding.
      *
-     * [currentSession] is who the launcher shows. A pack that needs an account is played as that account, asked for with
-     * [sessions], and this one names the player where the launch goes without.
+     * It is played as the account the pack needs, asked for with [sessions]. With [offline], or in offline mode, that
+     * account is not signed in and still has to be one that was: nobody plays offline without a confirmed sign-in.
      *
      * @return false when a launch was already under way and this one was refused.
      */
     fun launchPackInstance(
-        currentSession: SessionData,
         packInstance: PackInstance,
+        offline: Boolean = false,
     ) = launchInternal(
         label = packInstance.displayName,
         onAccepted = { _runningPackInstanceId.value = packInstance.id },
@@ -690,7 +690,7 @@ class LauncherController(
             // all when cachedManifest is populated.
             emit(LaunchLogEvent.TargetServer(packInstance.displayName, offline = false))
         },
-        prepare = { attempt -> preparePackLaunch(attempt, currentSession, packInstance) },
+        prepare = { attempt -> preparePackLaunch(attempt, packInstance, offline) },
     )
 
     /**
@@ -709,8 +709,8 @@ class LauncherController(
      */
     private suspend fun preparePackLaunch(
         attempt: Attempt,
-        currentSession: SessionData,
         packInstance: PackInstance,
+        askedOffline: Boolean,
     ): Prepared {
         // Before anything reads the instance. The launch controls already say this and
         // do not offer Play, so this is the refusal for a launch that arrives some other
@@ -722,6 +722,7 @@ class LauncherController(
         }
 
         val settings = settingsService.getSettings()
+        val offline = settings.isOfflineMode || askedOffline
 
         // 1. Resolve the manifest snapshot. Stored on the instance after
         // install; one-shot fetch + write-back covers instances that predate
@@ -785,7 +786,7 @@ class LauncherController(
         // skipped is still what is on disk. That reads here exactly like tampering,
         // and the launch would go on with no token and no word about why, over files
         // the launcher can simply fetch. So it fetches them and asks again.
-        val verdict = if (serverBound && !firstLook.verified && !settings.isOfflineMode) {
+        val verdict = if (serverBound && !firstLook.verified && !offline) {
             catchUpWithPack(attempt, clientDir, refreshedInstance, firstLook)
         } else {
             firstLook
@@ -807,34 +808,26 @@ class LauncherController(
             emit(LaunchLogEvent.ForeignContentRemoved(verdict.removed))
         }
 
-        var session = currentSession
+        val session: SessionData
         // Of the provider the session was opened by and no other, since they say where its token is presented.
         var terms = GameTerms()
-        if (!serverBound) {
-            // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
-            // game runs and not who may play it. No other session goes to such a launch. The guards above are
-            // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
-            // scoped to one server.
-            attempt.setStage(PrepareStage.AUTH, 0.4f)
-            val licensed = openSession(attempt, provider, currentSession, refreshedInstance, bound = false) ?: return Prepared.Bail
-            if (settings.isOfflineMode && !licensed.session.offline) {
-                session = licensed.session.toOffline()
-                emit(LaunchLogEvent.OfflineSkipAuth)
-            } else {
-                session = licensed.session
-                terms = licensed.terms
-            }
-        } else if (settings.isOfflineMode || !verdict.verified) {
+        if (offline || !verdict.verified) {
+            // Offline mode says how the game runs and not who may play it, and a pack nothing vouches for gets no token.
+            // Either way the account the pack needs has to be one somebody signed in to.
+            val known = accountOf(attempt, provider, refreshedInstance) ?: return Prepared.Bail
             if (verdict.verified) {
                 emit(LaunchLogEvent.OfflineSkipAuth)
             } else {
                 ActionRing.record("Pack launch ${refreshedInstance.displayName}: unverified instance, launching without a token")
                 emit(LaunchLogEvent.InstanceUnverified)
             }
-            session = session.toOffline()
+            session = known.toOffline()
         } else {
+            // A pack that names nobody wants the player's own licence. No other session goes to such a launch. The guards
+            // above are armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is
+            // not scoped to one server.
             attempt.setStage(PrepareStage.AUTH, 0.4f)
-            val opened = openSession(attempt, provider, currentSession, refreshedInstance, bound = true) ?: return Prepared.Bail
+            val opened = openSession(attempt, provider, refreshedInstance, bound = serverBound) ?: return Prepared.Bail
             session = opened.session
             terms = opened.terms
         }
@@ -1125,32 +1118,45 @@ class LauncherController(
      * that could not reach it is an offline one, and saying so up front beats a client that looks online until the server
      * refuses the join. Null once the launch has ended here.
      */
-    private suspend fun openSession(attempt: Attempt, provider: String?, shown: SessionData, instance: PackInstance, bound: Boolean): SessionAnswer.Ready? =
+    private suspend fun openSession(attempt: Attempt, provider: String?, instance: PackInstance, bound: Boolean): SessionAnswer.Ready? =
         when (val answer = sessions()?.open(provider, instance.displayName) ?: SessionAnswer.NoProvider) {
             is SessionAnswer.Ready -> {
                 if (bound) emit(LaunchLogEvent.AuthSucceeded(answer.session.uuid))
                 answer
-            }
-            SessionAnswer.NoProvider -> {
-                emit(if (bound) LaunchLogEvent.OfflineSkipAuth else LaunchLogEvent.UnboundOffline)
-                SessionAnswer.Ready(shown.toOffline())
             }
             is SessionAnswer.Failed -> {
                 emit(LaunchLogEvent.AuthFailed(answer.message, answer.cause))
                 emit(LaunchLogEvent.OfflineSkipAuth)
                 SessionAnswer.Ready(offlineAs(answer.name))
             }
+            else -> refused(attempt, provider, instance, answer)
+        }
+
+    /** The account [instance] needs as it is kept, for a game that gets no token. Null once the launch has ended here. */
+    private suspend fun accountOf(attempt: Attempt, provider: String?, instance: PackInstance): SessionData? =
+        when (val answer = sessions()?.known(provider) ?: SessionAnswer.NoProvider) {
+            is SessionAnswer.Ready -> answer.session
+            else -> refused(attempt, provider, instance, answer)
+        }
+
+    /** Ends the launch of [instance], which nobody plays, by [answer]. */
+    private fun refused(attempt: Attempt, provider: String?, instance: PackInstance, answer: SessionAnswer): Nothing? {
+        when (answer) {
             is SessionAnswer.NoAccount -> {
                 ActionRing.record("Pack launch ${instance.displayName}: needs an account of ${answer.provider}, none is signed in")
-                attempt.fail(LaunchError.MissingAuthProvider(answer.provider, answer.name, answer.licence))
-                null
+                attempt.fail(LaunchError.MissingAuthProvider(answer.provider, answer.name, answer.licence, answer.signedInBefore))
             }
             SessionAnswer.GivenUp -> {
                 ActionRing.record("Pack launch ${instance.displayName}: given up at the second factor")
                 attempt.giveUp()
-                null
+            }
+            else -> {
+                ActionRing.record("Pack launch ${instance.displayName}: this build signs nobody in with ${provider ?: "a licence"}")
+                attempt.fail(LaunchError.NoSuchProvider(provider))
             }
         }
+        return null
+    }
 
     private fun SessionData.toOffline(): SessionData = if (offline) this else offlineAs(playerName)
 

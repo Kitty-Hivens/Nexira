@@ -97,6 +97,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A pack, or a retired SmartyCraft client, that holds a read-only file is deleted whole on Windows.
 - An update of a mirror pack no longer guesses that a file it knows nothing of is on.
 - A pack that names a sign-in and brings no mods gets its session. Its empty list of mods read as a pack nothing is known of, so the game started signed out and no repair could help. Whatever a loader would read from `mods/` of such a pack is not of the pack, as with any other.
+- **A game is played offline only by an account that was signed in to before, with the provider the pack needs** (`GameSessions.known`). In offline mode a server's pack started for whoever was signed in anywhere, and a pack whose sign-in the build does not have started offline under the name the launcher showed. The second is refused now and names what is missing (`LaunchError.NoSuchProvider`).
+- "Play offline" stands on the notice of a launch whose account wants its sign-in again. It asked for a provider that signs in by a name, which no build has. Playing under a name alone is gone from `LaunchSessions` and from the launch button.
 - The notice that a pack could not be checked, or that a session was not renewed, is taken back by the next launch of that pack. It stood beside a game that had neither fault.
 - Updating the content of a pack names every file with its versions before it starts.
 

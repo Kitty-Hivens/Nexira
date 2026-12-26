@@ -15,10 +15,7 @@ import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackArchive
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.PackKeys
-import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LaunchState
 import dev.hivens.packs.update.PackUpdateStatusHub
 import dev.hivens.packs.api.PackUpdateView
@@ -39,10 +36,8 @@ import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("PackActions")
@@ -61,8 +56,8 @@ interface PackActions {
     /** Every install there is, running or finished and not yet dismissed, by its key. */
     val installs: StateFlow<Map<String, InstallSnapshot>>
 
-    /** Starts [pack]'s game as [session]. False when the launcher refused, another launch being under way. */
-    fun launch(session: SessionData, pack: PackInstance): Boolean
+    /** Starts [pack]'s game, with no sign-in for it where [offline]. False when the launcher refused, another launch being under way. */
+    fun launch(pack: PackInstance, offline: Boolean = false): Boolean
 
     /** Asks the game of the pack [packId] to end. */
     fun stop(packId: String)
@@ -138,8 +133,8 @@ class LauncherPackActions(
 
     override val installs: StateFlow<Map<String, InstallSnapshot>> get() = installService.installs
 
-    override fun launch(session: SessionData, pack: PackInstance): Boolean {
-        val started = controller.launchPackInstance(session, pack)
+    override fun launch(pack: PackInstance, offline: Boolean): Boolean {
+        val started = controller.launchPackInstance(pack, offline)
         if (started) launched(pack)
         return started
     }
@@ -292,33 +287,20 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
     }
 
 /**
- * Starts the game of the pack [packId] as [identity] says, or as the offline name the
- * person chose when nobody is signed in, the way Play on a pack always did. Where no
- * accounts module is brought in, nobody is ever signed in. The
- * offline name is read at the press rather than taken from whatever was drawn, since
- * what the game runs as cannot lag behind the settings. With no identity at all
- * nothing starts, and a notice leads to the sign-in. A pack that is not
- * installed fails the way any launch does: logged and told to the person.
+ * Starts the game of the pack [packId]. With nobody signed in nothing starts, and a
+ * notice leads to the sign-in. Where no accounts module is brought in, nobody is ever
+ * signed in. A pack that is not installed fails the way any launch does: logged and
+ * told to the person.
  *
  * Pressed while the startup sign-in is still finding out who the launcher is, the
  * launch is refused, as the launcher's own Play control refuses it while it reads
- * "signing in". Started at once it ran under the offline name in front of a stored
- * account a moment from signing in. A launch is not kept waiting either: nothing
+ * "signing in". A launch is not kept waiting either: nothing
  * would show that one is pending, and a sign-in that never settles would hold it
  * for good.
  *
  * A launch that starts takes back the notice that this pack was not installed.
  */
-internal fun launchPack(
-    packId: String,
-    identity: LaunchIdentity,
-    packs: PackRepository,
-    actions: PackActions,
-    settings: ISettingsService,
-    named: (String) -> SessionData?,
-    notices: LaunchNotices,
-    scope: CoroutineScope,
-) {
+internal fun launchPack(packId: String, identity: LaunchIdentity, packs: PackRepository, actions: PackActions, notices: LaunchNotices) {
     val pack = packs.observe().value.firstOrNull { it.id == packId }
     if (pack == null) {
         log.error("Asked to launch pack {}, which is not installed", packId)
@@ -326,42 +308,9 @@ internal fun launchPack(
         return
     }
     when (identity) {
-        is LaunchIdentity.SignedIn -> {
-            if (actions.launch(identity.session, pack)) notices.found(packId)
-        }
+        is LaunchIdentity.SignedIn -> if (actions.launch(pack)) notices.found(packId)
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
-        LaunchIdentity.Nobody -> scope.launch {
-            val name = withContext(Dispatchers.IO) { settings.getSettings().offlinePlayerName }
-            val played = name?.takeIf { it.isNotBlank() }?.let(named)
-            if (played == null) {
-                notices.nobody(pack)
-                return@launch
-            }
-            if (actions.launch(played, pack)) notices.found(packId)
-        }
-    }
-}
-
-/** The name a pack is played under without an account: the one the person chose, or the signed in account's. */
-internal fun offlineName(identity: LaunchIdentity, settings: ISettingsService): String? =
-    listOf(settings.getSettings().offlinePlayerName, (identity as? LaunchIdentity.SignedIn)?.session?.playerName).firstOrNull { !it.isNullOrBlank() }
-
-/** Starts the game of the pack [packId] as [PackKeys.PlayOffline] says. */
-internal fun playOffline(
-    packId: String,
-    identity: LaunchIdentity,
-    packs: PackRepository,
-    actions: PackActions,
-    settings: ISettingsService,
-    named: (String) -> SessionData?,
-    scope: CoroutineScope,
-) {
-    val pack = installed(packId, packs) ?: return
-    scope.launch {
-        val name = withContext(Dispatchers.IO) { offlineName(identity, settings) }
-        val played = name?.let(named)
-        if (played == null) log.info("Not launching pack {} offline: there is no name to play under", packId)
-        else actions.launch(played, pack)
+        LaunchIdentity.Nobody -> notices.nobody(pack)
     }
 }
 
