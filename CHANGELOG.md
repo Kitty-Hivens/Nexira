@@ -127,6 +127,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The activity pill names the largest work and not the one that began last.
 - The right panel of a phone goes all the way in or out after a drag.
 - A notice on a phone stands clear of the system's bars. The first line of it lay under the clock.
+- The files and the log of a pack have the room of its banner. The header folded only under a list that scrolls, so on a large screen these two kept less than half of the page. A sign at the end of the sections folds and opens it in any of them, and each keeps what was asked of it.
 - A pack that holds nothing yet says so. It answered as a search that found nothing.
 - Detaching a pack says what becomes of the sign-in. Every pack was told that it loses the one to its server, though only a pack bound to a server has one to lose, and that such a copy then needs a licence was not told at all.
 - The wardrobe does not offer to put on the skin or the cape that is worn already. Its button says so and takes no press.

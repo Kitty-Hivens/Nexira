@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +46,9 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.IconKey
+import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
@@ -63,7 +68,9 @@ internal val StageKind = WidgetKind("pack.page.stage")
  * The style the page has unless another is chosen.
  *
  * The pack's picture across the window with its name on it, its launch and its facts under that ([PackHeader]), and the
- * sections on one plane from edge to edge. A section that scrolls folds the picture into a strip first ([HeaderFold]).
+ * sections on one plane from edge to edge. A section that scrolls folds the picture into a strip first ([HeaderFold]). The
+ * files and the log are worked in and not looked through, so they have it folded from the start. The sign at the end of the
+ * sections folds and opens it, and what was asked of a section stands for it as long as the page is there.
  */
 @Widget(id = "pack.page.stage", enter = "none", removable = false)
 @Composable
@@ -76,7 +83,14 @@ fun PackPageStageWidget() {
     val fold = remember(pack.id) { HeaderFold() }
     val unfolding = Motion.pageSwap
     val scope = rememberCoroutineScope()
-    val unfold: () -> Unit = { val _ = scope.launch { fold.open(unfolding.of()) } }
+    var asked by rememberSaveable(pack.id) { mutableStateOf(emptyMap<String, Boolean>()) }
+    val folded = asked[page.shown] ?: (page.shown in WORKED_IN)
+    fold.held = folded
+    val turn: (Boolean) -> Unit = { away ->
+        asked = asked + (page.shown to away)
+        val _ = scope.launch { if (away) fold.fold(unfolding.of()) else fold.open(unfolding.of()) }
+    }
+    val unfold: () -> Unit = { turn(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LOW_WINDOW
         val narrow = maxWidth < NARROW
@@ -85,9 +99,8 @@ fun PackPageStageWidget() {
         val alone = !low && launchAlone(maxWidth)
         val tall = if (low) FOLDED_HEADER else (maxHeight * if (short) 0.36f else 0.42f).coerceIn(170.dp, 620.dp)
         fold.range = with(LocalDensity.current) { (tall - FOLDED_HEADER).toPx() }
-        // A section shorter than the page has nothing to scroll the header back open with. The log scrolls by itself, and
-        // on a phone the open header left it a few lines. A press on the strip opens it.
-        LaunchedEffect(page.shown, narrow) { if (narrow && page.shown == PackSection.Logs.name) fold.fold(unfolding.of()) else fold.open(unfolding.of()) }
+        // A section shorter than the page has nothing to scroll the header back open with, so each begins as it is to stand.
+        LaunchedEffect(page.shown, tall) { if (folded) fold.fold(unfolding.of()) else fold.open(unfolding.of()) }
         Column(Modifier.fillMaxSize().unfoldsByWheel(fold, unfold).nestedScroll(fold)) {
             PackHeader(
                 pack = pack,
@@ -103,7 +116,19 @@ fun PackPageStageWidget() {
             // The page may stand on a picture somebody chose, and no ink reads on one the theme has never seen.
             NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxSize(), shape = RectangleShape) {
                 Column {
-                    SectionBar(page, small = narrow || short)
+                    Box(Modifier.fillMaxWidth()) {
+                        SectionBar(page, small = narrow || short)
+                        // A phone has no room for it beside the names. There a press on the strip opens the header.
+                        if (!narrow && !low) {
+                            val away = fold.share > 0.5f
+                            NxIconButton(
+                                if (away) NxIcon.ExpandMore else NxIcon.ExpandLess,
+                                strings(PackPageModule.ID).text(if (away) "packHeaderUnfold" else "packHeaderFold"),
+                                onClick = { turn(!away) },
+                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = edge),
+                            )
+                        }
+                    }
                     Box(Modifier.fillMaxSize().padding(horizontal = edge)) { registry[PackPageWidgets.Section]?.Render(PackPageWidgets.instance(PackPageWidgets.Section)) }
                 }
             }
@@ -141,6 +166,9 @@ private fun SectionBar(page: PackPageView, small: Boolean) {
         }
     }
 }
+
+/** The sections that are worked in, which take the room of the picture. */
+private val WORKED_IN = setOf(PackSection.Files.name, PackSection.Logs.name)
 
 /** Below this height the header is a strip with the launch in it, and the rest of the window is the section's. */
 private val LOW_WINDOW = 480.dp

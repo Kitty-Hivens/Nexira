@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +28,9 @@ internal class HeaderFold : NestedScrollConnection {
     /** How many pixels there are to fold. */
     var range by mutableFloatStateOf(0f)
 
+    /** Whether it stands folded until it is asked for, whatever scrolls under it. */
+    var held by mutableStateOf(false)
+
     /** How many of them are folded. A window made smaller leaves fewer than were taken. */
     val pixels: Float get() = by.coerceIn(0f, range)
 
@@ -42,7 +46,7 @@ internal class HeaderFold : NestedScrollConnection {
         }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (available.y > 0f) take(available.y) else Offset.Zero
+        if (available.y > 0f && !held) take(available.y) else Offset.Zero
 
     private var opening: Job? = null
 
@@ -55,7 +59,7 @@ internal class HeaderFold : NestedScrollConnection {
         }
     }
 
-    /** Folds the header, for a section that takes its scrolling itself and tells the page nothing of it. */
+    /** Folds the header, for a section that has nothing to scroll it with or takes its scrolling itself. */
     suspend fun fold(spec: AnimationSpec<Float>) {
         opening?.cancel()
         animate(pixels, range, animationSpec = spec) { value, _ -> by = value }
@@ -76,7 +80,7 @@ internal fun Modifier.unfoldsByWheel(fold: HeaderFold, open: () -> Unit): Modifi
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent()
-            if (event.type != PointerEventType.Scroll || fold.pixels == 0f) continue
+            if (event.type != PointerEventType.Scroll || fold.pixels == 0f || fold.held) continue
             val turn = event.changes.first()
             if (!turn.isConsumed && turn.scrollDelta.y < 0f) {
                 turn.consume()

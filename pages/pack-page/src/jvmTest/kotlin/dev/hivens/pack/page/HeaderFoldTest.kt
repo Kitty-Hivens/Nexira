@@ -50,6 +50,17 @@ class HeaderFoldTest {
     }
 
     @Test
+    fun `one that is held stays folded over a list at its top, until it is let go`() {
+        val fold = HeaderFold().apply { range = 100f }
+        fold.before(-100f)
+        fold.held = true
+        assertEquals(0f, fold.after(30f))
+        assertEquals(1f, fold.share)
+        fold.held = false
+        assertEquals(30f, fold.after(30f))
+    }
+
+    @Test
     fun `scrolling up is the list's until it is at its top`() {
         val fold = HeaderFold().apply { range = 100f }
         fold.before(-100f)
