@@ -87,8 +87,9 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
 
     /**
      * The ids the jars nested one level inside [zip] provide: Fabric's
-     * `META-INF/jars/` and Forge's `META-INF/jarjar/`. A nested jar that cannot be
-     * read provides nothing rather than failing the archive around it.
+     * `META-INF/jars/` and Forge's `META-INF/jarjar/`. Of every manifest a nested jar
+     * carries, since one built for several loaders has an id of its own in each. One that
+     * cannot be read provides nothing rather than failing the archive around it.
      */
     private fun nestedProvides(zip: SharedZip): List<ProvidedMod> =
         zip.entryNames()
@@ -98,7 +99,7 @@ internal class ArchiveReader(private val icons: (ByteArray) -> ByteArray?) {
                 try {
                     val bytes = zip.readEntry(name) ?: return@flatMap emptyList()
                     val inner = readEntries(bytes, LOADER_OF.keys + JAR_MANIFEST)
-                    identities(manifests(inner::get)) { inner[JAR_MANIFEST]?.let(::implementationVersion) }.firstOrNull()?.first.orEmpty()
+                    identities(manifests(inner::get)) { inner[JAR_MANIFEST]?.let(::implementationVersion) }.flatMap { it.first }
                 } catch (e: Exception) {
                     log.debug("nested jar {} unreadable: {}", name, e.message)
                     emptyList()

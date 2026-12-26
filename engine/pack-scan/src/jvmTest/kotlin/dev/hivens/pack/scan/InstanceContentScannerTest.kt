@@ -296,6 +296,23 @@ class InstanceContentScannerTest {
     }
 
     @Test
+    fun `a nested jar built for several loaders provides its name for each`() = runBlocking {
+        val common = jarBytes(mapOf(
+            "META-INF/neoforge.mods.toml" to "[[mods]]\nmodId=\"touch_common\"\nversion=\"0.3.2\"\n".toByteArray(),
+            "fabric.mod.json" to """{"id":"touch-common","version":"0.3.2"}""".toByteArray(),
+        ))
+        zip(dir.resolve("mods/touch.jar"), mapOf(
+            "fabric.mod.json" to """{"id":"touch","version":"0.3.2","depends":{"touch-common":"0.3.2"}}""".toByteArray(),
+            "META-INF/jars/touch-common.jar" to common,
+        ))
+
+        val items = InstanceContentScanner().scan(dir)
+
+        assertEquals(setOf("touch", "touch_common", "touch-common"), items.single().provides.map { it.id }.toSet())
+        assertTrue(dependencyIssues(items, listOf("fabric")).isEmpty(), "what the mod brings itself is not missing")
+    }
+
+    @Test
     fun `a multi-loader jar provides every name and keeps each loader's requirements apart`() = runBlocking {
         zip(dir.resolve("mods/both.jar"), mapOf(
             "META-INF/neoforge.mods.toml" to "[[mods]]\nmodId=\"both_mod\"\nversion=\"1.0\"\n[[dependencies.both_mod]]\nmodId=\"kotlinforforge\"\ntype=\"required\"\n".toByteArray(),
