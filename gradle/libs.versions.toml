@@ -189,7 +189,7 @@ lwjgl             = "3.4.3"
 # the copy that RUNS is always the one Compose supplies. Two copies of Skia in one
 # process is a crash with no useful stack, and skinema is pinned the same way for the
 # same reason. Raise it when Compose does, never on its own.
-skiko             = "0.156.1"
+skiko             = "0.158.0"
 
 # ── Test ─────────────────────────────────────────────────────────────────────
 # One version for the whole platform: JUnit 6 merged the Jupiter 5.x and Platform
