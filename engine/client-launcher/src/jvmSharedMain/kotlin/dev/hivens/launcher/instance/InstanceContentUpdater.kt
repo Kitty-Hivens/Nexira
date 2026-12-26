@@ -19,6 +19,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.launcher.content.ModUpdateChannel
+import dev.hivens.launcher.content.comparePublished
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -249,7 +250,7 @@ class InstanceContentUpdater(
             // An update older than the pin would leave the file behind it, and the
             // row would ask for one build while the chip offered another.
             val offered = found[ref]
-            if (offered == null || offered.datePublished < pin.pinned.datePublished) found[ref] = pin.update
+            if (offered == null || comparePublished(offered.datePublished, pin.pinned.datePublished) < 0) found[ref] = pin.update
         }
         // Only a complete answer is worth remembering. A partial one is handed back
         // for what it has and asked again next time, and so is one a kind of content
@@ -300,7 +301,7 @@ class InstanceContentUpdater(
                 if (!isBehind(depVersion, pinned)) continue
                 val ref = ContentRef(depItem.kind, depItem.fileName)
                 val held = out[ref]
-                if (held != null && held.pinned.datePublished >= pinned.datePublished) continue
+                if (held != null && comparePublished(held.pinned.datePublished, pinned.datePublished) >= 0) continue
                 val swap = pinned.swapFor(ref, depItem.version) ?: continue
                 out[ref] = PinBehind(item.displayName, ContentRef(item.kind, item.fileName), pinned, swap)
             }

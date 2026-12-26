@@ -3,6 +3,7 @@ package dev.hivens.launcher.instance
 import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.launcher.content.ModUpdateChannel
 import dev.hivens.pack.content.ContentKind
 
@@ -97,10 +98,5 @@ fun chooseBuild(
             (mcVersion.isBlank() || mcVersion in v.gameVersions) &&
             v.placementIn(runs) is Placement.Into
     }
-    for (channels in channel.rungs) {
-        fitting.filter { v -> channels.any { it.wire.equals(v.versionType, ignoreCase = true) } }
-            .maxByOrNull { it.datePublished }
-            ?.let { return it }
-    }
-    return null
+    return channel.newestOf(fitting, { VersionChannel.of(it.versionType, it.versionNumber) }, { it.datePublished })
 }

@@ -15,5 +15,9 @@ import dev.hivens.catalogue.api.VersionChannel
 enum class ModUpdateChannel(val rungs: List<Set<VersionChannel>>) {
     Release(listOf(setOf(VersionChannel.Release), setOf(VersionChannel.Beta), setOf(VersionChannel.Alpha))),
     Beta(listOf(setOf(VersionChannel.Release, VersionChannel.Beta), setOf(VersionChannel.Alpha))),
-    Alpha(listOf(setOf(VersionChannel.Release, VersionChannel.Beta, VersionChannel.Alpha))),
+    Alpha(listOf(setOf(VersionChannel.Release, VersionChannel.Beta, VersionChannel.Alpha)));
+
+    /** The newest of [builds] on the first rung that has any, the first listed of those published at one moment. */
+    internal fun <B> newestOf(builds: List<B>, channel: (B) -> VersionChannel, published: (B) -> String): B? =
+        rungs.firstNotNullOfOrNull { rung -> builds.filter { channel(it) in rung }.maxWithOrNull(compareBy { publishedAt(published(it)) }) }
 }

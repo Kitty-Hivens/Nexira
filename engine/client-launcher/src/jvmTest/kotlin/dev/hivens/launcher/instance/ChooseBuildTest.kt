@@ -32,6 +32,15 @@ class ChooseBuildTest {
     }
 
     @Test
+    fun `the newest is told by the moment, and a build with no readable date is the last`() {
+        val whole = build("whole", "2026-01-01T10:00:00Z", listOf("neoforge"))
+        val half = build("half", "2026-01-01T10:00:00.5Z", listOf("neoforge"))
+        val undated = build("undated", "soon", listOf("neoforge"))
+
+        assertEquals("half", chooseBuild(listOf(undated, whole, half), "1.21.1", listOf("neoforge"))?.id)
+    }
+
+    @Test
     fun `a release is taken over a newer beta, and a beta when there is no release`() {
         val release = build("release", "2025-01-01T00:00:00Z", listOf("neoforge"))
         val beta = build("beta", "2026-01-01T00:00:00Z", listOf("neoforge"), type = "beta")

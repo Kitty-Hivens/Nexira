@@ -58,7 +58,7 @@ class ModUpdatesTest {
 
     @Test
     fun `an answer that is the installed file is not an update`() {
-        val current = version("1.0", "2026-01-01", sha1 = "aaaa")
+        val current = version("1.0", "2026-01-01T00:00:00Z", sha1 = "aaaa")
         assertNull(
             updateFrom(ref, installedSha1 = "aaaa", installedVersion = "1.0", candidates = listOf(current)),
             "the endpoint answers with the newest MATCHING version, which for a current file is itself",
@@ -67,7 +67,7 @@ class ModUpdatesTest {
 
     @Test
     fun `a differing hash is the update, and it carries what to download`() {
-        val next = version("1.1", "2026-02-01", sha1 = "bbbb", fileName = "mod-1.1.jar")
+        val next = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb", fileName = "mod-1.1.jar")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(next))
         assertNotNull(update)
         update!!
@@ -81,14 +81,14 @@ class ModUpdatesTest {
 
     @Test
     fun `hash comparison ignores case`() {
-        val current = version("1.0", "2026-01-01", sha1 = "AAAA")
+        val current = version("1.0", "2026-01-01T00:00:00Z", sha1 = "AAAA")
         assertNull(updateFrom(ref, "aaaa", "1.0", listOf(current)))
     }
 
     @Test
     fun `the newest by publish date wins, whatever order they arrive in`() {
-        val older = version("1.1", "2026-02-01", sha1 = "bbbb")
-        val newer = version("1.2", "2026-03-01", sha1 = "cccc")
+        val older = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
+        val newer = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(newer, older))!!
         assertEquals("1.2", update.versionNumber)
         val reordered = updateFrom(ref, "aaaa", "1.0", listOf(older, newer))!!
@@ -97,8 +97,8 @@ class ModUpdatesTest {
 
     @Test
     fun `a version carrying no file is skipped rather than crashing the check`() {
-        val empty = version("1.3", "2026-04-01", sha1 = "cccc").copy(files = emptyList())
-        val good = version("1.1", "2026-02-01", sha1 = "bbbb")
+        val empty = version("1.3", "2026-04-01T00:00:00Z", sha1 = "cccc").copy(files = emptyList())
+        val good = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(empty, good))!!
         assertEquals("1.1", update.versionNumber, "one malformed project must not cost the others their answer")
         assertNull(updateFrom(ref, "aaaa", "1.0", listOf(empty)))
@@ -115,29 +115,41 @@ class ModUpdatesTest {
     fun `a release older than the installed beta is not an update`() {
         // Exactly the Iris case: 1.8.14-beta.1 installed, and the release channel
         // answers with 1.8.12 from a year earlier. Different hash, older build.
-        val older = version("1.8.12", "2025-06-17", sha1 = "bbbb")
+        val older = version("1.8.12", "2025-06-17T00:00:00Z", sha1 = "bbbb")
         assertNull(
-            updateFrom(ref, "aaaa", "1.8.14-beta.1", listOf(older), installedPublishedAt = "2026-06-13"),
+            updateFrom(ref, "aaaa", "1.8.14-beta.1", listOf(older), installedPublishedAt = "2026-06-13T00:00:00Z"),
             "asking the release channel about a beta must not offer a rollback as an upgrade",
         )
     }
 
     @Test
     fun `a build published the same instant is not an update either`() {
-        val same = version("1.1", "2026-02-01", sha1 = "bbbb")
-        assertNull(updateFrom(ref, "aaaa", "1.1", listOf(same), installedPublishedAt = "2026-02-01"))
+        val same = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
+        assertNull(updateFrom(ref, "aaaa", "1.1", listOf(same), installedPublishedAt = "2026-02-01T00:00:00Z"))
+    }
+
+    @Test
+    fun `builds are told apart by the moment and not by the text of the date`() {
+        // As text the whole second sorts above the half after it.
+        val half = version("1.2", "2026-02-01T10:00:00.5Z", sha1 = "cccc")
+        val whole = version("1.1", "2026-02-01T10:00:00Z", sha1 = "bbbb")
+
+        assertEquals("1.2", updateFrom(ref, "aaaa", "1.0", listOf(whole, half))?.versionNumber)
+        assertEquals("1.2", updateFrom(ref, "bbbb", "1.1", listOf(half), installedPublishedAt = whole.datePublished)?.versionNumber)
+        assertTrue(isBehind(whole, half))
+        assertFalse(isBehind(half, whole))
     }
 
     @Test
     fun `a genuinely newer build still comes through`() {
-        val newer = version("1.2", "2026-03-01", sha1 = "cccc")
-        val update = updateFrom(ref, "aaaa", "1.1", listOf(newer), installedPublishedAt = "2026-02-01")!!
+        val newer = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
+        val update = updateFrom(ref, "aaaa", "1.1", listOf(newer), installedPublishedAt = "2026-02-01T00:00:00Z")!!
         assertEquals("1.2", update.versionNumber)
     }
 
     @Test
     fun `a file the source cannot date falls back to the hash`() {
-        val other = version("1.2", "2026-03-01", sha1 = "cccc")
+        val other = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
         val update = updateFrom(ref, "aaaa", "1.1", listOf(other), installedPublishedAt = null)!!
         assertEquals("1.2", update.versionNumber, "no date to compare means the hash decides, as before")
     }
@@ -169,7 +181,7 @@ class ModUpdatesTest {
         BuildDependency(kind, projectId = project, buildId = buildId)
 
     private fun withDeps(vararg deps: BuildDependency) =
-        version("1.0", "2026-01-01", sha1 = "aaaa").copy(dependencies = deps.toList())
+        version("1.0", "2026-01-01T00:00:00Z", sha1 = "aaaa").copy(dependencies = deps.toList())
 
     @Test
     fun `required dependencies are what gets fetched`() {
@@ -305,16 +317,16 @@ class ModUpdatesTest {
 
     @Test
     fun `an installed build is behind a pin only when it is older`() {
-        val pinned = version("2.0", "2026-03-01", sha1 = "b")
-        assertTrue(isBehind(version("1.0", "2026-01-01", sha1 = "a"), pinned))
-        assertFalse(isBehind(version("2.0", "2026-03-01", sha1 = "b"), pinned), "the pinned build itself")
-        assertFalse(isBehind(version("3.0", "2026-05-01", sha1 = "c"), pinned), "newer stays, stepping back would break whatever needed it")
+        val pinned = version("2.0", "2026-03-01T00:00:00Z", sha1 = "b")
+        assertTrue(isBehind(version("1.0", "2026-01-01T00:00:00Z", sha1 = "a"), pinned))
+        assertFalse(isBehind(version("2.0", "2026-03-01T00:00:00Z", sha1 = "b"), pinned), "the pinned build itself")
+        assertFalse(isBehind(version("3.0", "2026-05-01T00:00:00Z", sha1 = "c"), pinned), "newer stays, stepping back would break whatever needed it")
     }
 
     @Test
     fun `an update and a picked build carry when they were published`() {
-        val newer = version("2.0", "2026-03-01", sha1 = "bbbb")
-        assertEquals("2026-03-01", updateFrom(ref, "aaaa", "1.0", listOf(newer))?.datePublished)
-        assertEquals("2026-03-01", newer.swapFor(ref, "1.0")?.datePublished)
+        val newer = version("2.0", "2026-03-01T00:00:00Z", sha1 = "bbbb")
+        assertEquals("2026-03-01T00:00:00Z", updateFrom(ref, "aaaa", "1.0", listOf(newer))?.datePublished)
+        assertEquals("2026-03-01T00:00:00Z", newer.swapFor(ref, "1.0")?.datePublished)
     }
 }

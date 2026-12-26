@@ -6,6 +6,7 @@ import dev.hivens.catalogue.api.BuildDependency
 import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.launcher.content.ModUpdateChannel
+import dev.hivens.launcher.content.comparePublished
 
 /** An available newer file for something already installed. */
 data class ModUpdate(
@@ -58,12 +59,11 @@ fun updateFrom(
 ): ModUpdate? {
     val newest = candidates
         .filter { it.installable != null }
-        .maxByOrNull { it.datePublished }
+        .maxWithOrNull { a, b -> comparePublished(a.datePublished, b.datePublished) }
         ?: return null
     val file = newest.installable ?: return null
     if (file.sha1.equals(installedSha1, ignoreCase = true)) return null
-    // ISO-8601 in UTC, so lexicographic order is chronological order.
-    if (installedPublishedAt != null && newest.datePublished <= installedPublishedAt) return null
+    if (installedPublishedAt != null && comparePublished(newest.datePublished, installedPublishedAt) <= 0) return null
     return ModUpdate(
         ref              = ref,
         installedVersion = installedVersion,
@@ -159,7 +159,6 @@ fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependenc
  * Whether [installed] is an older build than [pinned], the one a dependent was
  * made against. Newer is left alone: a mod built against 4.0 runs on 4.1, and
  * stepping a dependency backwards would break whatever else needed the newer one.
- * ISO-8601 in UTC, so lexicographic order is chronological order.
  */
 fun isBehind(installed: ProjectBuild, pinned: ProjectBuild): Boolean =
-    installed.id != pinned.id && installed.datePublished < pinned.datePublished
+    installed.id != pinned.id && comparePublished(installed.datePublished, pinned.datePublished) < 0
