@@ -841,13 +841,13 @@ class SmrtSyncServiceTest {
         assertEquals("OTHER", Files.readString(dir.resolve("config/b.txt")))
     }
 
-    /** A link stands in for a disk that takes two spellings of a name for one file. */
+    /** A link stands in for a disk that takes two spellings of a name for one file, where this one does not. */
     @Test
     fun `a file renamed by its letters alone is not deleted after it was placed`() = runTest {
         val dir = tempDir("renamed")
         Files.createDirectories(dir.resolve("config"))
         Files.writeString(dir.resolve("config/a.txt"), "OLD")
-        Files.createSymbolicLink(dir.resolve("Config"), dir.resolve("config"))
+        if (!Files.exists(dir.resolve("Config"))) Files.createSymbolicLink(dir.resolve("Config"), dir.resolve("config"))
 
         echoing().applyUpdate(dir, assetsManifest("Config/a.txt" to "NEW"), UpdatePlan(toAdd = listOf("Config/a.txt"), toDelete = listOf("config/a.txt")))
 

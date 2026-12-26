@@ -687,14 +687,14 @@ class MrpackInstallerTest {
         assertEquals("S2", dataDir.resolve("instances").resolve(installed.instanceDirName).resolve("servers.dat").readText())
     }
 
-    /** A link stands in for a disk that takes two spellings of a name for one file. */
+    /** A link stands in for a disk that takes two spellings of a name for one file, where this one does not. */
     @Test
     fun `a file renamed by its letters alone is not retired after it was placed`() = runTest {
         val dataDir = tempDir("data")
         val installer = updatableInstaller(dataDir)
         val installed = installer.install(overridesPack("1", "config/a.txt" to "OLD"))
         val clientDir = dataDir.resolve("instances").resolve(installed.instanceDirName)
-        Files.createSymbolicLink(clientDir.resolve("Config"), clientDir.resolve("config"))
+        if (!Files.exists(clientDir.resolve("Config"))) Files.createSymbolicLink(clientDir.resolve("Config"), clientDir.resolve("config"))
 
         installer.update(installed, overridesPack("2", "Config/a.txt" to "NEW"))
 

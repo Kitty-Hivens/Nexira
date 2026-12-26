@@ -4,6 +4,7 @@ import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.Rasters
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
@@ -13,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** What the decoder finds in a file, by its bytes and never by its name. */
+@Tag("integration")
 class MotionTest {
 
     @BeforeTest

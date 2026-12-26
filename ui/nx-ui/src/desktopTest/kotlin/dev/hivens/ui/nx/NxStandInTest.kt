@@ -13,7 +13,9 @@ import dev.hivens.ui.theme.TestTheme
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class NxStandInTest {
 
     private fun draw(shape: GhostShape, height: Int, words: StandInWords? = null): Bitmap {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -31,6 +32,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** A video made to fit, over the real decoder and encoder where this machine has them. */
+@Tag("integration")
 class FittedVideoTest {
     private val tmp = Files.createTempDirectory("fitted-video")
     private val folder = tmp.resolve("made")

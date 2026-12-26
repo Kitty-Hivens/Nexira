@@ -30,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Tag
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeaderFoldTest {
@@ -116,6 +117,7 @@ class HeaderFoldTest {
     }
 
     @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+    @Tag("integration")
     @Test
     fun `a turn of the wheel up opens the header once the list is at its top, which tells the fold nothing of it`() {
         val fold = HeaderFold().apply { range = 100f }

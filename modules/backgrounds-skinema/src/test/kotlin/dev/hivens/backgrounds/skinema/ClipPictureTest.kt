@@ -7,8 +7,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
 
 /** The cover made of a frame. */
+@Tag("integration")
 class ClipPictureTest {
     private fun frame(width: Int, height: Int, colour: (Int, Int) -> Int) = Raster(
         width, height,

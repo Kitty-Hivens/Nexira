@@ -21,8 +21,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 
 /** What a wallpaper file is read as, and the copy kept of a picture taller than the screen. */
+@Tag("integration")
 class WallpaperReaderTest {
     private val tmp = Files.createTempDirectory("wallpaper-reader")
     private val folder = tmp.resolve("background-cache")

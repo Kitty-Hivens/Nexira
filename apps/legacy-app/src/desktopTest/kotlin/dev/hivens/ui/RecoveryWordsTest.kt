@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Tag
 
 /** The recovery surface speaks whatever every module did before the boot, the launcher's own words being its floor. */
 class RecoveryWordsTest {
@@ -42,6 +43,7 @@ class RecoveryWordsTest {
         assertEquals(answered, recoveryWords(BootValues.of { put(I18nKeys.Words, answered) }))
     }
 
+    @Tag("integration")
     @Test
     fun `the surface a module draws reads its own words`() {
         val dir = Files.createTempDirectory("recovery-words")

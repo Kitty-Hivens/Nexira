@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import dev.hivens.raster.api.Raster
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class RasterImageTest {
     @Test
     fun `the image has the raster's pixels, each colour where it was`() {
