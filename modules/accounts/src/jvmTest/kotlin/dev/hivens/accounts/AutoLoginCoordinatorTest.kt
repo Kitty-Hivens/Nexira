@@ -41,7 +41,7 @@ class AutoLoginCoordinatorTest {
             authService = authService,
             renew = msa?.let(::renewingBy),
             byName = NameOnly(),
-            goesOn = { auth, session -> checks.goesOn(auth, session, launching = false) },
+            check = { auth, session -> checks.check(auth, session, launching = false) },
         )
 
     private fun renewingBy(msa: RefreshableAuthProvider): suspend (SessionData) -> SessionData = { saved -> msa.refresh(saved.refreshToken.orEmpty()) {} }
@@ -192,6 +192,8 @@ class AutoLoginCoordinatorTest {
     fun `a session that is over with no password kept has no credentials`() = runTest {
         coEvery { authService.check(any()) } returns SessionCheck.IS_OVER
         assertIs<Resolution.NoCredentials>(resolve(SettingsData(), scSaved.copy(cachedPassword = null)))
+        coEvery { authService.check(any()) } throws java.io.IOException("no route")
+        assertIs<Resolution.NetworkDown>(resolve(SettingsData(), scSaved.copy(cachedPassword = null)), "nobody said it is over")
     }
 
     /** The launcher is opened again beside a game it left running, or a launch began while the network was away. */

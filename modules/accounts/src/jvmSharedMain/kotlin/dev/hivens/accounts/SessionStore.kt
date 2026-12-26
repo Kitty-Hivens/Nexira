@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration.Companion.milliseconds
@@ -38,11 +39,11 @@ import kotlin.time.Duration.Companion.milliseconds
  * carries none of them.
  *
  * The startup sign-in is [AutoLoginCoordinator]'s decision, applied here when the
- * store is made: a network failure retries on its backoff for as long as the store
- * lives, so a launcher left open signs itself in once the network is back, while a
- * rejection or missing credentials stop. A sign-in made by hand always wins over one the store
- * makes: every write the startup sign-in makes leaves a signed-in state alone, in
- * one atomic step, whichever thread it lands on.
+ * store is made: with no network the launcher is signed in as the stored account, whose
+ * session a launch looks at by itself, and goes on trying on its backoff until the
+ * service has answered, while a rejection or missing credentials stop. A sign-in made by
+ * hand always wins over one the store makes: every write the startup sign-in makes leaves
+ * any state but its own alone, in one atomic step, whichever thread it lands on.
  *
  * Nothing here fails quietly. A startup sign-in that throws leaves the launcher
  * signed out rather than loading for ever, and a sign-out that throws leaves it as
@@ -209,15 +210,17 @@ class SessionStore(
 
     private suspend fun signInFromStore() {
         var attempt = 0
-        while (synchronized(lock) { current == null }) {
+        // Who this sign-in has made the launcher so far: nobody, or the stored account while its service is not reached.
+        var held: Signed? = null
+        while (stillIs(held)) {
             val resolution = try {
-                resolve()
+                checks.turn.withLock { if (stillIs(held)) resolve() else return }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.error("The startup sign-in failed, the launcher stays signed out", e)
                 troubles.failed(AccountTrouble.SignIn, e)
-                settleSignedOut()
+                settleSignedOut(held)
                 return
             }
             when (resolution) {
@@ -225,20 +228,21 @@ class SessionStore(
                     // The form stays usable while a pass is in flight, so the person may
                     // have signed in by hand while this one waited on the network.
                     val taken = synchronized(lock) {
-                        (current == null).also { if (it) set(Signed(resolution.session, resolution.provider), resolved = true) }
+                        (current === held).also { if (it) set(Signed(resolution.session, resolution.provider), resolved = true) }
                     }
                     if (taken) troubles.cleared(AccountTrouble.SignIn) else ActionRing.record("Auto-login answered after a manual sign-in; the manual one stays")
                     return
                 }
                 Resolved.Stop -> {
-                    settleSignedOut()
+                    settleSignedOut(held)
                     return
                 }
-                Resolved.NetworkDown -> {
-                    // Resolving covers only the first attempt. After it the form is
-                    // usable while the retries go on quietly, and a sign-in made by
-                    // hand meanwhile stays.
-                    synchronized(lock) { if (current == null && resolving) set(null, resolved = true) }
+                is Resolved.NetworkDown -> {
+                    // Once: the account is the launcher's while the retries go on quietly, and a sign-in made by hand
+                    // or a sign-out meanwhile stays.
+                    synchronized(lock) {
+                        if (held == null && current == null) held = Signed(resolution.session, resolution.provider).also { set(it, resolved = true) }
+                    }
                     val delayMs = AutoLoginCoordinator.retryDelayMs(attempt)
                     attempt += 1
                     ActionRing.record("Auto-login: network down, retry #$attempt in ${delayMs / 1000}s")
@@ -248,17 +252,21 @@ class SessionStore(
         }
     }
 
+    private fun stillIs(held: Signed?): Boolean = synchronized(lock) { current === held }
+
     // Signed out, unless somebody signed in by hand meanwhile.
-    private fun settleSignedOut() {
+    private fun settleSignedOut(held: Signed?) {
         val kept = synchronized(lock) {
-            (current != null).also { if (!it) set(null, resolved = true) }
+            (current !== held).also { if (!it) set(null, resolved = true) }
         }
         if (kept) ActionRing.record("Auto-login found no session after a manual sign-in; the manual one stays")
     }
 
     private sealed interface Resolved {
         class Success(val session: SessionData, val provider: String) : Resolved
-        data object NetworkDown : Resolved
+
+        /** The service of the stored account was not reached. */
+        class NetworkDown(val session: SessionData, val provider: String) : Resolved
         data object Stop : Resolved
     }
 
@@ -274,7 +282,7 @@ class SessionStore(
                 authService = from?.let(registry::get),
                 renew       = from?.takeIf(renewals::renews)?.let(::renewing),
                 byName      = registry.byName,
-                goesOn      = { auth, session -> checks.goesOn(auth, session, launching = false) },
+                check       = { auth, session -> checks.check(auth, session, launching = false) },
             )
         }
         return when (resolution) {
@@ -284,7 +292,8 @@ class SessionStore(
                 keep(resolution, saved, provider)
                 Resolved.Success(resolution.session, provider)
             }
-            AutoLoginCoordinator.Resolution.NetworkDown -> Resolved.NetworkDown
+            AutoLoginCoordinator.Resolution.NetworkDown ->
+                if (saved == null || from == null) Resolved.Stop else Resolved.NetworkDown(saved, from)
             AutoLoginCoordinator.Resolution.NoCredentials,
             AutoLoginCoordinator.Resolution.Rejected -> Resolved.Stop
         }

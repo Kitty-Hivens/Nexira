@@ -781,10 +781,10 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a network that is down leaves the sign-in form usable and keeps trying`() {
+    fun `a network that is down leaves the stored account signed in and keeps trying`() {
         ActionRing.clear()
         val launcher = Launcher(saved = stored, auth = Unreachable())
-        assertIs<SessionState.SignedOut>(settled(launcher), "loading covers the first attempt only")
+        assertEquals("Steve", settled(launcher).name(), "loading covers the first attempt only, and nobody has refused the account")
         awaitTrue("a retry planned") { ActionRing.snapshot().any { it.text.contains("network down, retry #1") } }
         assertTrue(launcher.center.groups.value.isEmpty(), "a network that is down is not a failure of the launcher")
     }

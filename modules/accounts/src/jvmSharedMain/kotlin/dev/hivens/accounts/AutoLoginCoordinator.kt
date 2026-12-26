@@ -4,6 +4,7 @@ import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.actions.ActionRing
@@ -38,8 +39,8 @@ import org.slf4j.LoggerFactory
  * - **No cached password, or nothing saved at all.** Return [Resolution.NoCredentials].
  *
  * Returns a [Resolution]: [Resolution.Success] carries the session;
- * [Resolution.NetworkDown] means nothing reached the server (the caller may
- * retry when connectivity returns); [Resolution.Rejected] and
+ * [Resolution.NetworkDown] means nothing reached the server (the caller goes on
+ * as the stored account and retries when connectivity returns); [Resolution.Rejected] and
  * [Resolution.NoCredentials] are terminal -- retrying rejected credentials
  * only hammers the upstream, and there is nothing to retry without any.
  * The caller translates the resolution into its own UI state machine; the
@@ -79,8 +80,8 @@ object AutoLoginCoordinator {
         /** Renews the session of an account that carries a refresh token, or null where nothing does. */
         renew: (suspend (SessionData) -> SessionData)? = null,
         byName: NameAuthProvider? = null,
-        /** Whether the session of an account is gone with, which its provider is asked. */
-        goesOn: suspend (AuthProvider, SessionData) -> Boolean = { _, _ -> false },
+        /** What is known of the session of an account, which its provider is asked. */
+        check: suspend (AuthProvider, SessionData) -> SessionCheck = { _, _ -> SessionCheck.IS_OVER },
     ): Resolution {
         if (settings.isOfflineMode) {
             // The launch takes the token off any session while the mode is on, so where
@@ -127,11 +128,13 @@ object AutoLoginCoordinator {
         }
 
         if (authService == null) return Resolution.NoCredentials
-        if (goesOn(authService, saved)) {
+        val known = check(authService, saved)
+        if (known == SessionCheck.STANDS) {
             ActionRing.record("Auto-login: no sign-in, the saved session goes on")
             return Resolution.Success(saved)
         }
-        val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
+        // With no password there is nothing to try, and a session nobody could judge may well stand.
+        val cachedPass = saved.cachedPassword ?: return if (known == SessionCheck.CANNOT_TELL) Resolution.NetworkDown else Resolution.NoCredentials
 
         return try {
             Resolution.Success(authService.login(saved.playerName, cachedPass), signedIn = true)

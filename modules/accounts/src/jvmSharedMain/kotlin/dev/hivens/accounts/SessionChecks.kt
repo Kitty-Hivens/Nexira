@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration
@@ -27,19 +28,27 @@ class SessionChecks(
     /** What the launch is doing, null where the build has none. */
     private val launch: () -> LaunchView? = { null },
 ) {
+    /**
+     * Held while an account is signed in without the person. The start of the launcher goes on trying while a launch may
+     * be made, and of two sign-ins of one account the second retires what the first got.
+     */
+    val turn = Mutex()
+
     /** Whether [session] of an account of [auth] is gone with. [launching] says that the launch under way is the one asking. */
-    suspend fun goesOn(auth: AuthProvider, session: SessionData, launching: Boolean): Boolean {
-        if (session.accessToken.isBlank() || session.playerName.isBlank()) return false
+    suspend fun goesOn(auth: AuthProvider, session: SessionData, launching: Boolean): Boolean = check(auth, session, launching) == SessionCheck.STANDS
+
+    /** What is known of [session], which stands where it is not to be asked about. */
+    suspend fun check(auth: AuthProvider, session: SessionData, launching: Boolean): SessionCheck {
+        if (session.accessToken.isBlank() || session.playerName.isBlank()) return SessionCheck.IS_OVER
         val playing = try {
             launch().playing(launching)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.warn("Whether a game is running could not be had, so {} is not asked about its session", auth.id, e)
-            return false
+            return SessionCheck.IS_OVER
         }
-        if (playing) return true
-        return standing(auth, session) == SessionCheck.STANDS
+        return if (playing) SessionCheck.STANDS else standing(auth, session)
     }
 
     private fun LaunchView?.playing(launching: Boolean): Boolean = when (this) {

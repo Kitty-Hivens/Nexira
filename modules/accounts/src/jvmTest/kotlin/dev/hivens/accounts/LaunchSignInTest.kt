@@ -336,6 +336,14 @@ class LaunchSignInTest {
         assertEquals(licence(-HOUR, refreshToken = "r+"), store.accountFor("renewing"))
     }
 
+    /** Statistics and advancements went to the uuid of the name while Microsoft had an outage. */
+    @Test
+    fun `while the service is down a licence is played as itself too`() {
+        store.byProvider["renewing"] = licence(-HOUR)
+        renewing.answers += AuthException(AuthStatus.OTHER, "HTTP 503")
+        assertEquals("m", assertIs<SessionAnswer.Ready>(openingLicence().answer()).session.uuid)
+    }
+
     @Test
     fun `a renewal that fails leaves the game a token that is still good`() {
         store.byProvider["renewing"] = licence(HOUR)

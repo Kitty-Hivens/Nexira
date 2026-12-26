@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -61,8 +60,6 @@ class LaunchSignIn(
     /** The code the person is asked for, or null while nothing is asked. */
     val question: StateFlow<SecondFactorQuestion?> = _question.asStateFlow()
 
-    private val oneAtATime = Mutex()
-
     /** The sign-in that asks, for [dismiss], and where its answer goes. */
     @Volatile private var asking: Deferred<SessionAnswer>? = null
     @Volatile private var code: CompletableDeferred<String>? = null
@@ -85,7 +82,7 @@ class LaunchSignIn(
         val known = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
         if (renewals.renews(provider)) return renewedFor(provider, known, label)
         if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(known)
-        return oneAtATime.withLock {
+        return checks.turn.withLock {
             // Read again once it is this launch's turn, for the session the one before it may have got.
             val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: known
             if (checks.goesOn(auth, account, launching = true)) {
@@ -129,7 +126,7 @@ class LaunchSignIn(
 
     /**
      * The session of [account], renewed where its token would not last a game. A token that is still good goes to the game
-     * even where the renewal failed, and one that has run out goes to one only where the provider was not reached.
+     * even where the renewal failed, and one that has run out goes to one only where the provider refused nothing.
      */
     private suspend fun renewedFor(provider: String, account: SessionData, label: String): SessionAnswer {
         if (offline()) return SessionAnswer.Ready(account)
@@ -153,8 +150,9 @@ class LaunchSignIn(
             log.info("Launch of {}: the session of {} was not renewed: {}", label, provider, signInLineOf(e))
             ActionRing.record("Launch of $label: $provider did not renew the session: ${signInLineOf(e).take(60)}")
             val cause = signInFailureOf(e)
-            // With no network the token opens nothing whether it is good or not, and the account's own uuid is what the statistics of a world are kept under.
-            if ((left(account) ?: 0L) > 0L || cause == SignInFailure.Unreachable) SessionAnswer.Ready(account) else SessionAnswer.Failed(account.playerName, cause, e.message)
+            // Where nobody judged the account, with no network or a service that is down, the token opens nothing whether it is
+            // good or not, and the account's own uuid is what the statistics of a world are kept under.
+            if ((left(account) ?: 0L) > 0L || cause != SignInFailure.Rejected) SessionAnswer.Ready(account) else SessionAnswer.Failed(account.playerName, cause, e.message)
         }
     }
 

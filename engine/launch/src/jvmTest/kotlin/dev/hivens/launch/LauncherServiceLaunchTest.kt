@@ -227,7 +227,9 @@ class LauncherServiceLaunchTest {
         suspend fun asked(resolved: ResolvedRuntime, manifest: CachedManifestSnapshot) =
             FakeHost().also { service(it, resolved).launch(manifest = manifest) }.requests.single().javaMajor
 
-        assertEquals(17, asked(resolved, declared), "the author goes before Mojang")
+        assertEquals(17, asked(resolved.copy(javaMajor = 8), declared), "the author goes before Mojang")
+        assertEquals(21, asked(resolved, declared), "but not with a Java the game does not run on")
+        assertEquals(8, asked(resolved.copy(javaMajor = 8), declared.copy(javaMajor = 11)), "nor with one there is no build of")
         assertEquals(25, asked(resolved.copy(javaMajor = 25, loaderJavaMajor = 25), declared), "the loader goes before the author")
         assertEquals(21, asked(resolved, declared.copy(javaDeclared = false)), "a reading of the version is nobody's word")
         assertEquals(8, asked(resolved.copy(javaMajor = null), manifest), "and stands in where Mojang names none")

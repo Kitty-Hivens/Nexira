@@ -38,6 +38,9 @@ interface IJavaManager {
         /** What Minecraft ran on before the 1.17 rewrite, and the answer for anything older. */
         const val LEGACY_JAVA = 8
 
+        /** The majors there are builds of to download. */
+        val BUILDS = setOf(8, 17, 21, 25)
+
         /** The runtime for a release numbered past the 1.x line. */
         const val NEWEST_JAVA = 25
 
@@ -51,9 +54,14 @@ interface IJavaManager {
          * The Java a launch of [mcVersion] takes: the one the loader names, then the one the author of the pack named, then
          * Mojang's for the version, then a reading of the version. The launch and whoever shows what it will take both ask
          * here, so they cannot come to two answers.
+         *
+         * The author's word is taken only where it can be right: Java under Mojang's does not load the game's own classes,
+         * and one there is no build of cannot be had. The mirror gives every new pack 8 until its author picks another.
          */
-        fun forLaunch(mcVersion: String, loader: Int?, author: Int?, mojang: Int?): Int =
-            runsOn(loader ?: author ?: mojang ?: readFrom(mcVersion))
+        fun forLaunch(mcVersion: String, loader: Int?, author: Int?, mojang: Int?): Int {
+            val game = runsOn(mojang ?: readFrom(mcVersion))
+            return loader?.let(::runsOn) ?: author?.let(::runsOn)?.takeIf { it in BUILDS && it >= game } ?: game
+        }
 
         /**
          * The Java the number of [mcVersion] is read as.

@@ -33,7 +33,8 @@ class ProcessGameHost(
      * not provisioned: when the instance pins its own Java, nothing is downloaded.
      */
     override suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime {
-        val pinned = request.pinnedJava
+        // Windows copies a path with quotes around it, and they are no part of it.
+        val pinned = request.pinnedJava?.trim()?.removeSurrounding("\"")
         val javaExec: String = if (!pinned.isNullOrEmpty()) {
             pinned
         } else {
@@ -43,15 +44,17 @@ class ProcessGameHost(
             existingOrPlain(defaultJava)
         }
 
+        // Null for what is no path at all, which the start then says of itself.
+        val program = runCatching { Path.of(javaExec) }.getOrNull()
         // A launch that will carry a token runs the interpreter it was given, and
         // that interpreter decides everything the command line just decided. A
         // wrapper script in its place makes all of it someone else's choice.
-        if (request.boundLaunch && !JavaBinary.isNativeExecutable(Path.of(javaExec))) {
+        if (request.boundLaunch && (program == null || !JavaBinary.isNativeExecutable(program))) {
             log.error("Refusing a bound launch: {} is not a native executable", javaExec)
             onLog("The Java runtime at $javaExec is not a program -- refusing to launch", LauncherLogType.ERROR)
             throw PackPrepBlocked(LaunchError.Internal("java-not-executable"))
         }
-        val major = JavaBinary.majorOf(Path.of(javaExec)) ?: request.javaMajor.takeIf { pinned.isNullOrEmpty() }
+        val major = program?.let(JavaBinary::majorOf) ?: request.javaMajor.takeIf { pinned.isNullOrEmpty() }
         return ProcessRuntime(javaExec, major, logHandler)
     }
 

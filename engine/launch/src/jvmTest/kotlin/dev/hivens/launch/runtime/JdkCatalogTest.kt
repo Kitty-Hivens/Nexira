@@ -1,5 +1,6 @@
 package dev.hivens.launch.runtime
 
+import dev.hivens.launch.IJavaManager
 import dev.hivens.machine.Libc
 import dev.hivens.launch.JavaManagerService.Companion.runtimeFolderName
 import kotlin.test.Test
@@ -152,5 +153,10 @@ class JdkCatalogTest {
         assertEquals("linux x64", linux("x64", Libc.GLIBC).label)
         assertEquals("linux arm64 musl", linux("arm64", Libc.MUSL).label)
         assertEquals("win x64", RuntimeTarget("win", "x64", Libc.MUSL).label)
+    }
+
+    @Test
+    fun `the majors a pack may ask for are the ones there is a build of`() {
+        assertEquals(IJavaManager.BUILDS, (6..30).filterTo(HashSet()) { JdkCatalog.urls(it, RuntimeTarget("linux", "x64", Libc.GLIBC)).isNotEmpty() })
     }
 }

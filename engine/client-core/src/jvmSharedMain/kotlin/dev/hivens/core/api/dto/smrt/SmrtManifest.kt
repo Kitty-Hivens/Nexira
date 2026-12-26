@@ -73,7 +73,7 @@ data class SmrtAuth(
 
 /**
  * What [SmrtAuth] asks of the launcher, or null for a licence, which a pack that names nobody wants as well. A provider the
- * build does not carry starts the pack with no token.
+ * build does not carry does not start the pack.
  */
 fun SmrtAuth.toDomain(): SignInNeed? = if (kind in LICENCES) null else SignInNeed(kind)
 

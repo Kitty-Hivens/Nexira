@@ -158,6 +158,23 @@ class SignInsTest {
         assertEquals(stored.copy(accessToken = "fresh", refreshToken = "r+"), store.accountFor("microsoft"))
     }
 
+    /** It was signed out, and Play asked for a sign-in that needs the same network. */
+    @Test
+    fun `with no network the start is signed in as the stored account, and a sign-out then stays`() {
+        val store = MemoryAccounts()
+        val provider = ScriptedProvider()
+        store.byProvider["smartycraft"] = steve.copy(cachedPassword = "secret")
+        provider.logins += AuthException(AuthStatus.OTHER, "no route", isNetworkError = true)
+        val registry = AuthProviderRegistry(listOf(provider))
+        val session = SessionStore(store, MemorySettings(), registry, SessionRenewals(registry), RecordingTroubles(), scope)
+        await(session.state, "the start") { it !is SessionState.Resolving }
+        assertEquals("Steve", session.state.value.name())
+        assertEquals(true, session.signedIn("smartycraft")?.kept)
+
+        runBlocking { session.signOut().join() }
+        assertEquals(SessionState.SignedOut, session.state.value)
+    }
+
     @Test
     fun `a sign-in lands on the face the person chose, not on the account just added`() {
         val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
