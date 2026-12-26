@@ -28,7 +28,6 @@ object AccountKeys {
     const val SESSION_ID: String = "app.state"
     const val ACCOUNTS_ID: String = "accounts.list"
     const val PROVIDERS_ID: String = "accounts.providers"
-    const val FACE_ID: String = "accounts.face"
     const val REMEMBER_ID: String = "accounts.remember"
     const val KEPT_IN_FILE_ID: String = "accounts.remember.inFile"
     const val SIGN_INS_ID: String = "accounts.signIns"
@@ -43,7 +42,6 @@ object AccountKeys {
     const val CANCEL_SIGN_IN_ID: String = "auth.signIn.cancel"
     const val SIGN_OUT_ID: String = "auth.signOut"
     const val REMOVE_ACCOUNT_ID: String = "accounts.remove"
-    const val SET_FACE_ID: String = "accounts.face.set"
     const val PLAY_AS_ID: String = "accounts.playAs"
     const val SET_REMEMBER_ID: String = "accounts.remember.set"
     const val ANSWER_SECOND_FACTOR_ID: String = "accounts.secondFactor.answer"
@@ -63,15 +61,13 @@ object AccountKeys {
      * has first answered, so a reader does not offer to sign in an account that is
      * signed in. An offline identity is not an account. A provider may have several
      * here and has one active, the first of its own: the one a launch, an upload or
-     * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it.
+     * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it, and so
+     * does a sign-in that is kept. Once it is removed, the one that was active before it is again.
      */
     val Accounts: SourceKey<List<AccountView>?> = SourceKey(ACCOUNTS_ID)
 
     /** The providers a person can sign in with in this build, offline included. */
     val Providers: SourceKey<List<ProviderView>> = SourceKey(PROVIDERS_ID)
-
-    /** Which signed-in provider fronts the launcher when more than one is. Changed through [SetFace]. */
-    val Face: SourceKey<FaceChoice> = SourceKey(FACE_ID)
 
     /** Whether a sign-in keeps its account for the next start, as the person last chose. Changed through [SetRemember]. */
     val Remember: SourceKey<Boolean> = SourceKey(REMEMBER_ID)
@@ -117,7 +113,7 @@ object AccountKeys {
     val CancelSignIn: CommandKey<String> = CommandKey(CANCEL_SIGN_IN_ID)
 
     /**
-     * Signs out of everything: every stored account, the face choice and the
+     * Signs out of everything: every stored account, who fronts the launcher and the
      * offline name. At once, so whatever offers it asks the person first.
      */
     val SignOut: CommandKey<Unit> = CommandKey(SIGN_OUT_ID)
@@ -129,9 +125,6 @@ object AccountKeys {
      * and the launcher stays as it was, for the offerer to ask the same question.
      */
     val RemoveAccount: CommandKey<AccountRemoval> = CommandKey(REMOVE_ACCOUNT_ID)
-
-    /** Names the provider that fronts the launcher, and signs in as its account at once. */
-    val SetFace: CommandKey<FaceChoice> = CommandKey(SET_FACE_ID)
 
     /**
      * Plays as this account: it becomes its provider's active one, the provider fronts the launcher, and the launcher

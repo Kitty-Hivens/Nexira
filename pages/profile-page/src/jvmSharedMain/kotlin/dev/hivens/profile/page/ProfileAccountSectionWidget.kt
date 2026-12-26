@@ -72,7 +72,7 @@ private val SIDE_BY_SIDE_FROM = 420.dp
 @Composable
 fun ProfileAccountSectionWidget() {
     val provider = shownProvider() ?: return
-    // The list is the app's, so the nav's face picker hears about a sign-out that happens here.
+    // The list is the app's, so the nav's list of accounts hears about a sign-out that happens here.
     val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull() ?: return
     val account = accounts.firstOrNull { it.providerKey == provider.key } ?: return
 

@@ -20,6 +20,13 @@ class DesktopIntegration {
     /** Only meaningful when running as an AppImage on Linux. */
     fun isSupported(): Boolean = runningAsLinuxAppImage()
 
+    /** Whether the menu already has an entry that starts the running AppImage. */
+    fun isInstalled(): Boolean {
+        val appImage = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() } ?: return false
+        val home = System.getProperty("user.home") ?: return false
+        return runCatching { isEntryOf(entryPath(home), appImage) }.getOrDefault(false)
+    }
+
     /**
      * Writes `~/.local/share/applications/dev.hivens.nexira.desktop` for the
      * current AppImage. Returns the entry path on success.
@@ -80,6 +87,10 @@ class DesktopIntegration {
         val target = execTargetOf(Files.readString(entry)) ?: return false
         return target != appImage && !Files.exists(Paths.get(target))
     }
+
+    /** Whether [entry] exists and execs [appImage]. */
+    internal fun isEntryOf(entry: Path, appImage: String): Boolean =
+        Files.isRegularFile(entry) && execTargetOf(Files.readString(entry)) == appImage
 
     /** The program an entry's `Exec=` runs, with the quotes [desktopEntryContent] writes taken off. */
     internal fun execTargetOf(content: String): String? {

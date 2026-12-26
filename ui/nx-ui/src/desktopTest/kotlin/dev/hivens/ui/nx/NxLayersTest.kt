@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -415,6 +416,28 @@ class NxLayersTest {
             answers.value = Answer.Ready(mutableListOf("mods/a.jar"))
             window.settle(frames = 20)
             assertTrue(drawn is Answer.Ready, "the dialog drew the answer, saw $drawn")
+        }
+    }
+
+    // The frame the dialog's content is first composed in is among these: an answer that came in it was lost for good.
+    @Test
+    fun `an alert dialog shows an answer that comes as it opens`() {
+        for (late in 0..3) {
+            val answers = MutableStateFlow<Answer>(Answer.Comparing)
+            var open by mutableStateOf(false)
+            var drawn: Answer? = null
+            LayersWindow {
+                NxSideSheet(onDismissRequest = {}) {
+                    BoxWithConstraints { if (open) AskingUnstable(answers) { drawn = it } }
+                }
+            }.use { window ->
+                window.settle()
+                open = true
+                window.settle(late)
+                answers.value = Answer.Ready(mutableListOf("mods/a.jar"))
+                window.settle(frames = 20)
+                assertTrue(drawn is Answer.Ready, "it came $late frames after the dialog was asked for, saw $drawn")
+            }
         }
     }
 

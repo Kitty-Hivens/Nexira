@@ -13,6 +13,8 @@ kotlin.sourceSets.named("jvmSharedMain") {
         api(project(":kernel:scope"))
         api(project(":kernel:services"))
         implementation(libs.compose.runtime)
+        // The density everything in a window is measured by, which the size of the interface is.
+        implementation(libs.compose.ui)
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.slf4j.api)
     }

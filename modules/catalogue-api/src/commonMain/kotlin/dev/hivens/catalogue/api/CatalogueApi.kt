@@ -40,6 +40,7 @@ object CatalogueApi {
      * constructor changed. A project is named by its source and its id, [ProjectRef], wherever one is named.
      * `ProjectSearchContribution` is `ProjectSourceContribution` and answers for a project whole: its page, its builds
      * and whose file a file is. `ProjectSource` and `MirrorProject` are gone, any source answers with [ProjectDetails].
+     * `ProjectIcons`, the pictures of the projects files are of.
      */
     val VERSION: ApiVersion = ApiVersion(7, 0)
 }

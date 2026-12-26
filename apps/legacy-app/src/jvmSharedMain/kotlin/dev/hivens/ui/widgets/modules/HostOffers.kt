@@ -9,11 +9,11 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.cache.CacheFactory
+import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -104,7 +104,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     RuntimeProvisioner::class,
     LocalPackCreator::class,
     ModrinthClient::class,
-    ModIconResolver::class,
+    // The digests of files, which the catalogue looks for the project of an installed file by.
+    FileHashes::class,
     ProfilerProfileStore::class,
     IJavaManager::class,
     CacheFactory::class,

@@ -19,4 +19,5 @@ Bring `CatalogueModule` in, and at least one source beside it. It takes these fr
 - **Nothing is asked of a source while nobody looks.** The search starts with the first `ShowResults` and stops with the last `HideResults`. What it found is kept.
 - **It waits 200 ms after the last letter** before it asks.
 - **It offers what it opened as `PackSources` and `ProjectSources`,** for a module that reads a source without going through a page.
+- **`ProjectIcons` is the picture of a file's project,** asked of the source the project is of, or, where only the file is known, of the one Browse searches its type in. An answer is kept for a week, and a failure is thrown and not kept.
 - **An install outlives its window.** It runs on the app's work.

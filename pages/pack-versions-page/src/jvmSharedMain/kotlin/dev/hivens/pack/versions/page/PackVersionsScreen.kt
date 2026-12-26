@@ -5,6 +5,8 @@ import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.BuildReader
 import dev.hivens.packs.api.EntryChange
 import androidx.compose.runtime.rememberUpdatedState
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
 import dev.hivens.pack.ui.kit.PackOperationLine
 import dev.hivens.packs.api.BuildsLook
 import dev.hivens.packs.api.PackKeys
@@ -59,10 +61,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.ProjectFile
+import dev.hivens.catalogue.api.ProjectIcons
+import dev.hivens.catalogue.api.ProjectRef
+import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.packs.api.UpdateCheck
@@ -123,7 +128,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     val engine = packVersionsEngine()
     val repo = engine.repo
     val updater = engine.updater
-    val icons = engine.modIcons
+    val icons = engine.projectIcons
     val s = strings(PackVersionsPageModule.ID)
 
     // Follows the registry rather than reading it once: an apply started in the
@@ -521,7 +526,7 @@ private fun BuildDetailPane(
     clearOfClose: Boolean,
     updater: PackUpdater,
     reader: BuildReader?,
-    icons: ModIconResolver,
+    icons: ProjectIcons?,
     busy: Boolean,
     onSwitch: (UpdateCheck.Available) -> Unit,
 ) {
@@ -619,7 +624,7 @@ private fun DiffSection(
     installedKey: String?,
     installedVersion: String?,
     reader: BuildReader,
-    icons: ModIconResolver,
+    icons: ProjectIcons?,
 ) {
     val s = strings(PackVersionsPageModule.ID)
     var base by remember(build.key) { mutableStateOf(DiffBase.Previous) }
@@ -685,7 +690,7 @@ private fun DiffSection(
 }
 
 @Composable
-private fun DiffBody(changes: BuildChanges, icons: ModIconResolver) {
+private fun DiffBody(changes: BuildChanges, icons: ProjectIcons?) {
     val s = strings(PackVersionsPageModule.ID)
     val packChanges = runtimeChanges(changes)
     if (packChanges.isNotEmpty()) {
@@ -727,7 +732,7 @@ internal fun runtimeChanges(changes: BuildChanges): List<String> {
 }
 
 @Composable
-private fun DiffGroup(changes: List<EntryChange>, icons: ModIconResolver) {
+private fun DiffGroup(changes: List<EntryChange>, icons: ProjectIcons?) {
     val s = strings(PackVersionsPageModule.ID)
     listOf(
         "packVersionsAdded" to changes.filterIsInstance<EntryChange.Added>(),
@@ -741,7 +746,7 @@ private fun DiffGroup(changes: List<EntryChange>, icons: ModIconResolver) {
 }
 
 @Composable
-private fun ModDiffRow(change: EntryChange, icons: ModIconResolver) {
+private fun ModDiffRow(change: EntryChange, icons: ProjectIcons?) {
     val s = strings(PackVersionsPageModule.ID)
     NxDiffRow(
         kind     = change.rowKind(),
@@ -764,17 +769,17 @@ internal fun EntryChange.detail(): String? {
 }
 
 @Composable
-private fun ModDiffIcon(entry: BuildEntry, icons: ModIconResolver) {
+private fun ModDiffIcon(entry: BuildEntry, icons: ProjectIcons?) {
     // Seeded with what the process already knows, so a warm resolver draws the
     // icon in this frame rather than a letter in this one and the icon in the next.
-    val url by produceState<String?>(icons.cached(entry), entry.path) {
+    val url by produceState(entry.pictureAtHand(icons), entry.path) {
         // The rows are emitted positionally, so one composition serves a different
         // entry when the compared versions change -- and produceState does not
         // re-apply its initial value on a key change. Without this reset the state
         // still held the previous mod's resolved icon, and the guard below then
         // skipped resolving, leaving that icon next to this mod's name for good.
-        value = icons.cached(entry)
-        if (value == null) value = runCatching { icons.resolve(entry) }.getOrNull()
+        value = entry.pictureAtHand(icons)
+        if (value == null) value = runCatching { icons?.of(entry.published()) }.getOrNull()
     }
     // The kit's own mark: the picture over the plane a picture stands on, and the thing's
     // initials where it has none. Written out by hand here, it was a letter of its own size
@@ -782,6 +787,20 @@ private fun ModDiffIcon(entry: BuildEntry, icons: ModIconResolver) {
     // no icon at all.
     Picture(url, entry.label, Modifier.size(24.dp).clip(NxShapes.mark))
 }
+
+/** The picture of this that needs no asking: the one the build names, or the answer its source gave before. */
+private fun BuildEntry.pictureAtHand(icons: ProjectIcons?): String? = iconUrl?.takeIf { it.isNotBlank() } ?: icons?.known(published())
+
+/** This as the catalogue looks for its project. What lies in no folder of packs is looked for as a mod. */
+internal fun BuildEntry.published(): ProjectFile = ProjectFile(
+    type = when (path.substringBefore('/')) {
+        ContentKind.ResourcePack.folderName() -> ProjectTypes.RESOURCE_PACK
+        ContentKind.ShaderPack.folderName() -> ProjectTypes.SHADER
+        else -> ProjectTypes.MOD
+    },
+    sha1 = sha1,
+    project = project?.let { ProjectRef(it.source, it.id) },
+)
 
 // ─── Snapshots ───────────────────────────────────────────────────────────────
 

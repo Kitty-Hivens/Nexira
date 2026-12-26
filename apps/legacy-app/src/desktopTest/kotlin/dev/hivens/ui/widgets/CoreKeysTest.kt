@@ -635,14 +635,14 @@ class CoreKeysTest {
 
     /** Every source the accounts module brings. */
     private val accountSources: List<SourceKey<*>> = listOf(
-        AccountKeys.Session, AccountKeys.Accounts, AccountKeys.Providers, AccountKeys.Face, AccountKeys.Remember,
+        AccountKeys.Session, AccountKeys.Accounts, AccountKeys.Providers, AccountKeys.Remember,
         AccountKeys.KeptInFile, AccountKeys.SignIns, AccountKeys.SecondFactor, AccountKeys.SkinUploads,
     )
 
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
         AccountKeys.SignInPassword, AccountKeys.SignInDeviceCode, AccountKeys.SignInOffline, AccountKeys.SignInCode,
-        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
+        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
 

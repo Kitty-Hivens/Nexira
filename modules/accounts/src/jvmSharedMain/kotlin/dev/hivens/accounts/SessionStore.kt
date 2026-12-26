@@ -176,7 +176,6 @@ class SessionStore(
                 troubles.failed(AccountTrouble.NameKept, e)
             }
             set(null, resolved = true)
-            // After the names, so the list is read with the face choice already gone.
             accountsChanged()
         }
 

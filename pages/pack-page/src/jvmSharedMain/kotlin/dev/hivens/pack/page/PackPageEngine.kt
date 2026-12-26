@@ -3,6 +3,7 @@ package dev.hivens.pack.page
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackWorks
+import dev.hivens.catalogue.api.ProjectIcons
 import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.catalogue.api.ProjectSources
 import dev.hivens.pack.content.ContentKind
@@ -13,7 +14,6 @@ import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -49,7 +49,8 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     /** What [pack] runs on, as its launch reads it. */
     fun runsOn(pack: PackInstance): CachedManifestSnapshot? = pack.runsOnBy(services.find<PackWorks>())
 
-    val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
+    /** The pictures of installed files, from the sources of their projects. Null in a build with no catalogue. */
+    val projectIcons: ProjectIcons? by lazy { services.find<ProjectIcons>() }
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }
     val settings: ISettingsService by lazy { services.get<ISettingsService>() }
     val runtimes: RuntimeChoices? by lazy { services.find<RuntimeChoices>() }

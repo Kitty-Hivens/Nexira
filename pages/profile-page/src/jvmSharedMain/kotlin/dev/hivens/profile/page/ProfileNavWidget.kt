@@ -33,7 +33,7 @@ import dev.hivens.ui.theme.NxColor
     displayName = "widget.profile.nav",
     minWidth = 150, minHeight = 160,
     maxWidth = 360, maxHeight = 1200,
-    needs = ["app.state", "profile.category", "accounts.providers", "accounts.list", "accounts.face", "accounts.face.set"],
+    needs = ["app.state", "profile.category", "accounts.providers", "accounts.list", "accounts.playAs"],
 )
 @Composable
 fun ProfileNavWidget() {
@@ -69,10 +69,8 @@ fun ProfileNavWidget() {
             }
         }
 
-        // The face choice belongs beside the list of providers rather than
-        // inside one of their sections: it is a statement about which of them
-        // wins, so it cannot live in a pane that shows only one at a time.
+        // Beside the section rather than in it, since the section shows the account chosen here.
         Spacer(Modifier.weight(1f))
-        FacePicker()
+        if (shown != null) AccountPicker(shown)
     }
 }

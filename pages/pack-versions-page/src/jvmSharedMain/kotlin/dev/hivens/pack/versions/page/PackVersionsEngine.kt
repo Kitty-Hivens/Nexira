@@ -6,7 +6,7 @@ import dev.hivens.packs.api.PackWorks
 import dev.hivens.services.find
 import androidx.compose.runtime.Composable
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.core.smrt.ModIconResolver
+import dev.hivens.catalogue.api.ProjectIcons
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * What the builds of a pack are made from: the packs, the updater that lists their builds, the source the changes between
  * two builds are read of and the pictures of mods. One for the app, each member taken from the
- * engine, and the updater and the sources from the packs module, the first time the page reads it.
+ * engine, the updater and the sources from the packs module and the pictures from the catalogue, the first time the page reads it.
  */
 internal class PackVersionsEngine(private val services: LevelServices) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
@@ -33,7 +33,8 @@ internal class PackVersionsEngine(private val services: LevelServices) {
     /** What reads the builds of [pack], or null where its source says no more than which there are. */
     fun readerOf(pack: PackInstance): BuildReader? = services.find<PackWorks>()?.work(pack.packRef.origin)?.contents
 
-    val modIcons: ModIconResolver by lazy { services.get<ModIconResolver>() }
+    /** The pictures of what a build holds, from the sources of the projects. Null in a build with no catalogue. */
+    val projectIcons: ProjectIcons? by lazy { services.find<ProjectIcons>() }
 }
 
 /** The builds page's own key: what it is made from, read by its screen alone. In no API. */

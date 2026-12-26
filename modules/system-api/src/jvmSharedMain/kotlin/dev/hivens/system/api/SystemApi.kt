@@ -18,7 +18,7 @@ object SystemApi {
      * 2.3: [HostSystemKeys.Window].
      * 2.4: [HostSystemKeys.Screens].
      * 3.0: [HostSystemKeys.Window] is the window itself, which was its number. [SystemKeys] and [isWebAddress], which were
-     *    the widget kernel's and the pack kit's.
+     *    the widget kernel's and the pack kit's. [HostActions.menuEntryInstalled].
      */
     val VERSION: ApiVersion = ApiVersion(3, 0)
 }

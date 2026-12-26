@@ -31,3 +31,4 @@ Who a person can sign in with is not a service. Each provider is a module of its
 - **The secrets are in the vault and never in `credentials.json`.** `CredentialsManager` keeps both. Where the vault is a file of the launcher's, `AccountKeys.KeptInFile` says so.
 - **The second factor is of an account.** `markTwoFactor` and `clearTwoFactor` take whose it is, and leave the other accounts of the provider alone.
 - **The first account of a provider is its active one.** `CredentialsManager` keeps that order, and `setActive` changes it.
+- **There is no active account across providers.** A launch plays as the active account of the provider its pack needs. The launcher itself shows the account `PlayAs` was last asked for, and where nobody was chosen, or that account or its provider is gone, a licence first and then the order the providers are offered in.

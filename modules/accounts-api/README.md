@@ -24,7 +24,7 @@ accounts.forEach { account ->
 | `Session`                 | Signed in, signed out, or the start is still finding out.                                         |
 | `Accounts`                | Every stored account. Null until the store has first answered.                                    |
 | `Providers`               | What a person can sign in with in this build, and how: a password, a device code or a name alone. |
-| `Face`, `Remember`        | Which provider fronts the launcher, and whether a sign-in is kept.                                |
+| `Remember`                | Whether a sign-in is kept.                                                                        |
 | `KeptInFile`              | Whether what a sign-in keeps goes to a file of the launcher's and not to the system's keyring.    |
 | `SignIns`                 | The sign-ins under way or failed, by provider. The device code is here.                           |
 | `SecondFactor`            | A launch waiting for a code.                                                                      |
@@ -41,13 +41,13 @@ accounts.forEach { account ->
 | `ShowAccounts`                                        | Shows the accounts in this window. Unanswered where nothing draws them.                  |
 | `UploadSkin`                                          | Puts a skin or a cape on an account.                                                     |
 | `ChooseCape`                                          | Wears a cape the service itself gave, or takes it off.                                   |
-| `SetFace`, `SetRemember`                              | Changes `Face` and `Remember`.                                                           |
+| `SetRemember`                                         | Changes `Remember`.                                                                      |
 | `AnswerSecondFactor`, `DismissSecondFactor`           | Answers the code a launch waits for, or gives the launch up.                             |
 
 ## What to know
 
 - **Name no provider in a screen.** Draw a form for each of `Providers` by its `kind`, `PASSWORD` or `DEVICE_CODE`, and pass its `key` on. A service nobody had heard of when the screen was written is then signed in with as well.
-- **One provider has one active account, out of any number.** It is the first of its provider in `Accounts`, and it is the one meant wherever a command names a provider alone.
+- **One provider has one active account, out of any number.** It is the first of its provider in `Accounts`, and it is the one meant wherever a command names a provider alone. A sign-in that is kept makes its account the active one, and once that is removed, the one before it is active again.
 - **Say where a sign-in goes.** Where `KeptInFile` is true, the form tells it before the person signs in, one that asks for no password as well.
 - **`AccountAppearances` is a service and no key**: how an account of any provider looks, asked of its own service, for whoever draws players.
 - **A command answers nothing.** Give an upload or a removal a `ticket` and look for the same one in the source. `outcomeOf` waits for it.

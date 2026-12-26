@@ -62,9 +62,6 @@ data class ProviderView(
     }
 }
 
-/** Which signed-in provider fronts the launcher. Null [providerKey] leaves it to the launcher's order. */
-data class FaceChoice(val providerKey: String? = null)
-
 /** Where one provider's sign-in stands. Absent from [AccountKeys.SignIns] when nothing is under way. */
 sealed interface SignInFlow {
     /** Asking the provider. */

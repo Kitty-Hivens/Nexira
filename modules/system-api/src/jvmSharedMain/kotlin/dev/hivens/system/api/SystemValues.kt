@@ -7,6 +7,9 @@ package dev.hivens.system.api
 interface HostActions {
     val menuEntrySupported: Boolean get() = false
 
+    /** Whether the desktop menu has an entry that starts this launcher. Reads files, so not on the drawing thread. */
+    val menuEntryInstalled: Boolean get() = false
+
     /** Installs the desktop menu entry and returns its path. Blocking. */
     fun installMenuEntry(): Result<String> = Result.failure(UnsupportedOperationException("no menu entry on this host"))
 

@@ -281,6 +281,11 @@ class CredentialsManagerTest {
         manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT"), "microsoft")
         assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
         assertEquals(3, manager.listAccounts().size)
+
+        // Without the active one, the one that was active before it is again.
+        manager.removeAccount("smartycraft", scUuid)
+        assertEquals("Second", manager.accountFor("smartycraft")?.playerName)
+        assertEquals("Second", manager.primarySession("smartycraft")?.playerName)
     }
 
     @Test

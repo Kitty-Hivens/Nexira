@@ -26,8 +26,10 @@ object LookApi {
      * holds equal to this.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 2.1: [LookChoice.scale], how large the interface is drawn.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 
     /**
      * The pack an axis falls back on where the chosen pack names no provider for it. Only a module

@@ -6,6 +6,9 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import dev.hivens.look.manager.api.LocalLookProvision
 import dev.hivens.look.manager.api.LookChoice
 import dev.hivens.look.manager.api.LookProvision
@@ -24,11 +27,29 @@ internal class AxisAnswer(val axis: AxisEntry, val value: Any) {
     override fun hashCode(): Int = 31 * System.identityHashCode(axis.axis) + value.hashCode()
 }
 
-/** [content] with [answers] provided, and [provision] for [dev.hivens.look.manager.api.OverrideLook] to nest in where it is not null. */
+/** The window's own density where a provision around has scaled it, or null where [LocalDensity] is the window's own. */
+private val LocalWindowDensity = staticCompositionLocalOf<Density?> { null }
+
+/**
+ * What makes a composition [scale] percent as large as its window's density has it. Everything measured in dp and sp follows,
+ * and so does every popup and dialog, which takes the density of where it was opened. Nothing where it is the window's own.
+ */
 @Composable
-private fun ProvideAnswers(answers: List<AxisAnswer>, provision: LookProvision?, content: @Composable () -> Unit) {
-    val values = remember(answers, provision) {
-        answers.map(AxisAnswer::provided) + listOfNotNull(provision?.let { LocalLookProvision provides it })
+private fun sizedAt(scale: Int): List<ProvidedValue<*>> {
+    val around = LocalWindowDensity.current
+    if (scale == LookChoice.USUAL_SCALE && around == null) return emptyList()
+    val own = around ?: LocalDensity.current
+    return remember(own, scale) { listOf(LocalWindowDensity provides own, LocalDensity provides Density(own.density * scale / 100f, own.fontScale)) }
+}
+
+/**
+ * [content] with [answers] provided and [sized], and [provision] for [dev.hivens.look.manager.api.OverrideLook] to nest in
+ * where it is not null. The size is among the values and never a call of its own, so a change of it keeps what [content] holds.
+ */
+@Composable
+private fun ProvideAnswers(answers: List<AxisAnswer>, provision: LookProvision?, sized: List<ProvidedValue<*>> = emptyList(), content: @Composable () -> Unit) {
+    val values = remember(answers, provision, sized) {
+        answers.map(AxisAnswer::provided) + listOfNotNull(provision?.let { LocalLookProvision provides it }) + sized
     }
     CompositionLocalProvider(*values.toTypedArray(), content = content)
 }
@@ -44,7 +65,8 @@ internal class LiveProvision(private val owner: LookManager, private val within:
     @Composable
     override fun Provide(content: @Composable () -> Unit) {
         val answers by owner.answers.collectAsState()
-        ProvideAnswers(answers, this, content)
+        val scale by owner.scale.collectAsState()
+        ProvideAnswers(answers, this, sizedAt(scale), content)
     }
 
     @Composable
@@ -53,7 +75,7 @@ internal class LiveProvision(private val owner: LookManager, private val within:
         val lease = remember(owner, subtree) { owner.lease(subtree) }
         val inside = remember(owner, subtree) { LiveProvision(owner, subtree) }
         val nested by lease.answers.collectAsState()
-        ProvideAnswers(nested, inside, content)
+        ProvideAnswers(nested, inside, content = content)
     }
 }
 
@@ -61,10 +83,10 @@ internal class LiveProvision(private val owner: LookManager, private val within:
  * Answers worked out before the boot, with no manager behind them: the boot window's look. A subtree's
  * look is not resolved here, since nothing could open its providers, and the subtree keeps the boot look.
  */
-internal class FixedProvision(val answers: List<AxisAnswer>) : LookProvision {
+internal class FixedProvision(val answers: List<AxisAnswer>, private val scale: Int) : LookProvision {
 
     @Composable
-    override fun Provide(content: @Composable () -> Unit) = ProvideAnswers(answers, this, content)
+    override fun Provide(content: @Composable () -> Unit) = ProvideAnswers(answers, this, sizedAt(scale), content)
 
     @Composable
     override fun Override(choice: LookChoice, content: @Composable () -> Unit) = content()

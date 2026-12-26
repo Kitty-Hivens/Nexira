@@ -34,7 +34,6 @@ import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LauncherLoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.LoaderSetups
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
@@ -48,8 +47,7 @@ import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
-import dev.hivens.launcher.cache.ModIconCaches
-import dev.hivens.launcher.cache.ModIconLookups
+import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.instance.ContentInstaller
@@ -203,7 +201,7 @@ fun Declarations.cache() {
 
 /**
  * Hivens mirror: pack client + sync, the Smarty -> open-smrt interop swap, the
- * SC-bound authlib swap, the pack installers, and the per-mod icon resolver.
+ * SC-bound authlib swap, the pack installers, and the digests of files.
  */
 fun Declarations.mirror() {
     // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
@@ -213,9 +211,10 @@ fun Declarations.mirror() {
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
     single { InstanceContentUpdater(transfers = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
-    // What an instance holds by project of a source, over the file-hash cache the
-    // icon lookups keep, so a folder that has not changed is not hashed again.
-    single { InstalledIndex(scanner = get(), hashOf = get<ModIconLookups>()::sha1) }
+    // Kept for a year on disk, since a file is itself for as long as its path, size and time are.
+    single { FileHashes(get<CacheFactory>().create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * 24 * 60 * 60_000L, maxEntries = 4096))) }
+    // What an instance holds by project of a source, so a folder that has not changed is not hashed again.
+    single { InstalledIndex(scanner = get(), hashOf = get<FileHashes>()::sha1) }
     // Installing a mod means installing what it cannot run without: the browser
     // used to fetch the one jar that was clicked and leave the player to meet the
     // missing dependency on the loading screen.
@@ -278,27 +277,6 @@ fun Declarations.mirror() {
             runtimeProvisioner = get(),
             repository = get(),
             dataDir = get(),
-        )
-    }
-
-    // Per-mod icon URL resolver for the Library PackDetail Content tab.
-    // Direct iconUrl wins; otherwise resolves a Modrinth project's icon
-    // via ModrinthClient. Results cached per project_id inside the
-    // resolver instance.
-    single {
-        val client: ModrinthClient = get()
-        ModIconLookups(
-            caches        = modIconCaches(),
-            versionByHash = { sha1 -> client.versionByHash(sha1) },
-            projectIcon   = { projectId -> client.resolveProject(projectId).iconUrl },
-        )
-    }
-    single {
-        val lookups: ModIconLookups = get()
-        ModIconResolver(
-            resolveProjectIcon = lookups::iconForProject,
-            resolveIconByHash  = lookups::iconForHash,
-            hashFile           = lookups::sha1,
         )
     }
 }
@@ -528,22 +506,6 @@ private fun Maker.modrinthCaches(): ModrinthCaches {
             // gone from disk after it.
             maxDiskAgeMs = day,
         ),
-    )
-}
-
-/**
- * Mod icon namespaces, kept on disk so a launch asks the network only about what
- * is new. A hash names one published file forever and a file is itself for as long
- * as its path, size and time are, so both are kept for a year. A project's icon can
- * change, so it is kept for a week and the old one is shown while it is asked again.
- */
-private fun Maker.modIconCaches(): ModIconCaches {
-    val f: CacheFactory = get()
-    val day = 24 * 60 * 60_000L
-    return ModIconCaches(
-        byHash = f.create("mod-icon-by-hash", String.serializer(), CacheConfig(ttlMs = 7 * day, maxEntries = 2048)),
-        byProject = f.create("mod-icon-by-project", String.serializer(), CacheConfig(ttlMs = 7 * day, maxEntries = 2048)),
-        fileHash = f.create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * day, maxEntries = 4096)),
     )
 }
 

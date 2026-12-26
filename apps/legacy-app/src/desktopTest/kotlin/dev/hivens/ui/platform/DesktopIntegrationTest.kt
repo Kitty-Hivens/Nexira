@@ -67,6 +67,15 @@ class DesktopIntegrationTest {
     }
 
     @Test
+    fun `an entry is in the menu only where it starts this AppImage`() {
+        val entry = tmp.resolve("nexira.desktop")
+        assertFalse(integration.isEntryOf(entry, "/opt/Nexira.AppImage"), "no entry at all")
+        Files.writeString(entry, integration.desktopEntryContent("/opt/Nexira.AppImage", "nexira"))
+        assertTrue(integration.isEntryOf(entry, "/opt/Nexira.AppImage"))
+        assertFalse(integration.isEntryOf(entry, "/opt/Nexira-nightly.AppImage"), "another copy's entry")
+    }
+
+    @Test
     fun `an entry whose AppImage is gone is dead`() {
         val entry = tmp.resolve("dev.hivens.nexira.desktop")
         Files.writeString(entry, integration.desktopEntryContent(tmp.resolve("Nexira-2.4.5-x86_64.AppImage").toString(), "nexira"))

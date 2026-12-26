@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The player's profile: the page with a section per sign-in provider, the face picker, the skin upload, and the screen
+// The player's profile: the page with a section per sign-in provider, the choice of who plays, the skin upload, and the screen
 // widget screen.profile the pages draw it with. It answers the profile page's API and contributes the screen. Over the
 // accounts API and the sign-in forms of :modules:accounts-nx, and the wardrobe's skins for the player's skin, drawn with
 // the kit.

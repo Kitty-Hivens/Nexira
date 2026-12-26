@@ -29,6 +29,7 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.services.SettingsChange
+import dev.hivens.system.api.HostActions
 import dev.hivens.news.api.NewsKeys
 import dev.hivens.news.api.NewsRequest
 import dev.hivens.packs.api.PackKeys
@@ -56,10 +57,10 @@ import dev.hivens.ui.theme.Status
 private val log = LoggerFactory.getLogger("AdvancedSection")
 
 /**
- * Everything a user reaches for once the defaults stop fitting, on four planes per
+ * Everything a user reaches for once the defaults stop fitting, on five planes per
  * the island model: what updates itself (the launcher and the packs it installed),
- * how the heap of a launch is settled, where the news comes from, and where the data
- * lives.
+ * how the heap of a launch is settled, where the news comes from, the launcher's place
+ * in the system's menu, and where the data lives.
  *
  * These knobs used to sit behind a master switch labelled "experimental", which
  * defaulted on and therefore said nothing about any of them, while gating, among
@@ -81,8 +82,6 @@ internal fun AdvancedSection(
 
     var pendingTarget by remember { mutableStateOf<Path?>(null) }
     var showError     by remember { mutableStateOf<String?>(null) }
-    var desktopDone   by remember { mutableStateOf(false) }
-    var desktopError  by remember { mutableStateOf<String?>(null) }
     val moveScope     = rememberCoroutineScope()
     val pick = rememberScopedCommand(FilePickerKeys.Pick)
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
@@ -96,7 +95,7 @@ internal fun AdvancedSection(
     }
 
     // Nothing here updates by itself where neither module is brought in, and an empty plane is not drawn for it.
-    if (update != null || packs != null || host.menuEntrySupported) {
+    if (update != null || packs != null) {
         NxSection(s.text("settingsSectionUpdates")) {
             if (update != null) {
                 // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
@@ -144,29 +143,6 @@ internal fun AdvancedSection(
                     }
                 }
             }
-
-            // Carry-over from the removed update-manager window: install a .desktop menu
-            // entry (Linux/AppImage). A plain relocated action, NOT a designed OS-
-            // integration feature: that redesign is a separate task.
-            if (host.menuEntrySupported) {
-                NxButton(
-                    label   = if (desktopDone) s.text("updateManagerDesktopDone") else s.text("updateManagerInstallDesktop"),
-                    style   = NxButtonStyle.Secondary,
-                    compact = true,
-                    enabled = !desktopDone,
-                    onClick = {
-                        moveScope.launch {
-                            withContext(Dispatchers.IO) { host.installMenuEntry() }
-                                .onSuccess { desktopDone = true; desktopError = null }
-                                .onFailure {
-                                    log.warn("desktop entry install failed", it)
-                                    desktopError = it.message ?: it.javaClass.simpleName
-                                }
-                        }
-                    },
-                )
-                desktopError?.let { NxText(s.text("updateManagerDesktopFailed", it), style = NxType.bodySmall, color = NxColor.status(Status.Error)) }
-            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -176,12 +152,13 @@ internal fun AdvancedSection(
         NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {
             form.adaptiveMemoryEnabled = it; save()
         }
-
     }
 
     Spacer(Modifier.height(16.dp))
 
     NewsAddresses()
+
+    MenuEntry(host)
 
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
         NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
@@ -275,6 +252,38 @@ internal fun AdvancedSection(
             )
         }
     }
+}
+
+/** The launcher in the system's application menu, where the system has one to put it in. */
+@Composable
+private fun MenuEntry(host: HostActions) {
+    if (!host.menuEntrySupported) return
+    val s = strings(SettingsPageModule.ID)
+    val scope = rememberCoroutineScope()
+    // Null until the menu was looked into, when the button would be a guess.
+    var there by remember(host) { mutableStateOf<Boolean?>(null) }
+    var failure by remember(host) { mutableStateOf<String?>(null) }
+    LaunchedEffect(host) { there = withContext(Dispatchers.IO) { host.menuEntryInstalled } }
+    NxSection(s.text("settingsSectionSystem")) {
+        NxButton(
+            label   = s.text(if (there == true) "settingsMenuEntryThere" else "settingsMenuEntryAdd"),
+            style   = NxButtonStyle.Secondary,
+            compact = true,
+            enabled = there == false,
+            onClick = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { host.installMenuEntry() }
+                        .onSuccess { there = true; failure = null }
+                        .onFailure {
+                            log.warn("The menu entry could not be installed", it)
+                            failure = it.message ?: it.javaClass.simpleName
+                        }
+                }
+            },
+        )
+        failure?.let { NxText(s.text("settingsMenuEntryFailed", it), style = NxType.bodySmall, color = NxColor.status(Status.Error)) }
+    }
+    Spacer(Modifier.height(16.dp))
 }
 
 /** A field for the address of each news channel that takes one, nothing where no channel does. A blank address is a channel switched off. */

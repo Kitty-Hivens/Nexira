@@ -26,7 +26,7 @@ if (actions.restartSupported) actions.restart()
 
 ## What to know
 
-- **Every action has a flag, and every flag defaults to no.** A screen draws a control only where its flag is set, so a host that offers nothing gets nothing offered: a phone has no menu entry and no restart.
+- **Every action has a flag, and every flag defaults to no.** A screen draws a control only where its flag is set, so a host that offers nothing gets nothing offered: a phone has no menu entry and no restart. `menuEntryInstalled` is an answer read off the disk and no flag.
 - **Paths are text**, as the platform writes them, so the contract carries no file type of its own.
 
 A module outside this tree names the API in its manifest as `nexira.system=3.0`.

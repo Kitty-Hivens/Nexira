@@ -4,6 +4,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import java.nio.file.Path
 
 /**
  * A source of packs: what the catalogue lists packs from, shows a pack's page of and
@@ -198,4 +199,28 @@ interface ProjectSources {
 
     /** The source Browse searches [type] in, or null where none is brought in. */
     fun searching(type: String): ProjectSourceEntry? = knowing(type).firstOrNull { it.searches }
+}
+
+/**
+ * A file as its project is looked for: by [project] where whoever lists the file knows it, and otherwise by its digest
+ * [sha1] at the source projects of [type] are searched in ([ProjectSources.searching]).
+ */
+data class ProjectFile(val type: String, val sha1: String, val project: ProjectRef? = null)
+
+/**
+ * The pictures of the projects files are of, for whoever lists files and not projects: what a pack holds, what changed
+ * between two of its builds. A source answers, each file is asked about once, and the answers are kept across starts. A service of the catalogue module's, like [ProjectSources].
+ */
+interface ProjectIcons {
+    /**
+     * The address of the picture, or null where no source knows the file or its project has none. Throws where the
+     * source could not be asked, which is not an answer to write down.
+     */
+    suspend fun of(file: ProjectFile): String?
+
+    /** The same for [file] on disk, a project of [type] ([ProjectTypes]). Null as well where it cannot be read. */
+    suspend fun of(file: Path, type: String): String?
+
+    /** What [of] has answered in this run, asking nothing, for a row to draw in its first frame. Null where it has not. */
+    fun known(file: ProjectFile): String?
 }

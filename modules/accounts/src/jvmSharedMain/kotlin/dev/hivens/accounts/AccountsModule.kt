@@ -7,7 +7,6 @@ import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.provider.api.AccountProviderApi
 import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.HostGates
-import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
@@ -204,7 +203,6 @@ object AccountKeysContribution : KeyContribution {
             val brought = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
             flowSource(brought.map { providersOf(registry) }.stateIn(app.coroutineScope, SharingStarted.Eagerly, providersOf(registry)))
         }
-        keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.services.get<AccountDirectory>().face) }
         keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.services.get<AccountDirectory>().remember) }
         keys.source(AccountKeys.KeptInFile, sample = { false }) { app ->
             val store = app.services.get<AccountStore>()
@@ -230,11 +228,6 @@ object AccountKeysContribution : KeyContribution {
             val directory = app.services.get<AccountDirectory>()
             val store = app.services.get<SessionStore>()
             command { request -> directory.remove(request, store) }
-        }
-        keys.command(AccountKeys.SetFace) { app ->
-            val directory = app.services.get<AccountDirectory>()
-            val store = app.services.get<SessionStore>()
-            command { choice -> directory.setFace(choice, store) }
         }
         keys.command(AccountKeys.PlayAs) { app ->
             val directory = app.services.get<AccountDirectory>()

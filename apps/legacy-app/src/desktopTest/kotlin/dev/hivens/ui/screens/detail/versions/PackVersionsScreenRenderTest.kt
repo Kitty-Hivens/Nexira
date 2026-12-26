@@ -27,7 +27,6 @@ import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.packs.api.PackUpdater
@@ -164,8 +163,6 @@ class PackVersionsScreenRenderTest {
             single<PackUpdater> { FakeUpdater }
             single<PackWorks> { PackWorks { FakeSource } }
             single<RunningPackSource> { IdleLaunches }
-            single { ModIconResolver(resolveProjectIcon = { null }) }
-
         }
         services = app
         val out = Path.of("build/render", name)

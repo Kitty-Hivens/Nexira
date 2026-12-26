@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.cache.CacheConfig
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
@@ -15,6 +16,7 @@ import dev.hivens.catalogue.api.PackSources
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectHit
+import dev.hivens.catalogue.api.ProjectIcons
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
 import dev.hivens.catalogue.api.ProjectPageView
@@ -31,6 +33,8 @@ import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launcher.cache.CacheFactory
+import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -54,6 +58,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.builtins.serializer
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
@@ -116,6 +121,17 @@ object CatalogueKeysContribution : KeyContribution {
         // The sources as an install reaches them: the ones the shelf took, opened once.
         keys.service(ScopeLevel.App) { context -> context.services.get<SourceShelf>() as PackSources }
         keys.service(ScopeLevel.App) { context -> context.services.get<SourceShelf>() as ProjectSources }
+        // A picture can change, so it is asked for again after a week, behind the one already shown.
+        keys.service<ProjectIcons>(ScopeLevel.App) { context ->
+            val caches = context.services.get<CacheFactory>()
+            fun kept(name: String) = caches.create(name, String.serializer(), CacheConfig(ttlMs = 7 * 24 * 60 * 60_000L, maxEntries = 2048))
+            SourceIcons(
+                sources = context.services.get<SourceShelf>(),
+                hashOf = context.services.get<FileHashes>()::sha1,
+                byFile = kept("mod-icon-by-hash"),
+                byProject = kept("mod-icon-by-project"),
+            )
+        }
         keys.service(ScopeLevel.App) { context ->
             val shelf = context.services.get<SourceShelf>()
             CatalogueTagsService(read = { shelf.anySearched()?.tags() }, scope = context.coroutineScope)

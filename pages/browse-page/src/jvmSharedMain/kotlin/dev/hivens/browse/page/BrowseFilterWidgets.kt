@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -347,8 +347,9 @@ private fun VersionChoices(
     var query by remember { mutableStateOf("") }
     NxField(value = query, onValueChange = { query = it }, placeholder = s.text("versionPickerSearch"), modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp))
     val shown = choices.filter { query.isBlank() || it.label.contains(query.trim()) }
-    Column(Modifier.fillMaxWidth().heightIn(max = VERSION_LIST_HEIGHT).verticalScroll(rememberScrollState())) {
-        shown.forEach { choice -> ChoiceRow(c, type, FilterGroup.GameVersion, choice, chosen) }
+    // With the snapshots there are hundreds of them.
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = VERSION_LIST_HEIGHT)) {
+        items(shown) { choice -> ChoiceRow(c, type, FilterGroup.GameVersion, choice, chosen) }
     }
     Row(
         Modifier.fillMaxWidth().clip(NxShapes.control).clickable { onAllVersions(!allVersions) }.padding(horizontal = 8.dp, vertical = 8.dp),

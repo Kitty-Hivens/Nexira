@@ -3,10 +3,14 @@ package dev.hivens.look.manager
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withRunningRecomposer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.manager.api.LookChoice
 import dev.hivens.look.manager.api.LookProvision
@@ -179,6 +183,72 @@ class NestedLookTest {
         composeOnce { managed.manager.provision.value.Provide { seenAgain = again.local.current.name } }
         assertEquals("shade/x", seenFirst)
         assertEquals("shade/x", seenAgain, "the reloaded axis's own local carries the answers")
+    }
+
+    /** The density inside [wrap] in a window of density 2. */
+    private fun densityIn(wrap: @Composable (@Composable () -> Unit) -> Unit): Float {
+        var seen = 0f
+        composeOnce {
+            CompositionLocalProvider(LocalDensity provides Density(2f, fontScale = 1.5f)) {
+                wrap {
+                    seen = LocalDensity.current.density
+                    assertEquals(1.5f, LocalDensity.current.fontScale, "the person's size of the text stays")
+                }
+            }
+        }
+        return seen
+    }
+
+    @Test
+    fun `everything is drawn as large as the person has it, on top of the window's own scale`() {
+        val usual = managed().manager
+        val larger = managed(choice().withScale(125)).manager
+        assertEquals(2f, densityIn { usual.provision.value.Provide(it) })
+        assertEquals(2.5f, densityIn { larger.provision.value.Provide(it) })
+        assertEquals(2.5f, densityIn { content -> larger.provision.value.Provide { OverrideLook(choice(pack = "material"), content) } })
+        assertEquals(2.5f, densityIn { larger.detached().provision.Provide(it) }, "the boot window too")
+    }
+
+    @Test
+    fun `the shell inside the boot window's look is drawn at its own size and not at both`() {
+        val larger = managed(choice().withScale(125))
+        val atBoot = larger.manager.detached().provision
+        assertEquals(2.5f, densityIn { content -> atBoot.Provide { larger.manager.provision.value.Provide(content) } })
+        larger.choice.value = choice().withScale(80)
+        assertEquals(1.6f, densityIn { content -> atBoot.Provide { larger.manager.provision.value.Provide(content) } })
+        larger.choice.value = choice()
+        assertEquals(2f, densityIn { content -> atBoot.Provide { larger.manager.provision.value.Provide(content) } })
+    }
+
+    @Test
+    fun `a change of the size keeps what the interface holds`() {
+        val managed = managed()
+        var made = 0
+        var density = 0f
+        val clock = BroadcastFrameClock()
+        runBlocking(clock) {
+            withRunningRecomposer { recomposer ->
+                val composition = Composition(NothingApplier, recomposer)
+                composition.setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                        val look by managed.manager.provision.collectAsState()
+                        look.Provide {
+                            val _ = remember { ++made }
+                            density = LocalDensity.current.density
+                        }
+                    }
+                }
+                repeat(3) { frame(clock) }
+                managed.choice.value = choice().withScale(150)
+                repeat(5) { frame(clock) }
+                assertEquals(3f, density)
+                managed.choice.value = choice()
+                repeat(5) { frame(clock) }
+                assertEquals(2f, density)
+                assertEquals(1, made)
+                composition.dispose()
+            }
+        }
     }
 
     // Without a toolkit nothing tells the recomposer that state changed, so a frame does it first.

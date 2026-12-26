@@ -1,9 +1,13 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.catalogue.api.ProjectFile
+import dev.hivens.catalogue.api.ProjectRef
+import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.packs.api.BuildChanges
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.EntryChange
+import dev.hivens.packs.api.EntryProject
 import dev.hivens.packs.api.PackBuild
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +26,16 @@ class BuildDiffTest {
         assertEquals("a.jar", EntryChange.Updated(entry("a.jar", title = "A"), entry("a.jar", title = "A")).detail())
         assertEquals("1.1", EntryChange.Added(entry("a.jar", version = "1.1")).detail())
         assertNull(EntryChange.Removed(entry("a.jar")).detail(), "the title says it already")
+    }
+
+    @Test
+    fun `the picture of a file is asked for by the project its build names, and by what the file is`() {
+        assertEquals(
+            ProjectFile(ProjectTypes.MOD, "x", ProjectRef("Somewhere", "7")),
+            entry("a.jar").copy(project = EntryProject("Somewhere", "7")).published(),
+        )
+        assertEquals(ProjectFile(ProjectTypes.RESOURCE_PACK, "x"), entry("a.zip").copy(path = "resourcepacks/a.zip").published())
+        assertEquals(ProjectFile(ProjectTypes.SHADER, "x"), entry("a.zip").copy(path = "shaderpacks/a.zip").published())
     }
 
     @Test

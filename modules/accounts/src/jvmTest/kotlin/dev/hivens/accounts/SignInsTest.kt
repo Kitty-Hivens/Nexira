@@ -1,8 +1,8 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountRef
 import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.DeviceCodeSignIn
-import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
@@ -287,14 +287,14 @@ class SignInsTest {
         val accounts = Accounts()
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.store.byProvider["smartycraft"] = steve
-        accounts.session.signIn(accounts.store.byProvider.getValue("microsoft"), "microsoft")
-        accounts.directory.setFace(FaceChoice("microsoft"), accounts.session)
-        await(accounts.directory.face, "the face") { it.providerKey == "microsoft" }
+        accounts.directory.playAs(AccountRef("microsoft", "0123456789abcdef0123456789abcdef"), accounts.session)
+        await(accounts.session.state, "the choice made") { it.name() == "Alex" }
+        assertEquals("microsoft", accounts.settings.current.preferredFaceProvider)
 
         accounts.directory.remove(AccountRemoval("microsoft", "t1"), accounts.session)
         await(accounts.directory.removals, "the removal") { it["microsoft"] == RemovalView("t1", RemovalOutcome.Moved) }
         assertEquals("Steve", accounts.session.state.value.name())
-        assertNull(accounts.settings.current.preferredFaceProvider, "the face choice went with the account it named")
+        assertNull(accounts.settings.current.preferredFaceProvider, "the choice went with the account it named")
         await(accounts.directory.list, "the list read again") { it?.map { a -> a.providerKey } == listOf("smartycraft") }
     }
 
@@ -329,17 +329,18 @@ class SignInsTest {
         }
         accounts.directory.refresh()
         assertTrue(read.await(5, TimeUnit.SECONDS), "the read has the settings of before")
-        accounts.directory.setFace(FaceChoice("microsoft"), accounts.session)
+        accounts.directory.playAs(AccountRef("microsoft", "0123456789abcdef0123456789abcdef"), accounts.session)
         accounts.directory.setRemember(false)
         await(accounts.session.state, "the choice made") { it.name() == "Alex" }
         chosen.countDown()
         runBlocking { delay(300) }
-        assertEquals(FaceChoice("microsoft"), accounts.directory.face.value)
+        assertEquals("microsoft", accounts.settings.current.preferredFaceProvider)
+        assertEquals("Alex", accounts.session.state.value.name())
         assertEquals(false, accounts.directory.remember.value)
     }
 
     @Test
-    fun `a removal asked right behind a face choice lands after it`() {
+    fun `a removal asked right behind a choice of who plays lands after it`() {
         val accounts = Accounts()
         val alex = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.store.byProvider["microsoft"] = alex
@@ -350,7 +351,7 @@ class SignInsTest {
         val held = CountDownLatch(1)
         accounts.store.onFace = { if (it?.playerName == "Alex" && held.count > 0) { Thread.sleep(300); held.countDown() } }
 
-        accounts.directory.setFace(FaceChoice("microsoft"), accounts.session)
+        accounts.directory.playAs(AccountRef("microsoft", alex.uuid), accounts.session)
         accounts.directory.remove(AccountRemoval("microsoft", "t3"), accounts.session)
         await(accounts.directory.removals, "the removal") { it["microsoft"] == RemovalView("t3", RemovalOutcome.Moved) }
         assertTrue(held.await(5, TimeUnit.SECONDS), "the choice found its face")
@@ -377,13 +378,13 @@ class SignInsTest {
     }
 
     @Test
-    fun `after a sign-out the list is read with the face choice already gone`() {
+    fun `a sign-out takes who fronted the launcher with the accounts`() {
         val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.directory.refresh()
-        await(accounts.directory.face, "the face read") { it.providerKey == "microsoft" }
+        await(accounts.directory.list, "the account read") { it?.size == 1 }
         runBlocking { withTimeout(5.seconds) { accounts.session.signOut().join() } }
-        await(accounts.directory.face, "the face choice gone from the list's view") { it.providerKey == null }
+        assertNull(accounts.settings.current.preferredFaceProvider)
         await(accounts.directory.list, "the accounts gone") { it?.isEmpty() == true }
     }
 

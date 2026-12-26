@@ -24,7 +24,6 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
@@ -79,21 +78,6 @@ class ModrinthClient(
         val url = "$API_BASE/v2/project/$projectId/version/$versionId"
         return caches.version.get(url) { getJson(url) }
     }
-
-    /**
-     * Identify a file by its SHA1 via `/v2/version_file/{hash}`. Returns the
-     * owning version (whose `project_id` leads to the project icon) or null when
-     * the hash is unknown to Modrinth (a local / non-Modrinth artifact -- a 404).
-     * Backs the Content-tab icon fallback for origin-agnostic instances, where
-     * there is no manifest project_id to look up by.
-     *
-     * Only the 404 answers null. A timeout, a rate limit or a cancelled caller
-     * used to come back indistinguishable from it, and callers cache this answer:
-     * a mod whose lookup was interrupted was then recorded as one the catalogue
-     * has never heard of, for as long as the launcher ran.
-     */
-    suspend fun versionByHash(sha1: String): ModrinthVersion? =
-        getJsonOrNull<ModrinthVersion>("$API_BASE/v2/version_file/$sha1?algorithm=sha1")
 
     /**
      * Search the catalogue, restricted to modpacks via a project-type facet.
@@ -270,18 +254,6 @@ class ModrinthClient(
 
     private suspend inline fun <reified T> getJson(url: String): T = withContext(Dispatchers.IO) {
         val resp = requestJson(url)
-        failUnlessSuccess(resp, url)
-        json.decodeFromString<T>(resp.bodyAsText())
-    }
-
-    /**
-     * As [getJson], but a 404 is an answer rather than a failure: the catalogue
-     * has no such thing. Every other status still throws, so "we could not ask"
-     * never reads as "there is nothing to find".
-     */
-    private suspend inline fun <reified T> getJsonOrNull(url: String): T? = withContext(Dispatchers.IO) {
-        val resp = requestJson(url)
-        if (resp.status == HttpStatusCode.NotFound) return@withContext null
         failUnlessSuccess(resp, url)
         json.decodeFromString<T>(resp.bodyAsText())
     }

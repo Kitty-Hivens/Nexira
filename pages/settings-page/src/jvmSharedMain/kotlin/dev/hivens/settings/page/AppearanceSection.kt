@@ -26,13 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
+import dev.hivens.look.manager.api.LookChoice
+import dev.hivens.look.manager.api.LookKeys
 import dev.hivens.look.sound.api.SoundRole
 import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.services.SettingsChange
 import dev.hivens.sound.api.SoundKeys
+import dev.hivens.system.api.HostSystemKeys
+import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxChoiceItem
@@ -51,6 +56,7 @@ import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.childGap
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
+import dev.hivens.window.api.WindowChrome
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -130,6 +136,8 @@ fun AppearanceSection(
                 }
             },
         )
+
+        InterfaceSizeRow(gap)
 
         SlotRenderer(instance, SlotId("theme.link"), gap)
 
@@ -215,33 +223,59 @@ private fun SoundRows(modifier: Modifier) {
     }
 }
 
+/**
+ * How large everything the launcher shows is drawn. Nothing on a phone, whose own system has the setting and draws the popups,
+ * and nothing where no look manager keeps it.
+ */
+@Composable
+private fun InterfaceSizeRow(modifier: Modifier) {
+    val look = rememberScopedSource(LookKeys.Settings).valueOrNull() ?: return
+    val update = rememberScopedCommand(LookKeys.UpdateSettings) ?: return
+    if (rememberScopedSource(HostSystemKeys.Window).valueOrNull()?.state?.value?.chrome == WindowChrome.Absent) return
+    val s = strings(SettingsPageModule.ID)
+    ChoiceRow(s.text("settingsInterfaceSize"), s.text("settingsInterfaceSizeSub"), NxIcon.OpenInFull, "${look.scale}%", modifier) { close ->
+        LookChoice.SCALES.forEach { percent ->
+            NxChoiceItem(label = "$percent%", selected = percent == look.scale, onClick = { close(); update(SettingsChange { it.withScale(percent) }) })
+        }
+    }
+}
+
 /** Which of the styles brought in every pack's page is drawn in. Nothing where there is no choice of one. */
 @Composable
 private fun PackPageStyleRow(modifier: Modifier) {
     val styles = rememberScopedSource(PackPageKeys.Styles).valueOrNull()?.takeIf { it.offered.size > 1 } ?: return
     val choose = rememberScopedCommand(PackPageKeys.ChooseStyle) ?: return
     val s = strings(SettingsPageModule.ID)
+    val drawn = styles.drawn?.let { strings(it.module).text(it.label) }
+    ChoiceRow(s.text("settingsPackPageStyle"), s.text("settingsPackPageStyleSub"), NxIcon.Widgets, drawn, modifier) { close ->
+        styles.offered.forEach { style ->
+            NxChoiceItem(label = strings(style.module).text(style.label), selected = style == styles.drawn, onClick = { close(); choose(style.id) })
+        }
+    }
+}
+
+/** A row that opens the list of its [choices], with the [chosen] one at its end. A choice closes the list by the call it is handed. */
+@Composable
+private fun ChoiceRow(title: String, subtitle: String, icon: IconKey, chosen: String?, modifier: Modifier, choices: @Composable (close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
-    val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.tap, label = "packPageStyleChevron")
+    val turn by animateFloatAsState(if (open) 180f else 0f, animationSpec = Motion.tap, label = "choiceChevron")
     NxRow(
         modifier = modifier,
-        title    = s.text("settingsPackPageStyle"),
-        subtitle = s.text("settingsPackPageStyleSub"),
-        icon     = NxIcon.Widgets,
+        title    = title,
+        subtitle = subtitle,
+        icon     = icon,
         iconTint = NxColor.lead(),
         onClick  = { open = true },
         highlighted = shown,
         trailing = {
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    styles.drawn?.let { NxText(strings(it.module).text(it.label), color = NxColor.lead(), fontWeight = FontWeight.Bold) }
+                    chosen?.let { NxText(it, color = NxColor.lead(), fontWeight = FontWeight.Bold) }
                     Symbol(NxIcon.ExpandMore, null, tint = NxColor.lead(), modifier = Modifier.rotate(turn))
                 }
                 NxChoiceMenu(expanded = open, onDismissRequest = { open = false }, align = NxMenuAlign.End, onShownChange = { shown = it }) {
-                    styles.offered.forEach { style ->
-                        NxChoiceItem(label = strings(style.module).text(style.label), selected = style == styles.drawn, onClick = { open = false; choose(style.id) })
-                    }
+                    choices { open = false }
                 }
             }
         },

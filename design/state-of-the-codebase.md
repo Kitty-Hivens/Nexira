@@ -32,7 +32,7 @@ Recorded because a census that only grows teaches nothing about which interventi
 | `SettingsData.memoryMB` unreachable | field removed; heap is per-instance |
 | `InstanceRuntime.autoConnectServerId` dead | field removed |
 | `ShellRegionProps.glassAlphaPct` dead | read by the shell and by the editor's prop panel |
-| `preferredFaceProvider` never written | written by the profile face picker and cleared on sign-out |
+| `preferredFaceProvider` never written | written as an account is chosen to play and cleared on sign-out |
 | `NxPanel`, `NxHorizontalScrollbar`, `NoOpIndication` unreferenced | deleted |
 | `AssetRowPanel`, `DisintegrateBox`, `RoleGroupSection` unreferenced | deleted |
 | `verifyRuntimeModules` wired to a `check` nothing ran | run explicitly in the pull-request test workflow |

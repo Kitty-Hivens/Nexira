@@ -186,11 +186,13 @@ class LayerHostTest {
             var open by mutableStateOf(false)
             var value by mutableStateOf("asked")
             var drawn = ""
+            var throughSlot = ""
             LayerScene {
                 LayerHost(layers, Modifier.fillMaxSize()) {
                     BoxWithConstraints {
                         val captured = value
                         Layer(visible = open) { drawn = captured }
+                        if (open) SlotDialog(text = { throughSlot = captured })
                     }
                 }
             }.use { scene ->
@@ -200,6 +202,7 @@ class LayerHostTest {
                 value = "answered"
                 scene.settle()
                 assertEquals("answered", drawn, "it changed $late frames after the layer was asked for")
+                assertEquals("answered", throughSlot, "and the slot of a dialog, $late frames after")
             }
         }
     }

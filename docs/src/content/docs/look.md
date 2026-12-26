@@ -94,6 +94,8 @@ Per axis, in the look's own settings domain, resolved in this order:
 
 A subtree can ask for the look a person would have if they chose another, which is how a preview of a pack is drawn without applying it.
 
+The size of the interface is kept beside it, as `LookChoice.scale` in percent, and is no axis: a widget measures in dp and sp and has nothing to ask. A subtree is drawn at the size of the window around it.
+
 ## Themes are a provider's business, not an axis
 
 Worth saying plainly, because it reads backwards the first time: **colour is the axis, and themes are one provider's idea.** The themes module is the nx answer to the colour axis. It owns the library of themes, which one is in use, whether it is dark, and whether the person, the system or the wallpaper's brightness decides that.

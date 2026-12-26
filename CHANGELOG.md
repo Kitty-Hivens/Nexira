@@ -75,6 +75,60 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - The class path of a set is one jar, `lib/classpath.jar`, whose manifest names the others in their order (`ReleaseSetTask`, `ClassPathJar`). The installed launcher puts every line of the set's `classpath` on a command line by its full path, some 330 of them since 2.5.0, which came to more than the 32767 characters Windows takes for a user name of three letters or more. The set did not start, was given up, and the installed version ran again. The change is in the set, so launchers already installed start it.
 
+### The profile, the size of the interface and the settings
+
+- The profile page offers the accounts of a provider that has more than one, and the one pressed is the one that plays. "Show as" is gone from it, and `accounts.face` and `accounts.face.set` from the accounts API: the launcher shows the account last chosen to play.
+- The interface has a size of its own, from 80 to 150 percent, under Appearance (`LookChoice.scale`, `look-manager-api` 2.1). Dialogs, menus and the boot window follow it. A phone has the setting in its system and gets no row.
+- The entry in the application menu has a section of its own under the system settings, and it says whether it is there (`HostActions.menuEntryInstalled`). It stood under Updates and offered itself again at every opening.
+- The longest descriptions in the settings are a line or two and name what is chosen by them.
+- The picture of a file in a pack comes from the source of its project (`ProjectIcons` of `catalogue-api`). Modrinth was asked for all of them by name.
+
+### Packs, launches and what a pack keeps
+
+- The first update from an older launcher keeps the resource packs selected in the game. The line in `options.txt` was taken for the old build's own and went with it.
+- A game the launcher was closed beside is found by the next one, by its process in `running-game.json`, with its stop and its hours. It was forgotten, and a second one could be started into the same folder.
+- Time played under an hour is shown, and the minutes over one. A pack played for forty minutes read as never played.
+- The automatic heap starts at 6 GB at the most and grows to 8, and the settings of a pack show what its next launch takes. The number shown was not the one used.
+- The JVM arguments of a pack can be typed. What is typed outlives a preset and wins over it, the builder adds nothing nobody chose and shows what it changes, the stock collector is one flag, and Aikar's flags are marked as tuned for servers.
+- The list of a pack's builds has the build a check has just found. The settings named one the list did not have.
+- The folder of a new pack keeps the letters of its name, Russian and Japanese among them, and two local packs are never referred to by one id.
+- Minecraft 1.6 to 1.7.2 has its sounds and languages: the older layout of the assets is laid out for it.
+- A resource or shader pack from the catalogue is listed and searched by the name of its project. It stood under its file name.
+- A pack, or a retired SmartyCraft client, that holds a read-only file is deleted whole on Windows.
+- An update of a mirror pack no longer guesses that a file it knows nothing of is on.
+- Updating the content of a pack names every file with its versions before it starts.
+
+### What a press, a page and a window do
+
+- A press on the rail is answered at once and its page is made after. Rows of a list do not carry their closed menus, the Content tab is not composed anew at each step of a scroll, and the editor opens without making every tile of its palette.
+- The 3D figure of a skin is not copied where the graphics card draws it. With a skin in high definition the window stood still while the wardrobe or the profile opened, and the copy stayed in memory.
+- The game versions of the search filter are made as they come into view. With "All versions" on some nine hundred rows were made in the moment of the press.
+- Covers of the catalogue leave memory once it is left.
+- A dialog draws an answer that comes in the frame it opens in. The layer kept the first one, so an install could stand at "reading" for good (`LayerHost` composes a layer as the frame is measured).
+- The warning about a switch to another build and the chips of the search filter move in and out. They appeared at once.
+- A click that moves by a pixel closes an open picture.
+- The activity pill names the largest work and not the one that began last.
+- The right panel of a phone goes all the way in or out after a drag.
+- "Reduce motion" is gone from the settings. It had changed nothing one could see.
+- The category of modded resource packs has its icon. Modrinth sends its markup with a stray backslash inside, which is taken out.
+- A skin that is too large is refused with the size it may have.
+- The settings of pack updates, of the console and of the diagnostics say what they do now.
+- The line of an empty folder in Files takes no press.
+- The eras of old game versions are named in the language of the interface.
+
+### The start, the update and the system around the launcher
+
+- Home stands once in a rail that was arranged in 2.5.2, and the screen effects of 2.5.2 stay on after the update.
+- The start does not ask again whether the graphics card can be drawn on until its driver changes. A yes is kept in the cache folder with the driver it was given on, and a no is asked again.
+- A newer version with no build for this computer is told of on the about page (`UpdatePhase.NotBuiltHere`, `update-api` 4.0). The launcher read as up to date.
+- The wardrobe does not decode and hash every stored skin again at each start.
+- The interface's sounds and those of the notices are heard on a phone: `audio-android` answers `audio-api` over `AudioTrack`, and the ringer on silent keeps them silent.
+- On Linux the process is listed as the application and not as java.
+- A linked badge that cannot be drawn on a phone shows the site it leads to.
+- Mottie starts the windowing system on its first thread.
+- 453 keys nothing read are gone from the launcher's own table of strings.
+- `nx` has one way of moving, and `customization.json` is no longer handed to the modules.
+
 ### A project belongs to its source
 
 - `ProjectRef(source, id)` names a project wherever one is named: `ProjectTarget.Catalogue`, `InstallSubject`, `WarmProject`, `VersionDependency`. An id alone was looked up at Modrinth, whichever source had listed it.
@@ -167,7 +221,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A pack of the mirror installed before `CachedManifestSnapshot.javaDeclared` runs on the Java its author named. `SourcePackWork.namesJava` settles a record that does not hold it, and `IJavaManager.forLaunch` is the one order of who names a Java, for the launch and for the settings of a pack.
 - `JavaFlags` holds which Java has which option of the builder. The launch leaves out what the Java that runs would refuse and names it in the console: `-XX:+ZGenerational` saved for a pack on 17 kept it from starting. The builder's automatic archive of classes wrote an option of no Java and is gone.
 - The first session of a pack does not shrink its automatic heap: `HeapDeriver` is handed the baseline where nothing was derived yet.
-- Minecraft before 1.7.3 is started with a warning that it has no sounds, and one that opens its window through SDL is refused by name on a phone, whose natives have GLFW alone.
+- Minecraft before 1.6 is started with a warning that it has no sounds, and one that opens its window through SDL is refused by name on a host whose natives have no SDL.
 - Stop pressed on a phone as the game connects reaches it.
 - `SettingsService` writes a field that the file holds already, and of the rest only what is not the default. After a lost `settings.json` the first save wrote every default, and a module opened later took those over its own.
 

@@ -27,12 +27,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.catalogue.api.ProjectIcons
 import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.pack.scan.DependencyIssue
 import dev.hivens.pack.scan.dependencyIssues
 import dev.hivens.pack.scan.InstalledContent
@@ -119,7 +119,8 @@ internal class ContentTabState(
     /** What the source of a pack does to its packs, asked as the tab opens and as the record is rewritten. */
     private val workOf: (PackInstance) -> SourcePackWork?,
     private val controller: LauncherController,
-    private val iconResolver: ModIconResolver,
+    /** The pictures of files whose archive has none, from the sources of their projects. Null where there is no catalogue. */
+    private val projectIcons: ProjectIcons?,
     /** Where a file of a kind is looked up and updated from, null where no source of projects is brought in. */
     private val projectsOf: (ContentKind) -> ProjectListing?,
     /** What a loader makes of mods on a Minecraft version. */
@@ -553,7 +554,7 @@ internal class ContentTabState(
                             when {
                                 embedded != null -> ContentIconState.Bytes(embedded)
                                 else -> try {
-                                    iconResolver.resolveByFile(file)?.let { ContentIconState.Url(it) }
+                                    projectIcons?.of(file, c.kind.toProjectKind().projectType)?.let { ContentIconState.Url(it) }
                                         ?: probed()
                                         ?: ContentIconState.None
                                 } catch (e: CancellationException) {
@@ -990,7 +991,6 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
     val scanner = packPageEngine().scanner
     val engine = packPageEngine()
     val controller = packPageEngine().controller
-    val iconResolver = packPageEngine().modIcons
     val updater = packPageEngine().contentUpdater
     val icons = packPageEngine().contentIcons
     val scope = rememberCoroutineScope()
@@ -1003,7 +1003,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             manager      = InstanceContentManager(),
             workOf       = engine::workOf,
             controller   = controller,
-            iconResolver = iconResolver,
+            projectIcons = engine.projectIcons,
             projectsOf   = engine::projectsOf,
             modsOf       = engine::modsOf,
             updater      = updater,

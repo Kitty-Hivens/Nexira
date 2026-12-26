@@ -99,6 +99,11 @@ internal class LookManager(
 
     private val _snapshot = MutableStateFlow(snapshotOf(_answers.value))
 
+    private val _scale = MutableStateFlow(choice.value.scale)
+
+    /** How large the interface is drawn, in percent. It waits for no pass, since no provider answers it. */
+    val scale: StateFlow<Int> = _scale.asStateFlow()
+
     /** The value of `look.provide`, the same for the manager's whole life. */
     val provision: StateFlow<LookProvision> = MutableStateFlow(LiveProvision(this)).asStateFlow()
 
@@ -123,6 +128,7 @@ internal class LookManager(
         scope.launch(worker) {
             choice.collect { now ->
                 synchronized(lock) { chosen = now }
+                _scale.value = now.scale
                 wake.trySend(Unit)
             }
         }
@@ -145,7 +151,7 @@ internal class LookManager(
      * The look as it stands, for a window drawn before the manager is up, with no manager behind it: the
      * state, the provision and the snapshot of one pass, read together.
      */
-    fun detached(): Detached = synchronized(lock) { Detached(_state.value, FixedProvision(_answers.value), _snapshot.value) }
+    fun detached(): Detached = synchronized(lock) { Detached(_state.value, FixedProvision(_answers.value, _scale.value), _snapshot.value) }
 
     /** What [detached] reads, all of one pass. */
     class Detached(val state: LookState, val provision: LookProvision, val snapshot: LookSnapshot)

@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,14 +108,6 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
     val model = rememberInstallDialogModel(subject)
     var tab by remember { mutableStateOf(InstallTab.Existing) }
 
-
-    // Read inside the dialog's own slot rather than captured by it, so an answer redraws the
-    // layer the slot is composed on. Captured, the answer arrived here and the layer went on
-    // drawing the model the dialog opened with, which is a list of packs that reads forever and
-    // a reader with no way out of it. The same shape stuck the reattach confirmation once
-    // before, where it was worked around the same way and the cause was never found.
-    val latest = rememberUpdatedState(model)
-
     NxDialog(
         onDismissRequest = onDismiss,
         defaultWidth     = false,
@@ -124,8 +115,7 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
         enter            = Motion.emphasis.enter,
         paneTitle        = s.text("installDialogTitle"),
     ) {
-        val current = latest.value
-        val tabs = if (current.newPackChoices.loaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
+        val tabs = if (model.newPackChoices.loaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
         NxSurface(
             kind = SurfaceKind.Dialog,
             shape = NxShapes.sheet,
@@ -165,8 +155,8 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     label = "installTab",
                 ) { t ->
                     when (t) {
-                        InstallTab.Existing -> ExistingPacks(current)
-                        InstallTab.New -> NewPack(current)
+                        InstallTab.Existing -> ExistingPacks(model)
+                        InstallTab.New -> NewPack(model)
                     }
                 }
                 NxDivider(color = NxInk.line)
@@ -177,7 +167,7 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     NxText(
-                        current.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
+                        model.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
                         style = NxType.bodyMedium,
                         color = NxInk.quiet,
                         modifier = Modifier.weight(1f),
