@@ -10,6 +10,7 @@ import dev.hivens.ui.androidUi
 import dev.hivens.ui.bootstrap.FirstRunDefaults
 import dev.hivens.ui.prepareLook
 import kotlin.concurrent.thread
+import kotlinx.coroutines.MainScope
 
 /** Holds what outlives any screen of the launcher. */
 class NexiraApp : Application() {
@@ -20,6 +21,9 @@ class NexiraApp : Application() {
      */
     lateinit var graph: LauncherGraph
         private set
+
+    /** Held for as long as the process, as what it binds is. */
+    private var playback: PlaybackLink? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -38,6 +42,8 @@ class NexiraApp : Application() {
             val graph = graph
             thread(name = "nexira-look", isDaemon = true) {
                 val _ = runCatching { prepareLook(graph) }
+                // Music without a notification is worth more than a launcher that did not start.
+                val _ = runCatching { playback = channel()?.let { PlaybackLink(this, it.now, MainScope()) } }
             }
         }
     }

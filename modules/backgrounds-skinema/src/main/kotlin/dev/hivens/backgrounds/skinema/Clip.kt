@@ -105,7 +105,7 @@ internal fun rememberClipPainter(scene: WallpaperScene): Painter? {
     LaunchedEffect(player) { if (reached.nanos > 0L) player.seek(reached.nanos, exact = false) }
     // Kept by the file, so a player made anew for a setting shows it at once.
     val cover = remember(scene.file) { MutableStateFlow<Picture?>(null) }
-    if (settings.audio) ClipSound(scene, player, linked, cover)
+    if (settings.audio) ClipSound(scene, player, linked, loop, cover)
 
     val pictured by rememberUpdatedState(scene.pictured)
     LaunchedEffect(shown, scene.seen) {
@@ -138,14 +138,15 @@ internal fun rememberClipPainter(scene: WallpaperScene): Painter? {
 
 /** The sound of [player], at the volume of the settings, and the clip on the channel while it is [linked]. */
 @Composable
-private fun ClipSound(scene: WallpaperScene, player: VideoPlayer, linked: Boolean, picture: StateFlow<Picture?>) {
+private fun ClipSound(scene: WallpaperScene, player: VideoPlayer, linked: Boolean, loop: Boolean, picture: StateFlow<Picture?>) {
     val level = scene.settings.audioVolume
     val keepVolume by rememberUpdatedState(scene.keepVolume)
     // The volume goes through the clip, since another player can have the channel and then this one is quiet whatever is set.
     val clip = remember(player) {
-        WallpaperClip(scene.file, { player.asPlayback(scene.file) }, player::setVolume, { keepVolume(it) }, level, picture)
+        WallpaperClip(scene.file, { player.asPlayback(scene.file) }, player::setVolume, { keepVolume(it) }, level, picture, loop)
     }
     LaunchedEffect(clip, level) { clip.setLevel(level) }
+    LaunchedEffect(clip, loop) { clip.setLoops(loop) }
     if (linked) {
         // The channel is made when it is first read, and a linked wallpaper is on it with no player on screen.
         val _ = rememberScopedSource(PlayerKeys.Now)

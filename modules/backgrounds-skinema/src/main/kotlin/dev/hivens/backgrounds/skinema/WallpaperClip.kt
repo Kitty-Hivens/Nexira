@@ -2,6 +2,7 @@ package dev.hivens.backgrounds.skinema
 
 import dev.hivens.playback.api.Picture
 import dev.hivens.playback.api.Playback
+import dev.hivens.player.api.RepeatMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +23,11 @@ internal class WallpaperClip(
     volume: Float,
     /** A picture of the clip, for a file that carries no cover, once there is one. */
     val picture: StateFlow<Picture?>,
+    loops: Boolean = true,
 ) {
+    /** Whether the lap goes round, as its settings say until a player says otherwise. */
+    val repeat = MutableStateFlow(repeatOf(loops))
+
     private val level = MutableStateFlow(volume)
     val volume: StateFlow<Float> = level.asStateFlow()
     private var quiet = false
@@ -37,6 +42,13 @@ internal class WallpaperClip(
         level.value = volume.coerceIn(0f, 1f)
         if (!quiet) setVolume(level.value)
     }
+
+    /** Says how the settings have it, when they change. */
+    fun setLoops(loops: Boolean) {
+        repeat.value = repeatOf(loops)
+    }
+
+    private fun repeatOf(loops: Boolean) = if (loops) RepeatMode.One else RepeatMode.Off
 
     /** Without the channel its picture goes on and its sound does not. */
     @Synchronized

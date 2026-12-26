@@ -28,9 +28,6 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
     private val shown = MutableStateFlow(NowPlaying())
     override val now: StateFlow<NowPlaying> = shown.asStateFlow()
 
-    /** The lap goes round or it does not, as the wallpaper's settings say until a player says otherwise. */
-    private val repeat = MutableStateFlow(RepeatMode.One)
-
     @Volatile
     private var playback: Playback? = null
 
@@ -59,7 +56,7 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
         val opened = clip.playback()
         playback = opened
         try {
-            combine(opened.state, clip.volume, repeat, clip.picture) { state, volume, mode, picture -> playing(clip, state, volume, mode, picture) }.collect { shown.value = it }
+            combine(opened.state, clip.volume, clip.repeat, clip.picture) { state, volume, mode, picture -> playing(clip, state, volume, mode, picture) }.collect { shown.value = it }
         } finally {
             playback = null
             opened.close()
@@ -108,7 +105,7 @@ internal class WallpaperPlayer(private val linked: StateFlow<WallpaperClip?>, sc
                 clip.persist(clip.volume.value)
             }
             is PlayerCommand.SetRepeat -> {
-                repeat.value = command.mode
+                clip.repeat.value = command.mode
                 open.setLoop(command.mode != RepeatMode.Off)
             }
             // What the wall plays is chosen in its settings.

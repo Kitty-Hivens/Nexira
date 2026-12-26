@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
@@ -25,6 +26,8 @@ import org.slf4j.LoggerFactory
  *
  * Who holds it is worked out from the claims alone and is stored nowhere, so a player that lets go gives the channel to
  * whoever had it before, and there is no history to keep right.
+ *
+ * The volume and the repeat of a channel nobody holds are those of the player that opens files, which will hold it next.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class Channel(private val players: StateFlow<List<ChannelPlayer>>, scope: CoroutineScope) {
@@ -34,7 +37,7 @@ internal class Channel(private val players: StateFlow<List<ChannelPlayer>>, scop
     }.distinctUntilChanged()
 
     val now: StateFlow<NowPlaying> =
-        holder.flatMapLatest { it?.now ?: flowOf(NowPlaying()) }.stateIn(scope, SharingStarted.Eagerly, NowPlaying())
+        combine(holder, players, ::Pair).flatMapLatest { (held, all) -> held?.now ?: all.opener()?.now?.map(::idle) ?: flowOf(NowPlaying()) }.stateIn(scope, SharingStarted.Eagerly, NowPlaying())
 
     init {
         val _ = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -52,7 +55,8 @@ internal class Channel(private val players: StateFlow<List<ChannelPlayer>>, scop
         val all = players.value
         // The holder is asked for as the command arrives. The flow above can be a step behind a claim just made.
         val target = when (command) {
-            is PlayerCommand.Open, is PlayerCommand.Enqueue -> all.firstOrNull { it.opensFiles }
+            is PlayerCommand.Open, is PlayerCommand.Enqueue -> all.opener()
+            is PlayerCommand.SetVolume, is PlayerCommand.SetRepeat -> holderOf(all) ?: all.opener()
             else -> holderOf(all)
         } ?: return
         guarded(target) { target.run(command) }
@@ -77,6 +81,11 @@ internal class Channel(private val players: StateFlow<List<ChannelPlayer>>, scop
 
     private companion object {
         val log = LoggerFactory.getLogger(Channel::class.java)
+
+        fun List<ChannelPlayer>.opener(): ChannelPlayer? = firstOrNull { it.opensFiles }
+
+        /** What an empty channel shows of [player]: how it is set, and nothing it plays. */
+        fun idle(player: NowPlaying) = NowPlaying(volume = player.volume, repeat = player.repeat)
 
         fun holderOf(all: List<ChannelPlayer>): ChannelPlayer? =
             all.maxByOrNull { it.claim.order.value }?.takeIf { it.claim.order.value != ChannelClaim.NONE }

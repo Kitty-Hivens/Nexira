@@ -18,12 +18,14 @@ import kotlin.math.tanh
  *
  * The line is opened at the first sound and stopped after a second with nothing to hear. A sound started while the
  * mixer is silenced outright, or where no line can be opened, is dropped, never kept for later. A line that dies is
- * closed, and another is opened at the next sound.
+ * closed, and another is opened at the next sound, or at once for a loop that plays. Where none can be had it is asked
+ * for again [askAgain] nanoseconds later: the sound server may be starting anew.
  */
 class SoundMixer internal constructor(
     private val opener: PcmLineOpener,
     private val preferredRate: Int,
     private val threaded: Boolean,
+    private val askAgain: Long = TimeUnit.SECONDS.toNanos(10),
 ) : SoundOut, AutoCloseable {
 
     /** A mixer playing through [opener], at [preferredRate] frames a second where the line takes it. */
@@ -61,8 +63,15 @@ class SoundMixer internal constructor(
     @Volatile
     private var closed = false
 
+    /** Until when no line is asked for, in [System.nanoTime], or null while one may be. */
     @Volatile
-    private var unavailable = false
+    private var refusedUntil: Long? = null
+
+    /** Whether what opens a line cannot be loaded here, which asking again does not change. */
+    @Volatile
+    private var never = false
+
+    private val unavailable: Boolean get() = never || (refusedUntil?.let { it - System.nanoTime() > 0 } ?: false)
 
     @Volatile
     private var thread: Thread? = null
@@ -117,6 +126,7 @@ class SoundMixer internal constructor(
         var line: PcmLine? = null
         val block = FloatArray(BLOCK * 2)
         var quietFrames = 0L
+        var written = 0L
         try {
             while (!closed) {
                 drain()
@@ -133,37 +143,56 @@ class SoundMixer internal constructor(
                 if (line == null) {
                     line = openLine()
                     if (line == null) {
-                        unavailable = true
-                        incoming.clear()
-                        voices.clear()
-                        return
+                        if (!waitForALine()) return
+                        continue
                     }
                     master = target()
+                    written = 0L
                 }
                 quietFrames = if (render(block, BLOCK)) 0 else quietFrames + BLOCK
                 try {
                     line.write(block, BLOCK)
+                    written += BLOCK
                 } catch (e: Exception) {
                     // The output closing under a sound as the launcher exits ends here too, so no stack.
                     log.warn("The sound line failed, another is opened at the next sound: {}", e.toString())
                     line.close()
                     line = null
-                    voices.clear()
+                    voices.removeAll { !it.looping }
+                    // One that dies as it is opened would be opened again without a pause.
+                    if (written < rate && !waitForALine()) return
                 }
             }
         } finally {
             line?.close()
+            synchronized(starting) { thread = null }
         }
+    }
+
+    /** Drops what there is to play but the loops, and waits until a line may be asked for again. False where nothing is left to wait with. */
+    private fun waitForALine(): Boolean {
+        val until = System.nanoTime() + askAgain
+        refusedUntil = until
+        drain()
+        voices.removeAll { never || !it.looping }
+        while (!closed && voices.isNotEmpty()) {
+            val left = until - System.nanoTime()
+            if (left <= 0) return true
+            LockSupport.parkNanos(this, left)
+            voices.removeAll { it.given() }
+        }
+        return false
     }
 
     private fun openLine(): PcmLine? {
         val line = try {
             opener.open(preferredRate)
         } catch (e: Exception) {
-            log.warn("No line for sounds, the launcher stays silent", e)
+            log.warn("No line for sounds, the launcher is silent until there is one: {}", e.toString())
             null
         } catch (e: LinkageError) {
             log.warn("No line for sounds, the launcher stays silent", e)
+            never = true
             null
         }
         if (line != null) {
@@ -260,6 +289,9 @@ class SoundMixer internal constructor(
         override fun close() {
             closing = true
         }
+
+        /** A loop whose owner is done with it. */
+        fun given(): Boolean = closing
 
         /** A loop let through nothing just now, which an idle line may wait out. */
         fun waiting(): Boolean = looping && (closing || gain <= 0f) && nowGain < SILENCE

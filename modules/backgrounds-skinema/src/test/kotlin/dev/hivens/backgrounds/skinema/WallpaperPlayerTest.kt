@@ -9,6 +9,7 @@ import dev.hivens.player.api.ChannelClaim
 import dev.hivens.player.api.NowPlaying
 import dev.hivens.player.api.PlayerCommand
 import dev.hivens.player.api.PlayerStatus
+import dev.hivens.player.api.RepeatMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -144,6 +145,17 @@ class WallpaperPlayerTest {
         linked.value = null
         linked.value = clip()
         assertTrue(player.claim.order.value > second)
+    }
+
+    @Test
+    fun `a wallpaper set to play once is shown so, until a player or its settings say otherwise`() = test { player ->
+        val clip = WallpaperClip(file, { playback }, heard::add, kept::add, volume = 0.6f, picture = picture, loops = false)
+        linked.value = clip
+        assertEquals(RepeatMode.Off, player.now.value.repeat)
+        player.run(PlayerCommand.SetRepeat(RepeatMode.One))
+        assertEquals(RepeatMode.One, player.now.value.repeat)
+        clip.setLoops(false)
+        assertEquals(RepeatMode.Off, player.now.value.repeat)
     }
 
     private class FakePlayback(file: Path) : Playback {

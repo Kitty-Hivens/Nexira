@@ -6,6 +6,7 @@ import dev.hivens.player.api.NowPlaying
 import dev.hivens.player.api.PlayerAbility
 import dev.hivens.player.api.PlayerCommand
 import dev.hivens.player.api.PlayerStatus
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.player.api.Track
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -128,6 +129,19 @@ class ChannelTest {
         wallpaper.claim.take()
         assertEquals("wallpaper", channel.now.value.track?.id)
         assertEquals(listOf(true), wallpaper.held)
+    }
+
+    @Test
+    fun `an empty channel is set through the player that opens files, and shows how it is set`() = channel { channel ->
+        music.onRun = { if (it is PlayerCommand.SetVolume) music.now.value = music.now.value.copy(volume = it.volume) }
+        channel.run(PlayerCommand.SetVolume(0.3f))
+        channel.run(PlayerCommand.SetRepeat(RepeatMode.Queue))
+        assertEquals(listOf(PlayerCommand.SetVolume(0.3f), PlayerCommand.SetRepeat(RepeatMode.Queue)), music.ran)
+        assertEquals(NowPlaying(volume = 0.3f), channel.now.value)
+
+        wallpaper.claim.take()
+        channel.run(PlayerCommand.SetVolume(0.5f))
+        assertEquals(listOf<PlayerCommand>(PlayerCommand.SetVolume(0.5f)), wallpaper.ran, "one that is held is set itself")
     }
 
     private class FakePlayer(id: String, override val opensFiles: Boolean = false) : ChannelPlayer {

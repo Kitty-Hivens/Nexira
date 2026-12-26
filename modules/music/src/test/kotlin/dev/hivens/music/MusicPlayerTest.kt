@@ -318,6 +318,37 @@ class MusicPlayerTest {
         assertEquals(PlayerStatus.Failed, player.shown.status)
     }
 
+    @Test
+    fun `a step off a file that cannot be played plays the next one`() = test {
+        val player = playing(a, b)
+        engine.last.fail()
+        player.run(PlayerCommand.Next)
+        engine.last.opened(10_000)
+        assertEquals("b", player.shown.name)
+        assertEquals(PlayerStatus.Playing, player.shown.status)
+    }
+
+    /** During a call a phone gives no focus, and nothing is said of the play that was refused. */
+    @Test
+    fun `a play the system refused is shown as paused after a moment`() = test {
+        val player = playing(a)
+        player.run(PlayerCommand.Pause)
+        engine.last.slow = true
+        player.run(PlayerCommand.Play)
+        assertEquals(PlayerStatus.Playing, player.shown.status)
+        advanceTimeBy(3_100)
+        assertEquals(PlayerStatus.Paused, player.shown.status)
+    }
+
+    @Test
+    fun `the end of the queue gives the turn back`() = test {
+        val other = ChannelClaim().also { it.take() }
+        val player = playing(a)
+        engine.last.end()
+        assertTrue(player.claim.order.value < other.order.value)
+        assertEquals("a", player.shown.name)
+    }
+
     // What is offered and what is kept.
 
     @Test

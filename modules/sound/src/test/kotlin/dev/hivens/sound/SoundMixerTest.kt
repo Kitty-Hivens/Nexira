@@ -2,8 +2,10 @@ package dev.hivens.sound
 
 import dev.hivens.sound.api.SoundClip
 import dev.hivens.sound.api.SoundLoop
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -117,6 +119,46 @@ class SoundMixerTest {
         assertTrue(line.loud >= 470, "the clip itself was in it, ${line.loud} frames")
         mixer.close()
         assertTrue(line.closed)
+    }
+
+    /** The sound server starting anew took the interface's sounds away until the launcher was started again. */
+    @Test
+    fun `a line that dies is opened again for a loop that plays, and asked for until there is one`() {
+        val second = RecordingLine()
+        val asked = AtomicInteger()
+        val mixer = SoundMixer({
+            when (asked.incrementAndGet()) {
+                1 -> object : PcmLine by RecordingLine() {
+                    override fun write(samples: FloatArray, frames: Int) = throw IOException("the server went")
+                }
+                2 -> null
+                else -> second
+            }
+        }, 48_000, threaded = true, askAgain = TimeUnit.MILLISECONDS.toNanos(20))
+        val loop = mixer.loop(SoundClip.mono(48_000, FloatArray(480) { 0.5f }))
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (second.loud == 0 && System.nanoTime() < deadline) Thread.sleep(5)
+        assertTrue(second.loud > 0, "the loop goes on in the line there is now")
+        assertEquals(3, asked.get())
+        loop.close()
+        mixer.close()
+    }
+
+    @Test
+    fun `a sound after a refused line asks for one again, and not at once`() {
+        val line = RecordingLine()
+        val asked = AtomicInteger()
+        val mixer = SoundMixer({ if (asked.incrementAndGet() == 1) null else line }, 48_000, threaded = true, askAgain = TimeUnit.MILLISECONDS.toNanos(300))
+        val clip = SoundClip.mono(48_000, FloatArray(480) { 0.5f })
+        val began = System.nanoTime()
+        while (line.loud == 0 && System.nanoTime() - began < TimeUnit.SECONDS.toNanos(5)) {
+            mixer.play(clip)
+            Thread.sleep(10)
+        }
+        assertTrue(line.loud > 0)
+        assertEquals(2, asked.get())
+        assertTrue(System.nanoTime() - began >= TimeUnit.MILLISECONDS.toNanos(300))
+        mixer.close()
     }
 
     private class RecordingLine : PcmLine {

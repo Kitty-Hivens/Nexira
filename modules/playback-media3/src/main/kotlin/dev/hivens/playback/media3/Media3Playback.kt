@@ -22,6 +22,7 @@ import dev.hivens.playback.api.Playhead
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.slf4j.LoggerFactory
 import kotlin.math.abs
 
@@ -84,7 +85,7 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
     override fun setRate(rate: Float) = on { it.setPlaybackSpeed(rate.coerceIn(Playback.RATES)) }
 
     override fun load(source: PlaybackSource) {
-        published.value = PlaybackState(source, playhead = Playhead(jump = published.value.playhead.jump + 1))
+        published.update { PlaybackState(source, playhead = Playhead(jump = it.playhead.jump + 1)) }
         on { start(source) }
     }
 
@@ -136,7 +137,7 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
             else -> before.phase.takeIf { it == PlaybackPhase.Playing || it == PlaybackPhase.Paused } ?: PlaybackPhase.Opening
         }
         val live = player.isCurrentMediaItemLive
-        published.value = before.copy(
+        val after = before.copy(
             phase = phase,
             playhead = playhead(before.playhead, jumped),
             durationMs = player.duration.takeIf { it != C.TIME_UNSET && !live } ?: before.durationMs,
@@ -145,6 +146,8 @@ internal class Media3Playback(context: Context, looper: Looper, source: Playback
             cover = if (opened) picture() else before.cover,
             failure = failure,
         )
+        // [load] says its own from another thread, and what was worked out before it would hide it for good.
+        if (!published.compareAndSet(before, after)) show(jumped)
     }
 
     /** The one before while it still says where the player is, so nothing is published for a clock's few milliseconds. */

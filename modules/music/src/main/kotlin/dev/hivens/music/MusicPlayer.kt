@@ -32,6 +32,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The person's files, one after another.
@@ -70,6 +71,7 @@ internal class MusicPlayer(
 
     /** Whether play was asked for and the engine has not said it plays. A play button does not come back for that moment. */
     private var starting = false
+    private var giveUp: Job? = null
 
     /** The loaded entry with its tags, and its length, kept after its file is closed. */
     private var read: Pair<Track, Long?>? = null
@@ -95,8 +97,8 @@ internal class MusicPlayer(
             PlayerCommand.Pause -> pause()
             PlayerCommand.Toggle -> if (sounding) pause() else play()
             PlayerCommand.Stop -> stop()
-            PlayerCommand.Next -> nextQueueIndex(queue.size, index, repeat)?.let { load(it, play = sounding) } ?: Unit
-            PlayerCommand.Previous -> previousQueueIndex(queue.size, index, repeat)?.let { load(it, play = sounding) } ?: Unit
+            PlayerCommand.Next -> nextQueueIndex(queue.size, index, repeat)?.let { load(it, play = goesOn) } ?: Unit
+            PlayerCommand.Previous -> previousQueueIndex(queue.size, index, repeat)?.let { load(it, play = goesOn) } ?: Unit
             is PlayerCommand.SeekTo -> if (command.track == null || command.track == queue.getOrNull(index)?.id) seek(command.positionMs) else Unit
             is PlayerCommand.SeekBy -> seek(shown.value.playhead.at(System.nanoTime()) + command.offsetMs)
             is PlayerCommand.SetVolume -> setVolume(command.volume)
@@ -114,6 +116,9 @@ internal class MusicPlayer(
 
     private val sounding: Boolean get() = shown.value.status == PlayerStatus.Playing
 
+    /** Whether a step to another entry plays it. From one that could not be played as well, since it was asked to. */
+    private val goesOn: Boolean get() = sounding || shown.value.status == PlayerStatus.Failed
+
     private fun pause() {
         starting = false
         playback?.pause()
@@ -124,7 +129,7 @@ internal class MusicPlayer(
         if (index < 0) return
         claim.take()
         started = true
-        starting = true
+        start()
         val open = playback
         when {
             open == null -> openLoaded(paused = false)
@@ -134,6 +139,20 @@ internal class MusicPlayer(
             }
         }
         show()
+    }
+
+    /** A play is on its way, for as long as [STARTS_WITHIN]. The system may refuse it without a word, a phone in a call does. */
+    private fun start() {
+        starting = true
+        giveUp?.cancel()
+        giveUp = scope.launch {
+            delay(STARTS_WITHIN)
+            synchronized(lock) {
+                if (!starting) return@synchronized
+                starting = false
+                show()
+            }
+        }
     }
 
     private fun stop() {
@@ -215,7 +234,7 @@ internal class MusicPlayer(
     private fun load(at: Int, play: Boolean) {
         index = at
         started = play
-        starting = play
+        if (play) start() else starting = false
         read = null
         if (play) claim.take()
         val open = playback
@@ -261,6 +280,8 @@ internal class MusicPlayer(
             next != null -> load(next, play = true)
             else -> {
                 release()
+                // Whoever had the channel before has it back, as after a stop.
+                claim.standBy()
                 show()
             }
         }
@@ -336,6 +357,9 @@ internal class MusicPlayer(
 
     private companion object {
         val VOLUME_SETTLES = 500.milliseconds
+
+        /** How long a play is shown as playing before the engine says so. */
+        val STARTS_WITHIN = 3.seconds
         val ids = AtomicLong()
     }
 }
