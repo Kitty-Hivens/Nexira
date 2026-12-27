@@ -150,6 +150,22 @@ class HtmlLayoutRenderTest {
      * alt text, so nothing red was drawn at all.
      */
     @Test
+    fun `a picture on its own in a centred block stands in the middle`() {
+        val box = render("img-in-centred-div.png", """<div align="center"><img src="$red" width="40"><h1>Name</h1></div>""").red
+        assertTrue(box != null, "the picture is not drawn")
+        val middle = (box.left + box.right) / 2
+        assertTrue(middle in 490..510, "its middle is at $middle of a page 1000 wide")
+    }
+
+    @Test
+    fun `a picture the author sends to the right stands at the right edge`() {
+        val box = render("img-to-the-right.png", """<img src="$red" width="50%" align="right"><p>Text</p>""").red
+        assertTrue(box != null, "the picture is not drawn")
+        assertTrue(box.right >= 990, "it ends at ${box.right} of a page 1000 wide")
+        assertTrue(box.width in 480..520, "and keeps the half of the page it asked for, ${box.width}")
+    }
+
+    @Test
     fun `a picture in a table cell is drawn, inside its sixty percent column`() {
         val red = render(
             "html-layout-table.png",

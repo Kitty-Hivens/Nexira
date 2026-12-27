@@ -855,6 +855,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
 
+### A picture in a description stands where its author put it
+
+- `ImageBlock` in `markup-compose` was given no alignment, so a picture that is a block of its own stood at the left edge in a centred block, beside a heading and badges in the middle, and one with `align="right"` stood there too. It takes its own alignment now, or that of the block it is in.
+
 ### The release page names every file, and the descriptions say what the launcher runs
 
 - `compose-release-body.sh` lists the downloads by platform with the processor each is for, says which Minecraft and which loaders the launcher runs, and names the update parts, the indexes, the zsync files and the manifest, which stood in the assets with nothing about them.

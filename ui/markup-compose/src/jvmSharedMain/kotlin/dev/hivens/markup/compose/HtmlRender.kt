@@ -584,7 +584,7 @@ private fun ColumnScope.block(
             color = NxInk.line,
             modifier = Modifier.padding(vertical = 6.dp),
         )
-        "img" -> ImageBlock(el)
+        "img" -> ImageBlock(el, align)
         "iframe" -> EmbedBlock(el, onLink)
         "table" -> TableBlock(el, ctx, onLink, depth)
         "details" -> DetailsBlock(el, ctx, onLink, depth)
@@ -1136,7 +1136,7 @@ private fun youtubeId(src: String): String? {
 private val BADGE_MAX_HEIGHT = 220.dp
 
 @Composable
-private fun ImageBlock(el: Element) {
+private fun ImageBlock(el: Element, align: TextAlign) {
     val src = el.attr("src").ifBlank { el.attr("data-src") }
     if (src.isBlank()) return
     // A declared size is a CEILING here, never a demand. Ignoring it altogether
@@ -1144,13 +1144,24 @@ private fun ImageBlock(el: Element) {
     // 1100, which is the same defect the other way round: an author who says 250
     // is saying "no larger than", and clamping to the column means honouring that
     // can no longer overflow the way a fixed width did.
-    SizedImage(
-        src = src,
-        alt = el.attr("alt").ifBlank { null },
-        maxHeight = declaredPx(el, "height"),
-        maxWidth = declaredPx(el, "width"),
-        fraction = widthFraction(el),
-    )
+    // A picture is a block here and not a letter on a line, so where the line stands has to be asked for apart. One the
+    // author floats to the right stands there with the text under it, since nothing here flows round a picture.
+    Box(
+        modifier = if (align == TextAlign.Center || align == TextAlign.End) Modifier.fillMaxWidth() else Modifier,
+        contentAlignment = when (align) {
+            TextAlign.Center -> Alignment.TopCenter
+            TextAlign.End -> Alignment.TopEnd
+            else -> Alignment.TopStart
+        },
+    ) {
+        SizedImage(
+            src = src,
+            alt = el.attr("alt").ifBlank { null },
+            maxHeight = declaredPx(el, "height"),
+            maxWidth = declaredPx(el, "width"),
+            fraction = widthFraction(el),
+        )
+    }
 }
 
 /**
