@@ -9,6 +9,7 @@ import dev.hivens.packs.api.InstallView
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackSource
 import dev.hivens.packs.api.PackView
+import dev.hivens.packs.api.PlayedBy
 
 // How the engine's records read as the plain data the packs API carries. One place,
 // so a field a widget needs is added here and nowhere else.
@@ -30,7 +31,12 @@ fun PackInstance.toPackView(art: PackArt = PackArt(iconUrl, bannerUrl)): PackVie
     lastPlayedEpochSecond = lastPlayedEpochOrZero,
     playtimeSeconds = playtimeSeconds,
     followLatest = followLatest,
+    playedBy = playedBy(),
 )
+
+/** Whose account the game of this pack is played by, or null while nothing has said what its build runs on. */
+internal fun PackInstance.playedBy(): PlayedBy? =
+    cachedManifest?.takeIf { it.minecraftVersion.isNotBlank() }?.let { PlayedBy(it.authRequirement?.provider) }
 
 private fun PackReference.toSource(): PackSource = PackSource(origin.id, id, version)
 

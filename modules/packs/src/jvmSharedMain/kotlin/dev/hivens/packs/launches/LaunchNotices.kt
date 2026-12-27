@@ -1,6 +1,7 @@
 package dev.hivens.packs.launches
 
 import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.i18n.api.Strings
@@ -50,7 +51,7 @@ internal class LaunchNotices(
     fun failed(pack: PackInstance, reason: LaunchError) {
         val s = strings()
         val actions = buildList {
-            if (reason is LaunchError.MissingAuthProvider) add(s.signIn())
+            if (reason is LaunchError.MissingAuthProvider) add(s.signIn(reason.providerKey))
             add(NotifAction(s.text("notifActionShowConsole"), NoticeCall(ConsoleKeys.Show.id)))
             if (reason is LaunchError.MissingAuthProvider && reason.signedInBefore) add(NotifAction(s.text("notifActionPlayOffline"), NoticeCall(PackKeys.PLAY_OFFLINE_ID, pack.id)))
         }
@@ -87,17 +88,18 @@ internal class LaunchNotices(
         }
     }
 
-    /** [pack] was asked for with nobody signed in. */
-    fun nobody(pack: PackInstance) {
+    /** [pack], which is played with [provider], was asked for with nobody signed in. Null is one that is not known. */
+    fun nobody(pack: PackInstance, provider: ProviderView?) {
         val s = strings()
-        pack.say(
-            launchOf(pack), Severity.Warn, Kind.Sticky, s.text("notifPackFailed", pack.displayName), s.text("notifReasonNobody"),
-            listOf(s.signIn()),
-        )
+        val reason = provider?.let { s.text("notifReasonMissingAuthProvider", it.name, it.licensed) } ?: s.text("notifReasonNobody")
+        pack.say(launchOf(pack), Severity.Warn, Kind.Sticky, s.text("notifPackFailed", pack.displayName), reason, listOf(s.signIn(provider?.key)))
     }
 
-    /** The accounts are shown by the part of the window that draws them, and a layout may have none. */
-    private fun Strings.signIn() = NotifAction(text("notifActionSignIn"), NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID, otherwise = NoticeCall(ProfilePage.OPEN_ID)))
+    /** Leads to the sign-in with [provider], or to the accounts. The part of the window that draws them shows both, and a layout may have none. */
+    private fun Strings.signIn(provider: String?): NotifAction {
+        val accounts = NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID, otherwise = NoticeCall(ProfilePage.OPEN_ID))
+        return NotifAction(text("notifActionSignIn"), provider?.let { NoticeCall(AccountKeys.SHOW_SIGN_IN_ID, it, otherwise = accounts) } ?: accounts)
+    }
 
     /** The pack [packId] was asked for and is not installed. Said at each press, since the last may be put away by then. */
     fun missing(packId: String) {

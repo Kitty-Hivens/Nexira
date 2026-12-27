@@ -2,6 +2,7 @@ package dev.hivens.packs.launches
 
 import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.sessions.api.SignInFailure
 import dev.hivens.console.api.ConsoleKeys
@@ -12,6 +13,7 @@ import dev.hivens.launch.PrepareStage
 import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.Severity
 import dev.hivens.packs.PackActions
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
@@ -19,6 +21,7 @@ import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.packs.api.PackRepository
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.launchPack
 import dev.hivens.packs.notices.PostedNotices
 import dev.hivens.packs.notices.packStrings
@@ -83,6 +86,8 @@ class PackLaunchesTest {
 
     private val signIn = NoticeCall(AccountKeys.SHOW_ACCOUNTS_ID, otherwise = NoticeCall(ProfilePage.OPEN_ID))
 
+    private fun signInWith(provider: String) = NoticeCall(AccountKeys.SHOW_SIGN_IN_ID, provider, otherwise = signIn)
+
     @Test
     fun `Play with nobody signed in leads to the sign-in`() = test {
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack("a"))) }
@@ -93,6 +98,21 @@ class PackLaunchesTest {
     }
 
     @Test
+    fun `Play with nobody signed in names who the pack is played with and leads to that sign-in`() = test {
+        val providers = listOf(ProviderView("server", "The Server", ProviderView.PASSWORD), ProviderView("licence", "The Licence", ProviderView.DEVICE_CODE, licensed = true))
+        val build = CachedManifestSnapshot("26.3", "fabric", "0.20.1", 25)
+        val bound = pack("bound").copy(cachedManifest = build.copy(authRequirement = SignInNeed("server")))
+        val free = pack("free").copy(cachedManifest = build)
+        val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(bound, free)) }
+        for (id in listOf("bound", "free")) launchPack(id, LaunchIdentity.Nobody, packs, mockk<PackActions>(), notices, providers)
+        assertEquals(listOf(signInWith("server"), signInWith("licence")), board.posted.flatMap { p -> p.actions.map { it.call } })
+        assertEquals(
+            listOf(s.text("notifReasonMissingAuthProvider", "The Server", false), s.text("notifReasonMissingAuthProvider", "The Licence", true)),
+            board.posted.map { it.body },
+        )
+    }
+
+    @Test
     fun `a place asked for goes with the launch, and with nobody signed in nothing starts there either`() = test {
         val pack = pack("a")
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack)) }
@@ -100,9 +120,9 @@ class PackLaunchesTest {
         val actions = mockk<PackActions>().also { every { it.launch(pack, false, captureNullable(launched)) } returns true }
         val server = LaunchTarget.Server("play.example.org")
 
-        launchPack("a", LaunchIdentity.Nobody, packs, actions, notices, server)
+        launchPack("a", LaunchIdentity.Nobody, packs, actions, notices, target = server)
         assertEquals(listOf(signIn), board.posted.single().actions.map { it.call })
-        for (target in listOf(server, null)) launchPack("a", LaunchIdentity.SignedIn(SessionData(playerName = "Alex")), packs, actions, notices, target)
+        for (target in listOf(server, null)) launchPack("a", LaunchIdentity.SignedIn(SessionData(playerName = "Alex")), packs, actions, notices, target = target)
         assertEquals(listOf<LaunchTarget?>(server, null), launched)
     }
 
@@ -143,12 +163,12 @@ class PackLaunchesTest {
 
         states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft"))
         launches.follow(pack("a"))
-        assertEquals(listOf(signIn, NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
+        assertEquals(listOf(signInWith("microsoft"), NoticeCall(ConsoleKeys.SHOW_ID)), board.posted.last().actions.map { it.call })
 
         states.value = LaunchState.Error(LaunchError.MissingAuthProvider("microsoft", signedInBefore = true))
         launches.follow(pack("a"))
         assertEquals(
-            listOf(signIn, NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
+            listOf(signInWith("microsoft"), NoticeCall(ConsoleKeys.SHOW_ID), NoticeCall(PackKeys.PLAY_OFFLINE_ID, "a")),
             board.posted.last().actions.map { it.call },
         )
         assertEquals(Severity.Critical, board.posted.last().severity)

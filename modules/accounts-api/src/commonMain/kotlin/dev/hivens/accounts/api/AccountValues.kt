@@ -54,6 +54,8 @@ data class ProviderView(
     val secondFactor: Boolean = false,
     /** Where a person makes an account with the provider, null where there is no such page. */
     val registerUrl: String? = null,
+    /** Whether an account here is a licence of the game, which a pack that names no provider is played with. */
+    val licensed: Boolean = false,
 ) {
     companion object {
         const val PASSWORD: String = "password"
@@ -61,6 +63,13 @@ data class ProviderView(
         const val OFFLINE: String = "offline"
     }
 }
+
+/**
+ * The provider to sign in with for a game that is played by an account of [key], or by a licence where that is null. Null
+ * where this build has no such provider, and where a licence may come from more than one, which is the person's to choose.
+ */
+fun List<ProviderView>.toPlayWith(key: String?): ProviderView? =
+    if (key != null) firstOrNull { it.key == key } else singleOrNull { it.licensed }
 
 /** Where one provider's sign-in stands. Absent from [AccountKeys.SignIns] when nothing is under way. */
 sealed interface SignInFlow {

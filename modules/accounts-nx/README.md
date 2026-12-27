@@ -17,7 +17,7 @@ A page draws the same forms: `LoginPanel` for a provider that takes a password, 
 
 ## What to know
 
-- **Another part opens the card by `AccountKeys.ShowAccounts`.** The widget answers it while it is drawn, so a caller with no answer leads elsewhere.
+- **Another part opens the card by `AccountKeys.ShowAccounts`, and on the form of one provider by `AccountKeys.ShowSignIn`.** The widget answers both while it is drawn, so a caller with no answer leads elsewhere.
 - **The card opens in a window of any size.** A narrow one it fills from edge to edge, and in a low one the figure stands beside the lists.
 - **A card closed over a sign-in opens again by itself** where the provider refuses or asks for a code.
 - **A press on an account is `PlayAs`**: it becomes its provider's chosen one, and the others stay as they are.

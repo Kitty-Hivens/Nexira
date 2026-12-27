@@ -48,7 +48,12 @@ data class PackView(
     val playtimeSeconds: Long = 0,
     /** Whether the pack follows its source's latest build, rather than staying on the one installed. */
     val followLatest: Boolean = true,
+    /** Whose account its game is played by, or null before the pack was first prepared. */
+    val playedBy: PlayedBy? = null,
 )
+
+/** Whose account the game of a pack is played by: one of [provider], by its key in the accounts API, or where that is null any that is a licence of the game. */
+data class PlayedBy(val provider: String?)
 
 /** Where the launch of one pack stands. Absent from [PackKeys.Launches] when nothing is in flight. */
 sealed interface PackLaunch {

@@ -72,11 +72,15 @@ fun AccountMenuWidget(instance: WidgetInstance) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
     val wide = window.height < LOW_WINDOW && window.width >= WIDE_CARD + CARD_GAP * 2
     var open by remember { mutableStateOf(false) }
+    val signIn = remember { SignInHere() }
     PublishCommand(AccountKeys.ShowAccounts) { open = true }
+    PublishCommand(AccountKeys.ShowSignIn) { provider ->
+        signIn.picked = provider
+        open = true
+    }
 
     val kept = rememberScopedSource(AccountKeys.Accounts).valueOrNull()
     AskForSkins(listOfNotNull(session?.player))
-    val signIn = remember { SignInHere() }
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull().orEmpty()
     LaunchedEffect(flows, open) { if (signIn.follow(flows, open)) open = true }
     Box(Modifier.fillMaxWidth()) {

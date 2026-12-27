@@ -250,6 +250,7 @@ object AccountKeysContribution : KeyContribution {
         }
         // Answered by whatever draws the accounts in the window.
         keys.owned(AccountKeys.ShowAccounts)
+        keys.owned(AccountKeys.ShowSignIn)
         keys.command(AccountKeys.AnswerSignOut) { window -> command(window.services.get<SignOutQuestion>()::answer) }
     }
 }
@@ -282,5 +283,6 @@ internal fun providersOf(registry: AuthProviderRegistry): List<ProviderView> =
                 },
                 secondFactor = provider.capabilities.supports2FA,
                 registerUrl  = provider.registerUrl,
+                licensed     = provider.licensed,
             )
         }

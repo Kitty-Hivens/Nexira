@@ -1,5 +1,7 @@
 package dev.hivens.packs
 
+import dev.hivens.accounts.api.ProviderView
+import dev.hivens.accounts.api.toPlayWith
 import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
@@ -292,9 +294,8 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
 
 /**
  * Starts the game of the pack [packId], to go to [target] where one is named. With nobody signed in nothing starts, and a
- * notice leads to the sign-in. Where no accounts module is brought in, nobody is ever
- * signed in. A pack that is not installed fails the way any launch does: logged and
- * told to the person.
+ * notice leads to the sign-in with the one of [providers] the pack is played with. Where no accounts module is brought in,
+ * nobody is ever signed in. A pack that is not installed fails the way any launch does: logged and told to the person.
  *
  * Pressed while the startup sign-in is still finding out who the launcher is, the
  * launch is refused, as the launcher's own Play control refuses it while it reads
@@ -310,6 +311,7 @@ internal fun launchPack(
     packs: PackRepository,
     actions: PackActions,
     notices: LaunchNotices,
+    providers: List<ProviderView> = emptyList(),
     target: LaunchTarget? = null,
 ) {
     val pack = packs.observe().value.firstOrNull { it.id == packId }
@@ -321,7 +323,7 @@ internal fun launchPack(
     when (identity) {
         is LaunchIdentity.SignedIn -> if (actions.launch(pack, target = target)) notices.found(packId)
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
-        LaunchIdentity.Nobody -> notices.nobody(pack)
+        LaunchIdentity.Nobody -> notices.nobody(pack, pack.playedBy()?.let { providers.toPlayWith(it.provider) })
     }
 }
 

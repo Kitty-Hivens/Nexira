@@ -127,7 +127,7 @@ class ThirdProviderBuildTest {
             }
         }.get()
         try {
-            assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD)), app.current(AccountKeys.Providers))
+            assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD, licensed = true)), app.current(AccountKeys.Providers))
 
             val session = assertNotNull(app.find(AccountKeys.Session)).state
             assertNotNull(app.findCommand(AccountKeys.SignInPassword)).run(PasswordSignIn("third", "Steve", "secret", remember = true))

@@ -79,6 +79,18 @@ class AccountsApiTest {
     }
 
     @Test
+    fun `the provider a game needs is the one it names, or the only one whose accounts are licences`() {
+        val named = ProviderView("named", "Named", ProviderView.PASSWORD)
+        val licence = ProviderView("licence", "Licence", ProviderView.DEVICE_CODE, licensed = true)
+        val providers = listOf(named, licence)
+        assertEquals(named, providers.toPlayWith("named"))
+        assertEquals(licence, providers.toPlayWith(null))
+        assertEquals(null, providers.toPlayWith("of another build"))
+        assertEquals(null, listOf(named).toPlayWith(null))
+        assertEquals(null, (providers + licence.copy(key = "second")).toPlayWith(null), "which of two is the person's to choose")
+    }
+
+    @Test
     fun `a password sign-in written out leaves the password out`() {
         val written = PasswordSignIn("third", "Steve", "hunter2", remember = true).toString()
         assertTrue("hunter2" !in written, written)

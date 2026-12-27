@@ -25,6 +25,7 @@ PackOperationLine(operation)                         // how far an update, a rep
 ## What to know
 
 - **`rememberLaunchControl` is the one place that decides whether a pack can be played.** A surface draws what it answers and adds no condition of its own.
+- **With nobody signed in the control names the provider the pack is played with** and opens the sign-in with that one.
 - **`installedBuildOf(builds, pack)` finds which of a source's builds a pack is on.** Several may have one number, so the number is not compared by hand.
 - **A launch that stands at the sign-in for more than a second can be stopped** by the same control, whether it waits for the person or for a slow provider.
 - **`PackFacts` lays out nothing.** It is called inside a row, and a row that ends drops the last facts, which are the least asked.

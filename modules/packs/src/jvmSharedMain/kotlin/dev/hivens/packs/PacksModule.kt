@@ -4,6 +4,7 @@ import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.sessions.api.AccountSessionsApi
 import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.accounts.sessions.api.LaunchSessions
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.provider.api.AccountProviderApi
 import dev.hivens.activity.api.ActivityApi
@@ -218,8 +219,8 @@ object PackKeysContribution : KeyContribution {
 
         // What is done to packs is the same whoever asks. Who the launcher is signed in as is
         // read at the press, and is nobody where no accounts module is brought in.
-        keys.command(PackKeys.LaunchPack) { app -> launching(app.packs).let { launch -> command { id -> launch(id, null) } } }
-        keys.command(PackKeys.LaunchInto) { app -> launching(app.packs).let { launch -> command { request -> launch(request.packId, request.target) } } }
+        keys.command(PackKeys.LaunchPack) { app -> launching(app).let { launch -> command { id -> launch(id, null) } } }
+        keys.command(PackKeys.LaunchInto) { app -> launching(app).let { launch -> command { request -> launch(request.packId, request.target) } } }
         keys.command(PackKeys.PlayOffline) { app ->
             val services = app.packs
             val packs = services.get<PackRepository>()
@@ -322,12 +323,16 @@ private val LevelContext.packs: LevelServices
         return services
     }
 
-/** Starts a pack by its id over [services], to go to a place where one is named, as whoever is signed in at the press. */
-private fun launching(services: LevelServices): (String, LaunchTarget?) -> Unit {
+/** Starts a pack by its id over the services of [app], to go to a place where one is named, as whoever is signed in at the press. */
+private fun launching(app: LevelContext): (String, LaunchTarget?) -> Unit {
+    val services = app.packs
     val notices = services.get<LaunchNotices>()
     val packs = services.get<PackRepository>()
     val actions = services.get<PackActions>()
-    return { id, target -> launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices, target) }
+    return { id, target ->
+        val providers = app.find(AccountKeys.Providers)?.state?.value.orEmpty()
+        launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices, providers, target)
+    }
 }
 
 /**

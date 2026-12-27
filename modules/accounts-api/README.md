@@ -39,6 +39,7 @@ accounts.forEach { account ->
 | `RemoveAccount`, `SignOut`                            | Forgets one account, or all of them. At once, so ask first.                              |
 | `AskSignOut`, `AnswerSignOut`                         | Asks that question in the window, and answers it.                                        |
 | `ShowAccounts`                                        | Shows the accounts in this window. Unanswered where nothing draws them.                  |
+| `ShowSignIn`                                          | Shows the sign-in with one provider there. `toPlayWith` finds the one a game needs.      |
 | `UploadSkin`                                          | Puts a skin or a cape on an account.                                                     |
 | `ChooseCape`                                          | Wears a cape the service itself gave, or takes it off.                                   |
 | `SetRemember`                                         | Changes `Remember`.                                                                      |

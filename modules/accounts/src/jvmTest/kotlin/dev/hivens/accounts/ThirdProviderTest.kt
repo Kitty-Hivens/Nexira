@@ -100,7 +100,7 @@ class ThirdProviderTest {
         val shelf = AccountShelf(taken("a.module" to third), store::loadSession)
         val registry = AuthProviderRegistry(shelf::providers)
 
-        assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD)), providersOf(registry))
+        assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD, licensed = true)), providersOf(registry))
 
         val settings = MemorySettings()
         val directory = AccountDirectory(store, settings, { _, write -> write() }, scope)

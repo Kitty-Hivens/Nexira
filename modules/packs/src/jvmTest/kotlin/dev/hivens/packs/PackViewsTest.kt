@@ -16,6 +16,8 @@ import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackSource
 import dev.hivens.packs.api.PackView
+import dev.hivens.packs.api.PlayedBy
+import dev.hivens.packs.api.SignInNeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,9 +74,12 @@ class PackViewsTest {
                 lastPlayedEpochSecond = 200,
                 playtimeSeconds = 7200,
                 followLatest = false,
+                playedBy = PlayedBy(null),
             ),
             pack.toPackView(),
         )
+        val bound = pack.copy(cachedManifest = pack.cachedManifest?.copy(authRequirement = SignInNeed("elsewhere")))
+        assertEquals(PlayedBy("elsewhere"), bound.toPackView().playedBy)
     }
 
     @Test
@@ -90,6 +95,7 @@ class PackViewsTest {
         assertEquals(null, view.gameVersion)
         assertEquals(null, view.loader)
         assertEquals(null, view.packVersion)
+        assertEquals(null, view.playedBy)
     }
 
     @Test

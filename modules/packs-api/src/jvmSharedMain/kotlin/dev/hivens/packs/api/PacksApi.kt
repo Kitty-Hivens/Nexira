@@ -77,7 +77,7 @@ object PacksApi {
      * and [PackWorks] finds the work of a source by a pack's record. [PackBuild] says whether its source serves it as the
      * latest, which [latest] reads.
      * [SignInNeed] says who a pack needs the person signed in as, with any provider, in place of `PackAuthRequirement`,
-     * which named two. [PackKeys.LaunchInto] starts a game right on a server or in a world, a [LaunchTarget],
+     * which named two, and [PackView.playedBy] tells a widget. [PackKeys.LaunchInto] starts a game right on a server or in a world, a [LaunchTarget],
      * [PackKeys.LaunchTargets] says which of them its version can be started into, and [InstanceRuntime.server] is the
      * server a pack always goes to.
      */

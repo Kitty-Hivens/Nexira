@@ -207,6 +207,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Faults of the interface that were open
 
+- With nobody signed in, Play names the service a pack is played with and opens the sign-in with that one, and so does the notice of a press on a server or a world (`AccountKeys.ShowSignIn`, `toPlayWith`, `PackView.playedBy`). They said to sign in, and the card opened on the first service or on the one picked last, so a player could sign in with Microsoft for a SmartyCraft pack.
+- A hold on a row of the Content tab selects that row, in either half of it (`rowReached`). In the upper half it took the row above, or both, and under the last row it took the last one.
 - A pack with no picture has the same two colours in the catalogue, on the home, in the library and on its own page (`CoverGround`, `coverSeed`). They go by its source and its id there, so they stay as it is installed. Its page and the catalogue drew a field of pixel blocks.
 - A newer build seen on the pack's own page is not announced, and a notice sent before is taken off the board (`BuildsOnScreen`). Only the page with the builds counted.
 - "Find projects" opens the catalogue on the kind the Content tab shows, where the pack takes it. `CatalogueKeys.Aim` takes a `BrowseAim`.

@@ -1303,8 +1303,8 @@ public final class dev/hivens/packs/api/PackUpdater$DefaultImpls {
 }
 
 public final class dev/hivens/packs/api/PackView {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZ)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZLdev/hivens/packs/api/PlayedBy;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZLdev/hivens/packs/api/PlayedBy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -1312,6 +1312,7 @@ public final class dev/hivens/packs/api/PackView {
 	public final fun component13 ()J
 	public final fun component14 ()J
 	public final fun component15 ()Z
+	public final fun component16 ()Ldev/hivens/packs/api/PlayedBy;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ldev/hivens/packs/api/PackSource;
 	public final fun component4 ()Ldev/hivens/packs/api/PackSource;
@@ -1320,8 +1321,8 @@ public final class dev/hivens/packs/api/PackView {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZ)Ldev/hivens/packs/api/PackView;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackView;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZILjava/lang/Object;)Ldev/hivens/packs/api/PackView;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZLdev/hivens/packs/api/PlayedBy;)Ldev/hivens/packs/api/PackView;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PackView;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/packs/api/PackSource;Ldev/hivens/packs/api/PackSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJZLdev/hivens/packs/api/PlayedBy;ILjava/lang/Object;)Ldev/hivens/packs/api/PackView;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBannerUrl ()Ljava/lang/String;
 	public final fun getCreatedAtEpochSecond ()J
@@ -1336,6 +1337,7 @@ public final class dev/hivens/packs/api/PackView {
 	public final fun getLoaderVersion ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPackVersion ()Ljava/lang/String;
+	public final fun getPlayedBy ()Ldev/hivens/packs/api/PlayedBy;
 	public final fun getPlaytimeSeconds ()J
 	public final fun getSource ()Ldev/hivens/packs/api/PackSource;
 	public fun hashCode ()I
@@ -1350,6 +1352,17 @@ public final class dev/hivens/packs/api/PacksApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/packs/api/PacksApi;
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/packs/api/PlayedBy {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/PlayedBy;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/PlayedBy;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/PlayedBy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProvider ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/packs/api/ReattachBasis : java/lang/Enum {

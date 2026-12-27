@@ -8,7 +8,7 @@ import dev.hivens.scope.SourceKey
  * Every key the accounts module answers: the id as a constant, for `needs` and for
  * the document, and the typed key a widget reads or fires.
  *
- * All of them but the sign-out question and [ShowAccounts] live at the app level, because the
+ * All of them but the sign-out question, [ShowAccounts] and [ShowSignIn] live at the app level, because the
  * accounts are the app's: two windows show one session. Those live at the window level, the
  * window they were asked in. They exist only where the build carries the accounts module,
  * and a widget that needs one stands misplaced anywhere else.
@@ -52,6 +52,7 @@ object AccountKeys {
     const val ASK_SIGN_OUT_ID: String = "accounts.signOut.ask"
     const val ANSWER_SIGN_OUT_ID: String = "accounts.signOut.answer"
     const val SHOW_ACCOUNTS_ID: String = "accounts.show"
+    const val SHOW_SIGN_IN_ID: String = "accounts.show.signIn"
 
     /** Who the launcher is signed in as, that nobody is, or that startup is still finding out. */
     val Session: SourceKey<SessionState> = SourceKey(SESSION_ID)
@@ -167,4 +168,10 @@ object AccountKeys {
      * draws them there for as long as it is drawn, so a caller with no answer leads the person another way.
      */
     val ShowAccounts: CommandKey<Unit> = CommandKey(SHOW_ACCOUNTS_ID, ScopeLevel.Window)
+
+    /**
+     * Shows the sign-in with the provider of this key in this window, for a part that needs an account of that one. Answered
+     * as [ShowAccounts] is. [toPlayWith] finds the provider a game needs.
+     */
+    val ShowSignIn: CommandKey<String> = CommandKey(SHOW_SIGN_IN_ID, ScopeLevel.Window)
 }
