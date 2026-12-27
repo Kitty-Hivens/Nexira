@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.CandidateState
 import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -217,6 +218,8 @@ private class InstallDialogModel(
     val failed: Boolean,
     /** The source the project was found in cannot install it yet. */
     val unsupported: Boolean,
+    /** Whether what is installed is a mod, which the game of a pack holds up. */
+    val mod: Boolean,
     val newPackChoices: NewPackChoices,
     val rows: Map<String, CandidateState>,
     val newPack: NewPackState,
@@ -250,6 +253,7 @@ private fun rememberInstallDialogModel(subject: InstallSubject): InstallDialogMo
         candidates = choice?.candidates,
         failed = choice?.failed == true,
         unsupported = choice?.unsupported == true,
+        mod = remember(listing) { listing.any { BuildContent.Mod in it.content } },
         newPackChoices = remember(listing, loadersOf) { NewPackChoices(listing, loadersOf) },
         rows = choice?.rows.orEmpty(),
         newPack = choice?.newPack ?: NewPackState.Idle,
@@ -349,6 +353,7 @@ private fun ExistingPacks(model: InstallDialogModel) {
                             CandidateRow(
                                 candidate = candidate,
                                 state = model.rows[candidate.packId],
+                                held = rememberGameHolds(candidate.packId, model.mod),
                                 onInstall = { model.install(candidate) },
                                 onOpen = { model.openPack(candidate.packId) },
                                 modifier = Modifier.animateItem(fadeInSpec = Motion.fade, placementSpec = Motion.reveal.of<IntOffset>(), fadeOutSpec = Motion.fade),
@@ -396,6 +401,8 @@ private fun CandidateRow(
     candidate: InstallCandidate,
     /** What came of an install into it, null where none was started. */
     state: CandidateState?,
+    /** Whether the pack's game holds an install into it up. */
+    held: Boolean,
     onInstall: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -436,6 +443,7 @@ private fun CandidateRow(
                 val note = (state as? CandidateState.Failed)?.problem?.label(s)
                     ?: missing?.let { s.text("modPageInstallMissing", it) }
                     ?: unfitReason(verdict, s)
+                    ?: s.text("installAfterGameHint").takeIf { held && fits && state == null }
                 NxText(
                     note ?: runtimeLabel(candidate.mcVersion, candidate.loader),
                     style = NxType.labelMedium,
@@ -454,8 +462,8 @@ private fun CandidateRow(
         val phase = when {
             present -> CardPhase.Installed
             state == CandidateState.Working -> CardPhase.Working
-            state is CandidateState.Failed -> state.problem.phase
-            fits -> CardPhase.Offered
+            state is CandidateState.Failed -> state.problem.phase.heldUp(held)
+            fits -> CardPhase.Offered.heldUp(held)
             else -> null
         }
         if (phase != null) {

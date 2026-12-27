@@ -84,8 +84,10 @@ import dev.hivens.catalogue.kit.compactCount
 import dev.hivens.catalogue.kit.InstallDialog
 import dev.hivens.catalogue.kit.CardPhase
 import dev.hivens.catalogue.kit.CardInstall
+import dev.hivens.catalogue.kit.heldUp
 import dev.hivens.catalogue.kit.label
 import dev.hivens.catalogue.kit.phase
+import dev.hivens.catalogue.kit.rememberGameHolds
 import dev.hivens.catalogue.kit.tone
 import dev.hivens.catalogue.kit.kitWords
 
@@ -120,7 +122,7 @@ internal fun ProjectResults(
     var choosing by remember { mutableStateOf<InstallSubject?>(null) }
     // The pack installs go into, where the search has one that takes the kind.
     val packId = results.question?.packId?.takeIf { kind != null }
-
+    val held = rememberGameHolds(packId, mod = kind == ProjectKind.Mod)
 
     choosing?.let { subject -> InstallDialog(subject) { choosing = null } }
 
@@ -209,8 +211,8 @@ internal fun ProjectResults(
                                             phase = when {
                                                 id in results.present -> CardPhase.Installed
                                                 id in results.working -> CardPhase.Working
-                                                problem != null -> problem.phase
-                                                else -> CardPhase.Offered
+                                                problem != null -> problem.phase.heldUp(held)
+                                                else -> CardPhase.Offered.heldUp(held)
                                             },
                                             onInstall = install,
                                         )

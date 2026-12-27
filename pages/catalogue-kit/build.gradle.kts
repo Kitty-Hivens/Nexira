@@ -75,6 +75,11 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // The window's browse a tag's search is asked of, and the library a search leaves behind.
                 implementation(project(":modules:catalogue"))
+                // The kit's parts drawn off screen, in one theme and the kit's own words.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":modules:i18n"))
+                implementation(compose.desktop.currentOs)
             }
         }
     }

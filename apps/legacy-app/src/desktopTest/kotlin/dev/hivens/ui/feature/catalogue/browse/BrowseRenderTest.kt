@@ -151,9 +151,10 @@ class BrowseRenderTest {
 
     @Test
     fun `project cards in every install state, wide and narrow`() {
-        sheet("browse-project-cards", width = 1100, height = 1060) {
-            Caption("с паком: ставится / ставим / стоит / не легло, с причиной")
+        sheet("browse-project-cards", width = 1100, height = 1230) {
+            Caption("с паком: ставится / после игры / ставим / стоит / не легло, с причиной")
             ProjectCard(sodium, onOpen = {}, action = { CardInstall(CardPhase.Offered) {} })
+            ProjectCard(sodium, onOpen = {}, action = { CardInstall(CardPhase.AfterGame) {} })
             ProjectCard(iris, onOpen = {}, action = { CardInstall(CardPhase.Working) {} })
             ProjectCard(lithium, onOpen = {}, action = { CardInstall(CardPhase.Installed) {} })
             ProjectCard(

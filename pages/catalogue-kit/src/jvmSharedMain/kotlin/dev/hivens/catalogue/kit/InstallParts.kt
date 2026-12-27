@@ -32,18 +32,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.ProjectPageView
+import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SkipReason
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackLaunch
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
@@ -97,12 +104,25 @@ fun SkipReason.reason(s: Strings): String = when (this) {
     SkipReason.Present, SkipReason.AlreadyInstalled -> ""
 }
 
-/** Where a card's install stands. */
-enum class CardPhase { Offered, Working, Installed, Failed }
+/** Where a card's install stands. [AfterGame] is offered as well, for once the game of the pack is closed. */
+enum class CardPhase { Offered, AfterGame, Working, Installed, Failed }
+
+/** What a card offers where the game of its pack [holds] the install up, see [rememberGameHolds]. */
+fun CardPhase.heldUp(holds: Boolean): CardPhase = if (holds && this == CardPhase.Offered) CardPhase.AfterGame else this
 
 /**
- * A card's install, in the catalogue's outlined accent: offered, under way with a
- * spinner, done and disabled, or failed with the action offered again.
+ * Whether the game of the pack [packId] holds up an install into it. It does for a mod, since a game reads its mods once,
+ * as it starts, and holds up no resource pack and no shader.
+ */
+@Composable
+fun rememberGameHolds(packId: String?, mod: Boolean): Boolean {
+    val launch = rememberScopedSource(PackKeys.Launches).valueOrNull()?.let { it[packId] }
+    return mod && launch != null && launch != PackLaunch.Failed
+}
+
+/**
+ * A card's install, in the catalogue's outlined accent: offered, now or for after the
+ * game, under way with a spinner, done and disabled, or failed with the action offered again.
  *
  * One control changing what it says rather than four controls swapped in and out,
  * so the eye stays on the place it clicked. A failure keeps the action and the
@@ -115,7 +135,7 @@ fun CardInstall(phase: CardPhase, onInstall: () -> Unit) {
     // Resolved here: a role is read in composition, and the transition is built outside it.
     val tap = Motion.tap
     // As wide as the widest of what it can say, so its edge stays where the reader pressed.
-    val said = listOf("browseDetailInstallButton", "modPageInstalling", "installInstalled", "contentInstallRetry").map { s.text(it) }
+    val said = listOf("browseDetailInstallButton", "installAfterGame", "modPageInstalling", "installInstalled", "contentInstallRetry").map { s.text(it) }
     Box(contentAlignment = Alignment.CenterEnd) {
         said.forEach { RoomFor(it) }
         AnimatedContent(
@@ -131,6 +151,11 @@ fun CardInstall(phase: CardPhase, onInstall: () -> Unit) {
             when (p) {
                 CardPhase.Offered -> OutlinedAction(s.text("browseDetailInstallButton"), NxColor.lead(), NxColor.lead(), onClick = onInstall) {
                     Symbol(NxIcon.Download, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
+                }
+                CardPhase.AfterGame -> NxTooltip(s.text("installAfterGameHint")) {
+                    OutlinedAction(s.text("installAfterGame"), NxColor.lead(), NxColor.lead(), onClick = onInstall) {
+                        Symbol(NxIcon.HourglassEmpty, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
+                    }
                 }
                 CardPhase.Working -> OutlinedAction(s.text("modPageInstalling"), NxInk.line, NxInk.quiet, onClick = null) {
                     NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(ACTION_ICON - 2.dp))
@@ -194,12 +219,18 @@ private fun OutlinedAction(
 }
 
 /**
- * What the last install from this page came to, under the button that was pressed:
- * the project page's header and a single build's page both draw it.
+ * What there is to say of an install from this page, under its button: that it has to wait
+ * for the game, and what the last one came to. The project page's header and a single
+ * build's page both draw it.
  */
 @Composable
 fun InstallNotes(state: ProjectPageView) {
     val s = strings(CatalogueKitModule.ID)
+    val offered = state.install is InstallOffer.Install && !state.installing
+    val held = rememberGameHolds(state.packId, mod = state.project?.projectType == ProjectTypes.MOD)
+    if (offered && held && state.installRefusal == null) {
+        NxText(s.text("installAfterGameHint"), style = NxType.labelSmall, color = NxInk.quiet)
+    }
     // Why nothing happened, under the button that was pressed, naming the
     // two things that decided it. Without this the click did nothing and
     // said nothing, which reads as the launcher having ignored it.

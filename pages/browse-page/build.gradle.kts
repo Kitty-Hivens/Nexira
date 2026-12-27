@@ -81,6 +81,8 @@ kotlin {
                 implementation(project(":ui:nx-ui-testing"))
                 implementation(project(":look:colour-nx"))
                 implementation(project(":modules:i18n"))
+                // The launch of a pack, which holds an install into it up.
+                implementation(project(":modules:packs-api"))
                 // The mirror's filter of who built a pack, and the catalogue's game versions as the fixtures carry them.
                 implementation(project(":modules:source-mirror"))
                 implementation(project(":engine:client-core"))
