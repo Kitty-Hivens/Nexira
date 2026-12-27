@@ -2,6 +2,7 @@ package dev.hivens.ui.widgets.state
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
+import dev.hivens.files.setAside
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.widget.api.WidgetStateHost
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * In-memory writes are immediate; disk writes are debounced ([DEBOUNCE_MS]) so a
  * burst of keystrokes coalesces to ~1 write. [flush] forces the pending write for
- * the shutdown hook. A corrupt file loads as empty (whole store); a corrupt single
+ * the shutdown hook. A corrupt file is set aside and loads as empty (whole store); a corrupt single
  * entry is the widget's concern (it falls back to its default at decode).
  */
 @OptIn(FlowPreview::class)
@@ -158,7 +159,10 @@ class WidgetStateStore(
         if (!Files.exists(file)) emptyMap()
         else json.decodeFromString(Envelope.serializer(), readUtf8(file)).entries
     }.getOrElse {
-        log.warn("Failed to load widget state from {}; starting empty", file, it)
+        // A person's notes, which nothing else holds, and the first thing typed would write over them.
+        setAside(file)
+            .onSuccess { kept -> log.error("{} could not be read and is kept as {}. Starting empty", file, kept.fileName, it) }
+            .onFailure { failed -> log.error("{} could not be read, nor set aside: {}", file, failed.toString(), it) }
         emptyMap()
     }
 

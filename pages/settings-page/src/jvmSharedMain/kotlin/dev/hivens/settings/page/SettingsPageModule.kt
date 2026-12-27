@@ -8,6 +8,7 @@ import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -53,7 +54,7 @@ object SettingsPageModule : CompiledModule {
         AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
-    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
+    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, whether a game runs, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
         AboutPageApi.ID to AboutPageApi.VERSION,
@@ -66,6 +67,7 @@ object SettingsPageModule : CompiledModule {
         NewsApi.ID to NewsApi.VERSION,
         DiagnosticsApi.ID to DiagnosticsApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         ClipsApi.ID to ClipsApi.VERSION,
         SoundApi.ID to SoundApi.VERSION,

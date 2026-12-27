@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.actions.ActionRing
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.api.LaunchView
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -160,6 +162,8 @@ internal fun AdvancedSection(
 
     MenuEntry(host)
 
+    // The next start copies the folder and deletes the old one, and a game outlives the launcher: what it saves after that is lost.
+    val playing = rememberScopedSource(LaunchKeys.Launch).valueOrNull().holdsTheData()
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
         NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
         NxText(
@@ -172,7 +176,7 @@ internal fun AdvancedSection(
             label   = s.text("settingsDataDirMove"),
             style   = NxButtonStyle.Secondary,
             compact = true,
-            enabled = pick != null,
+            enabled = pick != null && !playing,
             onClick = {
                 val pick = pick ?: return@NxButton
                 showError = null
@@ -211,6 +215,7 @@ internal fun AdvancedSection(
         if (showError != null) {
             NxText(showError!!, style = NxType.bodySmall, color = NxColor.status(Status.Error))
         }
+        if (playing) NxText(s.text("settingsDataDirPlaying"), style = NxType.bodySmall, color = NxInk.quiet)
     }
 
     if (pendingTarget != null) {
@@ -228,7 +233,7 @@ internal fun AdvancedSection(
                     ))
                 },
                 confirmButton = {
-                    NxButton(label = s.text("settingsDataDirQuitNow"), onClick = {
+                    NxButton(label = s.text("settingsDataDirQuitNow"), enabled = !playing, onClick = {
                         val ok = host.scheduleDataDirMove(paths.dataDir.toString(), target.toString())
                         if (ok) {
                             ActionRing.record("Data-dir move scheduled: ${paths.dataDir} -> $target -- quitting for restart")
@@ -252,6 +257,12 @@ internal fun AdvancedSection(
             )
         }
     }
+}
+
+/** Whether a game is up or on its way, in the data folder all the same. */
+internal fun LaunchView?.holdsTheData(): Boolean = when (this) {
+    null, LaunchView.Idle, is LaunchView.Failed -> false
+    is LaunchView.Preparing, is LaunchView.Downloading, LaunchView.Running, LaunchView.Stopping -> true
 }
 
 /** The launcher in the system's application menu, where the system has one to put it in. */

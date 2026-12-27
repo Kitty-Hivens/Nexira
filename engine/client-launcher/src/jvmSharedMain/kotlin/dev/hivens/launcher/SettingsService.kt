@@ -1,6 +1,7 @@
 package dev.hivens.launcher
 
 import dev.hivens.files.readUtf8
+import dev.hivens.files.setAside
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.data.foldLegacyExperimentalGate
@@ -116,15 +117,11 @@ class SettingsService(
         }
     }
 
-    /**
-     * Caller must hold [lock]. Keeps a file that could not be read under a name of its own, since the next save writes over
-     * it: one comma too many in an edit by hand cost everything the file held.
-     */
+    /** Caller must hold [lock]. */
     private fun setAside(cause: Exception, goingOnWith: String) {
-        val kept = settingsFile.resolveSibling("${settingsFile.fileName}.unreadable-${System.currentTimeMillis()}")
         lastSeenText = null
-        runCatching { Files.move(settingsFile, kept) }
-            .onSuccess { log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, goingOnWith, cause) }
+        setAside(settingsFile)
+            .onSuccess { kept -> log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, goingOnWith, cause) }
             .onFailure { log.error("{} could not be read, nor set aside: {}", settingsFile, it.toString(), cause) }
     }
 

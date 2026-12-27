@@ -64,6 +64,8 @@ kotlin {
                 implementation(project(":artifacts:action-ring"))
                 implementation(project(":modules:news-api"))
                 implementation(project(":modules:packs-api"))
+                // Whether a game is up, which the data is not moved from under.
+                implementation(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))

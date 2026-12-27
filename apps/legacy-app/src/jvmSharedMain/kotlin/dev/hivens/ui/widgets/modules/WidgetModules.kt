@@ -2,6 +2,7 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
+import dev.hivens.files.setAside
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositeWidgetRegistry
 import dev.hivens.module.api.ModuleStrings
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 
@@ -301,8 +303,13 @@ class WidgetModules(
     }
 
     private fun readSaved(): Saved =
-        runCatching { json.decodeFromString(Saved.serializer(), readUtf8(stateFile)) }
-            .getOrElse { Saved() }
+        if (!Files.exists(stateFile)) Saved() else runCatching { json.decodeFromString(Saved.serializer(), readUtf8(stateFile)) }.getOrElse {
+            // Written back at once, and with it would go what was switched off and why.
+            setAside(stateFile)
+                .onSuccess { kept -> log.error("{} could not be read and is kept as {}. Every module is on", stateFile, kept.fileName, it) }
+                .onFailure { failed -> log.error("{} could not be read, nor set aside: {}", stateFile, failed.toString(), it) }
+            Saved()
+        }
 
     private fun write() {
         runCatching { AtomicFiles.writeString(stateFile, json.encodeToString(Saved.serializer(), saved)) }

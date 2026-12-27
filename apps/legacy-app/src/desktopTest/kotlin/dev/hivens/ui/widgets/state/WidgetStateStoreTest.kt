@@ -143,6 +143,8 @@ class WidgetStateStoreTest {
         Files.writeString(file, "{ this is not json")
         val store = WidgetStateStore(file, json, backgroundScope)
         assertNull(store.load("anything"), "corrupt file -> empty store, no throw")
+        val kept = Files.list(dir).use { all -> all.filter { "unreadable" in it.fileName.toString() }.toList() }.single()
+        assertEquals("{ this is not json", Files.readString(kept), "what it held is kept, since the next note writes over the file")
         // and the store remains usable
         store.store("a", obj("k" to "1"))
         store.flush()

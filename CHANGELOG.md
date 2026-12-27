@@ -500,6 +500,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `look/sound-nx` answers the sound axis, and the default pack names it. `look.sound` 2.1: `Sounds` plays any role at any pitch and works everything out as it plays.
 - The components of `nx-ui` play the sounds, so a module that draws with them is heard with no line of its own.
 
+### What a person wrote is not lost
+
+- The data folder is not moved while a game is up or on its way. The game outlives the launcher, and the next start copied the folder and deleted the old one, with the world the game was still saving to. The button is off then, and a line says why.
+- A `widget-state.json` or `widget-modules.json` that cannot be read is kept under a name of its own, as `settings.json` is (`setAside` in `artifacts/files`). The first was read as empty and written over by the next letter of a note, the second lost which modules were switched off.
+
 ### Closing the settings leaves the page they were opened from
 
 - The settings, come back to from the wallpaper or the theme picker opened out of them, stand over the page they were opened from (`ShownPage.openedFrom`, read from the history). The wallpaper's page stayed under them, so closing the settings seemed to close both and went to the home.
