@@ -57,7 +57,7 @@ internal class PlayerDeck(private val player: VideoPlayer, override val revives:
     override val source: PlaybackSource
         get() = when (val input = player.source) {
             is MediaInput.File -> PlaybackSource.File(input.path)
-            is MediaInput.Stream -> error("no stream is opened here")
+            is MediaInput.Stream, is MediaInput.Apart -> error("only a file is opened here")
         }
     override val sourceFailure get() = player.sourceFailure
     override val durationNanos get() = player.durationNanos

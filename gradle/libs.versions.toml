@@ -145,7 +145,8 @@ touchcontrollerProxy = "0.0.9"
 # survive, see the seek call sites in media/.../VideoPlayer.kt.
 #
 # 0.10.1 carries native-image metadata in skinema-core and changes no API.
-skinema           = "0.10.1"
+# 0.10.2 has one more kind of `MediaInput`, `Apart`, and draws from planes only where it is asked to, which nothing here does.
+skinema           = "0.10.2"
 
 # The natives are versioned as the FFmpeg build they carry plus a repack
 # revision, not as the library, and spelled exactly as upstream names the FFmpeg
