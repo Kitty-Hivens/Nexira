@@ -40,6 +40,9 @@ private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private v
     /** Of the player there is now: a file the one before could not take is given another. */
     private val picture = MutableStateFlow<PlayerPicture?>(null)
     private val seen = MutableStateFlow<RasterSize?>(null)
+
+    @Volatile
+    private var closed = false
     override val size: StateFlow<RasterSize?> = seen.asStateFlow()
     override val hardware: Boolean get() = picture.value?.player?.hardwareActive == true
     override val playback: Playback = videoPlayback(source, want, ::openPlayer)
@@ -49,6 +52,8 @@ private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private v
         val player = openSkinema(input, if (sound) AudioStream(AudioRole.Video, name = want.name) else null, want.loop, want.paused, want.volume)
         val next = PlayerPicture(player)
         picture.getAndUpdate { next }?.close()
+        // The player is opened on another thread and may come after the close.
+        if (closed) next.close()
         return player
     }
 
@@ -70,6 +75,7 @@ private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private v
     }
 
     override fun close() {
+        closed = true
         playback.close()
         picture.value?.close()
     }

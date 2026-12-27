@@ -13,6 +13,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -242,6 +245,8 @@ class SkinemaPlaybackTest {
         val p = playing()
         time.advanceTimeBy(61_000)
         p.seek(20_000)
+        assertEquals(20_000, p.position, "before there is a player to move")
+        time.runCurrent()
         assertTrue(deck.want.paused, "no sound leaves for a scrubber")
         deck.opened(durationMs = 60_000, at = 20_000)
         time.advanceTimeBy(3_000)
@@ -329,6 +334,7 @@ class SkinemaPlaybackTest {
         assertEquals(PlaybackPhase.Failed, p.state.value.phase)
         assertSame(cause, p.state.value.failure)
         p.load(next)
+        time.runCurrent()
         deck.opened(10_000)
         time.runCurrent()
         assertEquals(2, decks.size, "a failed player is gone and another is opened")
@@ -339,12 +345,14 @@ class SkinemaPlaybackTest {
     /** Skinema waits by holding a thread, which no other test here does, and a wait nothing ends must still be let go. */
     @Test
     fun `a player that waits for good does not keep the next one from being followed`() {
-        val opened = mutableListOf<FakeDeck>()
+        val opened = CopyOnWriteArrayList<FakeDeck>()
         val p = SkinemaPlayback(song, PlaybackWant(), { source, w -> FakeDeck(source, w, holding = true).also(opened::add) }, Dispatchers.IO, System::nanoTime)
         playback = p
+        await { opened.size == 1 }
         opened.last().set(VideoPlayer.State.Failed(IllegalStateException("no decoder")))
         await { p.state.value.phase == PlaybackPhase.Failed }
         p.load(next)
+        await { opened.size == 2 }
         opened.last().opened(durationMs = 10_000)
         await { p.state.value.phase == PlaybackPhase.Playing }
         assertEquals(2, opened.size)
@@ -365,7 +373,78 @@ class SkinemaPlaybackTest {
         p.play()
         p.seek(5)
         p.load(next)
+        time.runCurrent()
         assertEquals(PlaybackPhase.Failed, p.state.value.phase)
+    }
+
+    // While the sound server has not answered.
+
+    /** A playback whose players are made once [answer] is let go, one after another, and what [meanwhile] asks of it before that. */
+    private fun opening(want: PlaybackWant = PlaybackWant(), meanwhile: (SkinemaPlayback) -> Unit): Pair<SkinemaPlayback, List<FakeDeck>> {
+        val answer = CountDownLatch(1)
+        val asked = CountDownLatch(1)
+        val made = CopyOnWriteArrayList<FakeDeck>()
+        val p = SkinemaPlayback(song, want, { source, w -> asked.countDown(); val _ = answer.await(5, TimeUnit.SECONDS); FakeDeck(source, w).also(made::add) }, Dispatchers.IO) { now }
+        playback = p
+        asked.await()
+        meanwhile(p)
+        assertEquals(PlaybackPhase.Opening, p.state.value.phase)
+        assertEquals(emptyList(), made.toList(), "nothing waited for the player")
+        answer.countDown()
+        await { made.isNotEmpty() }
+        return p to made
+    }
+
+    @Test
+    fun `whoever opens a file does not wait for its player`() {
+        val (p, made) = opening { }
+        made.single().opened(durationMs = 60_000)
+        await { p.state.value.phase == PlaybackPhase.Playing }
+        assertEquals(emptyList(), made.single().told, "it was opened as it is wanted")
+    }
+
+    @Test
+    fun `one that is closed before its player is there leaves nothing sounding`() {
+        val (p, made) = opening { it.close(); it.play() }
+        await { made.single().closed }
+        assertEquals(1, made.size)
+        assertEquals(PlaybackPhase.Opening, p.state.value.phase, "nobody follows it")
+    }
+
+    @Test
+    fun `a pause before the player is there stands`() {
+        val (p, made) = opening { it.pause() }
+        await { made.single().told == listOf("pause") }
+        made.single().opened(durationMs = 60_000)
+        await { p.state.value.phase == PlaybackPhase.Paused }
+        p.play()
+        await { p.state.value.phase == PlaybackPhase.Playing }
+    }
+
+    @Test
+    fun `presses in a row before the player is there come to the last of them, and to one player`() {
+        val (p, made) = opening(PlaybackWant(paused = true)) { repeat(3) { _ -> it.play(); it.pause() }; it.play(); it.setVolume(0.3f); it.setLoop(true); it.setRate(2f) }
+        await { made.single().told == listOf("resume", "volume 0.3", "loop true", "rate 2.0") }
+        made.single().opened(durationMs = 60_000)
+        await { p.state.value.phase == PlaybackPhase.Playing }
+        assertEquals(1, made.size)
+    }
+
+    @Test
+    fun `a move before the player is there is shown at once and made as it comes`() {
+        val (_, made) = opening { it.seek(20_000); assertEquals(20_000, it.position) }
+        await { made.single().soughtMs == 20_000L }
+    }
+
+    @Test
+    fun `another source before the player is there closes the first and plays the second`() {
+        val (p, made) = opening { it.load(next) }
+        await { made.size == 2 }
+        assertTrue(made.first().closed)
+        assertEquals(next, made.last().source)
+        made.last().opened(durationMs = 10_000)
+        await { p.state.value.phase == PlaybackPhase.Playing }
+        assertFalse(made.last().closed)
     }
 
     @Test
@@ -408,8 +487,11 @@ class SkinemaPlaybackTest {
         private var since = 0L
         private var loop = want.loop
         private var paused = want.paused
-        override var rate = 1f
+        override var rate = want.rate
             private set
+
+        /** What it was told since it was opened, but for the moves. */
+        val told = CopyOnWriteArrayList<String>()
         private var switching: PlaybackSource? = null
         private var landsAt: Long? = null
         private var raw: VideoPlayer.State = VideoPlayer.State.Opening
@@ -491,6 +573,7 @@ class SkinemaPlaybackTest {
         }
 
         override fun resume() {
+            told += "resume"
             paused = false
             if (raw != VideoPlayer.State.Paused) return
             since = now
@@ -498,7 +581,9 @@ class SkinemaPlaybackTest {
         }
 
         override fun pause() {
+            told += "pause"
             paused = true
+            if (raw == VideoPlayer.State.Opening) return
             at = played()
             set(VideoPlayer.State.Paused)
         }
@@ -517,14 +602,19 @@ class SkinemaPlaybackTest {
             set(VideoPlayer.State.Seeking)
         }
 
-        override fun setVolume(volume: Float) = Unit
+        override fun setVolume(volume: Float) {
+            told += "volume $volume"
+        }
+
         override fun setRate(rate: Float) {
+            told += "rate $rate"
             at = played()
             since = now
             this.rate = rate
         }
 
         override fun setLoop(loop: Boolean) {
+            told += "loop $loop"
             this.loop = loop
         }
 

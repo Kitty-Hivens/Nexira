@@ -25,6 +25,10 @@ import kotlin.math.abs
 /**
  * One playback over a skinema player, which is kept from one source to the next where it takes both.
  *
+ * A player is opened on a thread of [dispatcher] and never on the caller's, since its stream is asked of the sound server,
+ * which may take seconds to answer. What is asked for meanwhile is kept and done to the player as it comes, and one that
+ * comes to a playback that has closed or gone on to another source is closed before it is followed.
+ *
  * Nothing polls: [watch] sleeps until the player has something new or a lap is due, and publishes only what changed. The
  * position is asked for then and seldom otherwise, since the question goes to the sound server.
  */
@@ -47,6 +51,9 @@ internal class SkinemaPlayback(
     private var wanted = source
     private var deck: Deck? = null
 
+    /** The player on its way, or null while none is. One of its own for each, so a late one is told from the one awaited. */
+    private var opening: Any? = null
+
     /** Follows [deck]. One of its own for each, since the wait inside it holds a thread and ends only when cancelled. */
     private var watching: Job? = null
     private var refusal: Throwable? = null
@@ -68,39 +75,45 @@ internal class SkinemaPlayback(
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
+    /** One at a time, so whoever makes the players makes the last one last. */
+    private val openings = dispatcher.limitedParallelism(1)
+
     init {
         synchronized(lock) {
             renew()
-            // Asked of a player still opening, which gets there with its first picture and its first sound.
-            deck?.takeIf { want.startMs > 0L }?.let { move(it, want.startMs) }
+            if (want.startMs > 0L) head(want.startMs)
         }
     }
 
-    override fun play() = withDeck { deck ->
+    override fun play() = synchronized(lock) {
         want = want.copy(paused = false)
+        val deck = deck ?: return@synchronized
         if (published.value.phase == PlaybackPhase.Ended) {
-            if (!deck.revives) return@withDeck restart(deck)
+            if (!deck.revives) return@synchronized restart(deck)
             move(deck, 0L)
         }
         deck.resume()
     }
 
-    override fun pause() = withDeck { deck ->
-        if (!deck.seekable) return@withDeck
+    override fun pause() = synchronized(lock) {
+        if (deck?.seekable == false) return@synchronized
         want = want.copy(paused = true)
-        deck.pause()
+        deck?.pause() ?: Unit
     }
 
-    override fun seek(positionMs: Long) = withDeck { deck ->
-        if (!deck.seekable) return@withDeck
+    override fun seek(positionMs: Long) = synchronized(lock) {
         val held = positionMs.coerceAtLeast(0L).let { ms -> published.value.durationMs?.let(ms::coerceAtMost) ?: ms }
-        if (published.value.phase == PlaybackPhase.Ended && !deck.revives) {
-            // A player with sound alone is not brought back from its end by a seek, so a new one stands there, paused.
-            want = want.copy(paused = true)
-            renew()
-            this.deck?.let { move(it, held) }
-        } else {
-            move(deck, held)
+        val deck = deck
+        when {
+            deck == null -> if (opening != null) head(held) else Unit
+            !deck.seekable -> Unit
+            published.value.phase == PlaybackPhase.Ended && !deck.revives -> {
+                // A player with sound alone is not brought back from its end by a seek, so a new one stands there, paused.
+                want = want.copy(paused = true)
+                renew()
+                head(held)
+            }
+            else -> move(deck, held)
         }
     }
 
@@ -148,20 +161,24 @@ internal class SkinemaPlayback(
         synchronized(lock) {
             if (closed) return
             closed = true
+            opening = null
             deck?.close()
             deck = null
         }
         scope.cancel()
     }
 
-    private fun withDeck(call: (Deck) -> Unit) = synchronized(lock) { deck?.let(call) ?: Unit }
-
-    /** Under [lock]. The position is shown at once, and confirmed when the player gets there. */
-    private fun move(deck: Deck, positionMs: Long) {
+    /** Under [lock]. The position is shown at once, and confirmed when the player gets there. One on its way goes there as it comes. */
+    private fun head(positionMs: Long) {
         target = positionMs
-        deck.seek(positionMs * NANOS_PER_MS)
         val head = published.value.playhead
         published.value = published.value.copy(playhead = head.copy(positionMs = positionMs, atNanos = clock(), jump = head.jump + 1))
+    }
+
+    /** Under [lock]. */
+    private fun move(deck: Deck, positionMs: Long) {
+        deck.seek(positionMs * NANOS_PER_MS)
+        head(positionMs)
         // A player with sound alone moves without saying so, and the wait under way is as long as the old place asked for.
         follow(deck)
     }
@@ -179,35 +196,69 @@ internal class SkinemaPlayback(
         deck.setSource(wanted)
     }
 
-    /** Under [lock]. A new player for [wanted], where there is none or the one there refused it. */
+    /** Under [lock]. Sends for a new player for [wanted], where there is none or the one there refused it. */
     private fun renew() {
         deck?.close()
+        deck = null
+        watching?.cancel()
         refusal = null
         target = null
         restarting = false
         switched = false
-        deck = try {
-            decks.open(wanted, want).also { if (want.rate != 1f) it.setRate(want.rate) }
+        published.value = published.value.copy(phase = PlaybackPhase.Opening, failure = null)
+        val awaited = Any()
+        opening = awaited
+        val _ = scope.launch(openings) { open(awaited) }
+    }
+
+    /** Waits for the player outside of [lock], so that nothing asked for meanwhile waits with it. */
+    private fun open(awaited: Any) {
+        val (source, asked) = synchronized(lock) { if (opening === awaited) wanted to want else return }
+        val opened = try {
+            Result.success(decks.open(source, asked))
         } catch (e: Exception) {
-            fail(e)
+            Result.failure(e)
         } catch (e: LinkageError) {
             // Natives that do not load fail as an Error.
-            fail(e)
+            Result.failure(e)
+        }
+        synchronized(lock) {
+            if (opening !== awaited) return opened.getOrNull()?.close() ?: Unit
+            opening = null
+            opened.onSuccess { came(it, asked) }.onFailure(::fail)
+        }
+    }
+
+    /** Under [lock]. [deck] was opened as [asked], and is told what has changed since. */
+    private fun came(deck: Deck, asked: PlaybackWant) {
+        this.deck = deck
+        when {
+            want.paused == asked.paused -> Unit
+            want.paused -> deck.pause()
+            else -> deck.resume()
+        }
+        if (want.volume != asked.volume) deck.setVolume(want.volume)
+        if (want.loop != asked.loop) deck.setLoop(want.loop)
+        if (want.rate != asked.rate) deck.setRate(want.rate)
+        target?.let {
+            deck.seek(it * NANOS_PER_MS)
+            // It has the whole time to get there from now on.
+            published.value = published.value.let { now -> now.copy(playhead = now.playhead.copy(atNanos = clock())) }
         }
         follow(deck)
     }
 
     /** Under [lock]. Watches [deck] from now on, with a wait worked out anew. */
-    private fun follow(deck: Deck?) {
+    private fun follow(deck: Deck) {
         watching?.cancel()
-        watching = deck?.let { scope.launch { watch(it) } }
+        watching = scope.launch { watch(deck) }
     }
 
-    private fun fail(cause: Throwable): Deck? {
+    /** Under [lock]. */
+    private fun fail(cause: Throwable) {
         log.warn("Could not play {}", wanted, cause)
         val head = published.value.playhead
         published.value = published.value.copy(phase = PlaybackPhase.Failed, failure = cause, playhead = head.copy(running = false))
-        return null
     }
 
     private suspend fun watch(deck: Deck) {
@@ -246,10 +297,7 @@ internal class SkinemaPlayback(
             // A player with sound alone takes a file it cannot open, and is silent and at its end a moment later.
             if (deck.silent) return renew()
         }
-        if (state is VideoPlayer.State.Failed) {
-            val _ = fail(state.cause)
-            return
-        }
+        if (state is VideoPlayer.State.Failed) return fail(state.cause)
         val before = published.value
         val phase = when (state) {
             VideoPlayer.State.Opening -> PlaybackPhase.Opening

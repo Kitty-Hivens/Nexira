@@ -43,7 +43,7 @@ internal interface Deck : AutoCloseable {
     suspend fun awaitChange(since: Long, timeoutNanos: Long)
 }
 
-/** Opens a [Deck], or throws where the decoder does not load. */
+/** Opens a [Deck] as the want says, its speed with it, or throws where the decoder does not load. It may wait for the sound server. */
 internal fun interface Decks {
     fun open(source: PlaybackSource, want: PlaybackWant): Deck
 }

@@ -340,6 +340,40 @@ class MusicPlayerTest {
         assertEquals(PlayerStatus.Ready, player.shown.status)
     }
 
+    // Before the file is open, which takes as long as the sound server does.
+
+    @Test
+    fun `stopped before its file is open it gives the sound back, and what comes of the file late is nothing`() = test {
+        val player = opening(a)
+        player.run(PlayerCommand.Stop)
+        assertTrue(engine.last.closed)
+        engine.last.opened(60_000)
+        assertEquals(PlayerStatus.Ready, player.shown.status)
+        player.run(PlayerCommand.Play)
+        assertEquals(2, engine.opened.size)
+    }
+
+    @Test
+    fun `another player that takes the channel before the file is open finds it paused`() = test {
+        val player = opening(a)
+        player.hold(false)
+        assertEquals("pause", engine.last.calls.last())
+        engine.last.opened(60_000)
+        assertEquals(PlayerStatus.Paused, player.shown.status)
+    }
+
+    @Test
+    fun `presses in a row before the file is open come to the last of them, in one player`() = test {
+        val player = opening(a)
+        for (status in listOf(PlayerStatus.Paused, PlayerStatus.Playing, PlayerStatus.Paused, PlayerStatus.Playing)) {
+            player.run(PlayerCommand.Toggle)
+            assertEquals(status, player.shown.status)
+        }
+        engine.last.opened(60_000)
+        assertEquals(PlayerStatus.Playing, player.shown.status)
+        assertEquals(1, engine.opened.size)
+    }
+
     // What goes wrong.
 
     @Test
@@ -419,6 +453,14 @@ class MusicPlayerTest {
         advanceTimeBy(600)
         assertEquals(writes + 1, store.writes)
         assertEquals(0.95f, store.value.value.volume)
+    }
+
+    private fun TestScope.opening(vararg files: Path): MusicPlayer {
+        val player = player()
+        player.run(PlayerCommand.Open(files.toList()))
+        player.run(PlayerCommand.Play)
+        assertEquals(PlayerStatus.Playing, player.shown.status, "a play button does not come back while it opens")
+        return player
     }
 
     private fun TestScope.playing(vararg files: Path, tags: Map<String, String> = emptyMap()): MusicPlayer {

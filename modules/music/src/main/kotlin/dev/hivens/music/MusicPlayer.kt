@@ -75,6 +75,9 @@ internal class MusicPlayer(
     private var starting = false
     private var giveUp: Job? = null
 
+    /** Whether the last press was a pause. The phase does not show it until the file is open, and the next press is a play. */
+    private var stands = false
+
     /** The loaded entry with its tags, and its length, kept after its file is closed. */
     private var read: Pair<Track, Long?>? = null
 
@@ -127,6 +130,7 @@ internal class MusicPlayer(
 
     private fun pause() {
         starting = false
+        stands = true
         playback?.pause()
         show()
     }
@@ -135,6 +139,7 @@ internal class MusicPlayer(
         if (index < 0) return
         claim.take()
         started = true
+        stands = false
         start()
         val open = playback
         when {
@@ -240,6 +245,7 @@ internal class MusicPlayer(
     private fun load(at: Int, play: Boolean) {
         index = at
         started = play
+        stands = !play
         if (play) start() else starting = false
         read = null
         making?.cancel()
@@ -339,6 +345,7 @@ internal class MusicPlayer(
         state.phase == PlaybackPhase.Failed -> PlayerStatus.Failed
         !started -> PlayerStatus.Ready
         state.phase == PlaybackPhase.Paused && !starting -> PlayerStatus.Paused
+        state.phase == PlaybackPhase.Opening && stands -> PlayerStatus.Paused
         // Opening and between two files as well: a pause button does not turn into a play button for that.
         else -> PlayerStatus.Playing
     }
