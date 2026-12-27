@@ -353,7 +353,6 @@ fun Declarations.launchPipeline() {
             work                 = get(),
             // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
             launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
-            startsWithoutSounds  = { version -> get<RuntimeProvisioner>().startsWithoutSounds(version) },
             findGame             = { process -> get<GameHost>().find(process) },
         )
     }

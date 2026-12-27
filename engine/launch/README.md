@@ -29,6 +29,7 @@ A page that shows a pack's settings calls the same function, so it shows what th
 - **Memory:** the pack's own, then the default, then a size worked out from the machine and the pack's earlier sessions. `-Xmx` typed into the arguments wins over all three.
 - **Arguments:** null in a pack takes the default, and an empty text is none at all. Where neither sets any, a desktop starts the game with the ones Mojang puts into the file of the version (`MojangFlags`, from 26.1 on), all but the heap. Not on a Java the person chose, nor on another major than they were picked for.
 - **Class and call of the game:** the class is the one the file of the version names, unless a loader brings its own. 1.6.4 and older take the session in one piece and are called as that file writes it (`MojangVersion.gameTemplate`), every later version with the same names, which `GameCommandBuilder` holds.
+- **Sounds and the other assets:** out of one store for all packs, by their hash. Minecraft 1.6 to 1.7.2 reads them by name and gets one folder for all packs, 1.5.2 and older reads them out of the pack and gets them in its `resources/`. A file that is there stays, so a sound a player replaced is not put back.
 - **Window:** one answer. A pack that sets the full screen or the size takes neither from the defaults.
 
 ## A game that outlives the launcher

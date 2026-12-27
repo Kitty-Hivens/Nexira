@@ -151,6 +151,8 @@ class RuntimeProvisioner(
         val mojangFlags: MojangFlags? = null,
         /** See [ResolvedRuntime.gameTemplate]. */
         val gameTemplate: List<String> = emptyList(),
+        /** See [ResolvedRuntime.packAssets]. */
+        val packAssets: Map<String, Path> = emptyMap(),
     )
 
     /** A single file to fetch into a shared root, verified against [sha1]. */
@@ -174,15 +176,6 @@ class RuntimeProvisioner(
             author = declared,
             mojang = keptVersion(mcVersion)?.javaVersion?.majorVersion,
         )
-    }
-
-    /**
-     * Whether [mcVersion] starts with no sounds and languages: 1.5.2 and older reads them out of the game's own folder,
-     * and nothing puts them there. Asks the network for a version that was never read.
-     */
-    suspend fun startsWithoutSounds(mcVersion: String): Boolean = withContext(Dispatchers.IO) {
-        val ref = loadOrFetchVersion(mcVersion).assetIndex
-        ensureAssetIndex(ref.id, ref.url, ref.sha1).mapToResources
     }
 
     /**
@@ -230,6 +223,7 @@ class RuntimeProvisioner(
                     namedAssets = vanilla.namedAssets,
                     mojangFlags = vanilla.mojangFlags,
                     gameTemplate = vanilla.gameTemplate,
+                    packAssets = vanilla.packAssets,
                 ),
                 progress,
             )
@@ -298,6 +292,7 @@ class RuntimeProvisioner(
             namedAssets = vanilla.namedAssets,
             mojangFlags = vanilla.mojangFlags,
             gameTemplate = vanilla.gameTemplate,
+            packAssets = vanilla.packAssets,
             start = start,
         ), progress)
     }
@@ -426,6 +421,7 @@ class RuntimeProvisioner(
             namedAssets = if (assetIndex.virtual) layOutByName(assetIndexId, assetIndex) else null,
             mojangFlags = flagsFor(version),
             gameTemplate = version.gameTemplate,
+            packAssets = if (assetIndex.mapToResources) assetIndex.objects.mapValues { (_, obj) -> objectAt(obj.hash) } else emptyMap(),
         )
     }
 
@@ -441,7 +437,7 @@ class RuntimeProvisioner(
         for ((name, obj) in index.objects) {
             val dest = resolveWithinRoot(root, name, name)
             if (Files.isRegularFile(dest) && Files.size(dest) == obj.size) continue
-            linkOrCopy(resolveWithinRoot(assetsDir, assetObjectRelPath(obj.hash), obj.hash), dest)
+            linkOrCopy(objectAt(obj.hash), dest)
         }
         return root
     }
@@ -580,7 +576,7 @@ class RuntimeProvisioner(
         for ((_, obj) in assetIndex.objects) {
             out += DownloadTask(
                 url = assetObjectUrl(obj.hash),
-                dest = resolveWithinRoot(assetsDir, assetObjectRelPath(obj.hash), obj.hash),
+                dest = objectAt(obj.hash),
                 sha1 = obj.hash,
                 size = obj.size,
             )
@@ -615,6 +611,8 @@ class RuntimeProvisioner(
      * Minecraft version from a pack manifest, an installer's output.
      */
     private fun inLibraries(rel: String, label: String = rel): Path = resolveWithinRoot(librariesDir, rel, label)
+
+    private fun objectAt(hash: String): Path = resolveWithinRoot(assetsDir, assetObjectRelPath(hash), hash)
 
     internal fun assetObjectUrl(hash: String): String =
         "${resourcesBaseUrl.trimEnd('/')}/${hash.take(2)}/$hash"

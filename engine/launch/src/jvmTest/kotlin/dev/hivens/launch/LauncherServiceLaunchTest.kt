@@ -162,6 +162,7 @@ class LauncherServiceLaunchTest {
         resolved: ResolvedRuntime = this.resolved,
         profiles: ProfilerProfileStore = mockk(relaxed = true),
         unpacked: Path? = null,
+        preparer: EnvironmentPreparer = mockk(relaxed = true),
     ): LauncherService {
         val provisioner = mockk<RuntimeProvisioner>()
         every { provisioner.loaders } returns LoaderRegistry(brought)
@@ -171,7 +172,7 @@ class LauncherServiceLaunchTest {
         every { agents.ensure(any()) } returns unpacked
         return LauncherService(
             host = host,
-            envPreparer = mockk<EnvironmentPreparer>(relaxed = true),
+            envPreparer = preparer,
             commandBuilder = GameCommandBuilder(),
             runtimeProvisioner = provisioner,
             profilerStore = profiles,
@@ -262,6 +263,20 @@ class LauncherServiceLaunchTest {
         assertTrue(launch.mainClass !in launch.jvmArgs, "and the main class is not among them")
         assertEquals(listOf("--username", "Steve"), launch.gameArgs.take(2))
         assertEquals(clientRoot, host.workDirs.single())
+    }
+
+    @Test
+    fun `a version that reads its assets out of the pack has them there as it starts, and is pointed at them`() = runTest {
+        val sound = Files.writeString(root.resolve("object"), "click")
+        val preparer = mockk<EnvironmentPreparer>(relaxed = true)
+        coEvery { preparer.placeAssets(any(), any()) } coAnswers { callOriginal() }
+        val host = FakeHost()
+
+        service(host, resolved.copy(packAssets = mapOf("sound3/random/click.ogg" to sound)), preparer = preparer).launch()
+
+        val folder = clientRoot.resolve("resources")
+        assertEquals("click", Files.readString(folder.resolve("sound3/random/click.ogg")))
+        assertEquals(folder.toAbsolutePath().toString(), host.launches.single().gameArgs.let { it[it.indexOf("--assetsDir") + 1] })
     }
 
     /** The arguments are kept as text and outlive the Java they were written for, and one it does not have stops it at the door. */

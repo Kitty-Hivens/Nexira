@@ -86,8 +86,6 @@ class LauncherController(
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
-    /** Whether a version of Minecraft starts with no sounds, see [LaunchLogEvent.NoSounds]. */
-    private val startsWithoutSounds: suspend (gameVersion: String) -> Boolean = { false },
     /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
     private val settlePending: suspend (Path) -> List<String> = { folder -> PendingVariants.settleLocked(folder).also { OffPacks.putBackLocked(folder) } },
     /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
@@ -844,13 +842,6 @@ class LauncherController(
         // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
         // the same Minecraft on another loader can need another one.
         attempt.setStage(PrepareStage.JVM, 0.7f)
-
-        // A game with no sounds looks broken from inside, so it is told before there is one. A version that could not be
-        // read is no reason to stop here: the runtime is asked for it next, and that is where it fails.
-        val silent = runCatchingUnlessStopped { startsWithoutSounds(manifestSnapshot.minecraftVersion) }
-            .onFailure { logger.warn("Could not read how Minecraft {} keeps its sounds", manifestSnapshot.minecraftVersion, it) }
-            .getOrDefault(false)
-        if (silent) emit(LaunchLogEvent.NoSounds(manifestSnapshot.minecraftVersion))
 
         // 5. Spawn binding handed back to launchInternal.
         val contentFailed = AtomicBoolean(false)

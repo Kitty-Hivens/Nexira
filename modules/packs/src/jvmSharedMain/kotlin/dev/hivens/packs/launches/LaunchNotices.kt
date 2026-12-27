@@ -83,8 +83,6 @@ internal class LaunchNotices(
                 ofLastLaunch += sessionOf(pack)
                 pack.say(sessionOf(pack), severity, Kind.Sticky, s.text("notifSessionStaleTitle"), s.text(body))
             }
-            is LaunchLogEvent.NoSounds ->
-                pack.say("sounds:${pack.id}", Severity.Warn, Kind.Sticky, s.text("notifNoSoundsTitle"), s.text("notifNoSoundsBody", event.version))
             else -> Unit
         }
     }

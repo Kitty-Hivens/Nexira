@@ -157,15 +157,10 @@ class PackLaunchesTest {
     }
 
     @Test
-    fun `what a version lacks is said by name, a warning for the sounds and the reason of a refusal for the window`() = test {
+    fun `what a version lacks to open its window is the reason of the refusal`() = test {
         val launches = launches()
         states.value = LaunchState.Prepare(PrepareStage.INIT, 0f)
         launches.follow(pack("a"))
-        events.emit(LaunchLogEvent.NoSounds("1.6.4"))
-        val sounds = board.posted.single()
-        assertEquals("sounds:a" to Severity.Warn, sounds.sourceKey to sounds.severity)
-        assertEquals(s.text("notifNoSoundsBody", "1.6.4"), sounds.body)
-
         states.value = LaunchState.Error(LaunchError.NoWindow)
         assertEquals("pack:a:launch" to s.text("notifReasonNoWindow"), board.posted.last().let { it.sourceKey to it.body })
     }

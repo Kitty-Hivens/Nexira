@@ -174,6 +174,39 @@ class EnvironmentPreparerTest {
         assertTrue(failure is IOException, "got $failure")
     }
 
+    // ── the assets of a version that reads them out of the instance ───────
+
+    @Test
+    fun `the assets go into the instance by name, and what a player put there stays`() = runBlocking {
+        val shared = (workDir / "objects").also { Files.createDirectories(it) }
+        val click = Files.writeString(shared / "aa", "click")
+        val calm = Files.writeString(shared / "bb", "calm")
+        val instance = (workDir / "instance").also { Files.createDirectories(it / "resources/music") }
+        Files.writeString(instance / "resources/music/calm1.ogg", "a song of the player's")
+
+        val folder = svc.placeAssets(instance, mapOf("sound3/random/click.ogg" to click, "music/calm1.ogg" to calm))
+
+        assertEquals(instance / "resources", folder)
+        assertEquals("click", Files.readString(instance / "resources/sound3/random/click.ogg"))
+        assertEquals("a song of the player's", Files.readString(instance / "resources/music/calm1.ogg"))
+        assertEquals(listOf("resources"), Files.list(instance).use { all -> all.map { it.fileName.toString() }.toList() }, "nothing is left beside them")
+
+        Files.writeString(instance / "resources/sound3/random/click.ogg", "changed in place")
+        svc.placeAssets(instance, mapOf("sound3/random/click.ogg" to click))
+        assertEquals("changed in place", Files.readString(instance / "resources/sound3/random/click.ogg"))
+        assertEquals("click", Files.readString(click), "every other pack hears what it did")
+    }
+
+    @Test
+    fun `an asset whose name leaves the folder is refused`() = runBlocking {
+        val source = Files.writeString(workDir / "aa", "x")
+
+        val failure = runCatching { svc.placeAssets(workDir / "instance", mapOf("../../out.ogg" to source)) }.exceptionOrNull()
+
+        assertTrue(failure is IOException, "got $failure")
+        assertFalse(Files.exists(workDir / "out.ogg"))
+    }
+
     // ── isFolderValidForOs: per-platform native-extension presence check ──
 
     @Test

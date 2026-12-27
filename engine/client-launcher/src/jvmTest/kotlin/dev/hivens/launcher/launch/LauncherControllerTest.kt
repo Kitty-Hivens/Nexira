@@ -171,7 +171,6 @@ class LauncherControllerTest {
         playTick: Duration = Duration.INFINITE,
         nanoTime: () -> Long = System::nanoTime,
         works: PackWorks = PackWorks { source },
-        startsWithoutSounds: suspend (String) -> Boolean = { false },
         findGame: (GameProcess) -> LaunchHandle? = { null },
     ) = LauncherController(
         sessions           = { sessions },
@@ -186,7 +185,6 @@ class LauncherControllerTest {
         appScope           = scope,
         work               = work,
         launchDefaults     = defaults,
-        startsWithoutSounds = startsWithoutSounds,
         playTick           = playTick,
         nanoTime           = nanoTime,
         findGame           = findGame,
@@ -1307,35 +1305,6 @@ class LauncherControllerTest {
         assertEquals("tester", session?.playerName, "as the account of the pack, and not the one that is shown")
         assertEquals("", session?.accessToken, "a launch that never reached auth is an offline launch")
         assertEquals(true, session?.offline)
-    }
-
-    /** Nothing in a silent game says why it is silent. */
-    @Test
-    fun `a version that starts without its sounds is told before the game is started, and one that cannot be read starts`() = runTest {
-        every { settingsService.getSettings() } returns SettingsData()
-        coJustRun { packRepository.put(any()) }
-        val events = mutableListOf<LaunchLogEvent>()
-        var toldBefore: Boolean? = null
-        coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } coAnswers {
-            toldBefore = LaunchLogEvent.NoSounds("1.12.2") in events
-            SpawnResult.Failed(LaunchError.NoNatives())
-        }
-        suspend fun launchWith(sounds: suspend (String) -> Boolean) {
-            val controller = newController(this, startsWithoutSounds = sounds)
-            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { controller.events.toList(events) }
-            controller.launchPackInstance(scBoundPackInstance(authRequirement = null))
-            advanceUntilIdle()
-            collector.cancel()
-        }
-
-        launchWith { true }
-        assertEquals(true, toldBefore)
-
-        events.clear()
-        launchWith { throw IOException("no network") }
-        assertEquals(false, toldBefore, "the game was asked for all the same")
     }
 
     /** The question is put while the launch waits, so giving it up ends that launch, and there is nothing to report. */

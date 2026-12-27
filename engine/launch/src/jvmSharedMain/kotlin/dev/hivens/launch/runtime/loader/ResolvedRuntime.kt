@@ -64,6 +64,11 @@ data class ResolvedRuntime(
     val hasWindow: Boolean = true,
     /** The folder with the assets under their own names, for a version that reads them so. Null where they are read by hash. */
     val namedAssets: Path? = null,
+    /**
+     * The assets a version reads out of its own folder, which 1.5.2 and older do: each object by the name it has there. The
+     * folder is the pack's, so they are laid out as it is started. Empty for every later version.
+     */
+    val packAssets: Map<String, Path> = emptyMap(),
     /** What is peculiar to starting it, as its loader answers. Nothing for vanilla. */
     val start: LoaderStart = LoaderStart(),
     /** What Mojang starts this version of the game with where a person set no options of the JVM. Null where it names nothing for this host. */

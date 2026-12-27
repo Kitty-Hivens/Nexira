@@ -620,31 +620,39 @@ class RuntimeProvisionerTest {
         assertEquals("CLICK", click.readText(), "a file that is not whole is laid out again")
     }
 
-    /** The layout of 1.5.2 and older is not built, and it is marked in the asset index alone. */
+    /** 1.5.2 and older started silent: which layout a version reads is marked in its asset index alone. */
     @Test
-    fun `a version that reads its assets out of the game's folder is known to start without sounds, and once read without the network`() = runTest {
+    fun `the assets of a version that reads them out of the pack are handed on by name, and of no other`() = runTest {
+        val clientBytes = "CLIENT-JAR".toByteArray()
+        val sound = "CLICK".toByteArray()
+        val hash = sha1(sound)
         val marks = mapOf("1.7.10" to "", "1.6.4" to ""","virtual":true""", "1.5.2" to ""","map_to_resources":true""")
-        val requests = mutableListOf<String>()
+        fun index(version: String) = """{"objects":{"sound3/random/click.ogg":{"hash":"$hash","size":${sound.size}}}${marks.getValue(version)}}"""
         val engine = MockEngine { req ->
             val url = req.url.toString()
-            requests += url
             val version = marks.keys.firstOrNull { it in url }
             when {
                 url == MANIFEST_URL -> respond(marks.keys.joinToString(",", """{"versions":[""", "]}") { """{"id":"$it","url":"https://test.invalid/$it.json"}""" }, HttpStatusCode.OK, jsonHeaders)
-                version != null && "index" in url -> respond("""{"objects":{}${marks.getValue(version)}}""", HttpStatusCode.OK, jsonHeaders)
+                url == CLIENT_URL -> respond(ByteReadChannel(clientBytes), HttpStatusCode.OK)
+                url.startsWith(RES_BASE) -> respond(ByteReadChannel(sound), HttpStatusCode.OK)
+                version != null && "index" in url -> respond(index(version), HttpStatusCode.OK, jsonHeaders)
                 version != null -> respond(
-                    """{"assetIndex":{"id":"i-$version","sha1":"${sha1("""{"objects":{}${marks.getValue(version)}}""")}","url":"https://test.invalid/index-$version"},"downloads":{"client":{"sha1":"c","size":1,"url":"u"}}}""",
+                    """{"assetIndex":{"id":"i-$version","sha1":"${sha1(index(version))}","url":"https://test.invalid/index-$version"},"downloads":{"client":{"sha1":"${sha1(clientBytes)}","size":${clientBytes.size},"url":"$CLIENT_URL"}}}""",
                     HttpStatusCode.OK, jsonHeaders,
                 )
                 else -> respond("missing: $url", HttpStatusCode.NotFound)
             }
         }
         val p = provisioner(HttpClient(engine))
+        val runtimes = marks.keys.associateWith { p.ensureRuntime(it, null, "") }
 
-        assertEquals(listOf(false, false, true), listOf("1.7.10", "1.6.4", "1.5.2").map { p.startsWithoutSounds(it) })
-        requests.clear()
-        assertTrue(p.startsWithoutSounds("1.5.2"))
-        assertTrue(requests.isEmpty(), "got $requests")
+        val objectOnDisk = assetsDir.resolve("objects/${hash.take(2)}/$hash")
+        assertEquals("CLICK", objectOnDisk.readText())
+        assertEquals(
+            mapOf("1.7.10" to emptyMap(), "1.6.4" to emptyMap(), "1.5.2" to mapOf("sound3/random/click.ogg" to objectOnDisk)),
+            runtimes.mapValues { it.value.packAssets },
+        )
+        assertEquals(listOf("1.6.4"), runtimes.filterValues { it.namedAssets != null }.keys.toList(), "the folder for all packs is of the versions between")
     }
 
     // Another launcher's tree is offered, not trusted: what matches the manifest is

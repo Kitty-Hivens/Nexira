@@ -61,7 +61,6 @@ internal class LaunchLogCollector(
                 s.text("console.instance.unverified"),
                 LogType.WARN,
             )
-            is LaunchLogEvent.NoSounds -> gameConsole.print(s.text("console.no.sounds", event.version), LogType.WARN)
             is LaunchLogEvent.JoinWillFail -> gameConsole.print(s.text("console.join.not.prepared"), LogType.WARN)
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {

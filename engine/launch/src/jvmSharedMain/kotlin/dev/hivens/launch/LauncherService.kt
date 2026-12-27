@@ -144,8 +144,9 @@ class LauncherService(
         // 4. Natives stay per-instance, extracted from the jars the provisioner
         // resolved from the manifest -- so the LWJGL version matches the classpath
         // for any MC version. Assets are the shared root the provisioner just
-        // populated.
+        // populated, but for a version that reads them out of the instance.
         envPreparer.prepareNativesFromManifest(clientRootPath, nativesDir, resolved.natives, rebuild = boundLaunch)
+        val laidOut = if (resolved.packAssets.isEmpty()) resolved else resolved.copy(namedAssets = envPreparer.placeAssets(clientRootPath, resolved.packAssets))
 
         // 4a. What the mods need and do not have, said before the game is started
         // and never acted on. The loader refuses such a pack minutes later with a
@@ -188,7 +189,7 @@ class LauncherService(
             nativesDirName = nativesDir,
             versionLabel = packVersionLabel(manifest.loaderName, mcVersion),
             javaMajor = javaMajor,
-            runtime = resolved,
+            runtime = laidOut,
             session = sessionData,
             jvmArgsOverride = (typedArgs - refusedArgs.toSet()).joinToString(" "),
             terms = terms,

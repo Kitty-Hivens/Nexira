@@ -63,9 +63,6 @@ sealed class LaunchLogEvent {
      */
     data object InstanceUnverified : LaunchLogEvent()
 
-    /** The launch goes ahead without the sounds and languages of Minecraft [version], whose assets have a layout nothing here builds. */
-    data class NoSounds(val version: String) : LaunchLogEvent()
-
     /**
      * The game was started with a token and without an agent the provider of the session needs in it, which is not in this
      * build or could not be unpacked. A server is going to refuse the join.
