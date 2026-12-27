@@ -212,6 +212,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The last row of a list can be scrolled out from under the activity pill (`FloatingRoom` of `nx-ui`): a pack's content, files, builds and worlds, the library, the catalogue, a project's builds and changelog, the wardrobe and the settings.
 - A pack's own resource packs and shaders are listed with the name, text and icon its build gives them, not by their file names.
 - In a question about something that cannot be undone, the action is a filled button and the way out plain text. Both were plain text in two hues. `ConfirmDialog` takes no colour.
+- A video in a pack's gallery is in its cell again after another page or tab, as it was left, and one press plays it. It went back to its button, and the first press brought it back paused. The player placed on a page does the same.
+- The tabs of a pack in the catalogue keep how far they were scrolled.
+- The page of the wallpaper says why a wallpaper is not shown: the file cannot be read, nothing reads it, or it failed. `background-api` 3.1 has `BackgroundKeys.Trouble` and `WallpaperScene.failed`.
+- Pressing Play does not hold the interface while the sound server answers, for music and for videos. `SkinemaPlayback` opens its player on another thread, does to it what was asked meanwhile, and closes one that comes too late.
 - The activity pill names the work begun after a failure (`worthNaming`). It named the failure for as long as that was listed, so a second import after one that failed went on as a "+1".
 - German calls a pack `Pack` on every page and has its umlauts in the notices about files of a pack. It was a Paket, an Instanz and a Modpack by turns, and the catalogue was Browse on the home. Russian calls a layout «раскладка» in the whole editor.
 - The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
