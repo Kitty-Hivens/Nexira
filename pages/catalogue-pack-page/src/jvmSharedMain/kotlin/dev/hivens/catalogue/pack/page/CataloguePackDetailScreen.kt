@@ -389,6 +389,7 @@ private fun PackHeader(
                     onClick = { latest?.let { onInstall(details, it) } },
                     icon = NxIcon.Download,
                     enabled = installingVersion == null && latest != null,
+                    turnsInto = listOf(s.text("browseDetailInstallButton"), s.text("modPageInstalling")),
                 )
                 details.pageUrl?.let { url ->
                     NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
