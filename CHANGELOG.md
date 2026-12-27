@@ -209,16 +209,20 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - With nobody signed in, Play names the service a pack is played with and opens the sign-in with that one, and so does the notice of a press on a server or a world (`AccountKeys.ShowSignIn`, `toPlayWith`, `PackView.playedBy`). They said to sign in, and the card opened on the first service or on the one picked last, so a player could sign in with Microsoft for a SmartyCraft pack.
 - A hold on a row of the Content tab selects that row, in either half of it (`rowReached`). In the upper half it took the row above, or both, and under the last row it took the last one.
+- A mod for a pack whose game runs is offered as "After the game", and the project's page and the install dialog say so before the press (`rememberGameHolds`). The refusal came only after it. Resource packs and shaders are offered as before.
+- The install button of a pack's page in the catalogue keeps its width while it installs. `NxButton` takes what its label turns into (`turnsInto`).
 - A pack with no picture has the same two colours in the catalogue, on the home, in the library and on its own page (`CoverGround`, `coverSeed`). They go by its source and its id there, so they stay as it is installed. Its page and the catalogue drew a field of pixel blocks.
 - A newer build seen on the pack's own page is not announced, and a notice sent before is taken off the board (`BuildsOnScreen`). Only the page with the builds counted.
 - "Find projects" opens the catalogue on the kind the Content tab shows, where the pack takes it. `CatalogueKeys.Aim` takes a `BrowseAim`.
-- The last row of a list can be scrolled out from under the activity pill (`FloatingRoom` of `nx-ui`): a pack's content, files, builds and worlds, the library, the catalogue, a project's builds and changelog, the wardrobe and the settings.
+- The last row of a list can be scrolled out from under the activity pill (`FloatingRoom` of `nx-ui`): a pack's content, files, builds and worlds, the library, the catalogue, a project's builds and changelog, the wardrobe and the settings. So can the end of a description, a gallery, a build's page, the profile and the about page.
 - A pack's own resource packs and shaders are listed with the name, text and icon its build gives them, not by their file names.
-- In a question about something that cannot be undone, the action is a filled button and the way out plain text. Both were plain text in two hues. `ConfirmDialog` takes no colour.
+- In a question about something that cannot be undone, the action is a filled button and the way out plain text. Both were plain text in two hues, in Mottie's question before a look is deleted as well. `ConfirmDialog` takes no colour.
 - A video in a pack's gallery is in its cell again after another page or tab, as it was left, and one press plays it. It went back to its button, and the first press brought it back paused. The player placed on a page does the same.
+- A video opened over the window by its link plays from where it was left, though it was paused there (`MediaKeys.ShowVideo`). A video pressed twice while it opens plays.
 - The tabs of a pack in the catalogue keep how far they were scrolled.
 - The page of the wallpaper says why a wallpaper is not shown: the file cannot be read, nothing reads it, or it failed. `background-api` 3.1 has `BackgroundKeys.Trouble` and `WallpaperScene.failed`.
 - Pressing Play does not hold the interface while the sound server answers, for music and for videos. `SkinemaPlayback` opens its player on another thread, does to it what was asked meanwhile, and closes one that comes too late.
+- A Java 8 that has Shenandoah keeps `-XX:+UseShenandoahGC`. The Java is started once with it and `-version` where the arguments name it. It was taken out for every Java before 11.
 - The activity pill names the work begun after a failure (`worthNaming`). It named the failure for as long as that was listed, so a second import after one that failed went on as a "+1".
 - German calls a pack `Pack` on every page and has its umlauts in the notices about files of a pack. It was a Paket, an Instanz and a Modpack by turns, and the catalogue was Browse on the home. Russian calls a layout «раскладка» in the whole editor.
 - The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
