@@ -141,6 +141,8 @@ object Redactor {
         // does not see. Anchored to the marker so ordinary 32-hex MD5s in
         // sync logs survive.
         Regex("""(?i)(uuid["'\s:=]+)([0-9a-fA-F]{32})\b""") to "$1<uuid>",
+        // The session of Minecraft up to 1.6.4 in one piece, `token:<access token>:<uuid>`. The token is gone by now.
+        Regex("""(token:<redacted>:)([0-9a-fA-F]{32})\b""") to "$1<uuid>",
     )
 
     fun redact(text: String): String {

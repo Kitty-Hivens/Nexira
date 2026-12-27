@@ -28,6 +28,8 @@ data class ResolvedRuntime(
     val assetIndexId: String,
     val jvmArgs: List<String> = emptyList(),
     val gameArgs: List<String> = emptyList(),
+    /** What this version of the game is called with where that is its own, see [dev.hivens.launch.runtime.MojangVersion.gameTemplate]. */
+    val gameTemplate: List<String> = emptyList(),
     /**
      * Platform-native jars (lwjgl and the rest) for the host, resolved from the same manifest as [libraries], so
      * the natives extracted into an instance always match the LWJGL version on the classpath. Usually the vanilla

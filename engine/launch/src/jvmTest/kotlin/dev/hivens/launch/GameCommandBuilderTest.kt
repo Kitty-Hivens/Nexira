@@ -190,6 +190,68 @@ class GameCommandBuilderTest {
         assertTrue(cmd[cmd.indexOf("--assetsDir") + 1].replace('\\', '/').endsWith("shared/assets/virtual/legacy"))
     }
 
+    /** What the game itself is called with: all that stands behind the main class. */
+    private fun gameArgs(runtime: ResolvedRuntime, session: SessionData = session(), gameDir: String = "/tmp/instances/Industrial") = builder.buildPackLaunch(
+        memoryMB = 4096,
+        gameDir = Path.of(gameDir),
+        sharedAssetsDir = Path.of("/tmp/shared/assets"),
+        sharedLibrariesDir = Path.of("/tmp/shared/libraries"),
+        nativesDirName = "bin/natives",
+        versionLabel = "Minecraft old",
+        javaMajor = 8,
+        runtime = runtime,
+        session = session,
+        jvmArgsOverride = null,
+    ).gameArgs
+
+    private fun full(path: String) = Path.of(path).toAbsolutePath().toString()
+
+    @Test
+    fun `every version from 1_7_2 on is called with the same names in the same order`() {
+        assertEquals(
+            listOf(
+                "--username", "TestPlayer", "--version", "Minecraft old",
+                "--gameDir", full("/tmp/instances/Industrial"), "--assetsDir", full("/tmp/shared/assets"), "--assetIndex", "1.12",
+                "--uuid", "abcdef1234567890abcdef1234567890", "--accessToken", "token_abc123",
+                "--userProperties", "{}", "--userType", "mojang",
+                "--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker",
+            ),
+            gameArgs(forgeRuntime()),
+        )
+    }
+
+    @Test
+    fun `a version before 1_6 gets the name and the session first and with no key, and a folder with a space whole`() {
+        val old = vanillaRuntime().copy(
+            gameTemplate = $$"${auth_player_name} ${auth_session} --gameDir ${game_directory} --assetsDir ${game_assets}".split(' '),
+            gameArgs = listOf("--tweakClass", "the.Tweaker"),
+        )
+        assertEquals(
+            listOf(
+                "TestPlayer", "token:token_abc123:abcdef1234567890abcdef1234567890",
+                "--gameDir", full("/tmp/my old pack"), "--assetsDir", full("/tmp/shared/assets"), "--tweakClass", "the.Tweaker",
+            ),
+            gameArgs(old, gameDir = "/tmp/my old pack"),
+        )
+        assertEquals("-", gameArgs(old, session(accessToken = ""))[1], "no session is a word of its own, or the folder would stand in its place")
+    }
+
+    /** It takes no `--accessToken`, and with nothing under `--session` no server lets it in. */
+    @Test
+    fun `1_6 gets its session under the name it has there, and its assets by name`() {
+        val runtime = vanillaRuntime().copy(
+            gameTemplate = $$"--username ${auth_player_name} --session ${auth_session} --version ${version_name} --gameDir ${game_directory} --assetsDir ${game_assets}".split(' '),
+            namedAssets = Path.of("/tmp/shared/assets/virtual/legacy"),
+        )
+        assertEquals(
+            listOf(
+                "--username", "TestPlayer", "--session", "token:token_abc123:abcdef1234567890abcdef1234567890", "--version", "Minecraft old",
+                "--gameDir", full("/tmp/instances/Industrial"), "--assetsDir", full("/tmp/shared/assets/virtual/legacy"),
+            ),
+            gameArgs(runtime),
+        )
+    }
+
     /**
      * The loader's declared order is what decides which of the duplicate root
      * `log4j2.xml` resources wins (the vanilla client ships one, so does the

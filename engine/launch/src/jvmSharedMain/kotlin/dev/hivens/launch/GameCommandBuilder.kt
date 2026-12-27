@@ -6,6 +6,7 @@ import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.machine.OS
+import dev.hivens.launch.runtime.MojangVersion
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.JvmArgPolicy
 import org.slf4j.LoggerFactory
@@ -248,13 +249,19 @@ class GameCommandBuilder {
         args.add(if (usesModernArgs) modernClasspath(runtime) else packClasspath(runtime))
         val jvmArgs: List<String> = args
 
+        val gamePath = gameDir.toAbsolutePath().toString()
+        val assetsPath = (runtime.namedAssets ?: sharedAssetsDir).toAbsolutePath().toString()
         val game = ArrayList<String>()
-        game.add("--username"); game.add(session.playerName)
-        game.add("--version"); game.add(versionLabel)
-        game.add("--gameDir"); game.add(gameDir.toAbsolutePath().toString())
-        game.add("--assetsDir"); game.add((runtime.namedAssets ?: sharedAssetsDir).toAbsolutePath().toString())
-        game.add("--assetIndex"); game.add(runtime.assetIndexId)
-        addSessionAuthArgs(game, session)
+        if (runtime.gameTemplate.isEmpty()) {
+            game.add("--username"); game.add(session.playerName)
+            game.add("--version"); game.add(versionLabel)
+            game.add("--gameDir"); game.add(gamePath)
+            game.add("--assetsDir"); game.add(assetsPath)
+            game.add("--assetIndex"); game.add(runtime.assetIndexId)
+            addSessionAuthArgs(game, session)
+        } else {
+            game.addAll(filledIn(runtime.gameTemplate, session, versionLabel, gamePath, assetsPath))
+        }
         addWindowArgs(game, windowWidth, windowHeight, fullScreen)
         game.addAll(runtime.gameArgs)
 
@@ -483,6 +490,24 @@ class GameCommandBuilder {
         if (agentJarPath == null || metricsOutPath == null) return
         args.add("-Dnexira.profiler.out=${metricsOutPath.toAbsolutePath()}")
         args.add("-javaagent:${agentJarPath.toAbsolutePath()}")
+    }
+
+    /**
+     * [template] with each `${...}` of it filled in. One is always a word of its own there, so a folder with a space in its
+     * name stays one argument.
+     */
+    private fun filledIn(template: List<String>, session: SessionData, versionLabel: String, gamePath: String, assetsPath: String): List<String> {
+        val values = mapOf(
+            $$"${auth_player_name}" to session.playerName,
+            // A dash is what these versions take for no session where they are given none.
+            MojangVersion.SESSION to if (session.accessToken.isBlank()) "-" else "token:${session.accessToken}:${session.uuid}",
+            $$"${auth_uuid}" to session.uuid.ifBlank { "0" },
+            $$"${auth_access_token}" to session.accessToken.ifBlank { "0" },
+            $$"${version_name}" to versionLabel,
+            $$"${game_directory}" to gamePath,
+            $$"${game_assets}" to assetsPath,
+        )
+        return template.map { values[it] ?: it }
     }
 
     private fun addSessionAuthArgs(args: MutableList<String>, session: SessionData) {

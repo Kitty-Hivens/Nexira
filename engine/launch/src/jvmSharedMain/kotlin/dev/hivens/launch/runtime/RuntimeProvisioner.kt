@@ -132,6 +132,7 @@ class RuntimeProvisioner(
      *  modern loader overlay inherits. */
     data class VanillaRuntime(
         val clientJar: Path,
+        val mainClass: String,
         val assetIndexId: String,
         val libraries: List<ResolvedLibrary>,
         val jvmArgs: List<String> = emptyList(),
@@ -148,6 +149,8 @@ class RuntimeProvisioner(
         val namedAssets: Path? = null,
         /** See [ResolvedRuntime.mojangFlags]. */
         val mojangFlags: MojangFlags? = null,
+        /** See [ResolvedRuntime.gameTemplate]. */
+        val gameTemplate: List<String> = emptyList(),
     )
 
     /** A single file to fetch into a shared root, verified against [sha1]. */
@@ -220,12 +223,13 @@ class RuntimeProvisioner(
                 ResolvedRuntime(
                     libraries = vanilla.libraries,
                     clientJar = vanilla.clientJar,
-                    mainClass = VANILLA_MAIN_CLASS,
+                    mainClass = vanilla.mainClass,
                     assetIndexId = vanilla.assetIndexId,
                     natives = vanilla.natives.map { it.path },
                     javaMajor = vanilla.javaMajor,
                     namedAssets = vanilla.namedAssets,
                     mojangFlags = vanilla.mojangFlags,
+                    gameTemplate = vanilla.gameTemplate,
                 ),
                 progress,
             )
@@ -293,6 +297,7 @@ class RuntimeProvisioner(
             loaderVersion = profile.version,
             namedAssets = vanilla.namedAssets,
             mojangFlags = vanilla.mojangFlags,
+            gameTemplate = vanilla.gameTemplate,
             start = start,
         ), progress)
     }
@@ -411,6 +416,7 @@ class RuntimeProvisioner(
 
         VanillaRuntime(
             clientJar = inLibraries(clientJarRelPath(mcVersion), mcVersion),
+            mainClass = version.mainClass,
             assetIndexId = assetIndexId,
             libraries = vanillaLibraries(version),
             jvmArgs = version.arguments?.let { flattenArguments(it.jvm, mojangOs) } ?: emptyList(),
@@ -419,6 +425,7 @@ class RuntimeProvisioner(
             javaMajor = version.javaVersion?.majorVersion,
             namedAssets = if (assetIndex.virtual) layOutByName(assetIndexId, assetIndex) else null,
             mojangFlags = flagsFor(version),
+            gameTemplate = version.gameTemplate,
         )
     }
 
@@ -823,7 +830,7 @@ class RuntimeProvisioner(
         /** How often the check of an offered tree reports progress, in files. */
         private const val SEED_PROGRESS_EVERY = 200
 
-        /** Pure-vanilla launch entry point (no loader overlay). */
+        /** What the game itself is started through from 1.6 on. What came before has it in its version file, as every version does. */
         const val VANILLA_MAIN_CLASS = "net.minecraft.client.main.Main"
     }
 }

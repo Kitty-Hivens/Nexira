@@ -128,6 +128,16 @@ class RedactorTest {
     }
 
     @Test
+    fun `a session in one piece loses its token and its uuid, known to the redactor or not`() {
+        val token = "eyJraWQ.payload-of-a-token.sig"
+        val line = "CMD: java Main --username alice --session token:$token:5074c8d34ed2424d91e4cc37f3ba9404 --version 1.6.4"
+        val expected = "CMD: java Main --username alice --session token:<redacted>:<uuid> --version 1.6.4"
+
+        assertEquals(expected, Redactor.redact(line))
+        Redactor.registerSecret(token).use { assertEquals(expected, Redactor.redact(line)) }
+    }
+
+    @Test
     fun `a bare md5 is left alone`() {
         // Sync logs are full of file hashes. Masking them unanchored would
         // trade a leak for unusable sync debugging.
