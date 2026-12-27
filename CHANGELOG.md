@@ -206,6 +206,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Faults of the interface that were open
 
+- A pack with no picture has the same two colours in the catalogue, on the home, in the library and on its own page (`CoverGround`, `coverSeed`). They go by its source and its id there, so they stay as it is installed. Its page and the catalogue drew a field of pixel blocks.
+- A newer build seen on the pack's own page is not announced, and a notice sent before is taken off the board (`BuildsOnScreen`). Only the page with the builds counted.
+- "Find projects" opens the catalogue on the kind the Content tab shows, where the pack takes it. `CatalogueKeys.Aim` takes a `BrowseAim`.
+- The last row of a list can be scrolled out from under the activity pill (`FloatingRoom` of `nx-ui`): a pack's content, files, builds and worlds, the library, the catalogue, a project's builds and changelog, the wardrobe and the settings.
+- A pack's own resource packs and shaders are listed with the name, text and icon its build gives them, not by their file names.
+- In a question about something that cannot be undone, the action is a filled button and the way out plain text. Both were plain text in two hues. `ConfirmDialog` takes no colour.
 - The activity pill names the work begun after a failure (`worthNaming`). It named the failure for as long as that was listed, so a second import after one that failed went on as a "+1".
 - German calls a pack `Pack` on every page and has its umlauts in the notices about files of a pack. It was a Paket, an Instanz and a Modpack by turns, and the catalogue was Browse on the home. Russian calls a layout «раскладка» in the whole editor.
 - The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
