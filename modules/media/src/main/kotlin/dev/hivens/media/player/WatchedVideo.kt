@@ -89,7 +89,8 @@ internal data class Showing(
  * A video by its address, with controls: on its way, playing, or saying why it does neither.
  *
  * [away] while another place shows its picture: the video is kept and goes on, and here is only the ground. [onStopped] is
- * where a stopped fetch leads, and without it the place says that it was stopped. [onClose] draws the way out.
+ * where a stopped fetch leads, and without it the place says that it was stopped. [onClose] draws the way out. One that is
+ * [asked] for plays as it comes, however it was left.
  */
 @Composable
 internal fun WatchedVideo(
@@ -101,6 +102,7 @@ internal fun WatchedVideo(
     among: Among? = null,
     onStopped: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
+    asked: Boolean = false,
 ) {
     val url = showing.show.url
     val fetch = rememberFetch(url)
@@ -111,7 +113,8 @@ internal fun WatchedVideo(
     // Saved with the page, so a place that is come back to shows its video as it was left, and one that begins anew plays it.
     var begun by rememberSaveable(url) { mutableStateOf(false) }
     val back = remember(url) { begun }
-    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused || back, showing.loop, anew = place == Place.Page && !begun) else null
+    val anew = if (place == Place.Page) !begun else asked
+    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused || back, showing.loop, anew) else null
     if (viewing != null) LaunchedEffect(url) { begun = true }
     val viewings = rememberScopedSource(ViewingsKey).valueOrNull()
     val video = viewing?.video
@@ -143,12 +146,7 @@ internal fun WatchedVideo(
         setFacts = { on: Boolean -> facts = on }.takeIf { place == Place.Window && state != null && !broken },
     )
     val controls = Controls(
-        toggle = drive?.takeUnless { broken }?.let { driven ->
-            {
-                viewing?.decided()
-                driven.toggle()
-            }
-        },
+        toggle = viewing?.takeUnless { broken }?.let { it::toggle },
         stop = stop?.takeIf { fetch is VideoFetch.Running }?.let { { it(url) } },
         seek = { drive?.seek(it) },
         skip = { drive?.skip(it) },
@@ -158,7 +156,13 @@ internal fun WatchedVideo(
     )
     val keys by rememberUpdatedState(controls)
     if (place == Place.Window) {
-        LaunchedEffect(viewing) { viewing?.comeBack() }
+        // Asked for once: another file of the same video goes on as the one before it.
+        var asks by remember { mutableStateOf(asked) }
+        LaunchedEffect(viewing) {
+            if (viewing == null) return@LaunchedEffect
+            if (asks) viewing.begin() else viewing.comeBack()
+            asks = false
+        }
         LaunchedEffect(video) {
             val phases = video?.playback?.state?.map { it.phase }?.distinctUntilChanged() ?: return@LaunchedEffect
             // One that was over before it came here is shown, and leads on once it has ended here.

@@ -44,18 +44,19 @@ import dev.hivens.widget.model.WidgetInstance
 fun FullscreenVideoWidget() {
     val shown = rememberScopedSource(MediaKeys.Shown).valueOrNull() ?: return
     val expanded = rememberScopedSource(Expanded).valueOrNull() ?: false
+    val asked = rememberScopedSource(Asked).valueOrNull() ?: false
     val close = rememberScopedAction(MediaKeys.CloseVideo) ?: return
     val playlist = rememberScopedSource(MediaKeys.Playlist).valueOrNull().orEmpty()
     // The page knows its videos by name, and one is asked for by its address.
-    OverWindow(playlist.firstOrNull { it.url == shown.url } ?: shown, playlist, expanded, close)
+    OverWindow(playlist.firstOrNull { it.url == shown.url } ?: shown, playlist, expanded, asked, close)
 }
 
 /**
  * [show] over the whole window, one of [playlist] or a video of its own. One that is [expanded] came from the page by its full screen control, so leaving the full
- * screen leads back there. Any other stays over the window until it is closed.
+ * screen leads back there. Any other stays over the window until it is closed. One that was [asked] for by its address plays.
  */
 @Composable
-private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boolean, close: () -> Unit) {
+private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boolean, asked: Boolean, close: () -> Unit) {
     // A video no module here fetches is watched where it lives.
     val elsewhere = rememberFetch(show.url) == VideoFetch.Elsewhere
     val browse = rememberScopedCommand(SystemKeys.OpenUrl)
@@ -80,6 +81,7 @@ private fun OverWindow(show: VideoShow, playlist: List<VideoShow>, expanded: Boo
                 among = turn?.let { amongOf(show, playlist, it) },
                 onStopped = close,
                 onClose = close,
+                asked = asked,
             )
         }
     }

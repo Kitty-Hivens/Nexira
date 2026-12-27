@@ -427,6 +427,30 @@ class PlayerSceneTest {
     }
 
     @Test
+    fun `asked for by its address a video plays, though it was paused, and one quality of it goes on as the other`() {
+        for (onPage in listOf(false, true)) several(onPage) {
+            shown.show(VideoShow(Stand.URL))
+            settle()
+            playback.seek(42_000)
+            scene.press(Key.K)
+            settle()
+            back()
+            settle()
+            assertNull(shown.shown.value)
+            shown.show(VideoShow(Stand.URL))
+            settle()
+            assertEquals(if (onPage) 1 else 2, engine.opened.size, "on the page: $onPage")
+            assertEquals(PlaybackPhase.Playing, playback.state.value.phase, "on the page: $onPage")
+            assertEquals(42_000L, playback.state.value.playhead.positionMs)
+            scene.press(Key.K)
+            fetches.value += (Stand.URL to VideoFetch.Ready(Paths.get("a-2160.webm"), quality = 2160))
+            settle()
+            assertTrue(playback.want.paused, "nobody asked for the other file")
+            assertEquals(PlaybackPhase.Paused, playback.state.value.phase)
+        }
+    }
+
+    @Test
     fun `back leads to the start of a video that has gone on for a while`() = overWindow {
         playlist.value = listOf(VideoShow("https://example.com/b.mp4"), VideoShow(Stand.URL))
         settle()

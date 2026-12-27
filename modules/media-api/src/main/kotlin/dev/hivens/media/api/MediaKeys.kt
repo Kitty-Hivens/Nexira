@@ -20,7 +20,7 @@ data class VideoShow(val url: String, val posterUrl: String? = null, val title: 
 
 /** Window-level keys of the video shown over the window, with sound and controls. One at a time. */
 object MediaKeys {
-    /** Shows a video over the window, replacing the current one. */
+    /** Shows a video over the window, replacing the current one, and plays it from where it was left, paused there or not. */
     val ShowVideo = CommandKey<VideoShow>("media.video.show", ScopeLevel.Window)
 
     /** The video shown now, or null. */

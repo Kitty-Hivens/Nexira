@@ -46,7 +46,7 @@ internal data class ViewedFile(val url: String, val sound: Boolean, val file: Pa
 }
 
 /** A video somebody watches with controls, opened as [want] says. [aside] as it was left, see [stepAside]. */
-internal class Viewing(val file: ViewedFile, val video: Video, val previews: Previews, private val want: PlaybackWant, aside: Boolean = false) {
+internal class Viewing(val file: ViewedFile, val video: Video, val previews: Previews, want: PlaybackWant, aside: Boolean = false) {
     /** Whether its end is its start again, as the person last said. */
     var loop: Boolean by mutableStateOf(want.loop)
         private set
@@ -60,27 +60,47 @@ internal class Viewing(val file: ViewedFile, val video: Video, val previews: Pre
     var aside: Boolean = aside
         private set
 
+    /** Whether it was last told to stand. Until it is open this is all there is to tell it by. */
+    private var paused = want.paused
+    private val phase: PlaybackPhase get() = video.playback.state.value.phase
+
     /** Whether it stands, which its phase does not show until it is open. */
-    val stands: Boolean get() = video.playback.state.value.phase.let { it == PlaybackPhase.Paused || it == PlaybackPhase.Opening && want.paused }
+    val stands: Boolean get() = phase == PlaybackPhase.Paused || phase == PlaybackPhase.Opening && paused
+
+    private fun play() {
+        paused = false
+        video.playback.play()
+    }
+
+    private fun pause() {
+        paused = true
+        video.playback.pause()
+    }
 
     /** Another one is turned to, and this one stands meanwhile, since its page may show it again. */
     fun stepAside() {
-        val phase = video.playback.state.value.phase
-        if (phase == PlaybackPhase.Paused || phase == PlaybackPhase.Failed) return
+        if (stands || phase == PlaybackPhase.Failed) return
         aside = true
-        if (phase != PlaybackPhase.Ended) video.playback.pause()
+        if (phase != PlaybackPhase.Ended) pause()
     }
 
     /** It is turned back to, and plays where it only stood for another. */
     fun comeBack() {
         if (!aside) return
         aside = false
-        video.playback.play()
+        play()
+    }
+
+    /** It is asked for, and plays however it stood. */
+    fun begin() {
+        aside = false
+        if (stands || phase == PlaybackPhase.Ended) play()
     }
 
     /** The person plays or pauses it, and from now on it stands by that alone. */
-    fun decided() {
+    fun toggle() {
         aside = false
+        if (stands || phase == PlaybackPhase.Ended || phase == PlaybackPhase.Failed) play() else pause()
     }
 }
 

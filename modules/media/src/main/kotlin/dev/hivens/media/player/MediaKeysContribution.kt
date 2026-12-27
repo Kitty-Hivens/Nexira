@@ -24,6 +24,12 @@ internal val ExpandVideo: CommandKey<VideoShow> = CommandKey("media.video.expand
 /** Whether the video over the window came from the page by [ExpandVideo], and goes back there. */
 internal val Expanded: SourceKey<Boolean> = SourceKey("media.video.expanded", ScopeLevel.Window)
 
+/**
+ * Whether the video over the window was asked for by [MediaKeys.ShowVideo], and so plays however it was left. One that
+ * came from the page or was turned to goes on as it stood.
+ */
+internal val Asked: SourceKey<Boolean> = SourceKey("media.video.asked", ScopeLevel.Window)
+
 /** Goes on to another video of [MediaKeys.Playlist], where the one before it is shown and the way it is. */
 internal val TurnTo: CommandKey<VideoShow> = CommandKey("media.video.turn", ScopeLevel.Window)
 
@@ -31,10 +37,12 @@ internal val TurnTo: CommandKey<VideoShow> = CommandKey("media.video.turn", Scop
 internal class WindowVideo {
     private val video = MutableStateFlow<VideoShow?>(null)
     private val fromPage = MutableStateFlow(false)
+    private val byAsking = MutableStateFlow(false)
     val shown: StateFlow<VideoShow?> = video.asStateFlow()
     val expanded: StateFlow<Boolean> = fromPage.asStateFlow()
+    val asked: StateFlow<Boolean> = byAsking.asStateFlow()
 
-    fun show(show: VideoShow) = open(show, expanded = false)
+    fun show(show: VideoShow) = open(show, expanded = false, asked = true)
 
     fun expand(show: VideoShow) = open(show, expanded = true)
 
@@ -44,8 +52,9 @@ internal class WindowVideo {
         video.value = null
     }
 
-    private fun open(show: VideoShow, expanded: Boolean) {
+    private fun open(show: VideoShow, expanded: Boolean, asked: Boolean = false) {
         fromPage.value = expanded
+        byAsking.value = asked
         video.value = show
     }
 }
@@ -61,6 +70,7 @@ internal object MediaKeysContribution : KeyContribution {
         keys.source(ViewingsKey) { app -> flowSource(MutableStateFlow(app.services.get<Viewings>())) }
         keys.source(MediaKeys.Shown, sample = { null }) { window -> flowSource(window.services.get<WindowVideo>().shown) }
         keys.source(Expanded, sample = { false }) { window -> flowSource(window.services.get<WindowVideo>().expanded) }
+        keys.source(Asked, sample = { false }) { window -> flowSource(window.services.get<WindowVideo>().asked) }
         keys.command(MediaKeys.ShowVideo) { window -> command(window.services.get<WindowVideo>()::show) }
         keys.owned(MediaKeys.Playlist) { emptyList() }
         keys.command(TurnTo) { window -> command(window.services.get<WindowVideo>()::turnTo) }

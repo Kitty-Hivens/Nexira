@@ -26,4 +26,5 @@ PublishSource(MediaKeys.Playlist, videos.map { VideoShow(it.url, it.still, title
 - **With `controls`** the player in place has its own way to the full screen and back. Without them it is a banner: no wait is shown, and until it plays there is the poster or whatever lies under it.
 - **`title` and `by` may be left out.** The page of the video, the tags in its file and its address are asked in turn.
 - **The same address is the same video** wherever it is shown with controls.
+- **Over the window it plays,** from where it was left, though it was paused there.
 - **On the way back to a page** the player shows its video as it was left, and one placed anew plays from there. Keep what decides whether the player is placed in `rememberSaveable`.

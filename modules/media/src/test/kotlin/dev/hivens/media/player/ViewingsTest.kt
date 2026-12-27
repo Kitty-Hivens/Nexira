@@ -87,11 +87,44 @@ class ViewingsTest {
         again.comeBack()
         assertEquals(listOf("play"), engine.opened.last().playback.told)
         again.stepAside()
-        again.decided()
+        again.toggle()
+        again.toggle()
         again.comeBack()
-        assertEquals(listOf("play", "pause"), engine.opened.last().playback.told)
+        assertEquals(listOf("play", "pause", "play", "pause"), engine.opened.last().playback.told)
         again.stepAside()
         assertFalse(again.aside, "it stood already")
+    }
+
+    /** A playback says that it is opening until it is open, whatever it is told meanwhile. */
+    private fun ToldPlayback.opening() = state.apply { value = value.copy(phase = PlaybackPhase.Opening) }
+
+    @Test
+    fun `a second press plays on what the first one paused, before it is open as well`() {
+        val viewing = assertNotNull(viewings.take(opening()))
+        val playback = engine.opened.last().playback
+        playback.opening()
+        viewing.toggle()
+        playback.opening()
+        assertTrue(viewing.stands)
+        viewing.toggle()
+        assertEquals(listOf("pause", "play"), playback.told)
+        playback.opening()
+        assertFalse(viewing.stands)
+    }
+
+    @Test
+    fun `one that is asked for plays, however it stood`() {
+        val viewing = assertNotNull(viewings.take(opening()))
+        val playback = engine.opened.last().playback
+        viewing.begin()
+        assertTrue(playback.told.isEmpty(), "it plays already")
+        viewing.toggle()
+        viewing.begin()
+        assertEquals(listOf("pause", "play"), playback.told)
+        playback.end()
+        viewing.begin()
+        assertEquals("play", playback.told.last())
+        assertEquals(PlaybackPhase.Playing, playback.state.value.phase)
     }
 
     @Test

@@ -6,17 +6,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import dev.hivens.playback.api.Playback
-import dev.hivens.playback.api.PlaybackPhase
 import dev.hivens.playback.api.PlaybackState
 import kotlinx.coroutines.delay
 
-/** What the controls and the keys do to a playback. */
+/** Where the controls and the keys take a playback. Playing and pausing it is [Viewing.toggle]. */
 internal class Drive(private val playback: Playback, private val clock: () -> Long = System::nanoTime) {
-    fun toggle() = when (playback.state.value.phase) {
-        PlaybackPhase.Playing, PlaybackPhase.Opening -> playback.pause()
-        PlaybackPhase.Paused, PlaybackPhase.Ended, PlaybackPhase.Failed -> playback.play()
-    }
-
     fun seek(positionMs: Long) = playback.seek(positionMs)
 
     fun position(): Long = positionOf(playback.state.value, clock())

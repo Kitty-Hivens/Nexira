@@ -173,6 +173,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         registerFactory(MediaKeys.Playlist) { flowSource(playlist) }
         registerFactory(MediaKeys.Shown) { flowSource(shown.shown) }
         registerFactory(Expanded) { flowSource(shown.expanded) }
+        registerFactory(Asked) { flowSource(shown.asked) }
         registerFactory(HostSystemKeys.Window) { flowSource(MutableStateFlow<Window?>(obedient)) }
     }
     private val commands = CommandRegistry().apply {
