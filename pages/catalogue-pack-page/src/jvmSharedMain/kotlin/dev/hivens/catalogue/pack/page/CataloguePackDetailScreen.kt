@@ -51,6 +51,7 @@ import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxKebabButton
@@ -448,7 +449,7 @@ private fun PackBody(
                 MarkdownPage(
                     markdown = body,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                     onLink   = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
                 )
             } else {
@@ -475,7 +476,7 @@ private fun PackBody(
             modifier = Modifier.fillMaxSize(),
         )
         PackTab.Changelog -> ChangelogList(details.versions, Modifier.fillMaxSize())
-        PackTab.Gallery -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        PackTab.Gallery -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom)) {
             ImageGallery(
                 media = remember(details) { galleryMedia(details.gallery) },
                 modifier = Modifier.fillMaxWidth(),

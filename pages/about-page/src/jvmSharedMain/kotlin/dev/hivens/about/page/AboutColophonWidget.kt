@@ -63,6 +63,7 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxIconButton
@@ -111,7 +112,8 @@ private fun Colophon() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (wide) 48.dp else 20.dp, vertical = if (wide) 44.dp else 24.dp),
+                .padding(horizontal = if (wide) 48.dp else 20.dp)
+                .padding(top = if (wide) 44.dp else 24.dp, bottom = FloatingRoom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = SHEET_WIDTH).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

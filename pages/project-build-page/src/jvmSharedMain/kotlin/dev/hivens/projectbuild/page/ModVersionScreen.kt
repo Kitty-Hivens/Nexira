@@ -56,6 +56,7 @@ import dev.hivens.content.kit.hasLoaderGlyph
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxMetaChip
@@ -144,7 +145,7 @@ fun ModVersionBody(
             BuildPageState.Loading -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize())
             BuildPageState.Ready -> build?.build?.let { v ->
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                     verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
                 ) {
                     BuildHeader(v, project)

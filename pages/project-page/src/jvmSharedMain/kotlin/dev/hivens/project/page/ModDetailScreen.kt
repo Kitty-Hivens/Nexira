@@ -43,6 +43,7 @@ import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxKebabButton
@@ -218,7 +219,7 @@ internal fun ProjectPageBody(page: ProjectPagePart, modifier: Modifier = Modifie
                 )
                 ModPageTab.Changelog -> ChangelogPane(view, onReload = onReload, modifier = Modifier.fillMaxSize())
                 ModPageTab.Gallery -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                 ) {
                     // The pack gallery's own component. One strip, one lightbox, one
                     // answer to a shot with no caption. A project's shots are stills, so it is handed no player.
@@ -243,8 +244,9 @@ internal fun tabOnceLoaded(tab: ModPageTab, loading: Boolean, noGallery: Boolean
 /**
  * The description, or what stands in for it while there is none.
  *
- * [padding] is the inset of the pane: the description takes it as the list's own, so the
- * blocks it is not showing cost nothing, and everything else here takes it as padding.
+ * [padding] is the inset of the pane: the description takes it as the list's own, with the
+ * room a list leaves at its foot, so the blocks it is not showing cost nothing, and
+ * everything else here takes it as padding.
  */
 @Composable
 internal fun Body(
@@ -265,7 +267,7 @@ internal fun Body(
         state.body != null -> MarkdownPage(
             markdown = state.body.orEmpty(),
             modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(padding),
+            contentPadding = PaddingValues(start = padding, top = padding, end = padding, bottom = FloatingRoom),
             // A video plays in the window, the way the pack's own page plays one, and
             // everything else is a link: one to another mod opens that mod HERE. Where
             // nothing answers the video command, which is a build with no media module,

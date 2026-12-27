@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.nx.AdaptiveWidth
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.WidthClass
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.widget.api.SlotRenderer
@@ -63,7 +64,7 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
                     SlotRenderer(
                         instance,
                         RIGHT,
-                        modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = FloatingRoom),
                         spacing  = 16.dp,
                     )
                 }
@@ -75,7 +76,7 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
                     SlotRenderer(
                         instance,
                         RIGHT,
-                        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = FloatingRoom),
                         spacing  = 16.dp,
                     )
                 }

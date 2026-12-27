@@ -36,6 +36,7 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.i18n.api.strings
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.icons.NxIcon
@@ -95,7 +96,7 @@ private fun Account(provider: ProviderView, account: AccountView, othersLeft: Bo
     // Its own scroll: a phone has less height than the page needs, and nothing in it is lazy, so
     // unbounded height is safe here (see the note on the surface).
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = FloatingRoom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         AccountPanel(account)
