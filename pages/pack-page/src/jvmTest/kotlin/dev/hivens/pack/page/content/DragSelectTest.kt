@@ -74,57 +74,52 @@ class DragSelectTest {
     private val rows = (0..9).map { RowSpan(index = it, offset = it * 100, size = 100) }
 
     @Test
-    fun `a row takes over only once the pointer passes its middle`() {
-        // The fault this replaces: the row changed hands at its first pixel, so a
-        // hand a little past a boundary took a row it never reached the middle of.
-        assertEquals(0, rowPassed(rows, 99f), "a pixel short of the next row's top")
-        assertEquals(0, rowPassed(rows, 101f), "just inside the next row, which is not enough")
-        assertEquals(0, rowPassed(rows, 149f), "a pixel short of its middle, still the row above")
-        assertEquals(1, rowPassed(rows, 150f), "its middle, which is where it changes hands")
-        assertEquals(1, rowPassed(rows, 249f))
-        assertEquals(2, rowPassed(rows, 250f))
+    fun `a hold is on the row under the pointer, in either half of it`() {
+        // The upper half of a row counted as the row above it, so a hold there selected that one, and both once the
+        // hand moved a pixel, with Delete a press away.
+        for (y in listOf(301f, 349f, 350f, 399f)) {
+            assertEquals(3, rowUnder(rows, y), "pressed at $y")
+            assertEquals(3, rowReached(rows, anchor = 3, y), "held still at $y")
+        }
     }
 
     @Test
-    fun `the same line answers going either way`() {
-        // One threshold per boundary and no hysteresis, so a hand resting on a
-        // boundary cannot flicker between two rows.
-        for (y in listOf(150f, 250f, 650f)) {
-            assertEquals(rowPassed(rows, y), rowPassed(rows, y), "$y answers one row")
-        }
-        assertEquals(1, rowPassed(rows, 150f))
-        assertEquals(0, rowPassed(rows, 149.9f))
+    fun `a row joins once the pointer comes to its middle, going down or up`() {
+        assertEquals(3, rowReached(rows, 3, 449f), "inside the next row, short of its middle")
+        assertEquals(4, rowReached(rows, 3, 450f))
+        assertEquals(5, rowReached(rows, 3, 550f))
+        assertEquals(3, rowReached(rows, 3, 251f), "inside the row above, short of its middle")
+        assertEquals(2, rowReached(rows, 3, 250f))
+        assertEquals(1, rowReached(rows, 3, 150f))
     }
 
     @Test
     fun `past either end the nearest row is held rather than lost`() {
-        assertEquals(0, rowPassed(rows, -500f), "above everything is the first row")
-        assertEquals(9, rowPassed(rows, 5000f), "below everything is the last row")
+        assertEquals(0, rowReached(rows, 3, -500f), "above everything is the first row")
+        assertEquals(9, rowReached(rows, 3, 5000f), "below everything is the last row")
     }
 
     @Test
     fun `a gap between rows belongs to the row whose middle was last passed`() {
-        // Rows with space between them: a pointer in the gap is inside no row at
-        // all, and answering nothing there would stall a drag passing through.
         val spaced = listOf(RowSpan(0, 0, 100), RowSpan(1, 106, 100), RowSpan(2, 212, 100))
-        assertEquals(0, rowPassed(spaced, 103f), "in the gap, before the next middle")
-        assertEquals(1, rowPassed(spaced, 160f), "past the next middle")
+        assertEquals(0, rowReached(spaced, 0, 103f), "in the gap, before the next middle")
+        assertEquals(1, rowReached(spaced, 0, 160f), "past the next middle")
+        assertEquals(2, rowReached(spaced, 2, 209f), "going up, before the next middle")
+    }
+
+    @Test
+    fun `the rows scrolled past stay in the run while the row it began on is out of sight`() {
+        val further = rows.map { it.copy(index = it.index + 20) }
+        assertEquals(19, rowReached(further, 3, 10f), "short of the first middle in sight, and past all above it")
+        assertEquals(20, rowReached(further, 3, 50f))
+        assertEquals(30, rowReached(further, 40, 990f), "the same coming from below")
+        assertEquals(29, rowReached(further, 40, 950f))
     }
 
     @Test
     fun `a list with no rows answers nothing`() {
-        assertEquals(null, rowPassed(emptyList(), 10f))
+        assertEquals(null, rowReached(emptyList(), 0, 10f))
         assertEquals(null, rowUnder(emptyList(), 10f))
-    }
-
-    @Test
-    fun `a tap picks the row it landed in, not the one whose middle it passed`() {
-        // A tap has no direction, so there is nothing for a midpoint to be a
-        // threshold between. Deciding it the drag's way meant a tap on the upper
-        // half of a row picked the row above, seen by tapping a real list.
-        assertEquals(1, rowUnder(rows, 101f), "just inside the second row is the second row")
-        assertEquals(1, rowUnder(rows, 149f), "still inside it, short of its middle")
-        assertEquals(0, rowPassed(rows, 101f), "while a drag there has not reached it yet")
     }
 
     @Test
@@ -135,10 +130,10 @@ class DragSelectTest {
     }
 
     @Test
-    fun `a tap in the room under the last row picks nothing, and a drag there keeps the last row`() {
+    fun `a press in the room under the last row is on none, and a drag there keeps the last row`() {
         val end = rows.last().let { it.offset + it.size }
         assertEquals(null, rowUnder(rows, end + 40f))
-        assertEquals(rows.last().index, rowPassed(rows, end + 40f))
+        assertEquals(rows.last().index, rowReached(rows, 3, end + 40f))
     }
 
     // ----- the range the drag draws -----
