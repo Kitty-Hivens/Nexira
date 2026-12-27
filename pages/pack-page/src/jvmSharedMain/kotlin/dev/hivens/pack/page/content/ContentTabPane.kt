@@ -1076,19 +1076,27 @@ private const val STRIPE_WASH = 0.035f
 private const val SETTLE_AFTER_MS = 140L
 
 /**
- * Brings the list to rest on a row boundary each time a scroll stops, to whichever
- * boundary is nearer, so the top row is never cut. A list scrolled to its end stays
- * there: settling would pull the last row back out of view.
+ * Brings the list to rest on a row boundary each time a scroll stops, so the top row is
+ * never cut: on to the next one the way it went, since a notch of the wheel can be less
+ * than half a row and the nearer boundary would take it back. A list scrolled to its end
+ * stays there: settling would pull the last row back out of view.
  */
-private suspend fun LazyListState.settleOnRows(spec: AnimationSpec<Float>) {
-    snapshotFlow { isScrollInProgress }.collectLatest { moving ->
+internal suspend fun LazyListState.settleOnRows(spec: AnimationSpec<Float>) {
+    // Settling is a scroll as well. Taken for one by hand it called itself off with its first frame, and began again.
+    var settling by mutableStateOf(false)
+    snapshotFlow { isScrollInProgress && !settling }.collectLatest { moving ->
         if (moving) return@collectLatest
         delay(SETTLE_AFTER_MS)
         val offset = firstVisibleItemScrollOffset
         val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return@collectLatest
         if (offset == 0 || !canScrollForward) return@collectLatest
-        val delta = if (offset > first.size / 2) first.size + layoutInfo.mainAxisItemSpacing - offset else -offset
-        animateScrollBy(delta.toFloat(), spec)
+        val delta = if (lastScrolledForward) first.size + layoutInfo.mainAxisItemSpacing - offset else -offset
+        settling = true
+        try {
+            animateScrollBy(delta.toFloat(), spec)
+        } finally {
+            settling = false
+        }
     }
 }
 
