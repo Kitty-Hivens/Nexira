@@ -10,14 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.nx.NxAlertDialog
-import dev.hivens.ui.press.TextButton
+import dev.hivens.ui.nx.NxButton
+import dev.hivens.ui.nx.NxButtonStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.OnFill
-import dev.hivens.ui.theme.Status
 
 /**
  * Whether the question about a running game is waiting to be answered on quit.
@@ -77,18 +77,14 @@ fun QuitWithGameHost(
         confirmButton = {
             OnFill(body) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { gate.dismiss(); onLeaveRunning() }) {
-                        NxText(s.text("quitLeaveGame"), color = NxColor.lead())
-                    }
-                    TextButton(onClick = { gate.dismiss(); onStopGame() }) {
-                        NxText(s.text("quitStopGame"), color = NxColor.status(Status.Error))
-                    }
+                    NxButton(s.text("quitLeaveGame"), onClick = { gate.dismiss(); onLeaveRunning() }, style = NxButtonStyle.Tertiary)
+                    NxButton(s.text("quitStopGame"), onClick = { gate.dismiss(); onStopGame() }, style = NxButtonStyle.Destructive)
                 }
             }
         },
         dismissButton = {
             OnFill(body) {
-                TextButton(onClick = gate::dismiss) { NxText(s.text("editorCancel"), color = NxColor.lead()) }
+                NxButton(s.text("editorCancel"), onClick = gate::dismiss, style = NxButtonStyle.Tertiary)
             }
         },
         containerColor = body,

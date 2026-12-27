@@ -30,6 +30,8 @@ import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.api.ReattachPreviewView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxAlertDialog
+import dev.hivens.ui.nx.NxButton
+import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.CalloutBanner
 import dev.hivens.ui.nx.CalloutTone
 import dev.hivens.ui.press.TextButton
@@ -120,23 +122,20 @@ internal fun ReattachConfirmDialog(
                 // Not while files are left that could not be read: the launcher refuses
                 // that reattach, so the dialog does not offer it.
                 val ready = (state as? ReattachPreviewView.Ready)?.takeIf { available && it.preview.unreadable.isEmpty() }
-                TextButton(
+                NxButton(
+                    label   = s.text("packSettingsReattachAction"),
                     onClick = {
                         if (ready != null) {
                             onConfirm(ready.preview.confirmation)
                             onDismiss()
                         }
                     },
+                    style   = NxButtonStyle.Destructive,
                     enabled = ready != null,
-                ) {
-                    NxText(
-                        s.text("packSettingsReattachAction"),
-                        color = if (ready != null) NxColor.status(Status.Error) else NxInk.quiet,
-                    )
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { NxText(s.text("editorCancel")) }
+                NxButton(s.text("editorCancel"), onClick = onDismiss, style = NxButtonStyle.Tertiary)
             },
             containerColor    = container,
             titleContentColor = NxInk.main,

@@ -55,6 +55,7 @@ import androidx.compose.runtime.collectAsState
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.OnFill
+import dev.hivens.ui.theme.Status
 import dev.hivens.ui.theme.TestTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +109,27 @@ class NxLayersTest {
             assertEquals(0, closed, "the panel is under this press")
             window.click(Offset(10f, 500f))
             assertEquals(1, closed, "and the scrim under this one")
+        }
+    }
+
+    /** Some themes bring the hues of the two answers close together, and in plain text the hue was all that told them apart. */
+    @Test
+    fun `an answer that cannot be undone is a filled button, and the way out beside it is plain text`() = run {
+        var danger = Color.Unspecified
+        var lead = Color.Unspecified
+        var confirmed = 0
+        var closed = 0
+        LayersWindow(side = 600) {
+            danger = NxColor.status(Status.Error)
+            lead = NxColor.lead()
+            DestructiveConfirmDialog("Delete the pack?", "Its worlds go with it.", "Delete", "Cancel", onConfirm = { confirmed++ }, onDismiss = { closed++ })
+        }.use { window ->
+            window.settle(frames = 40)
+            val fill = window.inkBounds(danger)
+            assertTrue(fill.count > 1500, "the action stands on a fill, saw ${fill.count} pixels")
+            assertTrue(window.inkBounds(lead).count < 500, "and the way out does not")
+            window.click(fill.centre)
+            assertEquals(1 to 1, confirmed to closed)
         }
     }
 

@@ -8,7 +8,6 @@ import dev.hivens.ui.cursor.CursorEdge
 import dev.hivens.ui.cursor.cursor
 import dev.hivens.ui.cursor.dragCursor
 import dev.hivens.editor.editorStrings
-import dev.hivens.ui.press.TextButton
 import dev.hivens.ui.press.clickable
 import dev.hivens.widget.api.widgetLabel
 import androidx.compose.animation.AnimatedVisibility
@@ -92,7 +91,7 @@ import dev.hivens.editor.dnd.WidgetKey
 import dev.hivens.editor.dnd.pressBelongsTo
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.NxAlertDialog
+import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.ui.nx.NxContextMenu
 import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.theme.Motion
@@ -117,7 +116,6 @@ import dev.hivens.widget.model.contentAt
 import dev.hivens.widget.model.viewportMode
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 
 // Wraps a single widget with edit-mode chrome: whole-body drag surface, resize
@@ -914,32 +912,14 @@ fun EditableWidgetChrome(
     }
 
     if (forceRemoveOpen) {
-        val container = NxColor.depth(NxColor.floating)
-        OnFill(container) {
-            NxAlertDialog(
-                onDismissRequest  = { forceRemoveOpen = false },
-                paneTitle         = s.text("editorForceRemoveTitle"),
-                containerColor    = container,
-                titleContentColor = NxInk.main,
-                textContentColor  = NxInk.quiet,
-                title             = { NxText(s.text("editorForceRemoveTitle")) },
-                text              = {
-                    NxText(
-                        text = s.text("editorForceRemoveBody", widgetLabel(descriptor.kind, descriptor.displayName)),
-                        style = NxType.bodyMedium,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        forceRemoveOpen = false
-                        onRemove()
-                    }) { NxText(s.text("editorDelete"), color = NxColor.status(Status.Error)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { forceRemoveOpen = false }) { NxText(s.text("editorCancel")) }
-                },
-            )
-        }
+        DestructiveConfirmDialog(
+            title        = s.text("editorForceRemoveTitle"),
+            body         = s.text("editorForceRemoveBody", widgetLabel(descriptor.kind, descriptor.displayName)),
+            confirmLabel = s.text("editorDelete"),
+            dismissLabel = s.text("editorCancel"),
+            onConfirm    = onRemove,
+            onDismiss    = { forceRemoveOpen = false },
+        )
     }
 }
 

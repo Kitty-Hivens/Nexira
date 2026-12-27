@@ -38,6 +38,7 @@ object NxUi {
      * equal to this.
      *
      * 2.0: [NxStandIn] stands for a wait, an emptiness and a failure alike, and the blocks that drew two of them apart are gone.
+     * [ConfirmDialog] takes no colour for its action: what cannot be undone is asked about by [DestructiveConfirmDialog].
      *
      * 2.1: [NxField] takes the room inside it.
      *
