@@ -35,13 +35,15 @@ internal object CleanroomLoader : LoaderContribution {
     override val loader: String = "cleanroom"
     override val rank: Int = 60
 
+    override fun serves(mcVersion: String): Boolean = mcVersion == CleanroomResolver.CLEANROOM_MINECRAFT
+
     /** Its builds are on its release page, which a launch does not read, so a pack names the one it wants. */
     override val needsVersion: Boolean = true
 
     /** It runs on FML, so it runs Forge's mods and reads their manifests. No catalogue lists a mod for it by name. */
     override fun mods(mcVersion: String): LoaderMods = ForgeFamily.launchwrapperMods()
 
-    override fun movesToLwjgl3(mcVersion: String): Boolean = mcVersion == CleanroomResolver.CLEANROOM_MINECRAFT
+    override fun movesToLwjgl3(mcVersion: String): Boolean = serves(mcVersion)
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = CleanroomResolver(setup)
 }

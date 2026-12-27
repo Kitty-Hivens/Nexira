@@ -12,4 +12,10 @@ class Lwjgl3ifyLoaderTest {
         assertTrue(Lwjgl3ifyLoader.movesToLwjgl3("1.7.10"))
         assertFalse(Lwjgl3ifyLoader.movesToLwjgl3("1.12.2"))
     }
+
+    @Test
+    fun `it is offered for the one version of the game it runs`() {
+        assertTrue(Lwjgl3ifyLoader.serves("1.7.10"))
+        for (mc in listOf("1.7.2", "1.12.2", "1.20.1", "")) assertFalse(Lwjgl3ifyLoader.serves(mc), mc)
+    }
 }

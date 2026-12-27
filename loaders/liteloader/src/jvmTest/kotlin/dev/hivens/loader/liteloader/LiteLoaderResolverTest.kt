@@ -20,6 +20,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -74,6 +75,12 @@ class LiteLoaderResolverTest {
 
     private fun resolver(requested: MutableList<String>, cacheDir: Path? = null, online: () -> Boolean = { true }) =
         LiteLoaderResolver(setup(engine(requested, online), cacheDir), "https://index.test/versions.json")
+
+    @Test
+    fun `it is offered for the versions of the game it has builds for`() {
+        for (mc in listOf("1.12.2", "1.7.10", "1.5.2")) assertTrue(LiteLoaderLoader.serves(mc), mc)
+        for (mc in listOf("1.13.2", "1.20.1", "1.8.3", "")) assertFalse(LiteLoaderLoader.serves(mc), mc)
+    }
 
     @Test
     fun `a snapshot is fetched over https under its timestamped name and held to the published sha1`() = runTest {

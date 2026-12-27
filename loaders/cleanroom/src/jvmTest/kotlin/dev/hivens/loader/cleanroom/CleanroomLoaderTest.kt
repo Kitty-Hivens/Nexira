@@ -12,4 +12,10 @@ class CleanroomLoaderTest {
         assertTrue(CleanroomLoader.movesToLwjgl3("1.12.2"))
         assertFalse(CleanroomLoader.movesToLwjgl3("1.7.10"))
     }
+
+    @Test
+    fun `it is offered for the one version of the game it runs`() {
+        assertTrue(CleanroomLoader.serves("1.12.2"))
+        for (mc in listOf("1.12", "1.7.10", "1.20.1", "")) assertFalse(CleanroomLoader.serves(mc), mc)
+    }
 }

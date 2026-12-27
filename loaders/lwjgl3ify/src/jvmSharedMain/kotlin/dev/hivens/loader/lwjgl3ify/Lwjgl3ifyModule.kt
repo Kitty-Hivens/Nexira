@@ -35,13 +35,15 @@ internal object Lwjgl3ifyLoader : LoaderContribution {
     override val loader: String = "lwjgl3ify"
     override val rank: Int = 70
 
+    override fun serves(mcVersion: String): Boolean = mcVersion == Lwjgl3ifyResolver.LWJGL3IFY_MINECRAFT
+
     /** As with Cleanroom: no index to ask for a latest, so a pack names the build it wants. */
     override val needsVersion: Boolean = true
 
     /** It runs on FML, so it runs Forge's mods and reads their manifests. No catalogue lists a mod for it by name. */
     override fun mods(mcVersion: String): LoaderMods = ForgeFamily.launchwrapperMods()
 
-    override fun movesToLwjgl3(mcVersion: String): Boolean = mcVersion == Lwjgl3ifyResolver.LWJGL3IFY_MINECRAFT
+    override fun movesToLwjgl3(mcVersion: String): Boolean = serves(mcVersion)
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = Lwjgl3ifyResolver(setup)
 }

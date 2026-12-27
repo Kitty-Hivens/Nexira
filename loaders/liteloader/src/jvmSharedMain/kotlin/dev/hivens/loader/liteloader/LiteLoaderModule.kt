@@ -39,5 +39,13 @@ internal object LiteLoaderLoader : LoaderContribution {
     override val loader: String = "liteloader"
     override val rank: Int = 80
 
+    override fun serves(mcVersion: String): Boolean = mcVersion in VERSIONS
+
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = LiteLoaderResolver(setup)
+
+    /** The versions its index has builds for, written out here since the index is on the network. LiteLoader is finished and gains none. */
+    private val VERSIONS = setOf(
+        "1.5.2", "1.6.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.9", "1.9", "1.9.4",
+        "1.10", "1.10.2", "1.11", "1.11.2", "1.12", "1.12.1", "1.12.2",
+    )
 }

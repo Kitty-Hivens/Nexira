@@ -63,11 +63,12 @@ internal fun NewLocalPackDialog(
     // The loaders the modules brought for this Minecraft version, which the picker draws and which say which
     // of them needs a build named: one published as a release page has no index to ask for a latest.
     val loaderChoices = rememberLoaderChoices(mc.trim())
+    // A loader picked for one version of Minecraft is no pick for another it is not offered for.
+    val chosen = loaderChoices.firstOrNull { it.loader == loaderId }
     val versionRequired = loaderNeedsVersion(loaderId, loaderChoices)
 
     // Smart default name from the loader and the version ("Fabric 1.20.1"); the name field is optional and
     // falls back to it. The label is localized by the module that brings the loader.
-    val chosen = loaderChoices.firstOrNull { it.loader == loaderId }
     val chosenLabel = chosen?.let { strings(it.brought).text(it.label) } ?: noLoaderLabel()
     val defaultName = remember(chosenLabel, mc) {
         listOf(chosenLabel, mc.trim()).filter { it.isNotBlank() }.joinToString(" ")
@@ -148,7 +149,7 @@ internal fun NewLocalPackDialog(
                 LoaderPicker(
                     mcVersion       = mc.trim(),
                     mcKnown         = mc.trim() in versions,
-                    loaderId        = loaderId,
+                    loaderId        = chosen?.loader,
                     onLoader        = { loaderId = it },
                     loaderVersion   = loaderVersion,
                     onLoaderVersion = { loaderVersion = it },
@@ -160,7 +161,7 @@ internal fun NewLocalPackDialog(
                     NxButton(label = s.text("createPackCancel"), onClick = onDismiss, style = NxButtonStyle.Tertiary, compact = true)
                     NxButton(
                         label = s.text("createPackConfirm"),
-                        onClick = { onCreate(effectiveName.trim(), mc.trim(), loaderId, loaderVersion.trim().takeIf { loaderId != null }.orEmpty()) },
+                        onClick = { onCreate(effectiveName.trim(), mc.trim(), chosen?.loader, loaderVersion.trim().takeIf { chosen != null }.orEmpty()) },
                         style = NxButtonStyle.Primary,
                         icon = NxIcon.Add,
                         enabled = canCreate,
