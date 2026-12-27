@@ -227,7 +227,8 @@ private fun dragRow(listState: LazyListState, position: Offset): Int? =
  * by inspection. Measured by tapping a list and watching the row above light up.
  *
  * A pointer in the gap between two rows is inside neither, and answering nothing
- * there would drop the tap, so the nearest centre has it.
+ * there would drop the tap, so the nearest centre has it. Under the last row there is
+ * room for what floats over the list, and a tap there is no row's.
  */
 private fun tapRow(listState: LazyListState, position: Offset): Int? =
     rowUnder(listState.spans(), position.y)
@@ -255,8 +256,10 @@ internal fun rowPassed(rows: List<RowSpan>, y: Float): Int? {
     return answer
 }
 
-/** The row of [rows] the pointer is inside, or the nearest centre where it is in a gap. */
+/** The row of [rows] the pointer is inside, or the nearest centre where it is in a gap. Null under the last of them. */
 internal fun rowUnder(rows: List<RowSpan>, y: Float): Int? {
+    val last = rows.lastOrNull() ?: return null
+    if (y >= last.offset + last.size) return null
     rows.firstOrNull { y >= it.offset && y < it.offset + it.size }?.let { return it.index }
     return rows.minByOrNull { abs(it.offset + it.size / 2f - y) }?.index
 }

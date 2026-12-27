@@ -23,3 +23,11 @@ val ContentMaxWidth: Dp = 1600.dp
  * outside the thing that draws it.
  */
 val ContentInset: Dp = 24.dp
+
+/**
+ * The air a page's list leaves after its last row, as the end padding of its content.
+ *
+ * What floats over the foot of the window, the pill that names the work under way above all, lies over whatever is there,
+ * and a row at the end of a list has nowhere left to be scrolled to from under it.
+ */
+val FloatingRoom: Dp = 96.dp

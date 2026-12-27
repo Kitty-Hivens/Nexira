@@ -580,7 +580,7 @@ private val MEASURE_STROKE = 2.dp
 private const val MAX_WIDTH_SHARE = 0.72f
 
 /** How far the object stands off the window's bottom edge, so it reads as floating rather than docked. */
-private val LIFT = 28.dp
+internal val LIFT = 28.dp
 
 /** Share of the perimeter the indeterminate arc covers. */
 private const val INDETERMINATE_SPAN = 0.22f

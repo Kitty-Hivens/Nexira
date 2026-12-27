@@ -1,5 +1,6 @@
 package dev.hivens.pack.page
 
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -11,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -137,6 +139,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
             LazyColumn(
                 state               = listState,
                 modifier            = Modifier.fillMaxSize().padding(8.dp),
+                contentPadding      = PaddingValues(bottom = FloatingRoom),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 items(

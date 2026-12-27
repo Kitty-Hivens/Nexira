@@ -2,6 +2,7 @@ package dev.hivens.browse.page
 
 import dev.hivens.catalogue.kit.tagLabel
 import dev.hivens.ui.nx.ContentInset
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -167,7 +168,7 @@ internal fun ProjectResults(
                     LazyColumn(
                         state               = listState,
                         modifier            = Modifier.fillMaxSize(),
-                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
+                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = FloatingRoom),
                         verticalArrangement = Arrangement.spacedBy(CARD_GAP),
                     ) {
                         items(items = results.projects, key = { it.projectId }) { hit ->

@@ -3,6 +3,7 @@ package dev.hivens.worlds.nx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -17,6 +18,7 @@ import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.LaunchTargets
 import dev.hivens.themes.Themes
 import dev.hivens.toolkit.compose.TestScene
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.worlds.api.GameMode
@@ -145,6 +147,23 @@ class PackWorldsRenderTest {
             assertEquals(bare, sign("no-world", dark, PackPlay(LaunchTargets(server = true), Press.Starts) {}), "the version has no way into a world")
         }
         render("play-narrow", true, pack, width = 380, play = PackPlay(all, Press.Starts) {}, statuses = mapOf("play.example.org" to ServerStatus.Online(4, 20, listOf("Steve"), 40)))
+    }
+
+    /** The work under way is named over the foot of the window, and over the last tiles too while they stood there. */
+    @Test
+    fun `at the end of the list the last tile is clear of what floats over the foot of the window`() {
+        val many = PackWorlds(Shelf.Read(emptyList()), Shelf.Read(List(40) { Server("Server $it", "s$it.example.org") }))
+        TestScene(width = 380, height = 460, density = Density(1f)) {
+            NxThemed(Themes.default, dark = true) {
+                CompositionLocalProvider(LocalTranslator provides translator("ru")) { PackWorldsView(many, grid = LazyGridState(firstVisibleItemIndex = 1000)) {} }
+            }
+        }.use { scene ->
+            repeat(20) { scene.render(it * FRAME).close() }
+            val last = scene.semantics { owners ->
+                owners.flatMap { it.unmergedRootSemanticsNode.all() }.single { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Server 39" } }.boundsInRoot.bottom
+            }
+            assertTrue(last <= 460 - FloatingRoom.value, "it ends at $last")
+        }
     }
 
     @Test

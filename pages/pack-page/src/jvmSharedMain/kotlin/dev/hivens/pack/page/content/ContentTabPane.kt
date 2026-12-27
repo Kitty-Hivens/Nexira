@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -94,6 +95,7 @@ import dev.hivens.activity.api.SelectionItem
 import dev.hivens.ui.nx.ConfirmDialog
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxAnchoredCard
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxChoiceChip
@@ -255,9 +257,9 @@ internal fun ContentTabPane(
                 Box(Modifier.fillMaxSize().hoverable(hover)) {
                     LazyColumn(
                         state               = listState,
-                        // Inset by padding rather than content padding: the list clips at
-                        // its own edge, so a row settled at the top has nothing above it.
-                        // Content padding is drawn into, and the row before showed a sliver.
+                        // No content padding at the top: the list clips at its own edge, so a
+                        // row settled there has nothing above it. Content padding is drawn
+                        // into, and the row before showed a sliver.
                         modifier            = Modifier.fillMaxSize().dragSelect(
                             listState   = listState,
                             keyAt       = { index -> visible.getOrNull(index)?.selectionKey() },
@@ -265,6 +267,7 @@ internal fun ContentTabPane(
                             setSelected = state::setSelected,
                             selecting   = state.selectedKeys.isNotEmpty(),
                         ),
+                        contentPadding      = PaddingValues(bottom = FloatingRoom),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         itemsIndexed(items = visible, key = { _, c -> c.selectionKey() }) { index, c ->

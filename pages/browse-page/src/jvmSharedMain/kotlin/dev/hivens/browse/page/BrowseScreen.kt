@@ -9,6 +9,7 @@ import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.ContentMaxWidth
+import dev.hivens.ui.nx.FloatingRoom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.hoverable
@@ -384,7 +385,7 @@ internal fun SearchField(
 @Composable
 internal fun BrowseLoading() = NxStandIn(GhostShape.Card, Modifier.fillMaxSize(), padding = RESULTS_INSET)
 
-/** The inset the lists of results keep, which what stands in for one keeps as well. */
+/** The inset of what stands in for a list of results: the list's own at the sides, and its cards run on to the foot. */
 private val RESULTS_INSET = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp)
 
 /** What Browse says over a list with nothing to show: a title and the words under it, where there are any. */
@@ -462,7 +463,7 @@ private fun BrowseList(
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
-        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
+        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = FloatingRoom),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = packs, key = { it.key }) { pack ->

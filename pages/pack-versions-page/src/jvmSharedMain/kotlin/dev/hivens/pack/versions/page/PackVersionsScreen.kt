@@ -17,6 +17,7 @@ import dev.hivens.packs.api.SwitchRequest
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -30,6 +31,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -232,7 +234,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                 )
                 Spacer(Modifier.width(20.dp))
                 Column(
-                    modifier            = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier            = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = FloatingRoom),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val sel = selected
@@ -379,7 +381,7 @@ private fun BuildListPane(
             val hover = remember { MutableInteractionSource() }
             val hovered by hover.collectIsHoveredAsState()
             Box(modifier.hoverable(hover)) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingRoom), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     runs.forEach { run ->
                         val head = run.first()
                         // Identity, not label: a Modrinth pack publishes one version

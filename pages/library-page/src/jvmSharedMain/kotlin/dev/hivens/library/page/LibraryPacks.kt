@@ -48,6 +48,7 @@ import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSelect
 import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.theme.NxInk
@@ -99,7 +100,7 @@ fun LibraryPacks(instance: WidgetInstance) {
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val edge = stageEdge(maxWidth)
-        Column(Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 28.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 28.dp, bottom = FloatingRoom), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NxText(s.text("libraryAllTitle"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
                 NxText(all.size.toString(), fontSize = 18.sp, color = NxInk.quiet)

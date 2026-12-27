@@ -45,7 +45,7 @@ object NxUi {
      * `onKeyDown` reads a key for a jar of both platforms.
      *
      * 2.3: [NxModuleSetting], the control of a setting a module declares, and [NxPlayMark], the sign on a tile that starts
-     * something.
+     * something. [FloatingRoom], what a list leaves under its last row for what floats over the window.
      */
     val VERSION: ApiVersion = ApiVersion(2, 3)
 }

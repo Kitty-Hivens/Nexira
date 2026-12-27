@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -136,7 +137,7 @@ fun SettingsScreen(
                         .verticalScroll(categoryScroll)
                         // Inside the scrolled content: without it the last plane
                         // ended flush against the clip with its bevel cut through.
-                        .padding(bottom = 24.dp),
+                        .padding(bottom = FloatingRoom),
                 ) {
                     // Section-local state -- a half-typed console art draft, a
                     // filled-in field -- outlives a look at a neighbouring category.

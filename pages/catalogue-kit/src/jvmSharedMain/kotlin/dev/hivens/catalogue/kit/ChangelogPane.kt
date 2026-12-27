@@ -4,6 +4,7 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.StandInWords
 import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modifier) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = FloatingRoom),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(entries, key = { it.build.id }) { entry -> ChangelogRow(entry) }

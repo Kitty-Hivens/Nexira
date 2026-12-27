@@ -6,6 +6,7 @@ import dev.hivens.ui.nx.NxStandIn
 import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.nx.NxDivider
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -273,7 +275,7 @@ fun BuildsTable(
         }
         Box(Modifier.weight(1f).hoverable(hover)) {
             var expanded by remember(shown) { mutableStateOf<String?>(null) }
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingRoom)) {
                 items(shown, key = { it.id }) { b ->
                     VersionTableRow(
                         columns = columns,

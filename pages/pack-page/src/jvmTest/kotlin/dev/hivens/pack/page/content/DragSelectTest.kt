@@ -134,6 +134,13 @@ class DragSelectTest {
         assertEquals(1, rowUnder(spaced, 105f), "inside neither, nearer the second")
     }
 
+    @Test
+    fun `a tap in the room under the last row picks nothing, and a drag there keeps the last row`() {
+        val end = rows.last().let { it.offset + it.size }
+        assertEquals(null, rowUnder(rows, end + 40f))
+        assertEquals(rows.last().index, rowPassed(rows, end + 40f))
+    }
+
     // ----- the range the drag draws -----
 
     /** Nothing selected to begin with, which is the ordinary case. */

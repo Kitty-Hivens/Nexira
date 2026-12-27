@@ -60,6 +60,7 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxPlayMark
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
@@ -145,7 +146,7 @@ internal fun PackWorldsView(
             columns = GridCells.Fixed(columns),
             state = grid,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(EDGE),
+            contentPadding = PaddingValues(start = EDGE, top = EDGE, end = EDGE, bottom = FloatingRoom),
             horizontalArrangement = Arrangement.spacedBy(GAP),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {

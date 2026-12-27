@@ -1,5 +1,6 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -348,6 +350,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
             // section is never truly empty -- it doubles as the import prompt.
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 96.dp),
+                contentPadding = PaddingValues(bottom = FloatingRoom),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
