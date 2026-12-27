@@ -1,6 +1,7 @@
 package dev.hivens.pack.page.content
 
 import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.EntryProblem
 import dev.hivens.launcher.instance.ModUpdate
@@ -175,6 +176,23 @@ class ContentTabRulesTest {
             listOf("Better-Leaves-9.6.zip"),
             filterContent(items + leaves, "motschen", ContentFilter.All, nameOf = { contentName(it, project) }).map { it.fileName }.filter { it.startsWith("Better") },
         )
+    }
+
+    @Test
+    fun `a pack's own resource pack is called and drawn as its build has it, before its project, and a mod is not`() {
+        val leaves = content("Better-Leaves-9.6.zip", kind = ContentKind.ResourcePack)
+        val named = entry("Better-Leaves-9.6.zip", required = true, folder = "resourcepacks").copy(title = "Leaves of the pack", iconUrl = "https://example.org/leaves.png")
+        val project = ProjectDetails(source = "test", id = "p", slug = "", title = "Motschen's Better Leaves")
+
+        assertEquals("Leaves of the pack", contentName(leaves, project, named))
+        assertEquals("Motschen's Better Leaves", contentName(leaves, project, named.copy(title = " ")), "an entry with no name says nothing")
+        val mod = entry("sodium.jar", required = true).copy(title = "Sodium of the pack", iconUrl = "https://example.org/sodium.png")
+        assertEquals("sodium", contentName(content("sodium.jar"), null, mod))
+
+        val icons = iconsOf(BuildContents(listOf(named, mod, entry("dark.zip", required = true, folder = "shaderpacks"))))
+        assertEquals(setOf(leaves.selectionKey()), icons.keys)
+        assertEquals("https://example.org/leaves.png", (icons.values.single() as ContentIconState.Url).url)
+        assertEquals(emptyMap(), iconsOf(null))
     }
 
     @Test

@@ -305,6 +305,9 @@ internal class ContentTabState(
      */
     val iconCache = mutableStateMapOf<String, ContentIconState>()
 
+    /** The icons the installed build gives its own resource and shader packs, see [iconsOf]. */
+    private val packIcons: Map<String, ContentIconState> by derivedStateOf { if (isLocal) emptyMap() else iconsOf(contents) }
+
     // The project a file is of, resolved by its hash, cached per item. Powers
     // the open-page action and fills details a sparse archive leaves blank.
     private val projectCache = mutableStateMapOf<String, ProjectDetails?>()
@@ -518,7 +521,10 @@ internal class ContentTabState(
     }
 
     /** What the row of [content] is called, see [contentName]. */
-    fun nameOf(content: InstalledContent): String = contentName(content, projectCache[content.selectionKey()])
+    fun nameOf(content: InstalledContent): String = contentName(content, projectCache[content.selectionKey()], entryFor(content))
+
+    /** What the build says a resource or shader pack of its own is, or null. */
+    fun aboutOf(content: InstalledContent): String? = entryFor(content)?.about?.takeIf { content.kind != ContentKind.Mod && it.isNotBlank() }
 
     /**
      * Embedded icon first (free), then a source by file hash, then a probe of the
@@ -618,7 +624,7 @@ internal class ContentTabState(
      */
     val canAddContent: Boolean get() = isLocal || (!keepsMods && placed != null)
 
-    fun iconFor(content: InstalledContent): ContentIconState? = iconCache[content.selectionKey()]
+    fun iconFor(content: InstalledContent): ContentIconState? = packIcons[content.selectionKey()] ?: iconCache[content.selectionKey()]
 
     /**
      * Flip one row. An optional mod on a tracked pack goes through the pack's
@@ -1147,11 +1153,20 @@ internal fun updateLines(items: List<InstalledContent>, updates: Map<ContentRef,
     }.joinToString("\n")
 
 /**
- * What a row is called. A mod names itself. A resource or shader pack has no field for a name, and is called what
- * [project], the one its source knows the file as, is called, or by its file where there is none.
+ * What a row is called. A mod names itself. A resource or shader pack has no field for a name, and is called what the
+ * build calls it whose file it is, [entry], or what [project] is called, the one its source knows the file as, or by its
+ * file where neither says.
  */
-internal fun contentName(content: InstalledContent, project: ProjectDetails?): String =
-    project?.title?.takeIf { content.kind != ContentKind.Mod && it.isNotBlank() } ?: content.displayName
+internal fun contentName(content: InstalledContent, project: ProjectDetails?, entry: BuildEntry? = null): String =
+    listOf(entry?.title, project?.title).firstOrNull { content.kind != ContentKind.Mod && !it.isNullOrBlank() } ?: content.displayName
+
+/** The icons [build] gives its resource and shader packs, by selection key. A mod carries its own. */
+internal fun iconsOf(build: BuildContents?): Map<String, ContentIconState> = buildMap {
+    for (entry in build?.entries.orEmpty()) {
+        val kind = kindOfDest(entry.path)?.takeIf { it != ContentKind.Mod } ?: continue
+        entry.iconUrl?.takeIf { it.isNotBlank() }?.let { put(contentKey(kind, entry.fileName), ContentIconState.Url(it)) }
+    }
+}
 
 /** Stable across a rescan: kind plus filename is what the row is keyed on too. */
 internal fun InstalledContent.selectionKey(): String = contentKey(kind, fileName)

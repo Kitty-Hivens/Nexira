@@ -276,6 +276,7 @@ internal fun ContentTabPane(
                             ContentRow(
                                 content        = c,
                                 name           = state.nameOf(c),
+                                about          = state.aboutOf(c),
                                 striped        = index % 2 == 1,
                                 selected       = c.selectionKey() in state.selectedKeys,
                                 iconState      = state.iconFor(c),
@@ -787,6 +788,8 @@ internal fun ContentRow(
     content: InstalledContent,
     /** What the row is called, see [contentName]. */
     name: String = content.displayName,
+    /** What the pack says of a file of its own, for one that says nothing itself. */
+    about: String? = null,
     iconState: ContentIconState?,
     rules: ContentRowRules,
     // Every row selects. A control that appears on some rows and not others
@@ -889,8 +892,8 @@ internal fun ContentRow(
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
                     )
-                    content.version?.let { v ->
-                        NxText(v, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    (content.version ?: about)?.let { line ->
+                        NxText(line, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Said on the row and left to the player: the switch still does what
                     // they ask, and an update on offer is the chip beside it.
@@ -947,8 +950,10 @@ internal fun ContentRow(
                         NxAnchoredCard(expanded = cardFromKebab, onDismissRequest = { cardFromKebab = false }) {
                             PackLockCard(
                                 content            = content,
+                                name               = name,
+                                about              = about,
                                 lock               = lock,
-                                mark               = { ContentIcon(iconState, content.fileName, content.displayName, 1f) },
+                                mark               = { ContentIcon(iconState, content.fileName, name, 1f) },
                                 resolveProject     = resolveProject,
                                 onDetails          = onDetails,
                                 onOpenPackSettings = onOpenPackSettings,
@@ -981,8 +986,10 @@ internal fun ContentRow(
         NxAnchoredCard(anchorInWindow = at, expanded = true, onDismissRequest = { cardAt = null }) {
             PackLockCard(
                 content            = content,
+                name               = name,
+                about              = about,
                 lock               = held,
-                mark               = { ContentIcon(iconState, content.fileName, content.displayName, 1f) },
+                mark               = { ContentIcon(iconState, content.fileName, name, 1f) },
                 resolveProject     = resolveProject,
                 onDetails          = onDetails,
                 onOpenPackSettings = onOpenPackSettings,

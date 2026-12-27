@@ -69,6 +69,9 @@ internal enum class RowLock {
 @Composable
 internal fun PackLockCard(
     content: InstalledContent,
+    name: String,
+    /** What the pack says of the file, for one that says nothing itself. */
+    about: String?,
     lock: RowLock,
     mark: @Composable () -> Unit,
     resolveProject: suspend () -> ProjectDetails?,
@@ -91,8 +94,8 @@ internal fun PackLockCard(
         mark()
         Column(Modifier.weight(1f)) {
             NxText(
-                text       = content.displayName,
-                fontFamily = familyForText(content.displayName),
+                text       = name,
+                fontFamily = familyForText(name),
                 style      = NxType.bodyMedium,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
@@ -112,6 +115,8 @@ internal fun PackLockCard(
             )
         }
     }
+
+    about?.let { NxText(it, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 4, overflow = TextOverflow.Ellipsis) }
 
     Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
 
