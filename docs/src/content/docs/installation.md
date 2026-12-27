@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: How to install Nexira on Windows, Linux and macOS.
+description: How to install Nexira on Windows, Linux, macOS and Android, and which versions of Minecraft it runs.
 ---
 
 Download the latest release from [GitHub Releases](https://github.com/Kitty-Hivens/Nexira/releases/latest).
@@ -53,7 +53,7 @@ sudo apt install libfuse2
 
 ## macOS
 
-1. Download `Nexira-*.dmg`
+1. Download `Nexira-*-aarch64.dmg`
 2. Open the DMG and drag the app to Applications
 3. On first launch, right-click → **Open** if macOS blocks it
 
@@ -73,6 +73,7 @@ Versions 1.5.2 and older carry the `pre-1.6` index marked `map_to_resources`, wh
 So 1.5 packs run in a degraded state rather than not at all, which is why LiteLoader, whose own range begins at 1.5, is offered.
 
 1.7.10 is not a floor of ours. It is simply the oldest server the project runs, which is where that number came from.
+
 ## Android (beta)
 
 1. Download `Nexira-*-Android-arm64.apk` on the phone
@@ -83,9 +84,11 @@ It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on 
 
 ## First launch
 
-1. Log in with your SMARTYcraft credentials
-2. Select a server
-3. Hit **Play** -- the launcher syncs game files automatically on first run
+1. Press the player on the left panel and sign in. SMARTYcraft's servers take a SMARTYcraft account, and every other pack takes a Microsoft one
+2. Pick a pack in the catalogue, bring one in from a file, or make your own: all three are behind the first tile of **All packs** at the bottom of the home
+3. Hit **Play**. The launcher fetches the game, its files and the Java it needs by itself
+
+Microsoft has not approved the launcher for Minecraft's services yet, so for now that sign-in stops at its last step, and packs that need a licence do not start.
 
 ### Upgrading from Aura
 

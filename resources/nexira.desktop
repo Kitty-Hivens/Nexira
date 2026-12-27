@@ -3,7 +3,7 @@ Version=1.0
 Type=Application
 Name=Nexira
 GenericName=Game Launcher
-Comment=Launch and manage SmartyCraft game servers
+Comment=Play on SMARTYcraft and almost any other Minecraft
 Icon=nexira
 Exec=env BAMF_DESKTOP_FILE_HINT=%k nexira %U
 Terminal=false

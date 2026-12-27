@@ -23,8 +23,8 @@ nobody else has to.
 
 `CHANGELOG_EN.md` is what the release means for the person using the launcher,
 written in their terms: what changed on screen, what stopped going wrong, what
-the launcher now refuses to do. `CHANGELOG_RU.md` and `CHANGELOG_DE.md` are
-its translations. An entry can matter in one file and be invisible in the
+the launcher now refuses to do. `CHANGELOG_RU.md`, `CHANGELOG_DE.md` and
+`CHANGELOG_JA.md` are its translations. An entry can matter in one file and be invisible in the
 other, in either direction. Keep the version headers and dates identical so an
 entry can be matched across.
 
@@ -73,7 +73,7 @@ The checks the project turns off are in `lint.xml`, each with its reason.
 
 Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
 module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
-multiplatform one: `engine/client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
+multiplatform one: `engine/launch/src/jvmTest/` holds `GameCommandBuilderTest`,
 `modules/update/src/jvmTest/` the launcher's own update. The full list the pull requests
 run is in `.github/workflows/tests.yml`.
 
@@ -139,9 +139,10 @@ Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 ## ── Platform notes ──
 
-- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
+- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray).
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:apps:legacy-app:packageReleaseDmg`.
+- **macOS**: DMG via `:apps:legacy-app:customDmg`.
+- **Android**: APK via `:apps:android-app:assembleRelease`, signed in CI.
 
 ---
 

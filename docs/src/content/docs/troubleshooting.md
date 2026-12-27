@@ -5,11 +5,11 @@ description: Common issues and how to fix them.
 
 ## Where are the logs?
 
-|                | Path                                  |
-|----------------|---------------------------------------|
-| Crash reports  | `<data dir>/crash-reports/`           |
-| Session logs   | `<data dir>/logs/launcher.log`        |
-| Console output | Wrench icon in sidebar → **Copy All** |
+|                | Path                                                       |
+|----------------|------------------------------------------------------------|
+| Crash reports  | `<data dir>/crash-reports/`                                |
+| Session logs   | `<data dir>/logs/launcher.log`                             |
+| Console output | the console at the bottom of the left panel → **Copy All** |
 
 `<data dir>` is `%LOCALAPPDATA%\Nexira` (Windows), `~/Library/Application Support/Nexira` (macOS), or `$XDG_DATA_HOME/nexira` (Linux). See [Installation](/Nexira/installation/) for the full table.
 
@@ -39,7 +39,7 @@ sudo pacman -S fuse2
 
 **Linux -- blank window or crash on Wayland**
 
-Nexira ships a Liberica JDK runtime that handles Wayland through XWayland natively; no extra env vars should be needed. If the window still doesn't appear, check that the Skiko native dependencies are present:
+The launcher opens its window on Wayland directly, with no XWayland and no variables to set. If the window does not appear, check that these libraries are installed:
 
 ```bash
 # Arch
@@ -69,7 +69,7 @@ What to know about it: SMARTYcraft ends the previous session every time an accou
 
 **"This pack needs a Minecraft licence"**
 
-A pack that is not bound to a SMARTYcraft server wants a licence, the ones from Modrinth and your own included. Sign in to a Microsoft account: press the player on the left rail, then **Add an account** if one is signed in already, and pick Microsoft. The packs of the project's servers start with a SMARTYcraft account, as before.
+A pack that is not bound to a SMARTYcraft server wants a licence, the ones from Modrinth and your own included. Sign in to a Microsoft account: press the player on the left rail, then **Add an account** if one is signed in already, and pick Microsoft. Until Microsoft approves the launcher for Minecraft's services that sign-in stops at its last step, and such a pack does not start. The packs of the project's servers start with a SMARTYcraft account.
 
 **Offline mode**
 
@@ -85,14 +85,14 @@ Normal on first launch or after a server update.
 
 **Game crashes immediately**
 
-Open the console (wrench icon → Copy All) and look for Java errors. Common causes:
+Open the console at the bottom of the left panel and look for Java errors. Common causes:
 
 - Not enough RAM -- raise it in the pack's **Pack settings → Memory**
 - Incompatible mod -- disable mods one by one in the pack's **Mods**
 
 **Custom JVM flags break the launch**
 
-The **Visual JVM args builder** (Settings → Advanced → Launch, then the builder button in a pack's settings) lets you set custom GC, JIT, CDS and JFR flags. If a configuration breaks the launch, reset to defaults from the same screen.
+The arguments of a pack are in its settings: a preset, a line to type your own in, and a **Builder** for the garbage collector, JIT and the rest. If they break the launch, take them out there.
 
 ---
 

@@ -835,6 +835,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
 
+### The release page names every file, and the descriptions say what the launcher runs
+
+- `compose-release-body.sh` lists the downloads by platform with the processor each is for, says which Minecraft and which loaders the launcher runs, and names the update parts, the indexes, the zsync files and the manifest, which stood in the assets with nothing about them.
+- `build_release.yml` has no default version for a manual run. The old one was `1.3.0`.
+- The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and Microsoft accounts with what they wait for. The comparison in full is a page of the site, `official-launcher.md`.
+- The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it. The privacy section has what the news, the server list and the session check contact.
+- The metainfo and the desktop entry describe more than SMARTYcraft's servers.
+
 ## [2.5.2] - 2026-12-21
 
 Fixes on top of 2.5.1 and nothing else. The work on `dev` since 2.5.0 waits for the next release.

@@ -6,7 +6,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Nexira',
-      description: 'An unofficial launcher for SMARTYcraft',
+      description: 'An unofficial launcher for SMARTYcraft and almost any other Minecraft',
       // The launcher's own mark, in the ink of whichever scheme is on. Two files rather than one,
       // because a logo is rendered as an img, where the drawing is a document of its own and has no
       // colour to inherit.
@@ -14,9 +14,7 @@ export default defineConfig({
         light: './src/assets/nexira-mark-light.svg',
         dark: './src/assets/nexira-mark-dark.svg',
       },
-      head: [
-        { tag: 'link', attrs: { rel: 'icon', href: '/Nexira/favicon.png', type: 'image/png' } },
-      ],
+      favicon: '/favicon.png',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/Kitty-Hivens/Nexira' },
       ],
@@ -38,6 +36,7 @@ export default defineConfig({
           translations: { ru: 'Играть' },
           items: [
             { label: 'Installation', slug: 'installation', translations: { ru: 'Установка' } },
+            { label: 'Next to the official launcher', slug: 'official-launcher', translations: { ru: 'Рядом с официальным лаунчером' } },
             { label: 'Modules you add', slug: 'widgets', translations: { ru: 'Модули, которые вы ставите' } },
             { label: 'Words of your own', slug: 'translations', translations: { ru: 'Свои слова' } },
             { label: 'Troubleshooting', slug: 'troubleshooting', translations: { ru: 'Устранение неполадок' } },

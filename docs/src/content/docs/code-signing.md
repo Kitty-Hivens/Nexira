@@ -34,7 +34,9 @@ Nexira collects no telemetry, sends no analytics and uploads no crash reports. C
 What the launcher contacts by itself, without you asking:
 
 - **GitHub**, at every start and every six hours after, to see whether there is a newer launcher, which tells GitHub the launcher's version, its platform and the language of the release notes. With no network it waits, and asks the name `api.github.com` every fifteen seconds until there is one. With mandatory updates on, it also reads a small file of the project's every five minutes.
-- **The project's SMARTYcraft service** (`smartycraft-api-bridge.hivens.dev`), for the news on the home screen.
+- **The project's SMARTYcraft service** (`smartycraft-api-bridge.hivens.dev`), for the news on the home screen, and at start and before a game to ask whether your SMARTYcraft session still stands.
+- **Mojang** (`launchercontent.mojang.com`), for the Minecraft news on the home screen. The request says nothing about you. Without the news widget on the home it is not made.
+- **The sources of your packs**, Modrinth or the project's mirror, for the news of the ten you played last: which versions they have.
 - **The project's mirror** (`smrt.hivens.dev`), at start, to update the mirror packs you installed, while automatic pack updates are on.
 
 What the launcher contacts because you did something:
@@ -46,6 +48,7 @@ What the launcher contacts because you did something:
 - **BellSoft**, to download the Java a game needs, and **Adoptium** on GitHub where BellSoft cannot be reached. On Android, GitHub for the Java and the graphics libraries made for the phone.
 - **The sites of pictures in a description**: a mod's or a pack's description shows the pictures its author embedded, from wherever they put them, and YouTube's image server for the preview of a video in it.
 - **The video sites you link to**, when you play a video or set one as a background by its address. The launcher fetches it with yt-dlp, which it downloads from GitHub the first time.
+- **The Minecraft servers in your packs' lists**, asked directly who is playing while their tiles are on screen, the way the game's own list asks them. No account goes with it.
 - **An RSS or Atom feed** you set in the settings.
 - **GitHub** for the pictures of the author and of the testers on the About page.
 
