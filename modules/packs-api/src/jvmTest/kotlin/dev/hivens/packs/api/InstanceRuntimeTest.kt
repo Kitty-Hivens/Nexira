@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InstanceRuntimeTest {
@@ -44,5 +45,12 @@ class InstanceRuntimeTest {
     fun `it is not born pinning a heap`() {
         assertEquals(InstanceRuntime.NO_PINNED_MEMORY, InstanceRuntime().memoryMb)
         assertFalse(InstanceRuntime().fixedMemory)
+    }
+
+    @Test
+    fun `it goes to no server until one is chosen, a record from before the choice included`() {
+        assertNull(json.decodeFromString(InstanceRuntime.serializer(), """{"memoryMb":0}""").server)
+        val chosen = InstanceRuntime(server = "play.example.org:25570")
+        assertEquals(chosen, json.decodeFromString(InstanceRuntime.serializer(), json.encodeToString(InstanceRuntime.serializer(), chosen)))
     }
 }

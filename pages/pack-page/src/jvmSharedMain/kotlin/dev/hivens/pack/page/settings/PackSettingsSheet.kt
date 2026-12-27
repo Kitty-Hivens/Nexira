@@ -254,8 +254,10 @@ fun PackSettingsSheet(
                 when (section) {
                     PackSettingsCategory.General ->
                         PackGeneralSection(shown, save)
-                    PackSettingsCategory.Runtime ->
+                    PackSettingsCategory.Runtime -> {
+                        PackServerSection(shown, save)
                         PackRuntimeSection(shown, instanceDir, save)
+                    }
                     PackSettingsCategory.Version ->
                         PackVersionSection(shown, operation, builds, save, onOpenVersions)
                     PackSettingsCategory.Content ->

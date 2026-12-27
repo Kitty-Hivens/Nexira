@@ -58,9 +58,9 @@ Three commands start a game, and all three are followed in `Launches`:
 
 | Command       | Where the game goes                                                                                  |
 |---------------|------------------------------------------------------------------------------------------------------|
-| `LaunchPack`  | Its menu.                                                                                            |
-| `LaunchInto`  | To the server or into the world the request names.                                                   |
-| `PlayOffline` | Its menu. The game has no token, so it joins no server that checks accounts.                         |
+| `LaunchPack`  | To the server of the pack, `InstanceRuntime.server`, with a token to join by. Its menu otherwise.    |
+| `LaunchInto`  | To the server or into the world the request names, whatever the pack has of its own.                 |
+| `PlayOffline` | Its menu. The game has no token, so it is not sent to a server that would only turn the player away. |
 
 ```kotlin
 val launchInto = rememberScopedCommand(PackKeys.LaunchInto)

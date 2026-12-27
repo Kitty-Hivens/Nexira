@@ -1157,11 +1157,20 @@ class LauncherControllerTest {
         assertTrue(asked.isEmpty())
     }
 
+    /** A pack's own server is for a session that server can check. A place somebody pressed is tried whatever the session is. */
     @Test
-    fun `a place named for a launch goes with it, one played offline too, and none is made up`() = runTest {
+    fun `a pack goes to its own server with a token to join by, and to a place named for the launch in any case`() = runTest {
+        val own = scBoundPackInstance().let { it.copy(runtime = it.runtime.copy(server = "play.example.org")) }
         val pressed = LaunchTarget.World("New World")
-        for (offline in listOf(false, true)) assertEquals(pressed, targetOf(scBoundPackInstance(), offline, pressed))
+
+        assertEquals(LaunchTarget.Server("play.example.org"), targetOf(own))
+        assertEquals(pressed, targetOf(own, target = pressed))
         assertNull(targetOf(scBoundPackInstance()))
+
+        assertNull(targetOf(own, offline = true), "a game with no token would only be turned away")
+        assertEquals(pressed, targetOf(own, offline = true, target = pressed))
+        accounts = { SessionAnswer.Failed("tester", SignInFailure.Unreachable, "connection reset") }
+        assertNull(targetOf(own), "nor is one that asked for a session and got none")
     }
 
     /** Where the launch of [pack] sends its game. */

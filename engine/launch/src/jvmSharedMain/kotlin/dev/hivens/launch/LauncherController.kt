@@ -682,7 +682,7 @@ class LauncherController(
      * It is played as the account the pack needs, asked for with [sessions]. With [offline], or in offline mode, that
      * account is not signed in and still has to be one that was: nobody plays offline without a confirmed sign-in.
      *
-     * The game goes to [target] once it is up, and opens in its menu where none is named.
+     * The game goes to [target], or with none named to the server the pack always goes to.
      *
      * @return false when a launch was already under way and this one was refused.
      */
@@ -844,6 +844,10 @@ class LauncherController(
             terms = opened.terms
         }
 
+        // A place named for this launch is tried whatever the session is, since a server at home may check no account. The
+        // pack's own is not, where without a token it would only turn the player away.
+        val goesTo = target ?: refreshedInstance.runtime.server?.takeIf { LauncherService.carriesSession(session) }?.let(LaunchTarget::Server)
+
         // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
         // the same Minecraft on another loader can need another one.
         attempt.setStage(PrepareStage.JVM, 0.7f)
@@ -890,7 +894,7 @@ class LauncherController(
                     },
                     displayName          = refreshedInstance.displayName,
                     onLog                = onLog,
-                    target               = target,
+                    target               = goesTo,
                 ))
             },
             onSpawned = { handle ->

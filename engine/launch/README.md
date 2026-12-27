@@ -45,6 +45,7 @@ A page that shows a pack's settings calls the same function, so it shows what th
 - **The arguments stand behind those of the loader**, and every loader hands them on to the game.
 - **The record of a domain (`_minecraft._tcp`) is asked for before `--server`**, since up to 1.16.5 the game does not ask. Where the system has no way to, on a phone say, the game goes to the address as it was typed.
 - **A version with no way there starts all the same** and opens in its menu, with a line in the console.
+- **The pack's own server is left out where the session has no token.** One that was named for the launch is tried in any case.
 
 ## A game that outlives the launcher
 

@@ -116,12 +116,13 @@ object PackKeys {
      * Starts the game of the pack with this id as the account it needs. Refused with
      * nobody signed in, and while the startup sign-in is still finding out who the
      * launcher is. A pack that is not installed fails out
-     * loud. Paired with [Launches].
+     * loud. Paired with [Launches]. The game goes to [InstanceRuntime.server] where its pack has one and the account can
+     * join by it, and opens in its menu otherwise.
      */
     val LaunchPack: CommandKey<String> = CommandKey(LAUNCH_PACK_ID)
 
     /**
-     * [LaunchPack] with a place for the game to go to, in place of its menu. A version that has no way there,
+     * [LaunchPack] with a place for the game to go to, whatever the pack has of its own. A version that has no way there,
      * see [LaunchTargets], opens in its menu, and so does one whose server did not let the player in: either way the
      * launch is an ordinary one.
      */
@@ -129,8 +130,8 @@ object PackKeys {
 
     /**
      * Starts the game of the pack with this id with no sign-in for it, as the account it needs. It plays alone this way
-     * and joins no server that checks accounts. The launch fails where nobody ever signed in with the provider of that
-     * account.
+     * and joins no server that checks accounts, so it is not sent to the pack's own. The launch fails where nobody ever
+     * signed in with the provider of that account.
      */
     val PlayOffline: CommandKey<String> = CommandKey(PLAY_OFFLINE_ID)
 

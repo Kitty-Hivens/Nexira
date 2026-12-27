@@ -3,9 +3,9 @@ package dev.hivens.packs.api
 import kotlinx.serialization.Serializable
 
 /**
- * What an instance says about the JVM it wants: which one, how much heap, which flags, and what
- * the game window opens as. What the instance does not set is the launch's to fill in from its own
- * defaults.
+ * What an instance says about the JVM it wants, which one, how much heap and which flags, what the game
+ * window opens as and where the game goes. What the instance does not set is the launch's to fill in from
+ * its own defaults.
  *
  * Every field defaults to what a fresh instance wants, so `InstanceRuntime()` is a valid starting state.
  * Optional content is not here: a record keeps that as a list of toggles on [PackInstance.optionalContent],
@@ -65,6 +65,11 @@ data class InstanceRuntime(
      * field. Such a record spells out `false` for both also where nobody touched them, so only a `true` counts.
      */
     val ownWindow: Boolean? = null,
+    /**
+     * The server this instance goes to whenever it is started with no other place named, by its address as the pack's list
+     * has it, see [LaunchTarget.Server]. Null opens the game in its menu.
+     */
+    val server: String? = null,
 ) {
     val setsMemory: Boolean get() = ownMemory ?: fixedMemory
     val setsWindow: Boolean get() = ownWindow ?: (fullScreen || windowSizeOverride)

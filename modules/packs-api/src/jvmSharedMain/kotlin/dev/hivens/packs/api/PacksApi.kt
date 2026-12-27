@@ -78,7 +78,8 @@ object PacksApi {
      * latest, which [latest] reads.
      * [SignInNeed] says who a pack needs the person signed in as, with any provider, in place of `PackAuthRequirement`,
      * which named two. [PackKeys.LaunchInto] starts a game right on a server or in a world, a [LaunchTarget],
-     * and [PackKeys.LaunchTargets] says which of them its version can be started into.
+     * [PackKeys.LaunchTargets] says which of them its version can be started into, and [InstanceRuntime.server] is the
+     * server a pack always goes to.
      */
     val VERSION: ApiVersion = ApiVersion(8, 0)
 }
