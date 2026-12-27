@@ -6,7 +6,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The worlds and the servers of a pack, drawn with the kit. Over the worlds API only: what reads them is another module.
+// The worlds and the servers of a pack, drawn with the kit over the worlds API, and started into by the packs API. What
+// reads them and what starts a game are other modules.
 kotlin {
     jvmToolchain(25)
 }
@@ -16,6 +17,7 @@ dependencies {
     api(project(":modules:worlds-api"))
     api(project(":kernel:widget-api"))
     implementation(project(":modules:i18n-api"))
+    implementation(project(":modules:packs-api"))
     implementation(project(":ui:nx-ui"))
     implementation(project(":ui:ui-layers"))
     implementation(libs.compose.foundation)

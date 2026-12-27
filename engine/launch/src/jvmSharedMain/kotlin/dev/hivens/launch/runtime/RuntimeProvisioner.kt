@@ -26,6 +26,7 @@ import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.runtime.loader.mergeLibraries
+import dev.hivens.packs.api.LaunchTargets
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
@@ -177,6 +178,12 @@ class RuntimeProvisioner(
             mojang = keptVersion(mcVersion)?.javaVersion?.majorVersion,
         )
     }
+
+    /** How [mcVersion] is told where to go as it starts. Asks the network for a version that was never read. */
+    suspend fun targetArguments(mcVersion: String): TargetArguments = withContext(Dispatchers.IO) { TargetArguments.of(loadOrFetchVersion(mcVersion)) }
+
+    /** What [mcVersion] can be started into, null where its file was not read before. Asks nothing of the network. */
+    suspend fun knownTargets(mcVersion: String): LaunchTargets? = withContext(Dispatchers.IO) { keptVersion(mcVersion)?.let { TargetArguments.of(it).targets } }
 
     /**
      * Ensures the full runtime for [mcVersion] + the given loader is present

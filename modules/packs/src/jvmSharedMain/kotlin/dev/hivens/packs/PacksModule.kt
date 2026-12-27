@@ -19,6 +19,7 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.module.ApiVersion
@@ -33,6 +34,7 @@ import dev.hivens.packs.notices.LookedAt
 import dev.hivens.packs.api.BuildDownload
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
@@ -46,6 +48,7 @@ import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.packs.launches.LaunchNotices
 import dev.hivens.packs.launches.PackLaunches
+import dev.hivens.packs.launches.packLaunchTargets
 import dev.hivens.packs.notices.PackNotices
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.packs.update.PackSettingsDomain
@@ -187,6 +190,12 @@ object PackKeysContribution : KeyContribution {
             )
         }
 
+        keys.source(PackKeys.LaunchTargets, sample = { emptyMap() }) { app ->
+            val runtimes = app.packs.get<RuntimeProvisioner>()
+            val targets = packLaunchTargets(app.packs.get<PackRepository>().observe(), runtimes::knownTargets)
+            flowSource(targets.stateIn(app.coroutineScope, SharingStarted.Eagerly, emptyMap()))
+        }
+
         keys.source(PackActivitySource.key, sample = { emptyList() }) { app ->
             val services = app.packs
             val covers = services.get<PackCovers>()
@@ -209,13 +218,8 @@ object PackKeysContribution : KeyContribution {
 
         // What is done to packs is the same whoever asks. Who the launcher is signed in as is
         // read at the press, and is nobody where no accounts module is brought in.
-        keys.command(PackKeys.LaunchPack) { app ->
-            val services = app.packs
-            val notices = services.get<LaunchNotices>()
-            val packs = services.get<PackRepository>()
-            val actions = services.get<PackActions>()
-            command { id -> launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices) }
-        }
+        keys.command(PackKeys.LaunchPack) { app -> launching(app.packs).let { launch -> command { id -> launch(id, null) } } }
+        keys.command(PackKeys.LaunchInto) { app -> launching(app.packs).let { launch -> command { request -> launch(request.packId, request.target) } } }
         keys.command(PackKeys.PlayOffline) { app ->
             val services = app.packs
             val packs = services.get<PackRepository>()
@@ -317,6 +321,14 @@ private val LevelContext.packs: LevelServices
         val _ = find(Running)
         return services
     }
+
+/** Starts a pack by its id over [services], to go to a place where one is named, as whoever is signed in at the press. */
+private fun launching(services: LevelServices): (String, LaunchTarget?) -> Unit {
+    val notices = services.get<LaunchNotices>()
+    val packs = services.get<PackRepository>()
+    val actions = services.get<PackActions>()
+    return { id, target -> launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices, target) }
+}
 
 /**
  * [flow] read through [transform], as a source that holds its first value at once

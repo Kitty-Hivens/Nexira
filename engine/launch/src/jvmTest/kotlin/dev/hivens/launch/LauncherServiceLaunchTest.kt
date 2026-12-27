@@ -11,6 +11,7 @@ import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.machine.SystemMemory
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.accounts.provider.api.GameAgent
 import dev.hivens.accounts.provider.api.GameTerms
@@ -26,8 +27,13 @@ import dev.hivens.launch.GameHost
 import dev.hivens.launch.PackPrepBlocked
 import dev.hivens.launch.PreparedRuntime
 import dev.hivens.launch.RuntimeRequest
+import dev.hivens.launch.api.loader.MojangArtifact
+import dev.hivens.launch.runtime.MojangAssetIndexRef
+import dev.hivens.launch.runtime.MojangDownloads
 import dev.hivens.launch.runtime.MojangFlags
+import dev.hivens.launch.runtime.MojangVersion
 import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.TargetArguments
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.services.LevelServices
 import io.mockk.coEvery
@@ -134,6 +140,13 @@ class LauncherServiceLaunchTest {
         loaderVersion = "14.23.5.2860",
     )
 
+    /** The version file of the packs here: one of a game that takes a server and no world. */
+    private val version = MojangVersion(
+        assetIndex = MojangAssetIndexRef("1.12", "x", url = "u"),
+        downloads = MojangDownloads(MojangArtifact(sha1 = "x")),
+        mainClass = RuntimeProvisioner.VANILLA_MAIN_CLASS,
+    )
+
     private val manifest = CachedManifestSnapshot(
         minecraftVersion = "1.12.2",
         loaderName = "forge",
@@ -167,6 +180,7 @@ class LauncherServiceLaunchTest {
         val provisioner = mockk<RuntimeProvisioner>()
         every { provisioner.loaders } returns LoaderRegistry(brought)
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
+        coEvery { provisioner.targetArguments("1.12.2") } returns TargetArguments.of(version)
         val agents = mockk<AgentExtractor>(relaxed = true)
         every { agents.ensureProfilerAgent() } returns null
         every { agents.ensure(any()) } returns unpacked
@@ -191,6 +205,7 @@ class LauncherServiceLaunchTest {
         adaptive: Boolean = false,
         terms: GameTerms = GameTerms(),
         token: String = this@LauncherServiceLaunchTest.token,
+        target: LaunchTarget? = null,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
@@ -201,6 +216,7 @@ class LauncherServiceLaunchTest {
         seal = seal,
         displayName = "Test pack",
         onLog = { line, _ -> said += line },
+        target = target,
     )
 
     // -- what the host is asked ------------------------------------------------
@@ -277,6 +293,18 @@ class LauncherServiceLaunchTest {
         val folder = clientRoot.resolve("resources")
         assertEquals("click", Files.readString(folder.resolve("sound3/random/click.ogg")))
         assertEquals(folder.toAbsolutePath().toString(), host.launches.single().gameArgs.let { it[it.indexOf("--assetsDir") + 1] })
+    }
+
+    @Test
+    fun `the game is sent to the place asked for, and starts all the same where its version has no way there`() = runTest {
+        suspend fun started(target: LaunchTarget?, said: MutableList<String> = mutableListOf()): List<String> =
+            FakeHost().also { service(it).launch(target = target, said = said) }.launches.single().gameArgs
+
+        val menu = started(null)
+        assertEquals(menu + listOf("--server", "10.0.0.7", "--port", "25570"), started(LaunchTarget.Server("10.0.0.7:25570")))
+        val said = mutableListOf<String>()
+        assertEquals(menu, started(LaunchTarget.World("New World"), said))
+        assertTrue(said.any { "New World" in it }, "the console names what was not done: $said")
     }
 
     /** The arguments are kept as text and outlive the Java they were written for, and one it does not have stops it at the door. */

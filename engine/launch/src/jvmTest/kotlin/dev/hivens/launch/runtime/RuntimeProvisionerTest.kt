@@ -14,6 +14,8 @@ import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.registryOf
 import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.packs.api.LaunchTarget
+import dev.hivens.packs.api.LaunchTargets
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -33,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RuntimeProvisionerTest {
@@ -102,6 +105,22 @@ class RuntimeProvisionerTest {
         assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1", declared = 17), "and the loader better than the author")
         assertEquals(8, provisioner(offline).knownJavaMajor("1.7.10", null, ""), "a version never read goes by its number")
         assertEquals(17, provisioner(offline).knownJavaMajor("1.17.1", null, ""), "what Mojang names 16 for runs on 17")
+    }
+
+    @Test
+    fun `what a version can be started into is known from the file on the disk alone, and its arguments once it was fetched`() = runTest {
+        var asked = 0
+        val file = """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"mainClass":"net.minecraft.client.main.Main"}"""
+        val client = HttpClient(MockEngine { request ->
+            asked++
+            respond(if (request.url.toString() == MANIFEST_URL) """{"versions":[{"id":"1.12.2","url":"https://example.invalid/1.12.2.json"}]}""" else file)
+        })
+
+        assertNull(provisioner(client).knownTargets("1.12.2"))
+        assertEquals(0, asked, "a tile on the screen asks nothing of the network")
+        assertEquals(listOf("--server", "10.0.0.7", "--port", "25565"), provisioner(client).targetArguments("1.12.2").to(LaunchTarget.Server("10.0.0.7")))
+        assertEquals(LaunchTargets(server = true), provisioner(client).knownTargets("1.12.2"))
+        assertEquals(2, asked)
     }
 
     // -- pure logic -----------------------------------------------------------

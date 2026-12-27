@@ -67,6 +67,8 @@ import dev.hivens.packs.PackOutcomes
 import dev.hivens.packs.PacksModule
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
+import dev.hivens.packs.api.LaunchIntoRequest
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launch.LaunchStates
@@ -272,6 +274,7 @@ class CoreKeysTest {
     /** What the launcher's controller and services were asked to do, by the commands. */
     private class RecordingActions : PackActions {
         val launched = CopyOnWriteArrayList<Pair<PackInstance, Boolean>>()
+        val targets = CopyOnWriteArrayList<LaunchTarget?>()
         val stopped = CopyOnWriteArrayList<String>()
         val installed = CopyOnWriteArrayList<SourceBuild>()
         val created = CopyOnWriteArrayList<CreatePackRequest>()
@@ -288,8 +291,9 @@ class CoreKeysTest {
         val reattached = CopyOnWriteArrayList<Pair<PackInstance, ReattachConfirmation>>()
         override val launchState = MutableStateFlow<LaunchState>(LaunchState.Idle)
         override val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
-        override fun launch(pack: PackInstance, offline: Boolean): Boolean {
+        override fun launch(pack: PackInstance, offline: Boolean, target: LaunchTarget?): Boolean {
             launched += pack to offline
+            targets += target
             return true
         }
         override fun stop(packId: String) {
@@ -910,6 +914,9 @@ class CoreKeysTest {
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
         launcher.fire(launcher.app, PackKeys.PlayOffline, pack.id)
         assertEquals(listOf(pack to false, pack to true), launcher.actions.launched.toList())
+
+        launcher.fire(launcher.app, PackKeys.LaunchInto, LaunchIntoRequest(pack.id, LaunchTarget.World("New World")))
+        assertEquals(listOf(null, null, LaunchTarget.World("New World")), launcher.actions.targets.toList())
     }
 
     // The launcher's own Play reads "signing in" and does nothing while the launcher

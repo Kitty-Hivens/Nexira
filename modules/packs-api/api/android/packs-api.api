@@ -557,6 +557,59 @@ public final class dev/hivens/packs/api/InstanceWork : java/lang/Enum {
 	public static fun values ()[Ldev/hivens/packs/api/InstanceWork;
 }
 
+public final class dev/hivens/packs/api/LaunchIntoRequest {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/LaunchTarget;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/packs/api/LaunchTarget;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/packs/api/LaunchTarget;)Ldev/hivens/packs/api/LaunchIntoRequest;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/LaunchIntoRequest;Ljava/lang/String;Ldev/hivens/packs/api/LaunchTarget;ILjava/lang/Object;)Ldev/hivens/packs/api/LaunchIntoRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getTarget ()Ldev/hivens/packs/api/LaunchTarget;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/LaunchTarget {
+}
+
+public final class dev/hivens/packs/api/LaunchTarget$Server : dev/hivens/packs/api/LaunchTarget {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/LaunchTarget$Server;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/LaunchTarget$Server;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/LaunchTarget$Server;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/LaunchTarget$World : dev/hivens/packs/api/LaunchTarget {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/packs/api/LaunchTarget$World;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/LaunchTarget$World;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/packs/api/LaunchTarget$World;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFolder ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/LaunchTargets {
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/hivens/packs/api/LaunchTargets;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/LaunchTargets;ZZILjava/lang/Object;)Ldev/hivens/packs/api/LaunchTargets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getServer ()Z
+	public final fun getWorld ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class dev/hivens/packs/api/OperationStatus {
 }
 
@@ -863,7 +916,9 @@ public final class dev/hivens/packs/api/PackKeys {
 	public static final field INSTALL_PACK_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/packs/api/PackKeys;
 	public static final field LAUNCHES_ID Ljava/lang/String;
+	public static final field LAUNCH_INTO_ID Ljava/lang/String;
 	public static final field LAUNCH_PACK_ID Ljava/lang/String;
+	public static final field LAUNCH_TARGETS_ID Ljava/lang/String;
 	public static final field LIBRARY_ID Ljava/lang/String;
 	public static final field LOOK_AT_BUILDS_ID Ljava/lang/String;
 	public static final field MEASURE_PACK_ID Ljava/lang/String;
@@ -895,7 +950,9 @@ public final class dev/hivens/packs/api/PackKeys {
 	public final fun getImportPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getInstallPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getInstalls ()Ldev/hivens/scope/SourceKey;
+	public final fun getLaunchInto ()Ldev/hivens/scope/CommandKey;
 	public final fun getLaunchPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getLaunchTargets ()Ldev/hivens/scope/SourceKey;
 	public final fun getLaunches ()Ldev/hivens/scope/SourceKey;
 	public final fun getLibrary ()Ldev/hivens/scope/SourceKey;
 	public final fun getLookAtBuilds ()Ldev/hivens/scope/CommandKey;

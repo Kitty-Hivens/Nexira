@@ -26,9 +26,11 @@ object PackKeys {
     const val WORK_ID: String = "packs.work"
     const val SIZES_ID: String = "packs.sizes"
     const val ABILITIES_ID: String = "packs.abilities"
+    const val LAUNCH_TARGETS_ID: String = "packs.launch.targets"
     const val SETTINGS_ID: String = "packs.settings"
 
     const val LAUNCH_PACK_ID: String = "pack.launch"
+    const val LAUNCH_INTO_ID: String = "pack.launch.into"
     const val PLAY_OFFLINE_ID: String = "pack.play.offline"
     const val STOP_PACK_ID: String = "pack.stop"
     const val INSTALL_PACK_ID: String = "pack.install"
@@ -58,7 +60,7 @@ object PackKeys {
     /**
      * Every pack with a launch in flight and where it stands, by pack id. A launch
      * that failed stays as [PackLaunch.Failed] until that pack is launched again.
-     * Moved by [LaunchPack] and [StopPack].
+     * Moved by [LaunchPack], [LaunchInto] and [StopPack].
      */
     val Launches: SourceKey<Map<String, PackLaunch>> = SourceKey(LAUNCHES_ID)
 
@@ -100,6 +102,13 @@ object PackKeys {
     /** What the sources of each pack let be done to it now, by pack id. Follows the sources as they come and go. */
     val Abilities: SourceKey<Map<String, PackAbilities>> = SourceKey(ABILITIES_ID)
 
+    /**
+     * What the game of each pack can be started into with [LaunchInto], by pack id, as the file Mojang publishes for its
+     * version has it. Follows the packs. A pack whose file is not on the disk yet has a server alone, which all but the
+     * oldest versions take.
+     */
+    val LaunchTargets: SourceKey<Map<String, LaunchTargets>> = SourceKey(LAUNCH_TARGETS_ID)
+
     /** What the person chose about packs updating by themselves. Changed through [UpdateSettings]. */
     val Settings: SourceKey<PackUpdateSettings> = SourceKey(SETTINGS_ID)
 
@@ -110,6 +119,13 @@ object PackKeys {
      * loud. Paired with [Launches].
      */
     val LaunchPack: CommandKey<String> = CommandKey(LAUNCH_PACK_ID)
+
+    /**
+     * [LaunchPack] with a place for the game to go to, in place of its menu. A version that has no way there,
+     * see [LaunchTargets], opens in its menu, and so does one whose server did not let the player in: either way the
+     * launch is an ordinary one.
+     */
+    val LaunchInto: CommandKey<LaunchIntoRequest> = CommandKey(LAUNCH_INTO_ID)
 
     /**
      * Starts the game of the pack with this id with no sign-in for it, as the account it needs. It plays alone this way

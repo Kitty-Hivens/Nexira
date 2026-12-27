@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
@@ -19,7 +20,10 @@ import dev.hivens.news.api.NewsOrder
 import dev.hivens.news.api.NewsRequest
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.ui.kit.NameCover
+import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.packs.api.LaunchIntoRequest
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
@@ -47,7 +51,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Base64
 
-/** The worlds and the servers of the pack on stage. Not there for a pack with neither. */
+/**
+ * The worlds and the servers of the pack on stage. Not there for a pack with neither. A press starts the pack right there,
+ * and opens its page where its version of the game cannot be started into the place.
+ */
 @Widget(id = "home.places", enter = "rise", displayName = "widget.home.places", minWidth = 320, minHeight = 160, maxHeight = AS_TALL_AS_IT_IS, needs = ["nav.show", "packs.library", HomeKeys.PICKED_ID, WorldsKeys.PACKS_ID, WorldsKeys.READ_ID])
 @Composable
 fun HomePlaces(instance: WidgetInstance) {
@@ -61,9 +68,15 @@ fun HomePlaces(instance: WidgetInstance) {
     val servers = (held.servers as? Shelf.Read)?.items.orEmpty()
     if (worlds.isEmpty() && servers.isEmpty()) return
     val open = { show(PackPage.show(pack.id)) }
+    val control = rememberLaunchControl(pack, rememberScopedSource(AccountKeys.Session).valueOrNull())
+    val launch = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(pack.id)
+    val launchInto = rememberScopedCommand(PackKeys.LaunchInto)
+    val into = rememberScopedSource(PackKeys.LaunchTargets).valueOrNull()?.get(pack.id)
+    fun start(target: LaunchTarget, possible: Boolean): CardStart? =
+        if (possible && launchInto != null) cardStart(control, launch, s) { launchInto(LaunchIntoRequest(pack.id, target)) } else null
     Band(s.text("homePlacesTitle"), worlds.size + servers.size, first = pack.id) { whole ->
         items(worlds, key = { "world:${it.folder}" }) { world ->
-            TwoToneCard(world.name, whole, open, picture = {
+            TwoToneCard(world.name, whole, open, start = start(LaunchTarget.World(world.folder), into?.world == true), picture = {
                 val icon = world.icon
                 if (icon == null) Symbol(NxIcon.Public, contentDescription = null, tint = NxInk.quiet, size = 30.dp) else AsyncImage(File(icon), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }) {
@@ -73,7 +86,7 @@ fun HomePlaces(instance: WidgetInstance) {
         }
         items(servers) { server ->
             val icon = remember(server.icon) { server.icon?.let { runCatching { Base64.getMimeDecoder().decode(it) }.getOrNull() } }
-            TwoToneCard(server.name, whole, open, picture = {
+            TwoToneCard(server.name, whole, open, start = start(LaunchTarget.Server(server.address), into?.server == true && server.address.isNotBlank()), picture = {
                 if (icon == null) Symbol(NxIcon.Computer, contentDescription = null, tint = NxInk.quiet, size = 30.dp) else AsyncImage(icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }) { Quiet(server.address) }
         }

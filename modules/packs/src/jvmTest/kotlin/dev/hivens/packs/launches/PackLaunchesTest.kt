@@ -12,6 +12,7 @@ import dev.hivens.launch.PrepareStage
 import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.Severity
 import dev.hivens.packs.PackActions
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -89,6 +90,20 @@ class PackLaunchesTest {
         launchPack("a", LaunchIdentity.Nobody, packs, actions, notices)
         assertEquals(listOf(signIn), board.posted.single().actions.map { it.call })
         assertEquals(s.text("notifReasonNobody"), board.posted.single().body)
+    }
+
+    @Test
+    fun `a place asked for goes with the launch, and with nobody signed in nothing starts there either`() = test {
+        val pack = pack("a")
+        val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(pack)) }
+        val launched = mutableListOf<LaunchTarget?>()
+        val actions = mockk<PackActions>().also { every { it.launch(pack, false, captureNullable(launched)) } returns true }
+        val server = LaunchTarget.Server("play.example.org")
+
+        launchPack("a", LaunchIdentity.Nobody, packs, actions, notices, server)
+        assertEquals(listOf(signIn), board.posted.single().actions.map { it.call })
+        for (target in listOf(server, null)) launchPack("a", LaunchIdentity.SignedIn(SessionData(playerName = "Alex")), packs, actions, notices, target)
+        assertEquals(listOf<LaunchTarget?>(server, null), launched)
     }
 
     @Test
@@ -206,7 +221,7 @@ class PackLaunchesTest {
     fun `a pack that is not installed is said at each press and taken back once it launches`() = test {
         val installed = MutableStateFlow(emptyList<PackInstance>())
         val packs = mockk<PackRepository>().also { every { it.observe() } returns installed }
-        val actions = mockk<PackActions>().also { every { it.launch(any(), any()) } returns true }
+        val actions = mockk<PackActions>().also { every { it.launch(any(), any(), any()) } returns true }
         val identity = LaunchIdentity.SignedIn(SessionData(playerName = "Alex"))
         fun press() = launchPack("a", identity, packs, actions, notices)
 

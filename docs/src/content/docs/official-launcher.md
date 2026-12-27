@@ -46,7 +46,6 @@ Nexira has these and the official launcher does not:
 
 The official launcher has these and Nexira does not:
 
-- it takes you straight onto the chosen server when the game has started
 - on 1.12.2 servers it can send your character back to the spawn
 - it knows five crashes of its clients by a line of the report and offers a button for each, which switches resource packs off, changes a setting or opens the page of a driver
 - it sends a crash report to the project's administrator when you press for it

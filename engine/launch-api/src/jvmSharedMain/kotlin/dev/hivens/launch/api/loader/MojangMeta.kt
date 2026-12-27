@@ -142,7 +142,7 @@ private val X64_ARCHES = setOf("x64", "x86_64", "amd64")
  * `dev.hivens.machine.Platform.mojang` value). `${...}` placeholders are PRESERVED: whoever builds the command
  * substitutes them once the final paths are known. A bare string passes through; a conditional object contributes
  * its value only when its rules allow. Feature-gated entries (demo, custom resolution, quick-play) are dropped,
- * since no optional feature is enabled here and their rules can never apply.
+ * since a feature is no part of a version. The launch reads the ones it starts a game with by the feature itself.
  */
 fun flattenArguments(elements: List<JsonElement>, mojangOs: String): List<String> {
     val out = ArrayList<String>()

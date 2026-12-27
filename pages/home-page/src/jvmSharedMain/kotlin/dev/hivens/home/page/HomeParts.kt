@@ -47,6 +47,7 @@ import dev.hivens.pack.ui.kit.StageEdge
 import dev.hivens.pack.ui.kit.stageEdge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
+import dev.hivens.ui.nx.NxPlayMark
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
@@ -106,20 +107,36 @@ internal fun Band(title: String, count: Int? = null, first: Any? = null, gap: Dp
     }
 }
 
-/** A card in two tones: who it is about on the darker one, and what is said of it on the lighter one under it. At most [whole] wide. */
+/**
+ * A card in two tones: who it is about on the darker one, and what is said of it on the lighter one under it. At most
+ * [whole] wide. One with a [start] is pressed for that, and has the sign of it.
+ */
 @Composable
-internal fun TwoToneCard(name: String, whole: Dp, onClick: () -> Unit, picture: @Composable BoxScope.() -> Unit, said: @Composable RowScope.() -> Unit) {
+internal fun TwoToneCard(
+    name: String,
+    whole: Dp,
+    onClick: () -> Unit,
+    start: CardStart? = null,
+    picture: @Composable BoxScope.() -> Unit,
+    said: @Composable RowScope.() -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val up = if (hovered) 0.05f else 0f
-    Column(Modifier.width(minOf(380.dp, whole)).clip(NxShapes.card).hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
+    val pressed = if (start == null) onClick else start.onClick
+    val lit = hovered && pressed != null
+    val up = if (lit) 0.05f else 0f
+    Column(
+        Modifier.width(minOf(380.dp, whole)).clip(NxShapes.card).hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, enabled = pressed != null, onClickLabel = start?.label) { pressed?.invoke() },
+    ) {
         Row(
             Modifier.fillMaxWidth().height(88.dp).background(NxColor.wash(NxInk.main, 0.09f + up)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(Modifier.size(60.dp).clip(NxShapes.mark).background(NxColor.wash(NxInk.main, 0.16f)), contentAlignment = Alignment.Center, content = picture)
-            NxText(name, fontFamily = familyForText(name), fontSize = 20.sp, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NxText(name, Modifier.weight(1f), fontFamily = familyForText(name), fontSize = 20.sp, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (start != null) NxPlayMark(start.mark, lit, start.label)
         }
         Row(
             Modifier.fillMaxWidth().height(46.dp).background(NxColor.wash(NxInk.main, 0.15f + up)).padding(horizontal = 14.dp),

@@ -11,6 +11,7 @@ import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.GameProcess
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
@@ -1154,6 +1155,26 @@ class LauncherControllerTest {
         assertEquals("", session?.accessToken)
         assertEquals(true, session?.offline)
         assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun `a place named for a launch goes with it, one played offline too, and none is made up`() = runTest {
+        val pressed = LaunchTarget.World("New World")
+        for (offline in listOf(false, true)) assertEquals(pressed, targetOf(scBoundPackInstance(), offline, pressed))
+        assertNull(targetOf(scBoundPackInstance()))
+    }
+
+    /** Where the launch of [pack] sends its game. */
+    private suspend fun TestScope.targetOf(pack: PackInstance, offline: Boolean = false, target: LaunchTarget? = null): LaunchTarget? {
+        every { settingsService.getSettings() } returns SettingsData()
+        coJustRun { packRepository.put(any()) }
+        val targets = mutableListOf<LaunchTarget?>()
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), captureNullable(targets))
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
+        newController(this).launchPackInstance(pack, offline, target)
+        advanceUntilIdle()
+        return targets.single()
     }
 
     private suspend fun TestScope.refusalOf(need: SignInNeed?, offlineMode: Boolean, askedOffline: Boolean = false): LaunchError? {

@@ -66,6 +66,8 @@ kotlin {
                 implementation(project(":artifacts:machine"))
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":artifacts:redaction"))
+                // Where a server stands that an older game is told to go to.
+                implementation(project(":artifacts:server-address"))
                 // A launch bound to a server mints its session right before the spawn, so it asks the sign-in.
                 implementation(project(":modules:account-sessions-api"))
 

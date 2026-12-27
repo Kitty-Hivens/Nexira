@@ -5,6 +5,7 @@ import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
@@ -27,6 +28,8 @@ import dev.hivens.launch.runtime.hasLwjglNatives
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -66,7 +69,8 @@ class LauncherService(
         boundLaunch: Boolean,
         seal: (suspend () -> Boolean)?,
         displayName: String,
-        onLog: (String, LauncherLogType) -> Unit
+        onLog: (String, LauncherLogType) -> Unit,
+        target: LaunchTarget?,
     ): SpawnResult = try {
         val mcVersion = manifest.minecraftVersion
 
@@ -153,6 +157,8 @@ class LauncherService(
         // crash that names the mod only in its report, if at all.
         warnAboutDependencies(clientRootPath, manifest.loaderName, mcVersion, onLog)
 
+        val targetArgs = target?.let { argumentsTo(it, mcVersion, onLog) }.orEmpty()
+
         // 4b. The loader's loading screen, set for this launch and put back when the game
         // exits. A config that could not be written leaves the screen as the pack
         // had it, which is a risk to this launch on Wayland but no reason to
@@ -202,6 +208,7 @@ class LauncherService(
             fullScreen = runtime.fullScreen,
             earlyLoadingScreen = earlyScreen,
             logArgs = gameLogs.argsFor(resolved.libraries),
+            targetArgs = targetArgs,
         ) } catch (e: Throwable) {
             restoreScreen()
             throw e
@@ -245,6 +252,19 @@ class LauncherService(
      */
     private fun mojangArgs(resolved: ResolvedRuntime, runtime: InstanceRuntime, javaMajor: Int?): List<String> =
         resolved.mojangFlags?.takeIf { it.javaMajor == javaMajor && runtime.javaPath.isNullOrBlank() }?.args.orEmpty()
+
+    /** What sends the game to [target] once it is up. Nothing, said in the log, where it has no way there. */
+    private suspend fun argumentsTo(target: LaunchTarget, mcVersion: String, onLog: (String, LauncherLogType) -> Unit): List<String> {
+        val args = runtimeProvisioner.targetArguments(mcVersion).let { withContext(Dispatchers.IO) { it.to(target) } }
+        if (args.isEmpty()) {
+            val where = when (target) {
+                is LaunchTarget.Server -> "the server ${target.address}"
+                is LaunchTarget.World -> "the world ${target.folder}"
+            }
+            onLog("The game opens in its menu: Minecraft $mcVersion cannot be started into $where", LauncherLogType.WARN)
+        }
+        return args
+    }
 
     /**
      * One warning line per requirement a mod in `mods/` has that nothing enabled

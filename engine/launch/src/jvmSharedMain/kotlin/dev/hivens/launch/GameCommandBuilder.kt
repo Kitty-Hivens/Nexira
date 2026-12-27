@@ -202,6 +202,8 @@ class GameCommandBuilder {
         earlyLoadingScreen: Boolean? = null,
         // What GameLogConfig answered for this runtime.
         logArgs: List<String> = emptyList(),
+        // What TargetArguments answered for the place this launch goes to.
+        targetArgs: List<String> = emptyList(),
     ): GameLaunch {
         val args = ArrayList<String>()
 
@@ -264,6 +266,7 @@ class GameCommandBuilder {
         }
         addWindowArgs(game, windowWidth, windowHeight, fullScreen)
         game.addAll(runtime.gameArgs)
+        game.addAll(targetArgs)
 
         return GameLaunch(jvmArgs, runtime.mainClass, game, runtime.start.splash)
     }

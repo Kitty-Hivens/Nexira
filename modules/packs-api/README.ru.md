@@ -33,6 +33,7 @@ packs.forEach { pack -> PackCard(pack, onPlay = { launch?.invoke(pack.id) }) }
 | `Work`             | Чем каждая сборка занята сейчас, кто бы это ни начал. Свободной сборки здесь нет.          |
 | `Sizes`            | Сколько байт занимает сборка на диске, после того как спросил `MeasurePack`.               |
 | `Abilities`        | Что источники сборки дают с ней сделать: починить, вернуть, отцепить с возвратом.          |
+| `LaunchTargets`    | Куда игру каждой сборки можно запустить сразу: на сервер, в мир. См. `LaunchInto`.         |
 | `Settings`         | Что человек выбрал про автоматическое обновление сборок, `PackUpdateSettings`.             |
 
 Команды сами ничего не отвечают. Что из команды вышло, читается из ключа, который назван в таблице.
@@ -52,6 +53,24 @@ val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
 create?.invoke(CreatePackRequest(key, name, gameVersion = "1.20.1", loader = "fabric"))
 when (val at = installs[key]?.status) { /* идёт, готово, ошибка, отменено */ }
 ```
+
+Игру запускают три команды, и за каждой следят в `Launches`:
+
+| Команда       | Куда попадает игра                                                                     |
+|---------------|----------------------------------------------------------------------------------------|
+| `LaunchPack`  | В меню.                                                                                |
+| `LaunchInto`  | На сервер или в мир из запроса.                                                        |
+| `PlayOffline` | В меню. Токена у игры нет, и сервер, который проверяет аккаунты, игрока бы не впустил. |
+
+```kotlin
+val launchInto = rememberScopedCommand(PackKeys.LaunchInto)
+val into = rememberScopedSource(PackKeys.LaunchTargets).valueOrNull()?.get(packId)
+
+if (into?.world == true) launchInto?.invoke(LaunchIntoRequest(packId, LaunchTarget.World("New World")))   // папка в saves
+if (into?.server == true) launchInto?.invoke(LaunchIntoRequest(packId, LaunchTarget.Server(address)))     // как в списке сборки
+```
+
+Если сервер не ответил или не впустил, игрок остаётся в меню игры, а запуск считается обычным.
 
 Остальные команды работают с готовой сборкой, и за ними следят в `Operations`:
 

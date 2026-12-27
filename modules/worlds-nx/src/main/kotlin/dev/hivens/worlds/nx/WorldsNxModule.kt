@@ -10,6 +10,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.widget.api.widgetsOf
@@ -29,8 +30,10 @@ object WorldsNxModule : CompiledModule {
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 
-    // The words by the language module, and the axes of the look the kit reads. It draws without any of them.
+    // The packs, whose game a tile starts, the words by the language module, and the axes of the look the kit reads. It
+    // draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        PacksApi.ID to PacksApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

@@ -33,6 +33,7 @@ packs.forEach { pack -> PackCard(pack, onPlay = { launch?.invoke(pack.id) }) }
 | `Work`             | What holds each pack now, whoever started it. A free pack is absent.                                |
 | `Sizes`            | What each pack takes on the disk, in bytes, once `MeasurePack` has asked.                           |
 | `Abilities`        | What the sources of each pack let be done to it: a repair, a reattach, a detach that can be undone. |
+| `LaunchTargets`    | What the game of each pack can be started into: a server, a world. See `LaunchInto`.                |
 | `Settings`         | What the person chose about packs updating by themselves, `PackUpdateSettings`.                     |
 
 Commands give no answer of their own. What came of one is read from the source the table names.
@@ -52,6 +53,24 @@ val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
 create?.invoke(CreatePackRequest(key, name, gameVersion = "1.20.1", loader = "fabric"))
 when (val at = installs[key]?.status) { /* running, succeeded, failed, cancelled */ }
 ```
+
+Three commands start a game, and all three are followed in `Launches`:
+
+| Command       | Where the game goes                                                                                  |
+|---------------|------------------------------------------------------------------------------------------------------|
+| `LaunchPack`  | Its menu.                                                                                            |
+| `LaunchInto`  | To the server or into the world the request names.                                                   |
+| `PlayOffline` | Its menu. The game has no token, so it joins no server that checks accounts.                         |
+
+```kotlin
+val launchInto = rememberScopedCommand(PackKeys.LaunchInto)
+val into = rememberScopedSource(PackKeys.LaunchTargets).valueOrNull()?.get(packId)
+
+if (into?.world == true) launchInto?.invoke(LaunchIntoRequest(packId, LaunchTarget.World("New World")))   // the folder under saves
+if (into?.server == true) launchInto?.invoke(LaunchIntoRequest(packId, LaunchTarget.Server(address)))     // as the pack's list has it
+```
+
+A server that did not answer or did not let the player in leaves the player in the menu of the game, and the launch is an ordinary one.
 
 The rest act on a pack that is there, and are followed in `Operations`:
 

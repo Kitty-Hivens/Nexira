@@ -11,6 +11,7 @@ import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.packs.launches.LaunchNotices
 import dev.hivens.packs.api.CreatePackRequest
 import dev.hivens.packs.api.ImportPackRequest
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackArchive
 import dev.hivens.packs.api.PackOperationKind
@@ -56,8 +57,11 @@ interface PackActions {
     /** Every install there is, running or finished and not yet dismissed, by its key. */
     val installs: StateFlow<Map<String, InstallSnapshot>>
 
-    /** Starts [pack]'s game, with no sign-in for it where [offline]. False when the launcher refused, another launch being under way. */
-    fun launch(pack: PackInstance, offline: Boolean = false): Boolean
+    /**
+     * Starts [pack]'s game, with no sign-in for it where [offline], to go to [target] once it is up. False when the launcher
+     * refused, another launch being under way.
+     */
+    fun launch(pack: PackInstance, offline: Boolean = false, target: LaunchTarget? = null): Boolean
 
     /** Asks the game of the pack [packId] to end. */
     fun stop(packId: String)
@@ -133,8 +137,8 @@ class LauncherPackActions(
 
     override val installs: StateFlow<Map<String, InstallSnapshot>> get() = installService.installs
 
-    override fun launch(pack: PackInstance, offline: Boolean): Boolean {
-        val started = controller.launchPackInstance(pack, offline)
+    override fun launch(pack: PackInstance, offline: Boolean, target: LaunchTarget?): Boolean {
+        val started = controller.launchPackInstance(pack, offline, target)
         if (started) launched(pack)
         return started
     }
@@ -287,7 +291,7 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
     }
 
 /**
- * Starts the game of the pack [packId]. With nobody signed in nothing starts, and a
+ * Starts the game of the pack [packId], to go to [target] where one is named. With nobody signed in nothing starts, and a
  * notice leads to the sign-in. Where no accounts module is brought in, nobody is ever
  * signed in. A pack that is not installed fails the way any launch does: logged and
  * told to the person.
@@ -300,7 +304,14 @@ fun PackOperationService.startReattach(pack: PackInstance, instances: PackInstan
  *
  * A launch that starts takes back the notice that this pack was not installed.
  */
-internal fun launchPack(packId: String, identity: LaunchIdentity, packs: PackRepository, actions: PackActions, notices: LaunchNotices) {
+internal fun launchPack(
+    packId: String,
+    identity: LaunchIdentity,
+    packs: PackRepository,
+    actions: PackActions,
+    notices: LaunchNotices,
+    target: LaunchTarget? = null,
+) {
     val pack = packs.observe().value.firstOrNull { it.id == packId }
     if (pack == null) {
         log.error("Asked to launch pack {}, which is not installed", packId)
@@ -308,7 +319,7 @@ internal fun launchPack(packId: String, identity: LaunchIdentity, packs: PackRep
         return
     }
     when (identity) {
-        is LaunchIdentity.SignedIn -> if (actions.launch(pack)) notices.found(packId)
+        is LaunchIdentity.SignedIn -> if (actions.launch(pack, target = target)) notices.found(packId)
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
         LaunchIdentity.Nobody -> notices.nobody(pack)
     }

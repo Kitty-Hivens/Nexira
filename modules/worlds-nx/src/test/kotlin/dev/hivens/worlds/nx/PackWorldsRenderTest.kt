@@ -5,8 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.api.LocalTranslator
+import dev.hivens.packs.api.LaunchTarget
+import dev.hivens.packs.api.LaunchTargets
 import dev.hivens.themes.Themes
 import dev.hivens.toolkit.compose.TestScene
 import dev.hivens.ui.theme.NxColor
@@ -22,6 +30,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.junit.jupiter.api.Tag
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -29,18 +38,29 @@ import kotlin.test.assertTrue
 @Tag("integration")
 class PackWorldsRenderTest {
 
-    private fun render(name: String, dark: Boolean, pack: PackWorlds, width: Int = 1500, statuses: Map<String, ServerStatus> = emptyMap()): Bitmap {
-        val scene = TestScene(width = width, height = 460, density = Density(1f)) {
+    private fun scene(dark: Boolean, pack: PackWorlds, width: Int = 1500, statuses: Map<String, ServerStatus> = emptyMap(), play: PackPlay? = null) =
+        TestScene(width = width, height = 460, density = Density(1f)) {
             NxThemed(Themes.default, dark = dark) {
                 CompositionLocalProvider(LocalTranslator provides translator("ru")) {
-                    Box(Modifier.fillMaxSize().background(NxColor.page)) { PackWorldsView(pack, statuses) {} }
+                    Box(Modifier.fillMaxSize().background(NxColor.page)) { PackWorldsView(pack, statuses, play = play) {} }
                 }
             }
         }
-        val image = scene.render()
-        scene.close()
+
+    private fun render(
+        name: String,
+        dark: Boolean,
+        pack: PackWorlds,
+        width: Int = 1500,
+        statuses: Map<String, ServerStatus> = emptyMap(),
+        play: PackPlay? = null,
+        over: Offset? = null,
+    ): Bitmap = scene(dark, pack, width, statuses, play).use { scene ->
+        over?.let { scene.sendPointerEvent(PointerEventType.Move, it) }
+        repeat(20) { scene.render(it * FRAME).close() }
+        val image = scene.render(20 * FRAME)
         File("build/render").apply { mkdirs() }.resolve("worlds-$name-${if (dark) "dark" else "light"}.png").writeBytes(checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).bytes)
-        return Bitmap.makeFromImage(image)
+        Bitmap.makeFromImage(image)
     }
 
     /** How many colours the band of the first row holds right of [from], which is one where nothing is drawn. */
@@ -75,10 +95,66 @@ class PackWorldsRenderTest {
         render("statuses-narrow", true, PackWorlds(Shelf.Read(emptyList()), servers), width = 380, statuses = statuses)
     }
 
+    private val servers = Shelf.Read(listOf(Server("Mine", "play.example.org"), Server("10.0.0.1", "10.0.0.1", direct = true)))
+
+    private fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
+
+    /** The middle of each tile that takes a press, with the label it is read by. */
+    private fun TestScene.pressed(): List<Pair<String?, Offset>> = semantics { owners ->
+        owners.flatMap { it.rootSemanticsNode.all() }
+            .filter { SemanticsProperties.Disabled !in it.config }
+            .mapNotNull { node -> node.config.getOrNull(SemanticsActions.OnClick)?.let { it.label to node.boundsInRoot.center } }
+    }
+
+    @Test
+    fun `a press on a tile starts into its place, and a tile that starts nothing takes none`() {
+        val asked = mutableListOf<LaunchTarget>()
+        fun pressAll(into: LaunchTargets, press: Press) = scene(true, PackWorlds(worlds, servers), play = PackPlay(into, press, asked::add)).use { scene ->
+            repeat(3) { scene.render(it * FRAME).close() }
+            val tiles = scene.pressed()
+            assertTrue(tiles.all { it.first == words("ru").text("worldsPlay") }, "$tiles")
+            tiles.forEach { scene.click(it.second) }
+        }
+
+        pressAll(LaunchTargets(server = true, world = true), Press.Starts)
+        val mine = LaunchTarget.Server("play.example.org")
+        assertEquals(listOf(LaunchTarget.World("a"), mine, LaunchTarget.Server("10.0.0.1")), asked, "a damaged world is not started into")
+        asked.clear()
+        pressAll(LaunchTargets(server = true), Press.Starts)
+        assertEquals(listOf<LaunchTarget>(mine, LaunchTarget.Server("10.0.0.1")), asked)
+        asked.clear()
+        for (press in Press.entries - Press.Starts) pressAll(LaunchTargets(server = true, world = true), press)
+        assertEquals(emptyList(), asked, "nothing starts while something is in the way")
+    }
+
+    @Test
+    fun `a tile has the sign of what a press comes to, lit under the pointer, and none where it starts nothing`() {
+        val all = LaunchTargets(server = true, world = true)
+        val pack = PackWorlds(worlds, servers)
+        /** The colours of the corner of the first tile's picture where the sign stands. */
+        fun sign(name: String, dark: Boolean, play: PackPlay?, over: Offset? = null): Set<Int> = render("play-$name", dark, pack, play = play, over = over)
+            .let { shot -> buildSet { for (y in 116 until 136) for (x in 80 until 100) add(shot.getColor(x, y)) } }
+
+        for (dark in listOf(true, false)) {
+            val bare = sign("none", dark, null)
+            assertEquals(1, bare.size, "nothing is on the picture")
+            val signs = Press.entries.associateWith { sign(it.name, dark, PackPlay(all, it) {}) }
+            assertTrue(signs.values.all { it.size > 1 }, "$signs")
+            assertNotEquals(signs[Press.Starts], sign("lit", dark, PackPlay(all, Press.Starts) {}, over = Offset(300f, 110f)))
+            assertNotEquals(signs[Press.Starts], signs[Press.Runs])
+            assertEquals(bare, sign("no-world", dark, PackPlay(LaunchTargets(server = true), Press.Starts) {}), "the version has no way into a world")
+        }
+        render("play-narrow", true, pack, width = 380, play = PackPlay(all, Press.Starts) {}, statuses = mapOf("play.example.org" to ServerStatus.Online(4, 20, listOf("Steve"), 40)))
+    }
+
     @Test
     fun `one column still says what happened`() {
         val failed = render("narrow-unreadable", true, PackWorlds(Shelf.Unreadable, Shelf.Unread), width = 380)
         val waiting = render("narrow-unread", true, PackWorlds(), width = 380)
         assertNotEquals(waiting.colours(from = 0), failed.colours(from = 0))
+    }
+
+    private companion object {
+        const val FRAME = 16_000_000L
     }
 }

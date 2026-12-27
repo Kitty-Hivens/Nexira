@@ -1,6 +1,9 @@
 package dev.hivens.worlds.nx
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,7 +59,9 @@ import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxPlayMark
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
@@ -90,7 +95,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /**
  * The worlds and the servers of one pack. It reads them again each time it is opened, and asks the servers whose tiles
  * are in view who plays on them, while the person is in the window. One joined by its address and never added to the list
- * is not asked, as the game does not ask it.
+ * is not asked, as the game does not ask it. A press on a tile starts the pack right there.
  */
 @Widget(
     id = "worlds.pack",
@@ -122,11 +127,17 @@ fun PackWorldsWidget(instance: WidgetInstance) {
             ask(emptyList())
         }
     }
-    PackWorldsView(held, statuses, grid, onRetry = { read(pack) })
+    PackWorldsView(held, statuses, grid, rememberPackPlay(pack), onRetry = { read(pack) })
 }
 
 @Composable
-internal fun PackWorldsView(pack: PackWorlds, statuses: Map<String, ServerStatus> = emptyMap(), grid: LazyGridState = rememberLazyGridState(), onRetry: () -> Unit) {
+internal fun PackWorldsView(
+    pack: PackWorlds,
+    statuses: Map<String, ServerStatus> = emptyMap(),
+    grid: LazyGridState = rememberLazyGridState(),
+    play: PackPlay? = null,
+    onRetry: () -> Unit,
+) {
     val s = strings(WorldsNxModule.ID)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = ((maxWidth - EDGE * 2 + GAP) / (TILE_WIDTH + GAP)).toInt().coerceAtLeast(1)
@@ -144,7 +155,7 @@ internal fun PackWorldsView(pack: PackWorlds, statuses: Map<String, ServerStatus
                 title = s.text("worldsSection"),
                 empty = StandInWords(NxIcon.Public, s.text("worldsEmptyTitle"), s.text("worldsEmpty")),
                 unreadable = StandInWords(NxIcon.Warning, s.text("worldsUnreadableTitle"), s.text("worldsUnreadable"), s.text("worldsRetry"), onRetry),
-            ) { worlds -> items(worlds, key = { it.folder }) { WorldTile(it) } }
+            ) { worlds -> items(worlds, key = { it.folder }) { WorldTile(it, play) } }
             shelf(
                 of = pack.servers,
                 columns = columns,
@@ -152,7 +163,7 @@ internal fun PackWorldsView(pack: PackWorlds, statuses: Map<String, ServerStatus
                 empty = StandInWords(NxIcon.Computer, s.text("worldsServersEmptyTitle"), s.text("worldsServersEmpty")),
                 unreadable = StandInWords(NxIcon.Warning, s.text("worldsServersUnreadableTitle"), s.text("worldsServersUnreadable"), s.text("worldsRetry"), onRetry),
                 // By position: the game lets one address be added twice, so an entry has no identity of its own.
-            ) { servers -> itemsIndexed(servers, key = { at, _ -> ServerKey(at) }) { _, it -> ServerTile(it, statuses[it.address]) } }
+            ) { servers -> itemsIndexed(servers, key = { at, _ -> ServerKey(at) }) { _, it -> ServerTile(it, statuses[it.address], play) } }
         }
     }
 }
@@ -194,7 +205,7 @@ private fun Heading(title: String, count: Int?) {
 }
 
 @Composable
-private fun WorldTile(world: World) {
+private fun WorldTile(world: World, play: PackPlay?) {
     val s = strings(WorldsNxModule.ID)
     Tile(
         picture = remember(world.icon) { world.icon?.let(::File) },
@@ -203,15 +214,19 @@ private fun WorldTile(world: World) {
         lines = if (world.readable) worldLines(world, s) else listOf(s.text("worldsUnreadableWorld")),
         // A view of the world, so it goes on under the text. A server's is a logo, which only smears.
         spread = true,
+        press = play?.press,
+        start = play?.into(world),
     )
 }
 
 @Composable
-private fun ServerTile(server: Server, status: ServerStatus?) {
+private fun ServerTile(server: Server, status: ServerStatus?, play: PackPlay?) {
     val s = strings(WorldsNxModule.ID)
     // The MIME decoder, since old versions of the game broke the picture into lines.
     val picture = remember(server.icon) { server.icon?.let { runCatching { Base64.getMimeDecoder().decode(it) }.getOrNull() } }
-    Tile(picture, NxIcon.Computer, server.name, serverLines(server, status, s)) { tight -> status?.let { if (tight) PlayingLine(it) else Playing(it) } }
+    Tile(picture, NxIcon.Computer, server.name, serverLines(server, status, s), press = play?.press, start = play?.into(server)) { tight ->
+        status?.let { if (tight) PlayingLine(it) else Playing(it) }
+    }
 }
 
 /** How many play on the server, as the largest thing on its tile after the name. */
@@ -255,11 +270,27 @@ private val ServerStatus.Online.isFull: Boolean get() = players?.let { most in 1
 
 /**
  * An entry with its [picture] to the edge, and carried on faintly under the text where [spread]. [aside] stands at the far
- * end, and in a tile too narrow for that, as on a phone held upright, it is told so and is a line under the name.
+ * end, and in a tile too narrow for that, as on a phone held upright, it is told so and is a line under the name. One with
+ * a [start] has the sign of it on its picture, and takes a press while [press] is [Press.Starts].
  */
 @Composable
-private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String>, spread: Boolean = false, aside: (@Composable (Boolean) -> Unit)? = null) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(TILE_HEIGHT).clip(NxShapes.card).background(NxColor.wash(NxInk.main, 0.05f))) {
+private fun Tile(
+    picture: Any?,
+    icon: IconKey,
+    title: String,
+    lines: List<String>,
+    spread: Boolean = false,
+    press: Press? = null,
+    start: (() -> Unit)? = null,
+    aside: (@Composable (Boolean) -> Unit)? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val starts = press == Press.Starts && start != null
+    val lit = starts && hovered
+    val pressed = if (start == null || press == null) Modifier else Modifier.hoverable(interaction)
+        .clickable(interactionSource = interaction, indication = null, enabled = starts, onClickLabel = wordFor(press), onClick = start)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(TILE_HEIGHT).clip(NxShapes.card).background(NxColor.wash(NxInk.main, if (lit) 0.11f else 0.05f)).then(pressed)) {
         if (picture != null && spread) {
             AsyncImage(
                 model = picture,
@@ -279,6 +310,7 @@ private fun Tile(picture: Any?, icon: IconKey, title: String, lines: List<String
                 } else {
                     AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
+                if (start != null && press != null) NxPlayMark(press.mark, lit, wordFor(press), Modifier.align(Alignment.BottomEnd).padding(4.dp), size = 30.dp)
             }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 NxText(

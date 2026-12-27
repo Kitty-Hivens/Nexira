@@ -2,6 +2,7 @@ package dev.hivens.launch
 
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
@@ -63,5 +64,7 @@ interface ILauncherService {
         seal: (suspend () -> Boolean)? = null,
         displayName: String,
         onLog: (String, LauncherLogType) -> Unit,
+        // Where the game goes by itself. A version with no way there opens in its menu.
+        target: LaunchTarget? = null,
     ): SpawnResult
 }

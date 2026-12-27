@@ -18,6 +18,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.packs.api.PackInstance
@@ -681,11 +682,14 @@ class LauncherController(
      * It is played as the account the pack needs, asked for with [sessions]. With [offline], or in offline mode, that
      * account is not signed in and still has to be one that was: nobody plays offline without a confirmed sign-in.
      *
+     * The game goes to [target] once it is up, and opens in its menu where none is named.
+     *
      * @return false when a launch was already under way and this one was refused.
      */
     fun launchPackInstance(
         packInstance: PackInstance,
         offline: Boolean = false,
+        target: LaunchTarget? = null,
     ) = launchInternal(
         label = packInstance.displayName,
         onAccepted = { _runningPackInstanceId.value = packInstance.id },
@@ -697,7 +701,7 @@ class LauncherController(
             // all when cachedManifest is populated.
             emit(LaunchLogEvent.TargetServer(packInstance.displayName, offline = false))
         },
-        prepare = { attempt -> preparePackLaunch(attempt, packInstance, offline) },
+        prepare = { attempt -> preparePackLaunch(attempt, packInstance, offline, target) },
     )
 
     /**
@@ -718,6 +722,7 @@ class LauncherController(
         attempt: Attempt,
         packInstance: PackInstance,
         askedOffline: Boolean,
+        target: LaunchTarget?,
     ): Prepared {
         // Before anything reads the instance. The launch controls already say this and
         // do not offer Play, so this is the refusal for a launch that arrives some other
@@ -885,6 +890,7 @@ class LauncherController(
                     },
                     displayName          = refreshedInstance.displayName,
                     onLog                = onLog,
+                    target               = target,
                 ))
             },
             onSpawned = { handle ->

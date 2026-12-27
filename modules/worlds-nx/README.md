@@ -13,6 +13,7 @@ Add `nexira.worlds.nx` to the build. The pack page then has its tab for them, an
 ## What to know
 
 - **One JVM jar for the desktop and the phone**, with no platform code of its own.
+- **A press on a tile starts the pack right on that server or in that world**, with `PackKeys.LaunchInto`. The sign of it stands on the picture of the tile and turns into what is in the way: the game is starting, it runs, another one does. A world in a version with no argument for it, a damaged one and every tile of a build with no packs start nothing and have no sign.
 - **It scrolls by itself**, so give it a bounded height.
 - **It reads the pack each time it is opened**, and keeps what was read on screen until the new answer.
 - **The servers whose tiles are in view are asked each minute** who plays on them, while the window has the focus. One joined by its address is not asked. Where nothing answers `WorldsKeys.Statuses` a tile is the name and the address alone.
