@@ -398,6 +398,119 @@ class ArchivePackUpdaterTest {
         assertEquals("forge", siblings.updater.previewReattach(pinned, source).build)
     }
 
+    // A move to the other loader of one number, as a player makes it from the list of versions
+
+    private fun siblings() = World(
+        build("fabric", "1.0.0", "2026-02-01T00:00:00Z"),
+        build("forge", "1.0.0", "2026-01-01T00:00:00Z", loaders = listOf("forge")),
+    )
+
+    @Test
+    fun `a move from Forge to Fabric of one number leaves no mod of Forge, and the rollback brings Forge back`() = runTest {
+        val w = siblings()
+        val pack = w.installed("forge")
+
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, "fabric"))
+
+        assertEquals(setOf("fabric.jar"), w.mods(pack))
+        assertEquals("fabric", w.now(pack).cachedManifest?.loaderName)
+        assertEquals("fabric", PackFileRecord.read(w.folder(pack)).keys.single { it.startsWith("mods/") }.removePrefix("mods/").removeSuffix(".jar"))
+
+        val snapshot = w.updater.listSnapshots(w.now(pack)).single()
+        w.updater.rollback(w.now(pack), snapshot.id)
+        assertEquals(setOf("forge.jar"), w.mods(pack))
+        assertEquals("forge", w.now(pack).cachedManifest?.loaderName)
+        assertEquals("forge", w.now(pack).installedBuildKey)
+    }
+
+    @Test
+    fun `a move from Fabric to Forge of one number leaves no mod of Fabric`() = runTest {
+        val w = siblings()
+        val pack = w.installed("fabric")
+
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, "forge"))
+
+        assertEquals(setOf("forge.jar"), w.mods(pack))
+        assertEquals("forge", w.now(pack).cachedManifest?.loaderName)
+    }
+
+    @Test
+    fun `the player's own mods stay across a move to the other loader, and only the pack's go`() = runTest {
+        val w = siblings()
+        val pack = w.installed("forge")
+        val mods = w.folder(pack).resolve("mods")
+        Files.writeString(mods.resolve("mine.jar"), "mine")
+        Files.writeString(mods.resolve("Also Mine.zip"), "mine too")
+        Files.createDirectories(mods.resolve("1.20.1"))
+        Files.writeString(mods.resolve("1.20.1/nested.jar"), "nested")
+
+        val check = assertIs<UpdateCheck.Available>(w.updater.previewSwitch(pack, "fabric"))
+        assertEquals(CompatChange.LoaderSwap, check.compat, "the window warns of them on a swap of the loader")
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, "fabric"))
+
+        assertEquals(setOf("fabric.jar", "mine.jar", "Also Mine.zip", "1.20.1"), w.mods(pack))
+        assertEquals("mine", Files.readString(mods.resolve("mine.jar")), "left as the player put it")
+        assertEquals("nested", Files.readString(mods.resolve("1.20.1/nested.jar")))
+        assertTrue(PackFileRecord.read(w.folder(pack)).keys.none { "mine" in it.lowercase() || "nested" in it }, "never taken for the pack's")
+    }
+
+    @Test
+    fun `a player's mod stays across a move to the other loader for a pack from before records were kept`() = runTest {
+        val w = siblings()
+        val pack = w.installedLongAgo("forge", key = true)
+        Files.writeString(w.folder(pack).resolve("mods/mine.jar"), "mine")
+
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, "fabric"))
+
+        assertEquals(setOf("fabric.jar", "mine.jar"), w.mods(pack))
+    }
+
+    // A pack on a release, updated as the auto-updater does it
+
+    @Test
+    fun `a pack on a release is neither offered nor moved to a newer beta or alpha`() = runTest {
+        val w = World(
+            build("alpha3", "3.0.0-alpha", "2026-04-01T00:00:00Z", type = "alpha"),
+            build("beta3", "3.0.0-beta", "2026-03-01T00:00:00Z", type = "beta"),
+            build("release2", "2.0.0", "2026-02-01T00:00:00Z"),
+        )
+        val pack = w.installed("release2")
+
+        assertEquals(UpdateCheck.UpToDate, w.updater.checkForUpdate(pack))
+        assertEquals(UpdateOutcome.AlreadyCurrent, w.updater.applyUpdate(pack, null))
+        assertEquals(setOf("release2.jar"), w.mods(pack))
+        assertEquals("release2", w.updater.availableBuilds(pack).latest()?.id, "the listing marks no beta or alpha as the latest")
+    }
+
+    @Test
+    fun `a pack on a release goes to the newer release past newer betas and alphas`() = runTest {
+        val w = World(
+            build("alpha4", "4.0.0-alpha", "2026-05-01T00:00:00Z", type = "alpha"),
+            build("beta4", "4.0.0-beta", "2026-04-01T00:00:00Z", type = "beta"),
+            build("release3", "3.0.0", "2026-03-01T00:00:00Z"),
+            build("beta3", "3.0.0-beta", "2026-02-15T00:00:00Z", type = "beta"),
+            build("release2", "2.0.0", "2026-02-01T00:00:00Z"),
+        )
+        val pack = w.installed("release2")
+
+        val check = assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(pack))
+        assertEquals("release3", check.targetKey)
+        assertEquals(UpdateDirection.Newer, check.direction)
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(pack, null))
+        assertEquals(setOf("release3.jar"), w.mods(pack))
+        assertEquals(UpdateCheck.UpToDate, w.updater.checkForUpdate(w.now(pack)))
+    }
+
+    @Test
+    fun `the channel Modrinth spells in capitals is still a beta`() = runTest {
+        val w = World(
+            build("beta3", "3.0.0", "2026-03-01T00:00:00Z", type = "BETA"),
+            build("release2", "2.0.0", "2026-02-01T00:00:00Z"),
+        )
+
+        assertEquals(UpdateCheck.UpToDate, w.updater.checkForUpdate(w.installed("release2")))
+    }
+
     // The installer's own refusal
 
     @Test
