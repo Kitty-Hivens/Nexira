@@ -42,6 +42,11 @@ import java.io.IOException
  * each release is filed under it. A named version's resolved profile is kept, so
  * a relaunch needs no network.
  *
+ * Up to 1.5.2 the game has no option for its folder, and the tweaker of vanilla is what gives it one. LiteLoader
+ * stands in the place of that tweaker and gives none, so the game read the mods and wrote its worlds in the
+ * `.minecraft` of the home folder, whatever pack it was of. Both tweakers run there, which takes a launchwrapper
+ * later than the one the index names.
+ *
  * The index's `latest` entry repeats one of the builds under a shortened file name
  * (`liteloader-1.7.10.jar` for the build filed as `liteloader-1.7.10_04.jar`),
  * which the repository does not serve, so it only says which build is newest and
@@ -66,11 +71,13 @@ class LiteLoaderResolver(
                     json.encodeToString(KeptProfile.serializer(), it),
                 )
             }
+        val besideVanilla = mcVersion.startsWith("1.5")
+        val libraries = profile.libraries.map { LibrarySpec(MavenCoord.parse(it.name), url = it.url, sha1 = it.sha1, md5 = it.md5) }
         LoaderProfile(
-            libraries = profile.libraries.map { LibrarySpec(MavenCoord.parse(it.name), url = it.url, sha1 = it.sha1, md5 = it.md5) },
+            libraries = if (besideVanilla) libraries.map { if (it.coord.groupArtifact == SEVERAL_TWEAKERS.groupArtifact) severalTweakers() else it } else libraries,
             mainClass = LAUNCHWRAPPER_MAIN,
             version = profile.version,
-            gameArgs = listOf("--tweakClass", profile.tweakClass),
+            gameArgs = listOf("--tweakClass", profile.tweakClass) + if (besideVanilla) listOf("--tweakClass", VANILLA_TWEAKER) else emptyList(),
         )
     }
 
@@ -81,6 +88,9 @@ class LiteLoaderResolver(
         val entry = indexFor(mcVersion) ?: return@withContext emptyList()
         entry.builds.map { LoaderVersionOption(it.version, stable = it.stable) }.distinctBy { it.version }
     }
+
+    private fun severalTweakers(): LibrarySpec =
+        LibrarySpec(SEVERAL_TWEAKERS, url = "$MOJANG_LIBRARIES/${SEVERAL_TWEAKERS.relativePath}", sha1 = SEVERAL_TWEAKERS_SHA1)
 
     private suspend fun fetchProfile(mcVersion: String, named: String): KeptProfile {
         val entry = indexFor(mcVersion) ?: throw IOException("LiteLoader has no build for Minecraft $mcVersion")
@@ -172,6 +182,11 @@ class LiteLoaderResolver(
         const val VERSIONS_URL = "https://dl.liteloader.com/versions/versions.json"
         const val MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
         const val LAUNCHWRAPPER_MAIN = "net.minecraft.launchwrapper.Launch"
+        const val VANILLA_TWEAKER = "net.minecraft.launchwrapper.VanillaTweaker"
+
+        /** A launchwrapper that runs more than one tweaker, the one LiteLoader has for Minecraft 1.6.4. */
+        private val SEVERAL_TWEAKERS = MavenCoord("net.minecraft", "launchwrapper", "1.8")
+        private const val SEVERAL_TWEAKERS_SHA1 = "d4c0895977dd7f0b3f56281cee53a64d4c0c0322"
         private const val ARTIFACT = "com.mumfrey:liteloader"
         private val TIMESTAMP = Regex("<timestamp>([^<]+)</timestamp>")
         private val BUILD_NUMBER = Regex("<buildNumber>([^<]+)</buildNumber>")

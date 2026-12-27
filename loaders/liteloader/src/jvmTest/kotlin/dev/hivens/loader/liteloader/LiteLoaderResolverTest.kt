@@ -28,7 +28,7 @@ class LiteLoaderResolverTest {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** The shape of the live index, trimmed to two versions, its md5 deliberately not the file's. */
+    /** The shape of the live index, trimmed to three versions, its md5 deliberately not the file's. */
     private val index = """
         {"meta":{},"versions":{
           "1.12.2":{"repo":{"stream":"SNAPSHOT","type":"m2","url":"http://repo.test/snapshots/","classifier":""},
@@ -43,7 +43,11 @@ class LiteLoaderResolverTest {
               "63ada46e":{"version":"1.7.10_04","file":"liteloader-1.7.10_04.jar","md5":"63ada46e63ada46e63ada46e63ada46e","tweakClass":"com.mumfrey.liteloader.launch.LiteLoaderTweaker",
                 "libraries":[{"name":"net.minecraft:launchwrapper:1.11"}]},
               "latest":{"version":"1.7.10_04","file":"liteloader-1.7.10.jar","md5":"63ada46e63ada46e63ada46e63ada46e","tweakClass":"com.mumfrey.liteloader.launch.LiteLoaderTweaker",
-                "libraries":[{"name":"net.minecraft:launchwrapper:1.11"}]}}}}
+                "libraries":[{"name":"net.minecraft:launchwrapper:1.11"}]}}}},
+          "1.5.2":{"repo":{"stream":"RELEASE","type":"ivy","url":"http://dl.test/versions/","classifier":"mcpnames"},
+            "artefacts":{"com.mumfrey:liteloader":{
+              "53639d52":{"version":"1.5.2_01","file":"liteloader-1.5.2_01.jar","md5":"53639d5253639d5253639d5253639d52","tweakClass":"com.mumfrey.liteloader.launch.LiteLoaderTweaker",
+                "libraries":[{"name":"net.minecraft:launchwrapper:1.5"},{"name":"org.ow2.asm:asm-all:4.1"}]}}}}
         }}
     """.trimIndent()
 
@@ -115,6 +119,34 @@ class LiteLoaderResolverTest {
         val jar = profile.libraries.first { it.coord.groupArtifact == "com.mumfrey:liteloader" }
         assertEquals("https://dl.test/versions/com/mumfrey/liteloader/1.7.10_04/liteloader-1.7.10_04.jar", jar.url)
         assertEquals("63ada46e63ada46e63ada46e63ada46e", jar.md5)
+    }
+
+    /** Alone, its tweaker leaves the game in the home folder, with the mods and the worlds of the pack out of sight. */
+    @Test
+    fun `before 1_6 the tweaker of vanilla runs beside it, on a launchwrapper that runs two, kept profile or not`() = runTest {
+        val cacheDir = Files.createTempDirectory("liteloader-cache")
+        try {
+            var online = true
+            val r = resolver(mutableListOf(), cacheDir) { online }
+            val fetched = r.resolve("1.5.2", "")
+            online = false
+            for (profile in listOf(fetched, r.resolve("1.5.2", "1.5.2_01"))) {
+                assertEquals(
+                    listOf("--tweakClass", "com.mumfrey.liteloader.launch.LiteLoaderTweaker", "--tweakClass", "net.minecraft.launchwrapper.VanillaTweaker"),
+                    profile.gameArgs,
+                )
+                assertEquals(listOf("1.5.2_01", "1.8", "4.1"), profile.libraries.map { it.coord.version })
+                val wrapper = profile.libraries.single { it.coord.groupArtifact == "net.minecraft:launchwrapper" }
+                assertEquals("https://libraries.minecraft.net/net/minecraft/launchwrapper/1.8/launchwrapper-1.8.jar", wrapper.url)
+                assertEquals(40, wrapper.sha1?.length)
+            }
+        } finally {
+            cacheDir.toFile().deleteRecursively()
+        }
+
+        val later = resolver(mutableListOf()).resolve("1.7.10", "")
+        assertEquals(listOf("--tweakClass", "com.mumfrey.liteloader.launch.LiteLoaderTweaker"), later.gameArgs)
+        assertEquals("1.11", later.libraries.single { it.coord.groupArtifact == "net.minecraft:launchwrapper" }.coord.version)
     }
 
     @Test
