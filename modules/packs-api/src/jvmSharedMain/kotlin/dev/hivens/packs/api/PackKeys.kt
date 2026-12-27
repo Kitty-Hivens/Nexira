@@ -167,8 +167,8 @@ object PackKeys {
     val CheckPack: CommandKey<String> = CommandKey(CHECK_PACK_ID)
 
     /**
-     * A page that says which builds of a pack there are is on screen, or left it. While one is, a newer build is no news
-     * to the person, so none is announced and one announced before is taken back.
+     * A page that shows a newer build of a pack, the pack's own or the one with its builds, is on screen or left it. While
+     * one is, the build is no news to the person, so none is announced and one announced before is taken back.
      */
     val LookAtBuilds: CommandKey<BuildsLook> = CommandKey(LOOK_AT_BUILDS_ID)
 
@@ -231,5 +231,5 @@ object PackKeys {
     val UpdateSettings: CommandKey<SettingsChange<PackUpdateSettings>> = CommandKey(UPDATE_SETTINGS_ID)
 }
 
-/** Whether a page that names the builds of the pack [packId] is on screen, see [PackKeys.LookAtBuilds]. */
+/** Whether a page that shows a newer build of the pack [packId] is on screen, see [PackKeys.LookAtBuilds]. */
 data class BuildsLook(val packId: String, val looking: Boolean)

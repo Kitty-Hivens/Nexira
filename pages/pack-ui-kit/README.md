@@ -18,6 +18,7 @@ NameCover(coverSeed(pack), pack.name, height)        // the cover of a pack with
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
+BuildsOnScreen(pack.id)                              // on a page that shows the newer build, which is not announced meanwhile
 PackOperationLine(operation)                         // how far an update, a repair or a delete is and how it ended
 ```
 

@@ -18,6 +18,7 @@ NameCover(coverSeed(pack), pack.name, height)        // обложка сбор�
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
+BuildsOnScreen(pack.id)                              // на странице, где новая версия видна: пока она открыта, уведомления нет
 PackOperationLine(operation)                         // как идёт обновление, починка или удаление и чем кончилось
 ```
 

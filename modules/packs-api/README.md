@@ -81,7 +81,7 @@ The rest act on a pack that is there, and are followed in `Operations`:
 | `RepairPack`                 | Puts right the files that do not match its build.                                   |
 | `DetachPack`, `ReattachPack` | Takes it off its source, and puts it back.                                          |
 | `CheckPack`                  | Asks its source for another build. The answer is in `Updates`.                      |
-| `LookAtBuilds`               | A page with the builds of a pack is on screen. No notice says there is a newer one. |
+| `LookAtBuilds`               | A page that shows a newer build of it is on screen. No notice says there is one.    |
 | `DeletePack`                 | Deletes it with its files.                                                          |
 | `DismissOperation`           | Forgets how the last of these ended, once it was shown.                             |
 

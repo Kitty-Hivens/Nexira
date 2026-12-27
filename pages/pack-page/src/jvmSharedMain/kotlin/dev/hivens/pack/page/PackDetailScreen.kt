@@ -35,6 +35,7 @@ import dev.hivens.pack.page.content.ContentVersionsOverlay
 import dev.hivens.pack.page.content.rememberContentTabState
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.pack.page.settings.PackSettingsSheet
+import dev.hivens.pack.ui.kit.BuildsOnScreen
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.scope.PublishCommand
 import dev.hivens.scope.PublishSource
@@ -91,6 +92,8 @@ fun PackDetailScreen(
     }
     val installed = state.pack ?: return
     val instanceDir = state.instanceDir ?: return
+    // Every style of the page has the badge of a waiting build in its header.
+    BuildsOnScreen(installed.id)
 
     // What draws the worlds is another module's, and without it there is no section for them.
     val worlds = LocalWidgetRegistry.current[WorldsWidgets.Pack]
