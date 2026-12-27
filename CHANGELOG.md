@@ -554,6 +554,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### Libraries at their current releases
 
 - libsound 0.4.1, libtray 0.5.0, libnotify 0.4.0 and libvault 0.4.2. On NixOS a launcher outside a wrapper found no system library by name, so it had no tray, no desktop notifications, no media session and no sound server, and it kept its secrets in a file. All four find them now, through `solibfinder`, a new dependency.
+- libsound 0.4.2. On PipeWire a track, a video and a wallpaper start at the volume of their own slider. `open` sent the volume before the stream had described its controls, where it is dropped, and WirePlumber then set what it remembers for the launcher, so a stream played at the volume of the one before it or at full while the slider showed its own.
 - The tray icon is decoded by the desktop, and the tray loads no AWT.
 - Media3 1.11.2 and Activity Compose 1.13.1 on Android.
 

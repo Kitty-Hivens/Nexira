@@ -171,7 +171,8 @@ skinemaNatives    = "9.1-1"
 # 0.4.0: native-image metadata in every jar, and the JavaSound fallback opens in an image.
 # 0.4.1, like the libtray, libnotify and libvault above: system libraries are opened through solibfinder, which finds
 # them on NixOS, where a name alone finds nothing.
-libsound          = "0.4.1"
+# 0.4.2: on PipeWire a stream plays at the volume its sink was given before it opened.
+libsound          = "0.4.2"
 
 # SDL3 through LWJGL (org.lwjgl:lwjgl-sdl), the window host's own binding. SDL is
 # the one library in the tree that answers a whole platform at once: window, events,
