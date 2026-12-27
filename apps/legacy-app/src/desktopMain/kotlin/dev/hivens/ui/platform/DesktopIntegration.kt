@@ -159,10 +159,9 @@ class DesktopIntegration {
         Name=Nexira
         GenericName=Game Launcher
         Icon=$icon
-        Exec="$appImagePath" %U
+        Exec="$appImagePath"
         StartupWMClass=Nexira
         Categories=Game;
-        MimeType=x-scheme-handler/nexira;
     """.trimIndent() + "\n"
 
     private companion object {

@@ -32,10 +32,10 @@ class DesktopIntegrationTest {
     @Test
     fun `entry execs the appimage and names the theme icon`() {
         val content = integration.desktopEntryContent("/home/u/Apps/Nexira.AppImage", "nexira")
-        assertTrue("Exec=\"/home/u/Apps/Nexira.AppImage\" %U" in content)
+        assertTrue("Exec=\"/home/u/Apps/Nexira.AppImage\"\n" in content)
         assertTrue("Icon=nexira" in content)
         assertTrue("StartupWMClass=Nexira" in content)
-        assertTrue("MimeType=x-scheme-handler/nexira;" in content)
+        assertFalse("MimeType" in content, "a kind of link or file the launcher does not open is not promised to the desktop")
     }
 
     @Test

@@ -864,6 +864,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The installation page has a table of the Minecraft versions each platform starts. It said that everything from 1.6 on is complete and that older ones start without sound. On arm64 the versions from 1.13 to 1.18.2 have no LWJGL natives, Windows on arm64 has no Java 8, the installers of Forge before 1.12.2 are not read, and 1.5.2 and older do not start.
 - The privacy section lists what goes out by itself apart from what a person asks for, by the code: the sign-in again at start, the pictures of every installed pack, the download of the launcher's update, the word the mirror counts installs by.
 - The metainfo and the desktop entry describe more than SMARTYcraft's servers.
+- The desktop entry is no longer registered for `nexira:` links. Nothing in the launcher ever read one, so such a link opened it and did nothing.
 
 ## [2.5.2] - 2026-12-21
 
