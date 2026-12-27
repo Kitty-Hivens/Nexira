@@ -10,8 +10,13 @@ import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.loader.kit.ForgeFamily
+import dev.hivens.loader.kit.MOJANG_LIBRARIES
 import dev.hivens.loader.kit.extractTweakClassArgs
+import dev.hivens.loader.kit.publishedSha1
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.IOException
@@ -25,12 +30,18 @@ import java.util.zip.ZipFile
  * on the classpath is enough, validated against a full 1.12.2 modpack. Modern
  * Forge / NeoForge (1.13+) DO patch the client and are a separate resolver.
  *
- * The official installer carries a `version.json` that is a vanilla overlay:
- * `mainClass` = launchwrapper, the forge library set, and
- * `--tweakClass net.minecraftforge.fml.common.launcher.FMLTweaker` inside
- * `minecraftArguments`. Library artifacts with a URL are downloaded by the
- * provisioner; the forge universal jar carries an EMPTY url and lives in the
- * installer's `maven/<path>` tree, so it is returned as bundled bytes.
+ * The official installer carries a vanilla overlay: `mainClass` =
+ * launchwrapper, the forge library set, and the `--tweakClass` of FML inside
+ * `minecraftArguments`. It comes in two shapes, and which one an installer has is
+ * read off the file:
+ *  - `version.json`, in the last builds for 1.12.2. Library artifacts with a URL
+ *    are downloaded by the provisioner; the forge universal jar carries an EMPTY
+ *    url and lives in the installer's `maven/<path>` tree, so it is returned as
+ *    bundled bytes.
+ *  - `versionInfo` inside `install_profile.json`, in every build before those, see
+ *    [OldInstallProfile]. A library is a coordinate and the maven it is in, with
+ *    the sha1 beside it for some. For the rest it is the one the maven publishes,
+ *    asked once and kept with the installer.
  *
  * A named version's installer is kept, beside the build it resolved to. Fetched into a temp file and thrown away
  * before, every launch of every 1.12.2 pack read the maven's metadata and downloaded the installer again, and
@@ -62,7 +73,11 @@ class ForgeLegacyResolver(
             val installer = kept ?: Files.createTempFile("forge-$slug-installer", ".jar")
             try {
                 setup.fetch.file(installerUrl, installer)
-                profileFrom(installer, slug, build).also { keep.writeText(keep.fileFor(key, BUILD), build) }
+                val found = findLibraries(installer)
+                profileFrom(installer, slug, build, found).also {
+                    keep.writeText(keep.fileFor(key, FOUND), json.encodeToString(found))
+                    keep.writeText(keep.fileFor(key, BUILD), build)
+                }
             } finally {
                 if (kept == null) Files.deleteIfExists(installer)
             }
@@ -73,7 +88,10 @@ class ForgeLegacyResolver(
         val key = "$mcVersion-$named"
         val build = keep.readText(keep.fileFor(key, BUILD))?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val installer = keep.fileFor(key, INSTALLER)?.takeIf { Files.isRegularFile(it) } ?: return null
-        return runCatching { profileFrom(installer, "$mcVersion-$build", build) }
+        return runCatching {
+            val found = keep.readText(keep.fileFor(key, FOUND))?.let { json.decodeFromString<Map<String, FoundLibrary>>(it) }.orEmpty()
+            profileFrom(installer, "$mcVersion-$build", build, found)
+        }
             .onFailure {
                 log.warn("forge: kept installer for {} does not read, fetching it again", key, it)
                 keep.discard(installer)
@@ -81,22 +99,58 @@ class ForgeLegacyResolver(
             .getOrNull()
     }
 
-    private fun profileFrom(installer: Path, slug: String, build: String): LoaderProfile =
+    private fun profileFrom(installer: Path, slug: String, build: String, found: Map<String, FoundLibrary>): LoaderProfile =
         ZipFile(installer.toFile()).use { zip ->
-            val versionEntry = zip.getEntry("version.json")
-                ?: throw IOException("forge installer $slug has no version.json")
-            val version = json.decodeFromString(
-                LoaderVersionJson.serializer(),
-                zip.getInputStream(versionEntry).readBytes().decodeToString(),
-            )
-            LoaderProfile(
-                libraries = version.libraries.map { toSpec(it, zip) },
-                mainClass = version.mainClass,
-                version = build,
-                jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE),
-                gameArgs = extractTweakArgs(version.minecraftArguments),
-            )
+            zip.read<LoaderVersionJson>(VERSION_JSON)?.let { version ->
+                return profile(build, version.mainClass, version.minecraftArguments, version.libraries.map { toSpec(it, zip) })
+            }
+            val old = zip.read<OldInstallProfile>(INSTALL_PROFILE)
+            val info = old?.versionInfo ?: throw IOException("forge installer $slug has no profile, neither in $VERSION_JSON nor in $INSTALL_PROFILE")
+            val libraries = old.hostLibraries().map { if (it.name == old.install?.path) bundledForge(old.install, zip) else toSpec(it, found) }
+            profile(build, info.mainClass, info.minecraftArguments, libraries)
         }
+
+    private fun profile(build: String, mainClass: String, minecraftArguments: String?, libraries: List<LibrarySpec>) = LoaderProfile(
+        libraries = libraries,
+        mainClass = mainClass,
+        version = build,
+        jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE),
+        gameArgs = extractTweakArgs(minecraftArguments),
+    )
+
+    private inline fun <reified T> ZipFile.read(name: String): T? =
+        getEntry(name)?.let { json.decodeFromString<T>(getInputStream(it).readBytes().decodeToString()) }
+
+    /** Where the libraries are that an old installer gives no digest of, by their names. Empty for an installer with a `version.json`, which gives them all. */
+    private suspend fun findLibraries(installer: Path): Map<String, FoundLibrary> {
+        val undigested = ZipFile(installer.toFile()).use { zip ->
+            if (zip.getEntry(VERSION_JSON) != null) return emptyMap()
+            val old = zip.read<OldInstallProfile>(INSTALL_PROFILE) ?: return emptyMap()
+            old.hostLibraries().filter { it.checksums.isEmpty() && it.name != old.install?.path }
+        }
+        return coroutineScope { undigested.map { async { it.name to find(it) } }.awaitAll() }.toMap()
+    }
+
+    /** A library with no maven named is Mojang's. The first builds for 1.12 name one that way which Mojang never had and Forge's own maven does. */
+    private suspend fun find(lib: OldLibrary): FoundLibrary {
+        val addresses = (lib.url?.let(::listOf) ?: listOf(MOJANG_LIBRARIES, forgeMavenBase)).map { lib.addressIn(it) }
+        for (url in addresses) setup.fetch.publishedSha1(url)?.let { return FoundLibrary(url, it) }
+        log.info("forge: no sha1 published for {}", lib.name)
+        return FoundLibrary(addresses.first(), sha1 = null)
+    }
+
+    private fun toSpec(lib: OldLibrary, found: Map<String, FoundLibrary>): LibrarySpec {
+        val coord = MavenCoord.parse(lib.name)
+        val sha1 = lib.checksums.firstOrNull()
+        if (sha1 != null) return LibrarySpec(coord, url = lib.addressIn(lib.url ?: MOJANG_LIBRARIES), sha1 = sha1)
+        val at = found[lib.name] ?: throw IOException("forge library ${lib.name} was not looked up")
+        return LibrarySpec(coord, url = at.url, sha1 = at.sha1)
+    }
+
+    private fun bundledForge(install: OldInstall, zip: ZipFile): LibrarySpec {
+        val entry = zip.getEntry(install.filePath) ?: throw IOException("forge jar missing from installer: ${install.filePath}")
+        return LibrarySpec(MavenCoord.parse(install.path), bundled = zip.getInputStream(entry).readBytes())
+    }
 
     private fun toSpec(lib: MojangLibrary, zip: ZipFile): LibrarySpec {
         val coord = MavenCoord.parse(lib.name)
@@ -134,10 +188,11 @@ class ForgeLegacyResolver(
     internal suspend fun resolveForgeBuild(mcVersion: String, requested: String): String {
         val builds = ForgeMaven.builds(setup, forgeMavenBase, mcVersion)
         if (builds.isEmpty()) throw IOException("no Forge builds for Minecraft $mcVersion on Forge maven")
-        // Accepted with its Minecraft prefix too (`1.12.2-14.23.5.2860`), the way
-        // other launchers write it, rather than read as a build nobody published.
+        // Accepted with its Minecraft prefix too (`1.12.2-14.23.5.2860`), and by its
+        // number alone where the maven has a branch behind it (`10.13.4.1614-1.7.10`),
+        // the way other launchers write it, rather than read as a build nobody published.
         val build = requested.removePrefix("$mcVersion-")
-        if (build in builds) return build
+        builds.firstOrNull { it == build || ForgeMaven.number(it) == build }?.let { return it }
         val latest = builds.maxWith { a, b -> ForgeMaven.compareBuilds(a, b) }
         log.warn(
             "forge build {} is not published for {} (custom/non-official?); using nearest official {}",
@@ -157,7 +212,12 @@ class ForgeLegacyResolver(
     companion object {
         const val FORGE_MAVEN = ForgeMaven.MAVEN
         private const val INSTALLER = "installer.jar"
+        private const val VERSION_JSON = "version.json"
+        private const val INSTALL_PROFILE = "install_profile.json"
         private const val BUILD = "build"
+
+        /** What was found for the libraries of an old installer, see [findLibraries]. */
+        private const val FOUND = "libraries.json"
         val DEFAULT_TWEAK_ARGS = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker")
     }
 }

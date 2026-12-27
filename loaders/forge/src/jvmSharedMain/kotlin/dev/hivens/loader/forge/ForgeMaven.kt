@@ -19,11 +19,14 @@ internal object ForgeMaven {
     const val MAVEN: String = "https://maven.minecraftforge.net"
     const val PROMOTIONS: String = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 
-    /** Every build published for [mcVersion], in the metadata's own order. */
+    /** The builds for Minecraft 1.6.1 and 1.6.4 that were published with no installer. */
+    private val WITHOUT_INSTALLER = setOf("8.9.0.749", "8.9.0.751", "9.11.1.960", "9.11.1.961", "9.11.1.963", "9.11.1.964")
+
+    /** Every build published for [mcVersion] with an installer, in the metadata's own order. */
     suspend fun builds(setup: LoaderSetup, mavenBase: String, mcVersion: String): List<String> {
         val url = "${mavenBase.trimEnd('/')}/net/minecraftforge/forge/maven-metadata.xml"
         val pattern = Regex("<version>${Regex.escape(mcVersion)}-([^<]+)</version>")
-        return pattern.findAll(setup.fetch.text(url)).map { it.groupValues[1] }.toList()
+        return pattern.findAll(setup.fetch.text(url)).map { it.groupValues[1] }.filter { it !in WITHOUT_INSTALLER }.toList()
     }
 
     /** Every build published for [mcVersion], newest first, the promoted one marked. */
@@ -35,13 +38,16 @@ internal object ForgeMaven {
         val recommended = promos?.get("$mcVersion-recommended")?.jsonPrimitive?.contentOrNull
         return builds(setup, mavenBase, mcVersion)
             .sortedWith { a, b -> compareBuilds(b, a) }
-            .map { LoaderVersionOption(it, recommended = it == recommended) }
+            .map { LoaderVersionOption(it, recommended = number(it) == recommended) }
     }
+
+    /** The number of [build], without the branch the maven names behind it (`10.13.4.1614-1.7.10`). The promotions and other launchers leave the branch out. */
+    fun number(build: String): String = build.substringBefore('-')
 
     /** Element-wise numeric compare of dotted Forge build strings (14.23.5.2864). */
     fun compareBuilds(a: String, b: String): Int {
-        val ai = a.split('.')
-        val bi = b.split('.')
+        val ai = number(a).split('.')
+        val bi = number(b).split('.')
         for (i in 0 until maxOf(ai.size, bi.size)) {
             val x = ai.getOrNull(i)?.toIntOrNull() ?: 0
             val y = bi.getOrNull(i)?.toIntOrNull() ?: 0

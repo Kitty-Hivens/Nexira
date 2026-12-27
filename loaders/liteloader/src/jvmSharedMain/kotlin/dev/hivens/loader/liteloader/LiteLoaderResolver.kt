@@ -7,6 +7,8 @@ import dev.hivens.launch.api.loader.LoaderSetup
 import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.loader.kit.MOJANG_LIBRARIES
+import dev.hivens.loader.kit.publishedSha1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -118,16 +120,8 @@ class LiteLoaderResolver(
         return "$dir/liteloader-${build.version.removeSuffix("-SNAPSHOT")}-$timestamp-$number.jar"
     }
 
-    /**
-     * The sha1 a repository publishes beside [url], or null when it publishes none.
-     * Any other failure is thrown: answered as "none", it would be kept with the
-     * profile and leave that build unverified for good.
-     */
-    private suspend fun sidecarSha1(url: String): String? {
-        val text = setup.fetch.textOrNull("$url.sha1")
-        if (text == null) log.info("liteloader: no sha1 published for {}", url)
-        return text?.trim()?.take(40)?.takeIf { SHA1.matches(it) }
-    }
+    private suspend fun sidecarSha1(url: String): String? =
+        setup.fetch.publishedSha1(url).also { if (it == null) log.info("liteloader: no sha1 published for {}", url) }
 
     private class Build(
         val version: String,
@@ -176,13 +170,11 @@ class LiteLoaderResolver(
 
     companion object {
         const val VERSIONS_URL = "https://dl.liteloader.com/versions/versions.json"
-        const val MOJANG_LIBRARIES = "https://libraries.minecraft.net"
         const val MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
         const val LAUNCHWRAPPER_MAIN = "net.minecraft.launchwrapper.Launch"
         private const val ARTIFACT = "com.mumfrey:liteloader"
         private val TIMESTAMP = Regex("<timestamp>([^<]+)</timestamp>")
         private val BUILD_NUMBER = Regex("<buildNumber>([^<]+)</buildNumber>")
-        private val SHA1 = Regex("^[0-9a-fA-F]{40}$")
     }
 }
 

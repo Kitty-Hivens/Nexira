@@ -1,6 +1,6 @@
 # loaders/kit
 
-What more than one mod loader needs, and no loader owns: the shared answers of the loaders that run on Forge's FML, the arguments of a launchwrapper profile, and the releases of a GitHub repository as versions to pick from. It brings no loader itself.
+What more than one mod loader needs, and no loader owns: the shared answers of the loaders that run on Forge's FML, the arguments of a launchwrapper profile, the digest of a library whose profile gives none, and the releases of a GitHub repository as versions to pick from. It brings no loader itself.
 
 ## Using it
 
@@ -43,6 +43,8 @@ override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart = Loa
 | `ForgeFamily.SPLASH`               | The key that turns the splash on LWJGL 2 off.                                        |
 | `ForgeFamily.ANY_CLIENT_SIGNATURE` | The argument that has FML start on a client jar of any signature.                    |
 | `extractTweakClassArgs`            | The `--tweakClass` pairs of a profile's arguments.                                   |
+| `MOJANG_LIBRARIES`                 | Where Mojang keeps a library that is named with no address.                          |
+| `publishedSha1`                    | The sha1 a maven publishes beside a file, null where it publishes none.              |
 | `githubReleaseVersions`            | The releases of a repository as versions.                                            |
 
 ## Worth knowing

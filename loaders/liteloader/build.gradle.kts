@@ -41,6 +41,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":engine:launch-api"))
+                implementation(project(":loaders:kit"))
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)

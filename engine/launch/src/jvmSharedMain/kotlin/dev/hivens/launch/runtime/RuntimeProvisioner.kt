@@ -203,7 +203,7 @@ class RuntimeProvisioner(
         // LiteLoader, a loader a newer build knows.
         val resolver = loaderRegistry.resolverFor(loaderName, mcVersion)
         if (resolver == null && !LoaderRegistry.isVanilla(loaderName)) {
-            throw IOException("The loader '${loaderName!!.trim()}' is not one this launcher can install")
+            throw IOException("The loader '${loaderName!!.trim()}' is not one this launcher can install for Minecraft $mcVersion")
         }
         // The two answers that can refuse a pack come before the download that takes
         // minutes: whether Mojang knows this Minecraft version, and whether the loader

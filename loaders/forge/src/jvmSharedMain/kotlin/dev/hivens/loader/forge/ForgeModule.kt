@@ -48,11 +48,20 @@ internal object ForgeLegacyLoader : LoaderContribution {
     override val rank: Int = 10
     override val look: LoaderLook get() = FORGE_LOOK
 
-    override fun serves(mcVersion: String): Boolean = launchwrapperEra(mcVersion)
+    override fun serves(mcVersion: String): Boolean = mcVersion in VERSIONS
 
     override fun mods(mcVersion: String): LoaderMods = ForgeFamily.launchwrapperMods()
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = ForgeLegacyResolver(setup)
+
+    /**
+     * The versions it can be started on. Those between were passed over. Up to 1.5.1 it has no installer and was unpacked
+     * into the client jar by hand, and the one for 1.5.2 fetches a file at its first start that is no longer published.
+     */
+    private val VERSIONS = setOf(
+        "1.6.1", "1.6.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4",
+        "1.10", "1.10.2", "1.11", "1.11.2", "1.12", "1.12.1", "1.12.2",
+    )
 }
 
 /** Forge from 1.13, which patches the client through its official installer. */
