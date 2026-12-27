@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -162,7 +163,8 @@ fun CataloguePackDetailScreen(
     val name = loaded?.title ?: page?.listed?.title ?: names[packTargetKey(origin, packId)] ?: packId
     LaunchedEffect(setName, name) { setName?.invoke(name) }
     val tabs = remember(loaded) { loaded?.let(::tabsOf) ?: listOf(PackTab.Description) }
-    LaunchedEffect(tabs) { if (tab !in tabs) tab = PackTab.Description }
+    // Until the page is read there is one tab, and the one come back to is kept for when there are more.
+    LaunchedEffect(tabs) { if (loaded != null && tab !in tabs) tab = PackTab.Description }
     val pagePart = CataloguePackPage(
         packId = packId,
         listed = page?.listed,
@@ -296,6 +298,8 @@ internal fun CataloguePackPageTabs(page: CataloguePackPage) {
 @Composable
 internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier = Modifier) {
     val s = strings(CataloguePackPageModule.ID)
+    // A tab that is left is disposed of, so what its pane saves waits here: how far it was scrolled, and which video it plays.
+    val panes = rememberSaveableStateHolder()
     Box(modifier) {
         when (val st = page.detail) {
             PackPageStatus.Loading -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize())
@@ -306,13 +310,15 @@ internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier =
                 // English with an address in it, and the cause is in the log.
                 StandInWords(NxIcon.Warning, s.text("browseDetailErrorTitle"), s.text("browseDetailErrorMessage"), s.text("browseRetry"), page.onRetry),
             )
-            is PackPageStatus.Loaded -> PackBody(
-                details = st.details,
-                tab = page.tab,
-                gameVersionTags = page.gameVersionTags,
-                installingVersion = page.installingVersion,
-                onInstall = { v -> page.onInstall(st.details, v) },
-            )
+            is PackPageStatus.Loaded -> panes.SaveableStateProvider("${st.details.origin}/${st.details.id}/${page.tab.name}") {
+                PackBody(
+                    details = st.details,
+                    tab = page.tab,
+                    gameVersionTags = page.gameVersionTags,
+                    installingVersion = page.installingVersion,
+                    onInstall = { v -> page.onInstall(st.details, v) },
+                )
+            }
         }
     }
 }

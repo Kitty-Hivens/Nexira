@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,12 +40,12 @@ data class VideoPlayerProps(
     @PropLabel("widget.home.new.video.url") val videoUrl: String = "",
 )
 
-/** A small player for the layout: a video by the address the person set. It fetches nothing until it is started. */
+/** A small player for the layout: a video by the address the person set. It fetches nothing until it is started, and stays a player on the way back to its page. */
 @Widget(id = "home.new.video", displayName = "widget.home.new.video", propsClass = VideoPlayerProps::class)
 @Composable
 fun VideoPlayerWidget(instance: WidgetInstance) {
     val url = instance.rememberProps<VideoPlayerProps>().videoUrl.trim()
-    var started by remember(url) { mutableStateOf(false) }
+    var started by rememberSaveable(url) { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(NxShapes.card).background(Color.Black), contentAlignment = Alignment.Center) {
         when {
             !isPlayableVideoUrl(url) -> Unset()

@@ -2,6 +2,10 @@ package dev.hivens.media.player
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -13,6 +17,10 @@ import dev.hivens.raster.api.RasterSize
 import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoQuality
+import dev.hivens.widget.model.WidgetInstance
+import dev.hivens.widget.model.WidgetKind
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.jupiter.api.Tag
@@ -109,6 +117,72 @@ class PlayerSceneTest {
         assertEquals(listOf("pause"), stand.playback.told)
         stand.tap(stand.middleOf("Play"))
         assertEquals(listOf("pause", "play"), stand.playback.told)
+    }
+
+    /** [content] on a page that saves what is on it, as the host of the pages does, while [there] is true. */
+    private fun onSavedPage(there: () -> Boolean, content: @Composable () -> Unit) = Stand(480, 270) {
+        val pages = rememberSaveableStateHolder()
+        if (there()) pages.SaveableStateProvider("page") { content() }
+    }
+
+    @Test
+    fun `a page that is come back to shows its video as it was left, and one press plays it`() {
+        var there by mutableStateOf(true)
+        onSavedPage({ there }) { OnPage() }.use { stand ->
+            stand.settle()
+            stand.playback.seek(42_000)
+            stand.scene.click(Offset(240f, 60f))
+            assertEquals("pause", stand.playback.told.last())
+            there = false
+            stand.settle()
+            there = true
+            stand.settle()
+            assertEquals(2, stand.engine.opened.size)
+            assertEquals(42_000L to true, stand.playback.want.let { it.startMs to it.paused })
+            assertNotNull(stand.placeOf("Play"))
+            stand.scene.click(stand.middleOf("Play"))
+            assertEquals(listOf("play"), stand.playback.told)
+            // Played to its end, it stands at its start on the way back and makes no sound of its own accord.
+            stand.playback.end()
+            there = false
+            stand.settle()
+            there = true
+            stand.settle()
+            assertEquals(0L to true, stand.playback.want.let { it.startMs to it.paused })
+        }
+    }
+
+    @Test
+    fun `a video that is started again plays, though it was paused when its place was left`() {
+        var there by mutableStateOf(true)
+        Stand(480, 270) { if (there) OnPage() }.use { stand ->
+            stand.settle()
+            stand.playback.apply { seek(42_000); pause() }
+            there = false
+            stand.settle()
+            there = true
+            stand.settle()
+            assertEquals(42_000L to false, stand.playback.want.let { it.startMs to it.paused })
+        }
+    }
+
+    @Test
+    fun `a placed player that was started is a player on the way back to its page`() {
+        var there by mutableStateOf(true)
+        val placed = WidgetInstance(WidgetKind("home.new.video"), "placed", props = Json.encodeToJsonElement(VideoPlayerProps.serializer(), VideoPlayerProps(Stand.URL)).jsonObject)
+        onSavedPage({ there }) { VideoPlayerWidget(placed) }.use { stand ->
+            stand.settle()
+            assertTrue(stand.engine.opened.isEmpty())
+            stand.scene.click(stand.middleOf("Play"))
+            stand.settle()
+            stand.playback.pause()
+            there = false
+            stand.settle()
+            there = true
+            stand.settle()
+            assertEquals(2, stand.engine.opened.size)
+            assertTrue(stand.playback.want.paused)
+        }
     }
 
     /** The narrowest is a phone's, and a video of an hour and more has the longest time. */

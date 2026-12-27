@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -77,6 +78,30 @@ class GalleryVideoTest {
                 scene.settle(6)
                 assertEquals(listOf("https://example.invalid/$name.mp4"), playing)
             }
+        }
+    }
+
+    @Test
+    fun `a page that is come back to has the player in the cell it was started in`() {
+        val media = listOf("a", "b").map { GalleryMedia.Video(thumb = null, url = "https://example.invalid/$it.mp4") }
+        var there by mutableStateOf(true)
+        TestScene(700, 300) {
+            NxThemed(Themes.default, dark = true) {
+                CompositionLocalProvider(LocalWidgetRegistry provides registry) {
+                    val pages = rememberSaveableStateHolder()
+                    if (there) pages.SaveableStateProvider("page") { ImageGallery(media, Modifier.fillMaxSize().padding(20.dp)) }
+                }
+            }
+        }.use { scene ->
+            scene.settle(6)
+            scene.click(Offset(520f, 90f))
+            scene.settle(6)
+            there = false
+            scene.settle(6)
+            assertEquals(emptyList(), playing)
+            there = true
+            scene.settle(6)
+            assertEquals(listOf("https://example.invalid/b.mp4"), playing)
         }
     }
 

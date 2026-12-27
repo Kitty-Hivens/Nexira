@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,7 +193,8 @@ fun ImageGallery(
         media.map { if (it is GalleryMedia.Image) seen++ else -1 }
     }
     var lightbox by remember(media) { mutableStateOf<Int?>(null) }
-    var playing by remember(media) { mutableStateOf<Int?>(null) }
+    // Saved, so on the way back to the page the player is in its cell.
+    var playing by rememberSaveable(media) { mutableStateOf<Int?>(null) }
     // One of them on the full screen leads to the others, by the names they have here.
     val videos = remember(media) { media.filterIsInstance<GalleryMedia.Video>().map { VideoShow(it.url, it.thumb, it.title) } }
     if (videos.isNotEmpty()) PublishSource(MediaKeys.Playlist, videos)

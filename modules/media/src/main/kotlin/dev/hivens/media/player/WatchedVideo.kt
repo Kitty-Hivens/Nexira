@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +108,11 @@ internal fun WatchedVideo(
     val again = rememberScopedCommand(VideoFetchKeys.Fetch)
     if (fetch == VideoFetch.Stopped && onStopped != null) LaunchedEffect(Unit) { onStopped() }
 
-    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused, showing.loop) else null
+    // Saved with the page, so a place that is come back to shows its video as it was left, and one that begins anew plays it.
+    var begun by rememberSaveable(url) { mutableStateOf(false) }
+    val back = remember(url) { begun }
+    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused || back, showing.loop, anew = place == Place.Page && !begun) else null
+    if (viewing != null) LaunchedEffect(url) { begun = true }
     val viewings = rememberScopedSource(ViewingsKey).valueOrNull()
     val video = viewing?.video
     val state = video?.playback?.state?.collectAsState()?.value
@@ -202,6 +207,7 @@ internal fun WatchedVideo(
     ) {
         if (video != null && !away) {
             val size by video.size.collectAsState()
+            if (size == null) Still(showing)
             if (!showing.fill) Ambient(video, size, running = state?.playhead?.running == true, Modifier.fillMaxSize())
             video.Picture(Modifier.fillMaxSize(), showing.fill)
         } else if (video == null) {
@@ -262,7 +268,7 @@ private fun ways(among: Among, viewing: Viewing?, drive: Drive?, state: Playback
     )
 }
 
-/** What the video has before it plays. */
+/** What the video has before its picture is there. */
 @Composable
 private fun BoxScope.Still(showing: Showing) {
     val poster = showing.show.posterUrl ?: return

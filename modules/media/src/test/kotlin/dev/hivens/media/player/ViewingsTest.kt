@@ -23,7 +23,7 @@ class ViewingsTest {
     private val engine = PretendedEngine()
     private val viewings = Viewings(engine) { 0L }
 
-    private fun opening(url: String = Stand.URL, sound: Boolean = true, file: String = "a.mp4") = Opening(url, Paths.get(file), sound, paused = false, loop = false, name = "Video")
+    private fun opening(url: String = Stand.URL, sound: Boolean = true, file: String = "a.mp4", anew: Boolean = false) = Opening(url, Paths.get(file), sound, paused = false, loop = false, name = "Video", anew)
 
     @Test
     fun `two places of one address watch one video, which goes with the last of them`() {
@@ -43,6 +43,35 @@ class ViewingsTest {
         viewings.release(first)
         assertNotSame(first, viewings.take(opening()))
         assertEquals(42_000L, engine.opened.last().playback.want.startMs)
+        assertTrue(engine.opened.last().playback.want.paused)
+    }
+
+    @Test
+    fun `one that is left again before it is open stands on, where it was to begin`() {
+        val first = assertNotNull(viewings.take(opening()))
+        engine.opened.last().playback.apply { pause(); seek(42_000) }
+        viewings.release(first)
+        val second = assertNotNull(viewings.take(opening()))
+        engine.opened.last().playback.state.apply { value = value.copy(phase = PlaybackPhase.Opening) }
+        viewings.release(second)
+        val _ = viewings.take(opening())
+        assertEquals(42_000L to true, engine.opened.last().playback.want.let { it.startMs to it.paused })
+    }
+
+    @Test
+    fun `one asked for anew plays from where it was left, whatever it was left as`() {
+        val first = assertNotNull(viewings.take(opening()))
+        engine.opened.last().playback.apply { seek(42_000); setRate(1.5f) }
+        first.repeat(true)
+        first.stepAside()
+        viewings.release(first)
+        val second = assertNotNull(viewings.take(opening(anew = true)))
+        val want = engine.opened.last().playback.want
+        assertEquals(listOf(42_000L, false, true, 1.5f), listOf(want.startMs, want.paused, want.loop, want.rate))
+        assertFalse(second.aside)
+        // Another file of the one on screen is not asked for by a press on it.
+        engine.opened.last().playback.pause()
+        val _ = viewings.take(opening(file = "a-2160.webm", anew = true))
         assertTrue(engine.opened.last().playback.want.paused)
     }
 
