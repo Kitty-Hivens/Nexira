@@ -1,9 +1,9 @@
-package dev.hivens.worlds
+package dev.hivens.server.address
 
 import java.net.IDN
 
 /** Where a server of the game's list is. [port] is null for the game's own, typed or not, and then the host's record may name another. */
-internal data class ServerAddress(val host: String, val port: Int?) {
+data class ServerAddress(val host: String, val port: Int?) {
     /** Whether [host] is a name, which alone can keep a record. */
     val isNamed: Boolean get() = ':' !in host && !host.all { it.isDigit() || it == '.' }
 

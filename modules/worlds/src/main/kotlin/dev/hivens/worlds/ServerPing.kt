@@ -1,5 +1,7 @@
 package dev.hivens.worlds
 
+import dev.hivens.server.address.ServerAddress
+import dev.hivens.server.address.ServerRecord
 import dev.hivens.worlds.api.ServerStatus
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -45,7 +47,7 @@ internal class ServerPing(
     }
 
     private fun ask(address: ServerAddress): ServerStatus.Online {
-        val real = if (address.port == null && address.isNamed) record(address.host) ?: address else address
+        val real = ServerRecord.follow(address, record)
         val there = InetSocketAddress(real.host, real.port ?: ServerAddress.DEFAULT_PORT)
         Socket().use { socket ->
             socket.tcpNoDelay = true

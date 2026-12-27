@@ -1,4 +1,4 @@
-package dev.hivens.worlds
+package dev.hivens.server.address
 
 import org.slf4j.LoggerFactory
 import java.util.Hashtable
@@ -6,7 +6,7 @@ import javax.naming.NamingException
 import javax.naming.directory.InitialDirContext
 
 /** The record a domain may keep of where its game server really is, `_minecraft._tcp`, which the game follows as well. */
-internal object ServerRecord {
+object ServerRecord {
     private val log = LoggerFactory.getLogger(ServerRecord::class.java)
 
     /** Whether the system has a way to ask. A phone has none. */
@@ -19,6 +19,13 @@ internal object ServerRecord {
             false
         }
     }
+
+    /**
+     * Where the server of [address] really stands: where the record of its domain says for a name with no port of its own,
+     * and at the address itself for any other. [ask] looks a record up, over the network.
+     */
+    fun follow(address: ServerAddress, ask: (String) -> ServerAddress? = ::of): ServerAddress =
+        if (address.port == null && address.isNamed) ask(address.host) ?: address else address
 
     /** Where [host] says its server is, or null where it says nothing or the system has no way to ask. */
     fun of(host: String): ServerAddress? = try {

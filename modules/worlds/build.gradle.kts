@@ -15,6 +15,7 @@ dependencies {
     api(project(":kernel:scope"))
     api(project(":kernel:services"))
     implementation(project(":artifacts:nbt"))
+    implementation(project(":artifacts:server-address"))
     implementation(project(":modules:app-files-api"))
     implementation(project(":modules:packs-api"))
     implementation(libs.kotlinx.coroutines.core)

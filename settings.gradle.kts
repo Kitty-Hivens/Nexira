@@ -123,6 +123,9 @@ include(":artifacts:machine")
 include(":artifacts:action-ring")
 // Minecraft's tag format, which its worlds and its server list are in.
 include(":artifacts:nbt")
+// The address of a Minecraft server as the game reads one, with the record its domain may keep. Owned by no subject,
+// since the worlds ask a server who plays on it and the launch sends a game to one.
+include(":artifacts:server-address")
 // What the process costs, and what only a desktop's JVM can add to that.
 include(":artifacts:process-memory")
 include(":artifacts:process-memory-hotspot")

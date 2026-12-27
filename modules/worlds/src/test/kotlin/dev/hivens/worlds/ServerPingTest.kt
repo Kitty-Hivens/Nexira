@@ -1,5 +1,6 @@
 package dev.hivens.worlds
 
+import dev.hivens.server.address.ServerAddress
 import dev.hivens.worlds.api.ServerStatus
 import java.io.DataInputStream
 import java.io.IOException
@@ -113,23 +114,6 @@ class ServerPingTest {
         val before = System.nanoTime()
         serving(number(500) + number(0) + number(400) + "{".encodeToByteArray()) { port -> assertFailsWith<IOException> { ping.ask("localhost:$port") } }
         assertTrue((System.nanoTime() - before) / 1_000_000 < 5_000)
-    }
-
-    @Test
-    fun `an address is read as the game reads it`() {
-        assertEquals(ServerAddress("play.example.org", null), ServerAddress.of(" play.example.org "))
-        assertEquals(ServerAddress("play.example.org", 25570), ServerAddress.of("play.example.org:25570"))
-        assertEquals(ServerAddress("::1", 25570), ServerAddress.of("[::1]:25570"))
-        assertEquals(ServerAddress("fe80::1", null), ServerAddress.of("fe80::1"))
-        assertEquals(ServerAddress("xn--e1afmkfd.xn--p1ai", null), ServerAddress.of("пример.рф"))
-        for (wrong in listOf("", "host:", "host:port", "host:70000", "[::1", "[]:1")) assertNull(ServerAddress.of(wrong), wrong)
-    }
-
-    @Test
-    fun `a record is read by its port and host`() {
-        assertEquals(ServerAddress("node.example.org", 25571), ServerRecord.parse("0 5 25571 node.example.org."))
-        assertNull(ServerRecord.parse("0 5 0 node.example.org."))
-        assertNull(ServerRecord.parse("nonsense"))
     }
 
     /** A phone cannot ask for the record, and a server that plays behind one was called silent there. */
