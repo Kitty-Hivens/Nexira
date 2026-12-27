@@ -80,6 +80,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### An update starts on Windows
 
 - The class path of a set is one jar, `lib/classpath.jar`, whose manifest names the others in their order (`ReleaseSetTask`, `ClassPathJar`). The installed launcher puts every line of the set's `classpath` on a command line by its full path, some 330 of them since 2.5.0, which came to more than the 32767 characters Windows takes for a user name of three letters or more. The set did not start, was given up, and the installed version ran again. The change is in the set, so launchers already installed start it.
+- A set starts on Windows without recording a class archive (`setJvmArgs`). While it records, the JVM compares the jar of every class with each of the 330 on the class path, and on Windows that opens both files. The first start of a set took 200 seconds on a virtual machine and takes under 50 now, where the installed launcher gives a set up after 90. This is in the set as well, so 2.5.2 starts it.
+- A launcher that hands over to a set waits 180 seconds for its first frame and not 90 (`SetHandOff`).
 
 ### The profile, the size of the interface and the settings
 

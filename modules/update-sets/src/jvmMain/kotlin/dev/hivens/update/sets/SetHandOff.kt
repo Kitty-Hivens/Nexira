@@ -254,7 +254,8 @@ class SetHandOff(
         private const val LAUNCH_ARGS = "launch.args"
         private const val CLASSPATH = "classpath"
         private const val MAIN_CLASS = "dev.hivens.ui.MainKt"
-        private const val WAIT_SECONDS = 90L
+        /** Long enough for a slow disk and an antivirus that reads every new file: a set that breaks exits, and only one that hangs costs this. */
+        private const val WAIT_SECONDS = 180L
         private const val POLL_MS = 200L
 
         /**

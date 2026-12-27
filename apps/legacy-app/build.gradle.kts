@@ -812,11 +812,20 @@ packaging {
     // package starts with, and the class-data archive beside the set's files,
     // which the user can write on every platform. The archive is the set's own,
     // so a new set starts a new one and an old one goes with its set.
+    //
+    // Not on Windows. A start that records the archive holds every class it loads
+    // against every jar of the class path, some 330, and the JVM opens both files
+    // each time there, about 70 ms a class. The first start of a set took three
+    // minutes in place of one, and the installed launcher gives a set up that has
+    // not drawn a frame in 90 seconds.
     setJvmArgs.set(buildList {
+        val os = System.getProperty("os.name").orEmpty()
         addAll(launcherJvmBase + macFirstThread)
-        addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
-        add("-XX:+AutoCreateSharedArchive")
-        add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
+        addAll(if (os.startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
+        if (!os.startsWith("Windows", ignoreCase = true)) {
+            add("-XX:+AutoCreateSharedArchive")
+            add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
+        }
     })
 
     windowsIcon.set(rootProject.file("resources/icons/icon.ico"))
