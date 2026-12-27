@@ -34,7 +34,7 @@ import kotlin.time.Duration.Companion.seconds
  * Microsoft (MSA) auth via the OAuth 2.0 device-code grant, then the Xbox Live
  * -> XSTS -> Minecraft-services token exchange + profile fetch.
  *
- * login.microsoftonline.com, *.xboxlive.com and api.minecraftservices.com must be
+ * login.microsoftonline.com, login.live.com, *.xboxlive.com and api.minecraftservices.com must be
  * reached under strict TLS, whatever [HttpClientProvider] is handed. Implements [AuthProvider] so the
  * registry/gate see it as a provider, and [DeviceCodeAuthProvider] as the
  * interactive entry point; [login] and [completeTwoFactor] are unsupported --
@@ -55,6 +55,8 @@ class MsaAuthProvider(
 
     private val http get() = httpProvider.current
 
+    private val flow = MsaFlow.of(clientId)
+
     override val id: String = PROVIDER_KEY
     override val displayName: String = "Microsoft"
     override val capabilities = AuthCapabilities(supports2FA = false, supportsDeviceCode = true)
@@ -65,9 +67,9 @@ class MsaAuthProvider(
         throw UnsupportedOperationException("Microsoft uses the device-code flow, not username/password")
 
     override suspend fun requestDeviceCode(): DeviceCodeChallenge = reaching {
-        val resp = http.post(DEVICE_CODE_URL) {
+        val resp = http.post(flow.deviceCodeUrl) {
             contentType(ContentType.Application.FormUrlEncoded)
-            setBody(form("client_id" to clientId, "scope" to SCOPE))
+            setBody(form("client_id" to clientId, "scope" to flow.scope, *flow.deviceCodeFields.toTypedArray()))
         }
         val text = resp.bodyAsText()
         if (!resp.status.isSuccess()) throw err("device-code request failed: ${resp.refusal(text)}")
@@ -95,7 +97,7 @@ class MsaAuthProvider(
             delay(intervalMs.milliseconds)            // also the cancellation point: dialog dismiss aborts here
             waitedMs += intervalMs
             val (resp, text) = try {
-                val answer = http.post(TOKEN_URL) {
+                val answer = http.post(flow.tokenUrl) {
                     contentType(ContentType.Application.FormUrlEncoded)
                     setBody(form(
                         "grant_type" to DEVICE_CODE_GRANT,
@@ -138,13 +140,13 @@ class MsaAuthProvider(
 
     /** Silent re-auth from a stored refresh token; re-runs the Xbox/Minecraft exchange. */
     override suspend fun refresh(refreshToken: String, rotated: (String) -> Unit): SessionData = reaching {
-        val resp = http.post(TOKEN_URL) {
+        val resp = http.post(flow.tokenUrl) {
             contentType(ContentType.Application.FormUrlEncoded)
             setBody(form(
                 "grant_type" to "refresh_token",
                 "client_id" to clientId,
                 "refresh_token" to refreshToken,
-                "scope" to SCOPE,
+                "scope" to flow.scope,
             ))
         }
         val text = resp.bodyAsText()
@@ -181,7 +183,7 @@ class MsaAuthProvider(
         val resp = http.post(XBL_AUTH_URL) {
             jsonBody(
                 """{"Properties":{"AuthMethod":"RPS","SiteName":"user.auth.xboxlive.com",""" +
-                    """"RpsTicket":"d=$msaAccessToken"},"RelyingParty":"http://auth.xboxlive.com","TokenType":"JWT"}""",
+                    """"RpsTicket":"${flow.ticketPrefix}$msaAccessToken"},"RelyingParty":"http://auth.xboxlive.com","TokenType":"JWT"}""",
             )
         }
         val text = resp.bodyAsText()
@@ -315,7 +317,6 @@ class MsaAuthProvider(
         const val PROVIDER_KEY = "microsoft"
 
         private const val DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
-        private const val SCOPE = "XboxLive.signin offline_access"
 
         /** How often the exchange after an answered code is tried, and how long apart: five minutes in all. */
         private const val EXCHANGE_TRIES = 100
@@ -324,10 +325,6 @@ class MsaAuthProvider(
         /** The refusals of a refresh that only a sign-in by the person answers. */
         private val ASKS_FOR_THE_PERSON = setOf("invalid_grant", "interaction_required", "login_required", "consent_required")
 
-        // The "consumers" authority is the personal-Microsoft-account tenant for
-        // Minecraft/Xbox sign-in; the rest are Microsoft's fixed service endpoints.
-        private const val DEVICE_CODE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"
-        private const val TOKEN_URL       = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
         private const val XBL_AUTH_URL    = "https://user.auth.xboxlive.com/user/authenticate"
         private const val XSTS_AUTH_URL   = "https://xsts.auth.xboxlive.com/xsts/authorize"
         private const val MC_LOGIN_URL    = "https://api.minecraftservices.com/authentication/login_with_xbox"

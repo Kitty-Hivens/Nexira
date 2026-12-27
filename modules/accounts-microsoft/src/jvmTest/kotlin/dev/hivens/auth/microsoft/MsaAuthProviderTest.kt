@@ -8,6 +8,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
@@ -89,6 +90,48 @@ class MsaAuthProviderTest {
         assertEquals("MC_TOKEN", session.accessToken)
         assertEquals("MSA_RT", session.refreshToken)
         assertFalse(session.offline)
+    }
+
+    /** What each request carried, by its address, for an application of [clientId]. */
+    private fun asked(clientId: String): Pair<MsaAuthProvider, Map<String, String>> {
+        val bodies = LinkedHashMap<String, String>()
+        val engine = MockEngine { req ->
+            bodies[req.url.host + req.url.encodedPath] = (req.body as? TextContent)?.text.orEmpty()
+            val body = when (req.url.encodedPath) {
+                "/oauth20_connect.srf", "/consumers/oauth2/v2.0/devicecode" -> deviceJson
+                "/oauth20_token.srf", "/consumers/oauth2/v2.0/token" -> tokenJson
+                "/user/authenticate" -> xblJson
+                "/xsts/authorize" -> xstsJson
+                "/authentication/login_with_xbox" -> mcJson
+                else -> profileJson
+            }
+            respond(body, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+        }
+        return MsaAuthProvider(HttpClientProvider { HttpClient(engine) }, clientId) to bodies
+    }
+
+    @Test
+    fun `an application from before Azure signs in where it is known`() = runTest {
+        val (p, bodies) = asked(MsaConfig.MINECRAFT_CLIENT_ID)
+        val session = p.awaitToken(p.requestDeviceCode())
+        val renewed = p.refresh(checkNotNull(session.refreshToken)) {}
+
+        assertEquals("TestGamer", renewed.playerName)
+        assertEquals(emptyList(), bodies.keys.filter { "microsoftonline" in it }, "Azure has never heard of such an id")
+        val code = checkNotNull(bodies["login.live.com/oauth20_connect.srf"])
+        assertTrue("response_type=device_code" in code && "MBI_SSL" in code, code)
+        assertTrue("grant_type=refresh_token" in checkNotNull(bodies["login.live.com/oauth20_token.srf"]))
+        assertTrue("\"RpsTicket\":\"t=MSA_AT\"" in checkNotNull(bodies["user.auth.xboxlive.com/user/authenticate"]))
+    }
+
+    @Test
+    fun `an application of Azure signs in there as it did`() = runTest {
+        val (p, bodies) = asked("00000000-0000-0000-0000-00000000000a")
+        val _ = p.awaitToken(p.requestDeviceCode())
+
+        assertEquals(emptyList(), bodies.keys.filter { "login.live.com" in it })
+        assertFalse("response_type" in checkNotNull(bodies["login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"]))
+        assertTrue("\"RpsTicket\":\"d=MSA_AT\"" in checkNotNull(bodies["user.auth.xboxlive.com/user/authenticate"]))
     }
 
     @Test

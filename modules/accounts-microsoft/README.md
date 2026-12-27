@@ -8,8 +8,9 @@ Microsoft accounts behind the contracts of [`account-provider-api`](../account-p
 | `MsaWardrobe`     | Reads the skin and the capes of an account, puts a skin on, wears one of its capes or takes it off.                         |
 | `MicrosoftModule` | Brings the two above to the [`accounts`](../accounts/README.md) module as an `AccountProviderContribution`.                 |
 | `MsaConfig`       | Which application it signs in as.                                                                                           |
+| `MsaFlow`         | How that application does it: through Azure, or through `login.live.com` for one from before Azure.                         |
 
-`msa-config.json` in the data folder, or `NEXIRA_MSA_CLIENT_ID`, names another application: `{"clientId": "..."}`. A blank one takes Microsoft away.
+It signs in as the application of Minecraft's own launcher, the way Modrinth App does. `msa-config.json` in the data folder, or `NEXIRA_MSA_CLIENT_ID`, names another: `{"clientId": "..."}`. A blank one takes Microsoft away.
 
 Without the launcher:
 
@@ -21,7 +22,8 @@ val wardrobe = MsaWardrobe(http, sessionOf = { uuid -> storedSession(uuid) })
 ## What to know
 
 - **Give it the strict client.** A Microsoft token must not go over a connection whose certificate was not checked.
-- **The client id has to be approved** for the Minecraft services. One that is not gets through Microsoft's own page and is refused at `login_with_xbox`.
+- **The client id has to be let into** the Minecraft services. One Microsoft has not approved gets through its own page and is refused at `login_with_xbox`.
+- **A session is renewed as the application that got it.** With another client id a kept account has to be signed in once more.
 - **The access token says when it runs out**, and `expiresAt` reads it off the token. One it cannot read answers null.
 - **An account of Microsoft is a licence** (`licensed`), so a pack that names no provider is played as one.
 - **There are two places to read a look from.** With a live token the Minecraft services tell everything, the capes among it. Without one the session server tells what is worn now, and nothing about the capes.

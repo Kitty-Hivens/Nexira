@@ -34,9 +34,9 @@ class MsaConfigLoaderTest {
     }
 
     @Test
-    fun `with no file the sign-in goes out as the launcher itself`() {
+    fun `with no file the sign-in goes out as the launcher of Minecraft`() {
         val cfg = loader.load(file)
-        assertEquals(MsaConfig.OWN_CLIENT_ID, cfg.clientId)
+        assertEquals(MsaConfig.MINECRAFT_CLIENT_ID, cfg.clientId)
         assertTrue(cfg.enabled)
     }
 
@@ -47,7 +47,7 @@ class MsaConfigLoaderTest {
     }
 
     @Test
-    fun `client id from msa-config json takes the place of our own`() {
+    fun `client id from msa-config json takes the place of the usual one`() {
         Files.writeString(
             file,
             """{"clientId": "00000000-0000-0000-0000-000000000000"}""",
@@ -61,12 +61,14 @@ class MsaConfigLoaderTest {
     fun `an id alone in the file is the id`() {
         Files.writeString(file, "00000000-0000-0000-0000-00000000000a\n")
         assertEquals("00000000-0000-0000-0000-00000000000a", loader.load(file).clientId)
+        Files.writeString(file, "000000000000000a\n")
+        assertEquals("000000000000000a", loader.load(file).clientId, "one from before Azure has no dashes")
     }
 
     @Test
-    fun `malformed file leaves our own id`() {
+    fun `malformed file leaves the usual id`() {
         Files.writeString(file, "{not json")
-        assertEquals(MsaConfig.OWN_CLIENT_ID, loader.load(file).clientId)
+        assertEquals(MsaConfig.MINECRAFT_CLIENT_ID, loader.load(file).clientId)
     }
 
     @Test
