@@ -48,12 +48,13 @@ class JavaManagerService(
 
     override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = withContext(Dispatchers.IO) {
         val target = RuntimeTarget.current()
-        val targetDir = runtimesDir.resolve(runtimeFolderName(javaMajor, target))
+        val major = JdkCatalog.runsOn(javaMajor, target)
+        val targetDir = runtimesDir.resolve(runtimeFolderName(major, target))
         // One provisioning per runtime directory at a time, the same rule the loader
         // installer keeps. A stop during the unpack does not stop the unpack, it runs
         // to the end on IO, and a second Play started meanwhile deleted `.incoming`
         // under it or swapped the directory out from under the first.
-        installLock(targetDir).withLock { provision(javaMajor, target, targetDir, onProgress) }
+        installLock(targetDir).withLock { provision(major, target, targetDir, onProgress) }
     }
 
     override val majors: List<Int> get() = KEPT_MAJORS.filter { JdkCatalog.urls(it, RuntimeTarget.current()).isNotEmpty() }
@@ -527,8 +528,8 @@ class JavaManagerService(
     internal fun getAdoptiumUrl(version: Int): String? = AdoptiumSource.url(version, RuntimeTarget.current())
 
     companion object {
-        /** Every major a game has been declared to need, the oldest first. */
-        private val KEPT_MAJORS = listOf(8, 17, 21, 25)
+        /** Every major a game runs on somewhere, the oldest first. */
+        private val KEPT_MAJORS = listOf(8, 11, 17, 21, 25)
 
         /**
          * How long `java -version` gets. A cold start of a freshly written JDK

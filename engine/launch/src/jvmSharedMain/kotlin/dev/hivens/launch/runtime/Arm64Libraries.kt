@@ -118,7 +118,7 @@ private val NATIVES_MACOS = lwjgl(
 /**
  * The two libraries with a native for Intel alone that the game itself calls on macOS.
  *
- * The bridge to Objective-C puts the window into full screen from 1.17 on, and ended the game there. The one of
+ * The bridge to Objective-C puts the window into full screen from 1.17 on, which would end the game. The one of
  * MinecraftMachina is taken, since the official 1.1 is built for Java 11 and up to 1.16.5 the game runs on Java 8.
  *
  * The narrator is asked for as the game starts, and it needs JNA, which has no arm64 half on macOS before 5.7. In 1.10.3,

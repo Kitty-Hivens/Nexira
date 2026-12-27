@@ -40,7 +40,7 @@ internal fun publishesArm64(release: String): Boolean {
  * that no loader moved onto LWJGL 3. Its authors never built one for arm64. These are HMCL's, whose launcher puts them
  * in place of Mojang's for every release of LWJGL 2 the game was made with, so they go by no version.
  *
- * Windows is left out: there is no Java 8 for it on arm64, so such a game has nothing to run on.
+ * Windows is left out: there is no Java 8 for it on arm64, and the 11 in its place is too new for the loaders of these games.
  */
 internal fun lwjgl2NativesFor(runtime: ResolvedRuntime, classifier: String): LibrarySpec? {
     if (runtime.libraries.none { it.coord.groupArtifact == "org.lwjgl.lwjgl:lwjgl" } || runtime.hasLwjglNatives) return null

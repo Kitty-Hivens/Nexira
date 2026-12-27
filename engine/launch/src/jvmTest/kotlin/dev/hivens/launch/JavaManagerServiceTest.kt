@@ -662,6 +662,25 @@ class JavaManagerServiceTest {
         }
     }
 
+    /** Nobody builds Java 8 for it, and the games up to 1.16.5 and the installer of Forge ask for that one. */
+    @Test
+    @EnabledOnOs(OS.LINUX, OS.MAC)
+    fun `on Windows for arm64 Java 11 answers for 8, and is among the ones kept there`() {
+        withSystemProp("os.name", "Windows 11") {
+            withSystemProp("os.arch", "aarch64") {
+                val java = Files.createDirectories(workDir / "runtimes" / "java-11-win-arm64" / "bin") / "java"
+                Files.writeString(java, "#!/bin/sh\necho fake")
+                assertTrue(java.toFile().setExecutable(true))
+
+                assertEquals(java, runBlocking { svc.getJavaPathForMajor(8) })
+                assertEquals(listOf(11, 17, 21, 25), svc.majors)
+            }
+        }
+        withSystemProp("os.name", "Linux") {
+            withSystemProp("os.arch", "amd64") { assertEquals(listOf(8, 17, 21, 25), svc.majors) }
+        }
+    }
+
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
     fun `getJavaPathForMajor downloads tar-gz and locates java executable when missing`() {
