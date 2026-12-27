@@ -242,7 +242,7 @@ class SdlPlatform @JvmOverloads constructor(
                     // Something changed and the screen is ready for another picture.
                     wantsFrame && now >= due -> {
                         frameWanted.set(false)
-                        drawnAt = now
+                        drawnAt = beatOf(due, now, frameNanos)
                         drawFrame()
                     }
                     // Something changed and the screen is not. Waited out on the queue rather than spun, so an event
@@ -513,6 +513,15 @@ class SdlPlatform @JvmOverloads constructor(
         }
     }
 }
+
+/**
+ * What the frame drawn at [now] counts as drawn at, for the next one to be due a [frame] later: the moment it was [due].
+ *
+ * The loop waits in whole milliseconds, so it comes to a frame up to one late. Counted from when it came, every frame
+ * put off the one after it, and what moves was drawn 57 times a second on a screen of 60. A frame later than a whole
+ * one starts the count anew, since there is nothing to catch up with after a rest.
+ */
+internal fun beatOf(due: Long, now: Long, frame: Long): Long = if (now - due < frame) due else now
 
 /** SDL's rectangle as the contract's, read off the struct before the stack frame it sits in goes. */
 private fun SDL_Rect.rect(): ScreenRect = ScreenRect(x(), y(), w(), h())
