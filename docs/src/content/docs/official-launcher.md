@@ -9,13 +9,13 @@ What is said about the official launcher was read in the code of its version 3.6
 
 ## What you can play
 
-|                    | Nexira                                                                                                            | The official launcher                                                                                   |
-|--------------------|-------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| Minecraft versions | from the old betas to the newest, [fewer on arm64](../installation/#which-minecraft-versions)                     | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1, whichever the server runs                                    |
-| Loaders            | Forge from 1.6 on, NeoForge, Fabric, Quilt, Legacy Fabric, LiteLoader, Cleanroom for 1.12.2, lwjgl3ify for 1.7.10 | Forge, and NeoForge on 1.21.1                                                                           |
-| Packs              | the project's servers, Modrinth, the project's mirror, your own                                                   | the project's servers                                                                                   |
-| Platforms          | Windows, Linux and macOS, x64 and arm64 (macOS on Apple Silicon alone), Android in beta                           | Windows. A jar for Linux too, where only 1.7.10 and 1.12.2 can run                                      |
-| Java               | the one a version needs, downloaded for your platform                                                             | with 1.21.1 one that comes with the client, for Windows. For 1.7.10 and 1.12.2 the Java 8 you installed |
+|                    | Nexira                                                                                                                   | The official launcher                                                                                   |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| Minecraft versions | from the old betas to the newest, [fewer on a phone and on Windows for arm64](../installation/#which-minecraft-versions) | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1, whichever the server runs                                    |
+| Loaders            | Forge from 1.6 on, NeoForge, Fabric, Quilt, Legacy Fabric, LiteLoader, Cleanroom for 1.12.2, lwjgl3ify for 1.7.10        | Forge, and NeoForge on 1.21.1                                                                           |
+| Packs              | the project's servers, Modrinth, the project's mirror, your own                                                          | the project's servers                                                                                   |
+| Platforms          | Windows, Linux and macOS, x64 and arm64 (macOS on Apple Silicon alone), Android in beta                                  | Windows. A jar for Linux too, where only 1.7.10 and 1.12.2 can run                                      |
+| Java               | the one a version needs, downloaded for your platform                                                                    | with 1.21.1 one that comes with the client, for Windows. For 1.7.10 and 1.12.2 the Java 8 you installed |
 
 The five versions are written into the official launcher one by one, each with its own list of arguments, so another one needs a new launcher. 1.16.5, 1.18.2 and 1.21.1 are started as if the system were Windows 10, whatever it is, and the game then looks for the native libraries of Windows. By the code they are for Windows alone. We did not try them elsewhere.
 

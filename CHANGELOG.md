@@ -869,6 +869,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - Forge for 1.7.2 and the early builds for 1.6.4 and 1.7.10 start on Java 8. Their FML sorts a list while it is walked, which Java 8 refuses, so LegacyJavaFixer of Forge's own maven is brought in as a library.
 - LiteLoader, Cleanroom and lwjgl3ify are offered only for the Minecraft versions they run, and a loader picked before the version was changed is no longer kept unseen.
 - LiteLoader on 1.5.2 reads the mods and keeps the worlds of its pack. It used the `.minecraft` of the home folder.
+- Minecraft 1.13 to 1.18.2 starts on arm64 computers: Apple Silicon Macs, Linux and Windows. It was refused there, since LWJGL has no arm64 natives before 3.3. `Arm64Libraries` puts one later release in the place of its own, jars and natives, each pinned by its digest, and on macOS a GLFW that sets no icon, the bridge to Objective-C and the narrator of 1.12 to 1.13.2 as well, which ended 1.12.2 too.
+- On Windows for arm64 what asks for Java 8 runs on Java 11, since nobody builds 8 for it. Forge for 1.13 and 1.14 does not start on that one.
 
 ### Signing in with Microsoft works for everybody
 

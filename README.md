@@ -25,7 +25,7 @@
 
 ## What it runs
 
-- **Minecraft from the old betas to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. A computer on arm64, every Mac among them, and a phone run fewer: [which run where](https://kitty-hivens.github.io/Nexira/installation/#which-minecraft-versions).
+- **Minecraft from the old betas to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. A phone and Windows on arm64 run fewer: [which run where](https://kitty-hivens.github.io/Nexira/installation/#which-minecraft-versions).
 - **Forge from 1.6 on, NeoForge, Fabric, Quilt, Legacy Fabric and LiteLoader**, Cleanroom for 1.12.2 and lwjgl3ify for 1.7.10.
 - **SMARTYcraft's servers**, with the mods of a pack checked before every start.
 - **Packs from Modrinth and from the project's mirror**, a Modrinth archive, and packs you put together yourself. Mods, resource packs and shaders install from Modrinth. A CurseForge archive brings its settings, and the launcher names the mods left for you to download.

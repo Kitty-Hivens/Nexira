@@ -68,15 +68,15 @@ sudo apt install libfuse2
 
 The launcher declares no list of its own. It reads Mojang's version manifest and takes the libraries, the assets and the Java of a version from what that describes, so a new release is there as soon as Mojang publishes it. What starts depends on the machine:
 
-|                                          | up to 1.12.2                             | 1.13 to 1.18.2 | 1.19 and newer |
-|------------------------------------------|------------------------------------------|----------------|----------------|
-| Windows and Linux, x64                   | yes                                      | yes            | yes            |
-| macOS (Apple Silicon) and Linux on arm64 | yes                                      | no             | yes            |
-| Windows on arm64                         | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | no             | yes            |
-| Android                                  | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | from 1.14 on   | up to 26.3     |
+|                                          | up to 1.12.2                             | 1.13 to 1.18.2                      | 1.19 and newer |
+|------------------------------------------|------------------------------------------|-------------------------------------|----------------|
+| Windows and Linux, x64                   | yes                                      | yes                                 | yes            |
+| macOS (Apple Silicon) and Linux on arm64 | yes                                      | yes                                 | yes            |
+| Windows on arm64                         | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | yes, but for Forge on 1.13 and 1.14 | yes            |
+| Android                                  | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | from 1.14 on                        | up to 26.3     |
 
-- **On arm64** the versions from 1.13 to 1.18.2 ask for a graphics library (LWJGL 3.1 and 3.2) that was never built for it.
-- **On Windows on arm64** there is no Java 8 either, which the older versions run on. The x64 build of the launcher starts them there, through the emulation Windows has.
+- **On arm64** the versions from 1.13 to 1.18.2 get a newer graphics library (LWJGL 3.3) in place of their own, which was never built for it.
+- **On Windows on arm64** there is no Java 8, so what asks for it runs on Java 11. The versions up to 1.12.2 have no graphics library there either. The x64 build of the launcher starts those, through the emulation Windows has.
 - **Forge** installs from 1.6.1 on. Before that it had no installer, and the one for 1.5.2 asks for a file that is no longer published.
 - **Versions before 1.6** read their sounds out of the pack's own folder, so each such pack takes about 50 MB more.
 
