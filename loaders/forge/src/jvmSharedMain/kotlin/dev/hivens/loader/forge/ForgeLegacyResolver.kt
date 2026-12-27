@@ -107,7 +107,12 @@ class ForgeLegacyResolver(
             val old = zip.read<OldInstallProfile>(INSTALL_PROFILE)
             val info = old?.versionInfo ?: throw IOException("forge installer $slug has no profile, neither in $VERSION_JSON nor in $INSTALL_PROFILE")
             val libraries = old.hostLibraries().map { if (it.name == old.install?.path) bundledForge(old.install, zip) else toSpec(it, found) }
-            profile(build, info.mainClass, info.minecraftArguments, libraries)
+            val profile = profile(build, info.mainClass, info.minecraftArguments, libraries)
+            val fixer = found[ForgeTweakerSort.FIXER] ?: return profile
+            profile.copy(
+                libraries = libraries + LibrarySpec(MavenCoord.parse(ForgeTweakerSort.FIXER), url = fixer.url, sha1 = fixer.sha1) + ForgeTweakerSort.tweaker(),
+                gameArgs = profile.gameArgs + ForgeTweakerSort.ARGS,
+            )
         }
 
     private fun profile(build: String, mainClass: String, minecraftArguments: String?, libraries: List<LibrarySpec>) = LoaderProfile(
@@ -121,12 +126,17 @@ class ForgeLegacyResolver(
     private inline fun <reified T> ZipFile.read(name: String): T? =
         getEntry(name)?.let { json.decodeFromString<T>(getInputStream(it).readBytes().decodeToString()) }
 
-    /** Where the libraries are that an old installer gives no digest of, by their names. Empty for an installer with a `version.json`, which gives them all. */
+    /**
+     * Where the libraries are that an old installer gives no digest of, by their names, and the one it does not know it
+     * needs, see [ForgeTweakerSort]. Empty for an installer with a `version.json`, which gives them all.
+     */
     private suspend fun findLibraries(installer: Path): Map<String, FoundLibrary> {
         val undigested = ZipFile(installer.toFile()).use { zip ->
             if (zip.getEntry(VERSION_JSON) != null) return emptyMap()
             val old = zip.read<OldInstallProfile>(INSTALL_PROFILE) ?: return emptyMap()
-            old.hostLibraries().filter { it.checksums.isEmpty() && it.name != old.install?.path }
+            val fixer = old.install?.let { zip.getEntry(it.filePath) }?.takeIf { ForgeTweakerSort.isIn(zip.getInputStream(it)) }
+                ?.let { OldLibrary(ForgeTweakerSort.FIXER, url = forgeMavenBase) }
+            old.hostLibraries().filter { it.checksums.isEmpty() && it.name != old.install?.path } + listOfNotNull(fixer)
         }
         return coroutineScope { undigested.map { async { it.name to find(it) } }.awaitAll() }.toMap()
     }

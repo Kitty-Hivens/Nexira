@@ -13,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -165,6 +166,43 @@ class ForgeInstallerShapesTest {
         } finally {
             root.toFile().deleteRecursively()
         }
+    }
+
+    /** The list of tweakers sorted while launchwrapper walks it ends the game on Java 8, before its window opens. */
+    @Test
+    fun `a build whose FML sorts its tweakers in place starts with LegacyJavaFixer`() = runTest {
+        suspend fun profileWith(sorts: String): LoaderProfile {
+            val universal = zipOf(
+                mapOf(
+                    "cpw/mods/fml/common/launcher/FMLInjectionAndSortingTweaker.class" to "class",
+                    "cpw/mods/fml/relauncher/CoreModManager.class" to "class $sorts",
+                ),
+            )
+            val engine = maven(
+                "1.7.10-10.13.4.1614-1.7.10",
+                mapOf(
+                    "install_profile.json" to fixture("forge-1.7.10-10.13.4.1614-install_profile.json"),
+                    "forge-1.7.10-10.13.4.1614-1.7.10-universal.jar" to universal.toString(Charsets.ISO_8859_1),
+                ),
+            )
+            return resolve(engine, "1.7.10", "10.13.4.1614")
+        }
+
+        val mended = profileWith("java/util/Arrays")
+        assertEquals(listOf("--tweakClass", "cpw.mods.fml.common.launcher.FMLTweaker"), mended.gameArgs)
+        assertTrue(mended.libraries.none { it.coord.artifact == "legacyjavafixer" })
+
+        val sorting = profileWith("java/util/Collections")
+        assertEquals(mended.gameArgs + ForgeTweakerSort.ARGS, sorting.gameArgs, "behind the tweaker of FML, which the game is started through")
+        assertEquals("$FORGE/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar", sorting.library("legacyjavafixer").url)
+        assertEquals(PUBLISHED, sorting.library("legacyjavafixer").sha1)
+
+        val tweaker = ZipInputStream(sorting.library("forge-tweaker").bundled!!.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.associate { it.name to zip.readBytes() }
+        }
+        val name = ForgeTweakerSort.ARGS.last().replace('.', '/') + ".class"
+        assertEquals(setOf(name), tweaker.keys - "META-INF/MANIFEST.MF", "and nothing that stands in for launchwrapper")
+        assertEquals(52, tweaker.getValue(name)[7].toInt(), "the class file version of Java 8")
     }
 
     @Test
