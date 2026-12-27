@@ -175,6 +175,42 @@ class SignInsTest {
         assertEquals(SessionState.SignedOut, session.state.value)
     }
 
+    /** Every pack asked for a sign-in, though the account it is played as was kept and good. */
+    @Test
+    fun `a stored account that is refused leaves the start to the account of another provider`() {
+        val store = MemoryAccounts()
+        val refusing = ScriptedProvider()
+        val renewing = RenewingProvider()
+        val alex = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", accessToken = "old", refreshToken = "r")
+        store.byProvider["smartycraft"] = steve.copy(cachedPassword = "changed-since")
+        store.byProvider["microsoft"] = alex
+        refusing.logins += AuthException(AuthStatus.WRONG_PASSWORD, "Wrong password")
+        renewing.answers += alex.copy(accessToken = "fresh", refreshToken = "r+")
+        val settings = MemorySettings(SettingsData(preferredFaceProvider = "smartycraft"))
+        val registry = AuthProviderRegistry(listOf(refusing, renewing, NameOnly()))
+        val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope)
+        await(session.state, "the start") { it !is SessionState.Resolving }
+        assertEquals("fresh", session.signedIn("microsoft")?.session?.accessToken)
+        assertEquals(listOf("login Steve"), refusing.asked.toList(), "asked once")
+        assertEquals("changed-since", store.accountFor("smartycraft")?.cachedPassword, "the refused account stays stored")
+        assertEquals("smartycraft", settings.current.preferredFaceProvider, "and stays the one the person chose")
+    }
+
+    @Test
+    fun `with every stored account refused the start is signed out`() {
+        val store = MemoryAccounts()
+        val providers = listOf("first", "second").map { id ->
+            store.byProvider[id] = steve.copy(playerName = id, cachedPassword = "changed-since")
+            ScriptedProvider(id).apply { logins += AuthException(AuthStatus.WRONG_PASSWORD, "Wrong password") }
+        }
+        val registry = AuthProviderRegistry(providers)
+        val settings = MemorySettings(SettingsData(preferredFaceProvider = "second"))
+        val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope)
+        await(session.state, "the start") { it !is SessionState.Resolving }
+        assertEquals(SessionState.SignedOut, session.state.value)
+        assertEquals(listOf("login first", "login second"), providers.flatMap { it.asked })
+    }
+
     @Test
     fun `a sign-in lands on the face the person chose, not on the account just added`() {
         val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))

@@ -9,6 +9,7 @@ import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.actions.ActionRing
+import dev.hivens.core.data.SettingsData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,9 +42,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * The startup sign-in is [AutoLoginCoordinator]'s decision, applied here when the
  * store is made: with no network the launcher is signed in as the stored account, whose
  * session a launch looks at by itself, and goes on trying on its backoff until the
- * service has answered, while a rejection or missing credentials stop. A sign-in made by
- * hand always wins over one the store makes: every write the startup sign-in makes leaves
- * any state but its own alone, in one atomic step, whichever thread it lands on.
+ * service has answered. A rejection or missing credentials pass it on to the account of
+ * another provider, and stop it where none is left. A sign-in made by hand always wins
+ * over one the store makes: every write the startup sign-in makes leaves any state but
+ * its own alone, in one atomic step, whichever thread it lands on.
  *
  * Nothing here fails quietly. A startup sign-in that throws leaves the launcher
  * signed out rather than loading for ever, and a sign-out that throws leaves it as
@@ -212,9 +214,10 @@ class SessionStore(
         var attempt = 0
         // Who this sign-in has made the launcher so far: nobody, or the stored account while its service is not reached.
         var held: Signed? = null
+        val refused = HashSet<String>()
         while (stillIs(held)) {
             val resolution = try {
-                checks.turn.withLock { if (stillIs(held)) resolve() else return }
+                checks.turn.withLock { if (stillIs(held)) resolve(refused) else return }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -270,11 +273,32 @@ class SessionStore(
         data object Stop : Resolved
     }
 
-    /** One pass: what the stored account and the settings say, with the store told what the pass changed. */
-    private suspend fun resolve(): Resolved {
+    /**
+     * One pass: the stored account that fronts the launcher, and where it cannot go on, the one of each other provider,
+     * in the order they would front it. A password changed with one service leaves the accounts of the others as good as
+     * they were.
+     *
+     * [refused] holds the providers whose account did not go on, over every pass, so that none is asked twice with what
+     * it has refused.
+     */
+    private suspend fun resolve(refused: MutableSet<String>): Resolved {
         val current = withContext(Dispatchers.IO) { settings.getSettings() }
-        val saved = withContext(Dispatchers.IO) { accounts.primarySession(current.preferredFaceProvider) }
-        val from = withContext(Dispatchers.IO) { saved?.let { providerOf(it) } }
+        val face = withContext(Dispatchers.IO) { accounts.primarySession(current.preferredFaceProvider) }
+        val fronts = withContext(Dispatchers.IO) { face?.let { providerOf(it) } } ?: return resolveAs(current, face, null)
+        val others = registry.all.filter { it !is NameAuthProvider && it.id != fronts }.map { it.id }.sortedBy(registry::faceOrderOf)
+        for (provider in (listOf(fronts) + others).filter { it !in refused }) {
+            val account = (if (provider == fronts) face else withContext(Dispatchers.IO) { accounts.accountFor(provider) }) ?: continue
+            val resolved = resolveAs(current, account, provider)
+            if (resolved != Resolved.Stop) return resolved
+            refused += provider
+            log.info("The stored account of {} does not go on, the next one is tried", provider)
+            ActionRing.record("Auto-login: the account of $provider does not go on")
+        }
+        return Resolved.Stop
+    }
+
+    /** What the account [saved] of [from] and the settings say, with the store told what that changed. */
+    private suspend fun resolveAs(current: SettingsData, saved: SessionData?, from: String?): Resolved {
         val resolution = withContext(Dispatchers.IO) {
             AutoLoginCoordinator.resolveSession(
                 settings    = current,

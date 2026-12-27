@@ -21,6 +21,7 @@ Who a person can sign in with is not a service. Each provider is a module of its
 
 - **Providers come and go with their modules**, while the launcher runs. `AccountKeys.Providers` follows, and a stored account whose provider is absent stays stored and fronts nothing.
 - **The start signs in when `Session` is first read.** A launcher that never reads it lists the accounts and is signed in as nobody.
+- **A refused account passes the start on.** Where the account in front was refused, or has nothing to sign in with, the start goes with the account of the next provider. The refused one stays stored, and stays the one the person chose. With no network nobody was refused, so the account in front stays.
 - **Uploads go one at a time per provider.** A second one asked while the first is under way is dropped.
 - **A session is asked about before it is replaced.** `SessionChecks` asks the provider (`AuthProvider.check`) at the start and for a launch. One that stands is gone with, and any other answer, or none within ten seconds, ends in a sign-in.
 - **Nobody is asked while a game is running or starting.** The session is then gone with as it is: the check could land in the middle of the game's own join, and a sign-in would end the session it is played with. `CurrentLaunch` does not say whose game it is, so any game counts.
