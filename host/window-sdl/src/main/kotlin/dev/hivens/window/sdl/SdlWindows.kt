@@ -33,6 +33,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_RESIZABLE
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_TRANSPARENT
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOWPOS_UNDEFINED
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
+import org.lwjgl.sdl.SDLVideo.SDL_ShowWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GL_SetAttribute
 import org.lwjgl.sdl.SDLVideo.SDL_GL_ALPHA_SIZE
 import org.lwjgl.sdl.SDLVideo.SDL_GL_STENCIL_SIZE
@@ -93,7 +94,11 @@ class SdlWindows @JvmOverloads constructor(
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
         // Opened already put away, rather than shown and hidden a moment later, which would flash. SDL draws a
         // window as soon as it is made unless it is told this at creation.
-        if (!spec.visible) flags = flags or SDL_WINDOW_HIDDEN
+        //
+        // On Windows a window with an icon is shown once it has it. The task bar takes the picture as the window
+        // appears and keeps it, so one given a moment later left the bar with the picture of `java.exe`.
+        val shownWithIcon = spec.visible && spec.icon != null && SDL_GetCurrentVideoDriver() == "windows"
+        if (!spec.visible || shownWithIcon) flags = flags or SDL_WINDOW_HIDDEN
         // Asked at creation, like the surface, because no windowing system adds it afterwards.
         if (spec.transparent) flags = flags or SDL_WINDOW_TRANSPARENT
         // The GL surface's own attributes belong here and not with whatever draws through it, however odd that
@@ -130,6 +135,7 @@ class SdlWindows @JvmOverloads constructor(
             _all.update { open -> open.filterNot { it === closing } }
         }
         spec.icon?.let(window::icon)
+        if (shownWithIcon) SDL_ShowWindow(pointer)
         byHandle[window.handle] = window
         _all.update { it + window }
         log.info("window {} opened, {}x{}, chrome {}", window.handle.id, spec.width, spec.height, spec.chrome)
