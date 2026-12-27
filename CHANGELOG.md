@@ -263,7 +263,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A pack of the mirror installed before `CachedManifestSnapshot.javaDeclared` runs on the Java its author named. `SourcePackWork.namesJava` settles a record that does not hold it, and `IJavaManager.forLaunch` is the one order of who names a Java, for the launch and for the settings of a pack.
 - `JavaFlags` holds which Java has which option of the builder. The launch leaves out what the Java that runs would refuse and names it in the console: `-XX:+ZGenerational` saved for a pack on 17 kept it from starting. The builder's automatic archive of classes wrote an option of no Java and is gone.
 - The first session of a pack does not shrink its automatic heap: `HeapDeriver` is handed the baseline where nothing was derived yet.
-- Minecraft before 1.6 is started with a warning that it has no sounds, and one that opens its window through SDL is refused by name on a host whose natives have no SDL.
+- A version of Minecraft that opens its window through SDL is refused by name on a host whose natives have no SDL.
 - Stop pressed on a phone as the game connects reaches it.
 - `SettingsService` writes a field that the file holds already, and of the rest only what is not the default. After a lost `settings.json` the first save wrote every default, and a module opened later took those over its own.
 
@@ -855,6 +855,21 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
 
+### A pack starts right on a server or in a world
+
+- A press on a server or a world of a pack starts the game right there, on the Worlds tab and on the home. `PackKeys.LaunchInto` carries a `LaunchTarget`, and `TargetArguments` reads out of the version file how the game is told: quick play from 1.20 on, `--server` and `--port` from 1.6 to 1.19.4, where a world cannot be told. `PackKeys.LaunchTargets` says what a version takes, and `NxPlayMark` is the sign on a tile.
+- A pack can have a server it always goes to, chosen in its settings among those of its list (`InstanceRuntime.server`), none by default. Offline the game opens in its menu.
+- The address of a server and the record of its domain moved out of `modules/worlds` into `artifacts/server-address`, since the launch needs them as well.
+
+### Old versions of the game start
+
+- Minecraft before 1.6 starts and has its sounds. Every version was started through the main class of 1.6 and later, which those have not. The class is the one of the version file now, `MojangVersion.gameTemplate` holds the arguments of the versions up to 1.6.4, and `EnvironmentPreparer.placeAssets` lays the sounds out in the pack. The notice that there would be none is gone.
+- Minecraft 1.6 gets its session as `--session`. It takes no `--accessToken` and was started without one.
+- Forge installs for Minecraft 1.6.1 to 1.12.2. `ForgeLegacyResolver` read `version.json` alone, which only the last builds for 1.12.2 carry, and reads the profile in `install_profile.json` as well.
+- Forge for 1.7.2 and the early builds for 1.6.4 and 1.7.10 start on Java 8. Their FML sorts a list while it is walked, which Java 8 refuses, so LegacyJavaFixer of Forge's own maven is brought in as a library.
+- LiteLoader, Cleanroom and lwjgl3ify are offered only for the Minecraft versions they run, and a loader picked before the version was changed is no longer kept unseen.
+- LiteLoader on 1.5.2 reads the mods and keeps the worlds of its pack. It used the `.minecraft` of the home folder.
+
 ### Signing in with Microsoft works for everybody
 
 - The launcher signed in as an Azure application of its own that Microsoft has not approved for Minecraft, so `login_with_xbox` refused everybody who had no other id in `msa-config.json`. The default of `MsaConfig` is the application of Minecraft's own launcher now, as in Modrinth App. It is older than Azure and known to `login.live.com` alone, so `MsaFlow` holds both ways, Azure and that one, and picks by the shape of the id. An id of `msa-config.json` or `NEXIRA_MSA_CLIENT_ID` is taken as before.
@@ -869,7 +884,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `build_release.yml` has no default version for a manual run. The old one was `1.3.0`.
 - The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and what a Minecraft licence is for. The comparison in full is a page of the site, `official-launcher.md`.
 - The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it.
-- The installation page has a table of the Minecraft versions each platform starts. It said that everything from 1.6 on is complete and that older ones start without sound. On arm64 the versions from 1.13 to 1.18.2 have no LWJGL natives, Windows on arm64 has no Java 8, the installers of Forge before 1.12.2 are not read, and 1.5.2 and older do not start.
+- The installation page has a table of the Minecraft versions each platform starts.
 - The privacy section lists what goes out by itself apart from what a person asks for, by the code: the sign-in again at start, the pictures of every installed pack, the download of the launcher's update, the word the mirror counts installs by.
 - The metainfo and the desktop entry describe more than SMARTYcraft's servers.
 - The desktop entry is no longer registered for `nexira:` links. Nothing in the launcher ever read one, so such a link opened it and did nothing.

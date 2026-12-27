@@ -25,8 +25,8 @@
 
 ## What it runs
 
-- **Minecraft from 1.6 to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. A computer on arm64, every Mac among them, and a phone run fewer: [which run where](https://kitty-hivens.github.io/Nexira/installation/#which-minecraft-versions).
-- **Fabric, Quilt, Legacy Fabric, NeoForge, LiteLoader, Forge from 1.12.2 on**, Cleanroom for 1.12.2 and lwjgl3ify for 1.7.10.
+- **Minecraft from the old betas to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. A computer on arm64, every Mac among them, and a phone run fewer: [which run where](https://kitty-hivens.github.io/Nexira/installation/#which-minecraft-versions).
+- **Forge from 1.6 on, NeoForge, Fabric, Quilt, Legacy Fabric and LiteLoader**, Cleanroom for 1.12.2 and lwjgl3ify for 1.7.10.
 - **SMARTYcraft's servers**, with the mods of a pack checked before every start.
 - **Packs from Modrinth and from the project's mirror**, a Modrinth archive, and packs you put together yourself. Mods, resource packs and shaders install from Modrinth. A CurseForge archive brings its settings, and the launcher names the mods left for you to download.
 - **The Java each of them needs**, fetched and kept by the launcher.
@@ -46,7 +46,7 @@ Compared with version 3.6.5 of the official one, from May 2026.
 
 |                            | Nexira                                      | The official launcher                                                                                                                                              |
 |----------------------------|---------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Minecraft versions         | 1.6 to the newest                           | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1                                                                                                                          |
+| Minecraft versions         | the old betas to the newest                 | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1                                                                                                                          |
 | What can be played         | the project's servers, Modrinth, your own   | the project's servers                                                                                                                                              |
 | Linux and macOS            | yes                                         | 1.7.10 and 1.12.2 at most, by its code                                                                                                                             |
 | Java                       | the one a version needs, downloaded for you | its own with 1.21.1 on Windows, the Java 8 you installed for the older ones                                                                                        |

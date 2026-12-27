@@ -68,7 +68,7 @@ sudo apt install libfuse2
 
 The launcher declares no list of its own. It reads Mojang's version manifest and takes the libraries, the assets and the Java of a version from what that describes, so a new release is there as soon as Mojang publishes it. What starts depends on the machine:
 
-|                                          | 1.6 to 1.12.2                            | 1.13 to 1.18.2 | 1.19 and newer |
+|                                          | up to 1.12.2                             | 1.13 to 1.18.2 | 1.19 and newer |
 |------------------------------------------|------------------------------------------|----------------|----------------|
 | Windows and Linux, x64                   | yes                                      | yes            | yes            |
 | macOS (Apple Silicon) and Linux on arm64 | yes                                      | no             | yes            |
@@ -77,8 +77,8 @@ The launcher declares no list of its own. It reads Mojang's version manifest and
 
 - **On arm64** the versions from 1.13 to 1.18.2 ask for a graphics library (LWJGL 3.1 and 3.2) that was never built for it.
 - **On Windows on arm64** there is no Java 8 either, which the older versions run on. The x64 build of the launcher starts them there, through the emulation Windows has.
-- **Forge** installs from 1.12.2 on. Its installers for the versions before are built another way, and the launcher does not read those yet.
-- **1.5.2 and older** do not start yet.
+- **Forge** installs from 1.6.1 on. Before that it had no installer, and the one for 1.5.2 asks for a file that is no longer published.
+- **Versions before 1.6** read their sounds out of the pack's own folder, so each such pack takes about 50 MB more.
 
 The Java of a version is the one its loader declares, then the one the author of the pack named, then Mojang's.
 
