@@ -327,8 +327,12 @@ class RuntimeProvisioner(
      * publishing. Mojang lists none for Linux on arm64 at all. They go where its own would have gone, on the classpath
      * as well as among what is unpacked, since the module graph of a modern loader asks for them.
      */
-    private suspend fun withMissingNatives(runtime: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
-        val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return runtime
+    private suspend fun withMissingNatives(resolved: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
+        val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return resolved
+        val runtime = resolved.fittedToArm64(classifier) {
+            progress(0, 0, it.coord.relativePath.substringAfterLast('/'))
+            provision(it)
+        }
         lwjgl2NativesFor(runtime, classifier)?.let { natives ->
             log.info("LWJGL 2 gets the {} natives of HMCL, since nobody else builds any", classifier)
             progress(0, 0, natives.coord.artifact)

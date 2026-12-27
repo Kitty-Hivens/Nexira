@@ -47,6 +47,21 @@ A page that shows a pack's settings calls the same function, so it shows what th
 - **A version with no way there starts all the same** and opens in its menu, with a line in the console.
 - **The pack's own server is left out where the session has no token.** One that was named for the launch is tried in any case.
 
+## On a computer with an arm64 processor
+
+Some of what a version of the game names was never built for arm64. The launch puts something else in its place there, and nowhere else:
+
+| Minecraft      | What it runs on                                                                                 |
+|----------------|-------------------------------------------------------------------------------------------------|
+| up to 1.12.2   | LWJGL 2 with the natives HMCL builds, on Linux and macOS.                                       |
+| 1.13 to 1.18.2 | LWJGL 3.3.2 on Linux and Windows and 3.3.1 on macOS, jars and natives, in place of 3.1 and 3.2. |
+| from 1.19 on   | Its own LWJGL, with the natives Mojang does not list for Linux taken from LWJGL.                |
+
+- **macOS** gets two more: the bridge to Objective-C, and for 1.12 to 1.13.2 the narrator. The GLFW jar there is one that sets no icon.
+- **A loader that brings a LWJGL keeps it.**
+
+The files are pinned by their digests in `Arm64Libraries.kt` and `LwjglNatives.kt`.
+
 ## A game that outlives the launcher
 
 `running-game.json` in the data folder names the pack that is played and its process while a game is up. A launcher that is made while that process still runs takes the game up: `state` is `GameRunning`, `runningPackInstanceId` is its pack, Stop ends it, and its hours are counted from then on. The host answers whether the process is that game in `GameHost.find`, and null is right where games do not outlive the launcher.

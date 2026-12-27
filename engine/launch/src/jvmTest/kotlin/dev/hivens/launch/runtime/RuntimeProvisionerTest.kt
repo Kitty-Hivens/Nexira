@@ -25,6 +25,7 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -468,6 +469,54 @@ class RuntimeProvisionerTest {
         requests.clear()
         assertEquals(runtime.natives, p.ensureRuntime("1.21.1", null, "").natives)
         assertTrue(requests.none { "repo1.maven.org" in it }, "a relaunch asks nothing, got $requests")
+    }
+
+    /** Mojang names the natives of 3.2.2 for x64 alone, and the phone has a build of that very release. */
+    @Test
+    fun `a game on LWJGL 3_2 gets a later one on an arm64 computer, and keeps its own on x64 and on the phone`() = runTest {
+        val jar = "JAR".toByteArray()
+        val indexJson = """{"objects":{}}"""
+        fun artifact(name: String) = """{"path":"org/lwjgl/lwjgl/3.2.2/$name","sha1":"${sha1(jar)}","size":${jar.size},"url":"https://test.invalid/$name"}"""
+        val versionJson = """
+            {
+              "assetIndex": {"id":"1.16","sha1":"${sha1(indexJson)}","size":${indexJson.length},"totalSize":0,"url":"$INDEX_URL"},
+              "downloads": {"client": {"sha1":"${sha1(jar)}","size":${jar.size},"url":"$CLIENT_URL"}},
+              "libraries": [
+                {"name":"org.lwjgl:lwjgl:3.2.2","downloads":{"artifact":${artifact("lwjgl-3.2.2.jar")}}},
+                {"name":"org.lwjgl:lwjgl:3.2.2","downloads":{"artifact":${artifact("lwjgl-3.2.2.jar")},"classifiers":{"natives-linux":${artifact("lwjgl-3.2.2-natives-linux.jar")}}}}
+              ]
+            }
+        """.trimIndent()
+        val engine = MockEngine { req ->
+            when (val url = req.url.toString()) {
+                MANIFEST_URL -> respond("""{"versions":[{"id":"1.16.5","url":"$VERSION_URL"}]}""", HttpStatusCode.OK, jsonHeaders)
+                VERSION_URL -> respond(versionJson, HttpStatusCode.OK, jsonHeaders)
+                INDEX_URL -> respond(indexJson, HttpStatusCode.OK, jsonHeaders)
+                else -> if ("test.invalid" in url) respond(ByteReadChannel(jar), HttpStatusCode.OK) else respond("missing: $url", HttpStatusCode.NotFound)
+            }
+        }
+        // The pinned ones are held to digests no test has the bytes for, and one already here is known by its size.
+        for (file in listOf("3.3.2/lwjgl-3.3.2.jar" to 786_196L, "3.3.2/lwjgl-3.3.2-natives-linux-arm64.jar" to 90_795L)) {
+            val dest = librariesDir.resolve("org/lwjgl/lwjgl/${file.first}")
+            Files.createDirectories(dest.parent)
+            RandomAccessFile(dest.toFile(), "rw").use { it.setLength(file.second) }
+        }
+        val phone = HostNativeSource { release, _ -> listOf(tmp.resolve("phone-$release.jar")) }
+        suspend fun resolved(arch: String, libc: Libc = Libc.GLIBC, natives: HostNativeSource? = null) =
+            provisioner(HttpClient(engine), osArch = arch, libc = libc, hostNatives = natives).ensureRuntime("1.16.5", null, "")
+        fun List<Path>.names() = map { it.fileName.toString() }
+
+        val arm64 = resolved("aarch64")
+        assertEquals(listOf("lwjgl-3.3.2.jar", "lwjgl-3.3.2-natives-linux-arm64.jar"), arm64.libraries.map { it.path }.names())
+        assertEquals(listOf("lwjgl-3.3.2-natives-linux-arm64.jar"), arm64.natives.names())
+
+        val x64 = resolved("amd64")
+        assertEquals(listOf("lwjgl-3.2.2.jar", "lwjgl-3.2.2.jar"), x64.libraries.map { it.path }.names(), "as Mojang lists it")
+        assertEquals(listOf("lwjgl-3.2.2-natives-linux.jar"), x64.natives.names())
+
+        val android = resolved("aarch64", Libc.BIONIC, phone)
+        assertEquals(setOf("lwjgl-3.2.2.jar"), android.libraries.map { it.path }.names().toSet())
+        assertEquals(listOf("phone-3.2.2.jar"), android.natives.names())
     }
 
     @Test

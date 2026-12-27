@@ -469,6 +469,8 @@ What else sets one loader apart is asked of it too, as plain values with default
 
 The Java major is resolved by precedence: a loader override wins over Mojang's declaration, which wins over the launcher's heuristic. The same Minecraft version on a different loader can need a different JDK.
 
+On an arm64 computer the libraries nobody built for it are replaced after the merge. A game made with a LWJGL from before 3.3 gets the whole of a later release, jars and natives together, and macOS gets its bridge to Objective-C and an old narrator anew. A loader that brings a LWJGL keeps it, and x64 and the phone are not touched.
+
 With every artifact already present, a relaunch needs no network at all: the version json and the asset index are reused from disk.
 
 ## Update apply

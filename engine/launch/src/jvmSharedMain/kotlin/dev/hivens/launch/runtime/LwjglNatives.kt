@@ -13,9 +13,9 @@ import java.util.zip.ZipFile
  * beside the loader's own is two of one module to the game. The release is the one of the jar on the classpath,
  * since the native half has to match it, and a variant of it, `3.4.1-unsafe`, has the natives of its release.
  *
- * Nothing is named for a release before 3.3: LWJGL publishes no arm64 for those, on any system. Nor for Vulkan, whose
- * module has a native half on macOS alone and opens the system's own elsewhere. Asked for, it would be asked for again
- * at every launch, and a launch with no network would fail on it.
+ * Nothing is named for a release before 3.3: LWJGL publishes no arm64 for those, on any system, and [fittedToArm64] has
+ * a later one in their place. Nor for Vulkan, whose module has a native half on macOS alone and opens the system's own
+ * elsewhere. Asked for, it would be asked for again at every launch, and a launch with no network would fail on it.
  */
 internal fun missingLwjglNatives(runtime: ResolvedRuntime, classifier: String): List<MavenCoord> {
     val brought = runtime.natives.map { it.fileName.toString() } + runtime.libraries.filter { it.coord.nativeClassifier != null }.map { it.path.fileName.toString() }
@@ -30,7 +30,7 @@ internal fun missingLwjglNatives(runtime: ResolvedRuntime, classifier: String): 
         .distinct()
 }
 
-private fun publishesArm64(release: String): Boolean {
+internal fun publishesArm64(release: String): Boolean {
     val (major, minor) = release.split('.').map { it.toIntOrNull() ?: return false }.takeIf { it.size >= 2 } ?: return false
     return major > 3 || major == 3 && minor >= 3
 }
