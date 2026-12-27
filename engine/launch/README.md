@@ -58,7 +58,7 @@ Some of what a version of the game names was never built for arm64. The launch p
 | from 1.19 on   | Its own LWJGL, with the natives Mojang does not list for Linux taken from LWJGL.                |
 
 - **macOS** gets two more: the bridge to Objective-C, and for 1.12 to 1.13.2 the narrator. The GLFW jar there is one that sets no icon.
-- **Windows** has no Java 8 for arm64, so what asks for it runs on 11. Minecraft up to 1.12.2 has no natives there and needs Cleanroom or lwjgl3ify.
+- **Windows** has no Java 8 for arm64, so what asks for it runs on 11. Forge for 1.13 and 1.14 does not start on that one. Minecraft up to 1.12.2 has no natives there and needs Cleanroom or lwjgl3ify.
 - **A loader that brings a LWJGL keeps it.**
 
 The files are pinned by their digests in `Arm64Libraries.kt` and `LwjglNatives.kt`.

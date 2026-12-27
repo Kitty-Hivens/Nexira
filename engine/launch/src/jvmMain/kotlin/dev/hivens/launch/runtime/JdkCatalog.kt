@@ -57,6 +57,8 @@ internal object JdkCatalog {
      * The major that is run on [target] where [major] is asked for. It is another one in one place: nobody builds Java 8
      * for Windows on arm64, and there the games from 1.13 on and the installer of Forge run on 11. Not on 17, whose JVM
      * is closed to the reflection an older Forge needs. The build carries a zlib of its own, which the installer needs.
+     *
+     * Forge for 1.13 and 1.14 ends on it as it starts: its ASM 6.2 does not read the class files of Java 11.
      */
     fun runsOn(major: Int, target: RuntimeTarget): Int = if (major == 8 && target.os == "win" && target.arch == "arm64") 11 else major
 }
