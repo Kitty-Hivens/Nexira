@@ -106,10 +106,10 @@ compose() {
   row 'macOS, disk image' 'Apple Silicon' "Nexira-${APP_VERSION}-aarch64.dmg"
   row 'Android 12 and later (beta)' 'arm64' "$APK_FILE"
   printf '\n'
-  printf 'It runs Minecraft from 1.6 to the newest release, on Forge, NeoForge, Fabric, Quilt, Legacy Fabric, Cleanroom, LiteLoader and lwjgl3ify. A phone runs fewer versions. [How to install it, and what runs where](%s).\n\n' "$INSTALL_URL"
+  printf 'It runs Minecraft from 1.6 to the newest release, on Forge, NeoForge, Fabric, Quilt, Legacy Fabric, Cleanroom, LiteLoader and lwjgl3ify. An arm64 computer, every Mac among them, and a phone run fewer versions. [How to install it, and what runs where](%s).\n\n' "$INSTALL_URL"
 
   printf '<details>\n<summary>The other files of this release</summary>\n\n'
-  printf 'The launcher takes these by itself, there is no need to download them.\n\n'
+  printf 'None of these has to be downloaded by hand. The parts and the indexes are for the update of the launcher, the rest is for other tools.\n\n'
   printf '| File | What it is |\n|---|---|\n'
   printf '| `nexira-*.layer`, `nexira-*.layer.gz` | the launcher in parts, for its own update to fetch what changed |\n'
   printf '| `release-index-*.json`, `release-index-*.json.sig` | what those parts hold for each platform, and the signature of it |\n'

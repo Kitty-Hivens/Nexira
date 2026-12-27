@@ -74,8 +74,8 @@ The checks the project turns off are in `lint.xml`, each with its reason.
 Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
 module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
 multiplatform one: `engine/launch/src/jvmTest/` holds `GameCommandBuilderTest`,
-`modules/update/src/jvmTest/` the launcher's own update. The full list the pull requests
-run is in `.github/workflows/tests.yml`.
+`modules/update/src/jvmTest/` the launcher's own update. A pull request runs
+`./gradlew moduleTests`, which takes every module by itself.
 
 Shared test fixtures are in the `client-core-testing` module.
 

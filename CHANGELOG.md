@@ -840,7 +840,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `compose-release-body.sh` lists the downloads by platform with the processor each is for, says which Minecraft and which loaders the launcher runs, and names the update parts, the indexes, the zsync files and the manifest, which stood in the assets with nothing about them.
 - `build_release.yml` has no default version for a manual run. The old one was `1.3.0`.
 - The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and Microsoft accounts with what they wait for. The comparison in full is a page of the site, `official-launcher.md`.
-- The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it. The privacy section has what the news, the server list and the session check contact.
+- The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it.
+- The installation page has a table of the Minecraft versions each platform starts. It said that everything from 1.6 on is complete and that older ones start without sound. On arm64 the versions from 1.13 to 1.18.2 have no LWJGL natives, Windows on arm64 has no Java 8, the installers of Forge before 1.12.2 are not read, and 1.5.2 and older do not start.
+- The privacy section lists what goes out by itself apart from what a person asks for, by the code: the sign-in again at start, the pictures of every installed pack, the download of the launcher's update, the word the mirror counts installs by.
 - The metainfo and the desktop entry describe more than SMARTYcraft's servers.
 
 ## [2.5.2] - 2026-12-21

@@ -39,7 +39,7 @@ sudo pacman -S fuse2
 
 **Linux -- blank window or crash on Wayland**
 
-The launcher opens its window on Wayland directly, with no XWayland and no variables to set. If the window does not appear, check that these libraries are installed:
+The launcher asks for Wayland first and goes through XWayland where it cannot have it. There are no variables to set. If the window does not appear, check that these libraries are installed:
 
 ```bash
 # Arch
@@ -57,7 +57,7 @@ sudo apt install libfontconfig1 libfreetype6 libgl1
 
 Signing in goes through a service of ours, which carries a certificate that validates, so a sign-in no longer asks you to accept SMARTYcraft's own expired one. The service receives your login and password, passes the hashed password on in the same request and keeps neither.
 
-**"Bad login" or "User not found"**
+**"Wrong password" or "There is no account with this username"**
 
 Check your credentials on [smartycraft.ru](https://www.smartycraft.ru). The launcher uses the same login as the website.
 
@@ -65,7 +65,7 @@ Check your credentials on [smartycraft.ru](https://www.smartycraft.ru). The laun
 
 Two-factor authentication works. Signing in on an account that has it asks for the code and completes the login.
 
-What to know about it: SMARTYcraft ends the previous session every time an account signs in. So before a launch the launcher asks whether the session it has still stands, and signs in again, with a fresh code, only where it does not: after you signed in somewhere else, or once SMARTYcraft has ended it. The launcher never signs such an account in on its own as it starts, and while a game is running it asks nothing and replaces no session, so opening it while you are in game leaves that game alone.
+What to know about it: SMARTYcraft ends the previous session every time an account signs in. So before a launch the launcher asks whether the session it has still stands, and signs in again, with a fresh code, only where it does not or where nobody could say: after you signed in somewhere else, or once SMARTYcraft has ended it. The launcher never signs such an account in on its own as it starts, and while a game is running it asks nothing and replaces no session, so opening it while you are in game leaves that game alone.
 
 **"This pack needs a Minecraft licence"**
 
@@ -81,18 +81,18 @@ The switch in the settings starts the game without the account's token, and the 
 
 **Files keep re-downloading every time**
 
-Normal on first launch or after a server update.
+Normal at the first start and after an update of the pack. If it goes on, something changes the mods of a server's pack, and the launcher puts them back at every start.
 
 **Game crashes immediately**
 
 Open the console at the bottom of the left panel and look for Java errors. Common causes:
 
 - Not enough RAM -- raise it in the pack's **Pack settings → Memory**
-- Incompatible mod -- disable mods one by one in the pack's **Mods**
+- Incompatible mod -- switch mods off one by one under **Content** in a pack of your own. A pack from Modrinth or the mirror keeps its mods as its author set them until you detach it in its settings, and a detached pack gets no more updates
 
 **Custom JVM flags break the launch**
 
-The arguments of a pack are in its settings: a preset, a line to type your own in, and a **Builder** for the garbage collector, JIT and the rest. If they break the launch, take them out there.
+The arguments of a pack are in its settings: a line to type your own in, and a **Builder** with presets, the garbage collector, JIT and the rest. If they break the launch, take them out there.
 
 ---
 
@@ -100,7 +100,7 @@ The arguments of a pack are in its settings: a preset, a line to type your own i
 
 **News feed empty**
 
-The news come from the project's SMARTYcraft service, `smartycraft-api-bridge.hivens.dev`, and need no account. An empty feed means the service was not reached from your network. Open `https://smartycraft-api-bridge.hivens.dev/.well-known/bridge` in a browser: it answers with the version the service runs. If it does not open, a VPN or a system-level proxy is the workaround.
+SMARTYcraft's news come from the project's service, `smartycraft-api-bridge.hivens.dev`, and need no account. An empty feed means the service was not reached from your network. Open `https://smartycraft-api-bridge.hivens.dev/.well-known/bridge` in a browser: it answers with the version the service runs. If it does not open, a VPN is the workaround, or a proxy that takes the traffic of every program: the launcher does not read the system's proxy settings.
 
 **Stale data dir warnings**
 

@@ -25,36 +25,37 @@
 
 ## What it runs
 
-- **Minecraft from 1.6 to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. Older ones start too, without sound.
-- **Forge, NeoForge, Fabric, Quilt, Legacy Fabric, Cleanroom, LiteLoader and lwjgl3ify.**
-- **SMARTYcraft's servers**, their files checked before every session.
-- **Packs from Modrinth and from the project's mirror**, packs from a Modrinth or CurseForge archive, and packs you put together yourself. Mods, resource packs and shaders install from Modrinth.
-- **The right Java for each of them**, fetched and kept by the launcher.
+- **Minecraft from 1.6 to the newest release.** The list is Mojang's own, so a new version is there as soon as it is out. A computer on arm64, every Mac among them, and a phone run fewer: [which run where](https://kitty-hivens.github.io/Nexira/installation/#which-minecraft-versions).
+- **Fabric, Quilt, Legacy Fabric, NeoForge, LiteLoader, Forge from 1.12.2 on**, Cleanroom for 1.12.2 and lwjgl3ify for 1.7.10.
+- **SMARTYcraft's servers**, with the mods of a pack checked before every start.
+- **Packs from Modrinth and from the project's mirror**, a Modrinth archive, and packs you put together yourself. Mods, resource packs and shaders install from Modrinth. A CurseForge archive brings its settings, and the launcher names the mods left for you to download.
+- **The Java each of them needs**, fetched and kept by the launcher.
 
 ## What it is like
 
 - The home is made of widgets you place yourself, with themes, wallpapers (video ones too) and a music player.
-- A pack's update keeps your worlds, keys and settings, and leaves a restore point to go back to.
-- The launcher updates itself by the files that changed, checks them against a signed list and keeps the version before.
-- Modules add widgets, pages, loaders, sources of packs or a whole look. Each is one jar.
-- No telemetry, no analytics, no crash reports sent anywhere. What it contacts and why is [written down](https://kitty-hivens.github.io/Nexira/code-signing/#privacy).
+- A pack's update keeps your worlds and your servers, keeps your settings unless the new version brings its own, and leaves a restore point to go back to.
+- On a computer the launcher updates itself by the files that changed, checks them against a signed list and keeps the version before.
+- On a computer modules add widgets, pages, loaders, sources of packs or a whole look. Each is one jar.
+- No telemetry, no analytics of you, no crash reports sent anywhere. What it contacts and why is [written down](https://kitty-hivens.github.io/Nexira/code-signing/#privacy).
 - English, Russian, German and Japanese.
 
 ## Next to the official SMARTYcraft launcher
 
-Compared with version 3.6.5 of the official one.
+Compared with version 3.6.5 of the official one, from May 2026.
 
-|                            | Nexira                                        | The official launcher                                                                         |
-|----------------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------|
-| Minecraft versions         | 1.6 to the newest                             | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1                                                     |
-| What can be played         | the project's servers, Modrinth, your own     | the project's servers                                                                         |
-| Java                       | the one each version needs, on every platform | a client's own `javaw.exe`, or the Java the launcher runs on                                  |
-| Sent along with a sign-in  | the login and the password                    | the login, a hash of the password, the MAC address, the system, the Java version and its path |
-| The game's token at a join | over an encrypted connection                  | over plain http                                                                               |
-| Phones                     | Android, in beta                              | none                                                                                          |
-| Source code                | open, GPLv3                                   | closed                                                                                        |
+|                            | Nexira                                      | The official launcher                                                                                                                                              |
+|----------------------------|---------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Minecraft versions         | 1.6 to the newest                           | 1.7.10, 1.12.2, 1.16.5, 1.18.2 and 1.21.1                                                                                                                          |
+| What can be played         | the project's servers, Modrinth, your own   | the project's servers                                                                                                                                              |
+| Linux and macOS            | yes                                         | 1.7.10 and 1.12.2 at most, by its code                                                                                                                             |
+| Java                       | the one a version needs, downloaded for you | its own with 1.21.1 on Windows, the Java 8 you installed for the older ones                                                                                        |
+| Sent along with a sign-in  | the login and the password                  | the login, a hash of the password, the MAC address, the system, the Java version and its path, and a mark of your machine that stays after the launcher is removed |
+| The game's token at a join | over an encrypted connection                | over plain http                                                                                                                                                    |
+| Phones                     | Android, in beta                            | none                                                                                                                                                               |
+| Source code                | open, GPLv3                                 | closed                                                                                                                                                             |
 
-A sign-in to SMARTYcraft goes through a service of this project, which passes it on and keeps nothing. That service is open source too, and [its page](https://kitty-hivens.github.io/Nexira/dev/bridge/) says what it sees. [The whole comparison](https://kitty-hivens.github.io/Nexira/official-launcher/) has the rest, what the official one does and Nexira does not included.
+A sign-in to SMARTYcraft goes through a service of this project, which passes it on and keeps neither your login nor your password. That service is open source too, and [its page](https://kitty-hivens.github.io/Nexira/dev/bridge/) says what it sees. [The whole comparison](https://kitty-hivens.github.io/Nexira/official-launcher/) has the rest, what the official one does and Nexira does not included.
 
 ## With a Minecraft licence
 
