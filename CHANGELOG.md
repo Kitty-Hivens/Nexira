@@ -203,6 +203,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Faults of the interface that were open
 
+- German calls a pack `Pack` on every page and has its umlauts in the notices about files of a pack. It was a Paket, an Instanz and a Modpack by turns, and the catalogue was Browse on the home. Russian calls a layout «раскладка» in the whole editor.
 - The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
 - A press on the title bar closes an open menu. The system moves the window by the bar and tells the content nothing, so while a menu is open the bar gives the press to the content. Under a dialog the window is still moved by it.
 - The install on a card keeps one width through what it says. Its left edge jumped twice within a second.
