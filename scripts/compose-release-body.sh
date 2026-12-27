@@ -37,6 +37,7 @@ BODY_LIMIT="${BODY_LIMIT:-125000}"
 
 REPO_BASE="https://github.com/Kitty-Hivens/Nexira/releases/download/v${APP_VERSION}"
 CHANGELOG_URL="https://github.com/Kitty-Hivens/Nexira/blob/v${APP_VERSION}/CHANGELOG.md"
+INSTALL_URL="https://kitty-hivens.github.io/Nexira/installation/"
 
 # The two halves come from two files now and neither is cut out of the other:
 # What's New is CHANGELOG_EN.md as written for a player, What's Changed is the
@@ -75,6 +76,12 @@ while IFS= read -r line; do
   esac
 done < "$CHECKSUMS_FILE"
 
+# One line of the downloads table, or nothing where the file is not in this release.
+row() {
+  [ -n "$3" ] || return 0
+  printf '| %s | %s | [`%s`](%s/%s) |\n' "$1" "$2" "$3" "$REPO_BASE" "$3"
+}
+
 # Compose the body around the given What's Changed text. Heredoc-style printf so
 # the structure is readable; the output is markdown, no shell expansion inside
 # literal blocks.
@@ -89,26 +96,29 @@ compose() {
   fi
 
   printf '## Downloads\n\n'
-  printf '| Platform | File |\n|---|---|\n'
-  printf '| Windows Installer | [`Nexira-%s-Setup.exe`](%s/Nexira-%s-Setup.exe) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"
-  printf '| Windows Portable  | [`Nexira-%s-Windows-Portable.zip`](%s/Nexira-%s-Windows-Portable.zip) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"
-  if [ -n "$APPIMAGE_FILE" ]; then
-    printf '| Linux AppImage    | [`%s`](%s/%s) |\n' "$APPIMAGE_FILE" "$REPO_BASE" "$APPIMAGE_FILE"
-  fi
-  if [ -n "$INSTALLER_ARM_FILE" ]; then
-    printf '| Windows Installer (beta, arm64) | [`%s`](%s/%s) |\n' "$INSTALLER_ARM_FILE" "$REPO_BASE" "$INSTALLER_ARM_FILE"
-  fi
-  if [ -n "$PORTABLE_ARM_FILE" ]; then
-    printf '| Windows Portable (beta, arm64) | [`%s`](%s/%s) |\n' "$PORTABLE_ARM_FILE" "$REPO_BASE" "$PORTABLE_ARM_FILE"
-  fi
-  if [ -n "$APPIMAGE_ARM_FILE" ]; then
-    printf '| Linux AppImage (beta, arm64) | [`%s`](%s/%s) |\n' "$APPIMAGE_ARM_FILE" "$REPO_BASE" "$APPIMAGE_ARM_FILE"
-  fi
-  printf '| macOS Apple Silicon | [`Nexira-%s-aarch64.dmg`](%s/Nexira-%s-aarch64.dmg) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"
-  if [ -n "$APK_FILE" ]; then
-    printf '| Android (beta, arm64) | [`%s`](%s/%s) |\n' "$APK_FILE" "$REPO_BASE" "$APK_FILE"
-  fi
+  printf '| Platform | Processor | File |\n|---|---|---|\n'
+  row 'Windows, installer' 'x64' "Nexira-${APP_VERSION}-Setup.exe"
+  row 'Windows, portable' 'x64' "Nexira-${APP_VERSION}-Windows-Portable.zip"
+  row 'Windows, installer (beta)' 'arm64' "$INSTALLER_ARM_FILE"
+  row 'Windows, portable (beta)' 'arm64' "$PORTABLE_ARM_FILE"
+  row 'Linux, AppImage' 'x64' "$APPIMAGE_FILE"
+  row 'Linux, AppImage (beta)' 'arm64' "$APPIMAGE_ARM_FILE"
+  row 'macOS, disk image' 'Apple Silicon' "Nexira-${APP_VERSION}-aarch64.dmg"
+  row 'Android 12 and later (beta)' 'arm64' "$APK_FILE"
   printf '\n'
+  printf 'It runs Minecraft from 1.6 to the newest release, on Forge, NeoForge, Fabric, Quilt, Legacy Fabric, Cleanroom, LiteLoader and lwjgl3ify. A phone runs fewer versions. [How to install it, and what runs where](%s).\n\n' "$INSTALL_URL"
+
+  printf '<details>\n<summary>The other files of this release</summary>\n\n'
+  printf 'The launcher takes these by itself, there is no need to download them.\n\n'
+  printf '| File | What it is |\n|---|---|\n'
+  printf '| `nexira-*.layer`, `nexira-*.layer.gz` | the launcher in parts, for its own update to fetch what changed |\n'
+  printf '| `release-index-*.json`, `release-index-*.json.sig` | what those parts hold for each platform, and the signature of it |\n'
+  if grep -q '\.zsync$' "$CHECKSUMS_FILE"; then
+    printf '| `*.zsync` | for AppImage tools that update an AppImage in place |\n'
+  fi
+  printf '| `release-manifest.json` | this release in a form programs read |\n'
+  printf '| `SHA256SUMS.txt` | the checksums below, for `sha256sum -c` |\n'
+  printf '\n</details>\n\n'
 
   printf '<details>\n<summary>SHA256 Checksums</summary>\n\n'
   printf '| File | SHA256 |\n|---|---|\n'
