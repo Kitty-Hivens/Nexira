@@ -81,6 +81,7 @@ fun BgImagePickerWidget() {
                 style = NxType.labelSmall,
                 color = NxInk.quiet.copy(alpha = 0.5f),
             )
+            WallpaperTroubleText()
         }
     }
 }

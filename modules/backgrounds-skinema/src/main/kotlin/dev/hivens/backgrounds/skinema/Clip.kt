@@ -96,7 +96,11 @@ internal fun rememberClipPainter(scene: WallpaperScene): Painter? {
     val loop = settings.loopMode != BackgroundLoopMode.PlayOnce
     val opened = Opened(scene.file, settings.audio, linked, settings.hardwareDecode)
     val reached = remember(scene.file) { Reached() }
-    val shown = remember(opened) { Clip(opened, loop, settings.animationSpeedMultiplier) }.picture ?: return null
+    val shown = remember(opened) { Clip(opened, loop, settings.animationSpeedMultiplier) }.picture
+    if (shown == null) {
+        LaunchedEffect(opened) { scene.failed() }
+        return null
+    }
     val player = shown.player
 
     LaunchedEffect(player, settings.animationSpeedMultiplier) { player.setRate(settings.animationSpeedMultiplier) }
@@ -130,7 +134,10 @@ internal fun rememberClipPainter(scene: WallpaperScene): Painter? {
 
     val state = rememberPlayerState(player)
     if (state is VideoPlayer.State.Failed) {
-        LaunchedEffect(player) { log.error("The wallpaper {} failed to play", scene.file, state.cause) }
+        LaunchedEffect(player) {
+            log.error("The wallpaper {} failed to play", scene.file, state.cause)
+            scene.failed()
+        }
         return null
     }
     return shown.painter.takeIf { shown.size != null }

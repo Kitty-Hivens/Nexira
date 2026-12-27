@@ -13,6 +13,7 @@ object BackgroundKeys {
     const val SOURCES_ID: String = "background.sources"
     const val LEDGES_ID: String = "background.ledges"
     const val BEHIND_ID: String = "background.behind"
+    const val TROUBLE_ID: String = "background.trouble"
 
     /** The wallpaper and what is done to it. Changed through [Update]. */
     val Settings: SourceKey<BackgroundSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
@@ -41,4 +42,10 @@ object BackgroundKeys {
      * backdrop, false where none is drawn.
      */
     val Behind: SourceKey<Boolean> = SourceKey(BEHIND_ID, ScopeLevel.Composition)
+
+    /**
+     * Why the wallpaper that is on is not drawn behind the composition, or null while it is drawn or on its way. Published by
+     * the backdrop, and missing where there is none.
+     */
+    val Trouble: SourceKey<WallpaperTrouble?> = SourceKey(TROUBLE_ID, ScopeLevel.Composition)
 }

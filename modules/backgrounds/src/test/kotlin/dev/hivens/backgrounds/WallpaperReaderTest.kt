@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import dev.hivens.background.api.WallpaperMedia
 import dev.hivens.background.api.WallpaperScene
+import dev.hivens.background.api.WallpaperTrouble
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.Rasters
 import java.nio.file.Files
@@ -96,23 +97,23 @@ class WallpaperReaderTest {
     @Test
     fun `what the codec does not read goes to the first media that takes it`() {
         val clip = Files.write(tmp.resolve("clip.mp4"), "no picture".toByteArray())
-        assertNull(reader.read(clip, 1000))
+        assertEquals(WallpaperFile.Refused(WallpaperTrouble.Unknown), reader.read(clip, 1000))
         media = listOf(Media("broken") { error("broken") }, Media("other") { false }, video)
         assertSame(video, assertIs<WallpaperFile.Brought>(reader.read(clip, 1000)).media)
     }
 
     /** The failure went through the interface, which fell at every start. */
     @Test
-    fun `a file that is there and cannot be read is nothing`() {
+    fun `a file that is there and cannot be read is refused for that`() {
         val picture = png("held.png", 40, 800)
         assumeTrue(Files.getFileStore(picture).supportsFileAttributeView("posix"))
         Files.setPosixFilePermissions(picture, emptySet())
         assumeTrue(!Files.isReadable(picture), "the superuser reads everything")
-        assertNull(reader.read(picture, 1000))
+        assertEquals(WallpaperFile.Refused(WallpaperTrouble.Unreadable), reader.read(picture, 1000))
     }
 
     @Test
-    fun `a file that is gone is nothing`() = assertNull(reader.read(tmp.resolve("gone.png"), 1000))
+    fun `a file that is gone is nothing any media reads`() = assertEquals(WallpaperFile.Refused(WallpaperTrouble.Unknown), reader.read(tmp.resolve("gone.png"), 1000))
 
     private companion object {
         /** 1x1, one frame. */

@@ -60,6 +60,10 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // The picker drawn off screen in one theme.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(compose.desktop.currentOs)
             }
         }
     }

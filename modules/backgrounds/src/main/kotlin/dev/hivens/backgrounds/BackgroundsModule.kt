@@ -110,6 +110,7 @@ object BackgroundsKeys : KeyContribution {
             flowSource(MutableStateFlow(intake))
         }
         keys.owned(BackgroundKeys.Behind, sample = { false })
+        keys.owned(BackgroundKeys.Trouble, sample = { null })
         keys.source(BackgroundKeys.Ledges, sample = { LedgeBoard() }) { flowSource(MutableStateFlow(LedgeBoard())) }
     }
 }

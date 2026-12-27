@@ -2,6 +2,7 @@ package dev.hivens.backgrounds
 
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.hivens.background.api.WallpaperMedia
+import dev.hivens.background.api.WallpaperTrouble
 import dev.hivens.raster.api.Raster
 import dev.hivens.raster.api.RasterLimits
 import dev.hivens.raster.api.Rasters
@@ -23,6 +24,9 @@ internal sealed interface WallpaperFile {
 
     /** Drawn by [media]: it moves, or the picture codec does not read it. */
     class Brought(val media: WallpaperMedia) : WallpaperFile
+
+    /** Not drawn, for [trouble]. */
+    data class Refused(val trouble: WallpaperTrouble) : WallpaperFile
 }
 
 /**
@@ -37,15 +41,15 @@ internal class WallpaperReader(
     private val media: () -> List<WallpaperMedia>,
     private val codec: Rasters? = Rasters.found,
 ) {
-    /** What [file] is, or null where nothing draws it or it cannot be read: a file in a cloud with no network, or one another program holds. */
-    fun read(file: Path, maxHeight: Int): WallpaperFile? = try {
+    /** What [file] is. A file in a cloud with no network, or one another program holds, is [WallpaperTrouble.Unreadable]. */
+    fun read(file: Path, maxHeight: Int): WallpaperFile = try {
         readIt(file, maxHeight)
     } catch (e: IOException) {
         log.warn("The wallpaper {} could not be read", file, e)
-        null
+        WallpaperFile.Refused(WallpaperTrouble.Unreadable)
     }
 
-    private fun readIt(file: Path, maxHeight: Int): WallpaperFile? {
+    private fun readIt(file: Path, maxHeight: Int): WallpaperFile {
         val copy = copyOf(file, maxHeight)
         copy?.let(::decodeCopy)?.let { return WallpaperFile.Still(it) }
         val picture = pictureIn(file)
@@ -53,7 +57,7 @@ internal class WallpaperReader(
         val raster = picture?.let { decode(it, maxHeight, copy) }
         if (raster == null) {
             log.warn("Nothing in this build draws the wallpaper {}", file)
-            return null
+            return WallpaperFile.Refused(WallpaperTrouble.Unknown)
         }
         return WallpaperFile.Still(raster.toImageBitmap())
     }

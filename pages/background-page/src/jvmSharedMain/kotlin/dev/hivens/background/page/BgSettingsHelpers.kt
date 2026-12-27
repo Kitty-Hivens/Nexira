@@ -9,11 +9,17 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.hivens.background.api.BackgroundSettings
+import dev.hivens.background.api.WallpaperTrouble
+import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxSectionHeader
 import dev.hivens.ui.nx.NxSlider
+import dev.hivens.ui.nx.NxText
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.NxType
+import dev.hivens.ui.theme.Status
 
 /**
  * The library's section header, so a heading on this surface is set like a heading
@@ -62,6 +68,19 @@ fun rememberBgSettings(): BgSettings? {
     val value = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: return null
     val update = rememberScopedCommand(BackgroundKeys.Update) ?: return null
     return BgSettings(value) { change -> update { it.change() } }
+}
+
+/** Why the chosen file is not behind the interface, while it is not. For under its name. */
+@Composable
+internal fun WallpaperTroubleText() {
+    val trouble = rememberScopedSource(BackgroundKeys.Trouble).valueOrNull() ?: return
+    NxText(strings(BackgroundPageModule.ID).text(wordsOf(trouble)), style = NxType.labelSmall, color = NxColor.status(Status.Error))
+}
+
+internal fun wordsOf(trouble: WallpaperTrouble): String = when (trouble) {
+    WallpaperTrouble.Unreadable -> "backgroundTroubleUnreadable"
+    WallpaperTrouble.Unknown -> "backgroundTroubleUnknown"
+    WallpaperTrouble.Failed -> "backgroundTroubleFailed"
 }
 
 // Every background slider was the same five lines: read one float off the live

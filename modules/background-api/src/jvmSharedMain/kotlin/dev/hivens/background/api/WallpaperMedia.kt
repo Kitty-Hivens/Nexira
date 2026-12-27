@@ -15,7 +15,10 @@ interface WallpaperMedia : ModuleContribution {
     /** Whether it draws [file]. Asked off the thread that draws, for a file the picture codec does not read or one with more than one frame. */
     fun reads(file: Path): Boolean
 
-    /** The wallpaper to draw, or null until there is something of it and where it fails. The effects, the scale and the parallax are put on it by the caller. */
+    /**
+     * The wallpaper to draw, or null until there is something of it and where it fails, which [WallpaperScene.failed] is told.
+     * The effects, the scale and the parallax are put on it by the caller.
+     */
     @Composable
     fun rememberPainter(scene: WallpaperScene): Painter?
 
@@ -39,6 +42,8 @@ class WallpaperScene(
     val keepVolume: (Float) -> Unit,
     /** Told the first picture's pixels once, straight RGBA with no padding, for the colours of the theme. On any thread. */
     val pictured: (rgba: ByteArray, width: Int, height: Int) -> Unit,
+    /** Told that the file gives nothing to draw after all, so whoever chose it learns of it. On any thread. */
+    val failed: () -> Unit,
 )
 
 /**

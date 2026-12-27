@@ -37,7 +37,11 @@ internal object SkinemaWallpapers : WallpaperMedia {
         return when (motion) {
             Motion.Moves -> rememberClipPainter(scene)
             Motion.Stands -> rememberStillPainter(scene)
-            Motion.None, null -> null
+            Motion.None -> {
+                LaunchedEffect(scene.file) { scene.failed() }
+                null
+            }
+            null -> null
         }
     }
 
@@ -95,6 +99,7 @@ private fun rememberStillPainter(scene: WallpaperScene): Painter? {
                 BitmapPainter(raster.toImageBitmap())
             }
         }
+        if (painter == null) scene.failed()
     }
     return painter
 }

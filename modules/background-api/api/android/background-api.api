@@ -23,12 +23,14 @@ public final class dev/hivens/background/api/BackgroundKeys {
 	public static final field LEDGES_ID Ljava/lang/String;
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field SOURCES_ID Ljava/lang/String;
+	public static final field TROUBLE_ID Ljava/lang/String;
 	public static final field UPDATE_ID Ljava/lang/String;
 	public static final field WALLPAPER_ID Ljava/lang/String;
 	public final fun getBehind ()Ldev/hivens/scope/SourceKey;
 	public final fun getLedges ()Ldev/hivens/scope/SourceKey;
 	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
 	public final fun getSources ()Ldev/hivens/scope/SourceKey;
+	public final fun getTrouble ()Ldev/hivens/scope/SourceKey;
 	public final fun getUpdate ()Ldev/hivens/scope/CommandKey;
 	public final fun getWallpaper ()Ldev/hivens/scope/SourceKey;
 }
@@ -206,7 +208,8 @@ public final class dev/hivens/background/api/WallpaperMedia$DefaultImpls {
 
 public final class dev/hivens/background/api/WallpaperScene {
 	public static final field $stable I
-	public fun <init> (Ljava/nio/file/Path;Ldev/hivens/background/api/BackgroundSettings;ZILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)V
+	public fun <init> (Ljava/nio/file/Path;Ldev/hivens/background/api/BackgroundSettings;ZILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;)V
+	public final fun getFailed ()Lkotlin/jvm/functions/Function0;
 	public final fun getFile ()Ljava/nio/file/Path;
 	public final fun getKeepVolume ()Lkotlin/jvm/functions/Function1;
 	public final fun getMaxHeight ()I
@@ -221,5 +224,14 @@ public abstract interface class dev/hivens/background/api/WallpaperSway : dev/hi
 
 public final class dev/hivens/background/api/WallpaperSway$DefaultImpls {
 	public static fun getSettings (Ldev/hivens/background/api/WallpaperSway;)Ljava/util/List;
+}
+
+public final class dev/hivens/background/api/WallpaperTrouble : java/lang/Enum {
+	public static final field Failed Ldev/hivens/background/api/WallpaperTrouble;
+	public static final field Unknown Ldev/hivens/background/api/WallpaperTrouble;
+	public static final field Unreadable Ldev/hivens/background/api/WallpaperTrouble;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/background/api/WallpaperTrouble;
+	public static fun values ()[Ldev/hivens/background/api/WallpaperTrouble;
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,9 +26,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
+import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.WallpaperScene
+import dev.hivens.background.api.WallpaperTrouble
 import dev.hivens.background.api.hasUsableImage
+import dev.hivens.scope.PublishSource
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.system.api.HostSystemKeys
@@ -44,7 +48,8 @@ import java.nio.file.Paths
 
 /**
  * The person's own wallpaper, with its effects, its scale and the parallax. Nothing is drawn while the file is read and where
- * nothing reads it. [tell] is told the picture's colours once there is a picture, and [WallpaperTone.NONE] where there is none.
+ * nothing reads it, which is published as [BackgroundKeys.Trouble]. [tell] is told the picture's colours once there is a picture,
+ * and [WallpaperTone.NONE] where there is none.
  */
 @Composable
 internal fun WallpaperPicture(
@@ -131,22 +136,31 @@ private fun rememberWallpaper(
     // Kept by the file, so another one does not show or play as the one before until it is read.
     var read by remember(file) { mutableStateOf<WallpaperFile?>(null) }
     var tone by remember(file) { mutableStateOf<WallpaperTone?>(null) }
+    var failed by remember(file) { mutableStateOf(false) }
     LaunchedEffect(file, maxHeight, brought) { read = withContext(Dispatchers.IO) { parts.reader.read(file, maxHeight) } }
     // Not before the picture says something: an empty answer reads as no wallpaper and drops the theme made of it.
     LaunchedEffect(tone) { tone?.let(tell) }
-    return when (val now = read) {
-        null -> null
+    val painter = when (val now = read) {
+        null, is WallpaperFile.Refused -> null
         is WallpaperFile.Still -> {
             LaunchedEffect(now) { tone = withContext(Dispatchers.Default) { wallpaperToneFromImage(now.image) } }
             remember(now) { BitmapPainter(now.image) }
         }
         is WallpaperFile.Brought -> now.media.rememberPainter(
-            WallpaperScene(file, settings, seen, maxHeight, keepVolume) { rgba, width, height ->
-                val colours = coloursFromRgba(rgba, width, height)
-                if (colours.isNotEmpty()) tone = WallpaperTone(colours, luminanceOfArgb(colours.first()))
-            },
+            WallpaperScene(
+                file, settings, seen, maxHeight, keepVolume,
+                pictured = { rgba, width, height ->
+                    val colours = coloursFromRgba(rgba, width, height)
+                    if (colours.isNotEmpty()) tone = WallpaperTone(colours, luminanceOfArgb(colours.first()))
+                },
+                failed = { failed = true },
+            ),
         )
     }
+    // It may play after all, once a setting has it opened anew.
+    if (painter != null && failed) SideEffect { failed = false }
+    PublishSource(BackgroundKeys.Trouble, if (painter != null) null else (read as? WallpaperFile.Refused)?.trouble ?: WallpaperTrouble.Failed.takeIf { failed })
+    return painter
 }
 
 @Composable

@@ -22,6 +22,7 @@ To bring a background of your own, contribute a `BackgroundSource`. It is listed
 ## Things to know
 
 - **A file is what its bytes say**, not its name. Without a `WallpaperMedia` an animation is its first frame and a video is not drawn.
+- **A wallpaper that is not drawn has a reason**, `BackgroundKeys.Trouble`. It is null while the wallpaper is drawn or still opening. A `WallpaperMedia` with nothing to show calls `WallpaperScene.failed`.
 - **The copies are in `background-cache`**, which is cleared of everything not in use each time a wallpaper is picked. A picture taller than the tallest screen is scaled down once.
 
 - **A change is a function of what the settings are when it lands**, so change only your own field. Two writers do not undo each other.
