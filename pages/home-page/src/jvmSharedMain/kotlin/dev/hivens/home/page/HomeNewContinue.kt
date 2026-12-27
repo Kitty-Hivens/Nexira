@@ -48,6 +48,7 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -94,7 +95,7 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val pack = quickLaunch.target
-    val (hueA, hueB) = decorativePair(pack.id)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
     val openDetail = { show(PackPage.show(pack.id)) }
     val nameHover = remember { MutableInteractionSource() }
     val hovered by nameHover.collectIsHoveredAsState()

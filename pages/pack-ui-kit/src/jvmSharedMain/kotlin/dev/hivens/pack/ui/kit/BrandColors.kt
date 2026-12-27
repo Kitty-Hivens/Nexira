@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackView
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.ui.theme.NxColor
 
@@ -82,5 +83,11 @@ fun decorativePair(name: String): Pair<Color, Color> {
     val i = Math.floorMod(name.hashCode(), DECORATIVE_SPREAD)
     return NxColor.category(i, DECORATIVE_SPREAD) to NxColor.category((i + 1) % DECORATIVE_SPREAD, DECORATIVE_SPREAD)
 }
+
+/** What the colours of a pack are made from: its [id] at its source [origin], which is the same before it is installed and after. */
+fun coverSeed(origin: String, id: String): String = "$origin:$id"
+
+/** The same for an installed pack. One that was detached or duplicated goes by the source its art is from. */
+fun coverSeed(pack: PackView): String = (pack.forkedFrom ?: pack.source).let { coverSeed(it.origin, it.id) }
 
 private const val DECORATIVE_SPREAD = 8

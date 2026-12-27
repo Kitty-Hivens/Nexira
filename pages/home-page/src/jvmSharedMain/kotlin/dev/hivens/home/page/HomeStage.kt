@@ -61,6 +61,7 @@ import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
 import dev.hivens.pack.ui.kit.StageEdge
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.launchAlone
 import dev.hivens.pack.ui.kit.rememberLaunchControl
 import dev.hivens.pack.ui.kit.stageEdge
@@ -176,7 +177,7 @@ private fun Ground(pack: PackView) {
         arrayOf(0f to NxMedia.scrim.copy(alpha = 0.34f), 0.55f to NxMedia.scrim.copy(alpha = 0.46f), 1f to NxMedia.scrim.copy(alpha = 0.74f))
     }
     Box(Modifier.fillMaxSize()) {
-        PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
+        PackColours(coverSeed(pack), pack.bannerUrl, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*shade)))
     }
 }
@@ -293,7 +294,7 @@ private fun Cover(pack: PackView, tall: Dp, width: () -> Dp, picked: Boolean, on
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
-        if (pack.bannerUrl == null) NameCover(pack.id, pack.name, tall) else Picture(pack.bannerUrl, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, tall) }
+        if (pack.bannerUrl == null) NameCover(coverSeed(pack), pack.name, tall) else Picture(pack.bannerUrl, Modifier.fillMaxSize()) { NameCover(coverSeed(pack), pack.name, tall) }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = light)))
         if (!picked) {
             if (pack.bannerUrl != null) {

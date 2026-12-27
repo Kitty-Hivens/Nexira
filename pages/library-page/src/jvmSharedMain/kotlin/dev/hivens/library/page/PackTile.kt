@@ -32,6 +32,7 @@ import dev.hivens.pack.ui.kit.LaunchControl
 import dev.hivens.pack.ui.kit.NameCover
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.SourceBadge
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberPackDeleteBlock
@@ -80,7 +81,7 @@ fun PackTile(
     Column(Modifier.size(width, height).clip(NxShapes.card).hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             val banner = pack.bannerUrl
-            if (banner == null) NameCover(pack.id, pack.name, height * 0.7f) else Picture(banner, Modifier.fillMaxSize()) { NameCover(pack.id, pack.name, height * 0.7f) }
+            if (banner == null) NameCover(coverSeed(pack), pack.name, height * 0.7f) else Picture(banner, Modifier.fillMaxSize()) { NameCover(coverSeed(pack), pack.name, height * 0.7f) }
             // Dark where the marks and the menu are, and nowhere else.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to NxMedia.scrim.copy(alpha = 0.55f), 0.4f to Color.Transparent)))
             Row(Modifier.align(Alignment.TopStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

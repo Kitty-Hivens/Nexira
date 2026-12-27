@@ -66,6 +66,7 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -197,7 +198,7 @@ internal fun tileBudget(columns: Int, rows: Int, maxTiles: Int): Int {
 // that its pack is starting the moment the pointer leaves.
 @Composable
 private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Unit, modifier: Modifier) {
-    val (hueA, hueB) = decorativePair(pack.id)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val lift by animateFloatAsState(

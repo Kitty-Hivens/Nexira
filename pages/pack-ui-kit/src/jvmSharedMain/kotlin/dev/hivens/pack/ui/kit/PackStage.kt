@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -147,11 +148,10 @@ fun PackFacts(
     origin?.let { Fact(s.text("packFactSource"), sourceName(it), small) }
 }
 
-/** The cover of a pack nobody drew one for: its name, set as one, on its two colours. [tall] is the height it is drawn at. */
+/** The cover of a pack nobody drew one for: its name, set as one, on its [CoverGround]. [tall] is the height it is drawn at. */
 @Composable
-fun NameCover(packId: String, name: String, tall: Dp) {
-    val (a, b) = decorativePair(packId)
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(a, Color.Black, 0.25f), lerp(b, Color.Black, 0.6f)))), contentAlignment = Alignment.Center) {
+fun NameCover(seed: String, name: String, tall: Dp) {
+    CoverGround(seed, contentAlignment = Alignment.Center) {
         NxText(
             name.uppercase(),
             Modifier.padding(18.dp),
@@ -168,13 +168,24 @@ fun NameCover(packId: String, name: String, tall: Dp) {
     }
 }
 
+/** The two colours of a pack nobody drew a cover for, by its [coverSeed]. On its own where the page writes the name over the cover itself. */
+@Composable
+fun CoverGround(seed: String, contentAlignment: Alignment = Alignment.TopStart, content: @Composable BoxScope.() -> Unit = {}) {
+    val (a, b) = decorativePair(seed)
+    Box(
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(a, Color.Black, 0.25f), lerp(b, Color.Black, 0.6f)))),
+        contentAlignment = contentAlignment,
+        content = content,
+    )
+}
+
 /**
- * The colours a pack is staged on: its banner's, or the two of its own where it has none. [alignment] says which part of
- * the banner a place much wider than it takes.
+ * The colours a pack is staged on: its banner's, or the two of its own, by its [coverSeed], where it has none.
+ * [alignment] says which part of the banner a place much wider than it takes.
  */
 @Composable
-fun PackColours(packId: String, bannerUrl: String?, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center) {
-    val (a, b) = decorativePair(packId)
+fun PackColours(seed: String, bannerUrl: String?, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center) {
+    val (a, b) = decorativePair(seed)
     Box(modifier.clipToBounds().background(Brush.linearGradient(listOf(a, b)))) {
         // Drawn past the edges: a frame around a banner would stand as two bars of its colour at the sides of the page.
         bannerUrl?.let { ColoursOf(it, alignment, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.24f; scaleY = 1.24f }) }

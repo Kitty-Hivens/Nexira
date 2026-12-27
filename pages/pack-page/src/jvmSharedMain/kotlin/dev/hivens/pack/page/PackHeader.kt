@@ -40,6 +40,7 @@ import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isVideoUrl
 import dev.hivens.media.api.videoWidget
 import dev.hivens.pack.ui.kit.BigLaunch
+import dev.hivens.pack.ui.kit.CoverGround
 import dev.hivens.pack.ui.kit.LaunchControl
 import dev.hivens.pack.ui.kit.PackColours
 import dev.hivens.pack.ui.kit.PackFacts
@@ -47,11 +48,10 @@ import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.SquareAction
 import dev.hivens.pack.ui.kit.StageControl
 import dev.hivens.pack.ui.kit.StageControlSmall
-import dev.hivens.pack.ui.kit.decorativePair
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackView
 import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxText
@@ -105,8 +105,7 @@ internal fun PackHeader(
     val height = size.tall - with(LocalDensity.current) { fold.pixels.toDp() }
     Column {
         Box(Modifier.fillMaxWidth().height(height).clipToBounds().then(if (fold.share > 0.5f && !size.low) Modifier.clickable(onClick = onUnfold) else Modifier)) {
-            val (a, b) = decorativePair(pack.id)
-            Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, a, b))
+            CoverGround(coverSeed(pack))
             when {
                 video != null -> BannerVideo(url = video, modifier = Modifier.fillMaxSize())
                 pack.bannerUrl != null -> AsyncImage(pack.bannerUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -136,7 +135,7 @@ internal fun PackHeader(
         if (!size.low) {
             Box(Modifier.fillMaxWidth()) {
                 // Low in the picture, which the band goes on from, and above the frame a banner may have.
-                PackColours(pack.id, pack.bannerUrl.takeIf { video == null }, Modifier.matchParentSize(), BiasAlignment(0f, 0.5f))
+                PackColours(coverSeed(pack), pack.bannerUrl.takeIf { video == null }, Modifier.matchParentSize(), BiasAlignment(0f, 0.5f))
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(NxMedia.scrim.copy(alpha = 0.8f), NxMedia.scrim.copy(alpha = 0.62f)))))
                 FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = size.edge, vertical = if (size.small) 12.dp else 20.dp),

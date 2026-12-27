@@ -35,7 +35,8 @@ import dev.hivens.media.api.videoWidget
 import dev.hivens.pack.page.api.PackPageKeys
 import dev.hivens.pack.page.api.PackPageView
 import dev.hivens.pack.page.api.PackPageWidgets
-import dev.hivens.pack.ui.kit.decorativePair
+import dev.hivens.pack.ui.kit.CoverGround
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.originColor
@@ -52,7 +53,6 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
-import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -108,9 +108,8 @@ private fun Hero(pack: PackView, compact: Boolean) {
     val banner = pack.bannerUrl
     val video = banner?.takeIf(::isVideoUrl)
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
-    val (a, b) = decorativePair(pack.id)
     Box(Modifier.fillMaxWidth().padding(start = EDGE, top = 8.dp, end = EDGE).height(if (compact) 88.dp else 196.dp).clip(NxShapes.card)) {
-        Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, a, b))
+        CoverGround(coverSeed(pack))
         when {
             video != null -> BannerVideo(video, Modifier.fillMaxSize())
             banner != null -> AsyncImage(banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

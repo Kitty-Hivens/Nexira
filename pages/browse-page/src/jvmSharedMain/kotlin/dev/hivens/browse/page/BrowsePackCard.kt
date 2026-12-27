@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.pack.ui.kit.SourceBadge
-import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -40,7 +39,8 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.Dimens
 import dev.hivens.ui.theme.NxMedia
-import dev.hivens.pack.ui.kit.decorativePair
+import dev.hivens.pack.ui.kit.CoverGround
+import dev.hivens.pack.ui.kit.coverSeed
 
 /**
  * One Browse row. Same shape as Library's PackCard (banner-as-bg + avatar +
@@ -51,10 +51,10 @@ import dev.hivens.pack.ui.kit.decorativePair
  * catalogue's categories lists its packs through the project search, whose cards
  * put them into words.
  *
- * Background layers, back to front: a deterministic pixel-art fill (so a packless
- * banner is never a flat green), the real banner image on top when the source
+ * Background layers, back to front: the pack's own two colours, the same as once
+ * it is installed, the real banner image on top when the source
  * carries one ([CatalogueCard.bannerUrl], transparent while loading or on
- * failure, so the art shows through), then a dark scrim for text legibility.
+ * failure, so the colours show through), then a dark scrim for text legibility.
  * The avatar shows the pack icon, falling back to title initials.
  */
 @Composable
@@ -64,7 +64,6 @@ fun BrowsePackCard(
     modifier: Modifier = Modifier,
 ) {
     val s = strings(BrowsePageModule.ID)
-    val (hueA, hueB) = decorativePair(pack.id)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +71,7 @@ fun BrowsePackCard(
             .clip(NxShapes.card)
             .clickable(onClick = onClick),
     ) {
-        Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, hueA, hueB))
+        CoverGround(coverSeed(pack.origin, pack.id))
         if (pack.bannerUrl != null) {
             AsyncImage(
                 model              = pack.bannerUrl,
@@ -81,7 +80,7 @@ fun BrowsePackCard(
                 modifier           = Modifier.fillMaxSize(),
             )
         }
-        // Banners can be bright, so they get a heavier wash than the dark art.
+        // Banners can be bright, so they get a heavier wash than the pack's colours.
         Box(Modifier.fillMaxSize().background(NxMedia.scrim.copy(alpha = if (pack.bannerUrl != null) 0.45f else 0.32f)))
 
         BoxWithConstraints(Modifier.fillMaxSize()) {

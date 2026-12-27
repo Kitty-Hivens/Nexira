@@ -59,6 +59,7 @@ import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.scope.rememberScopedCommand
@@ -137,7 +138,7 @@ private fun Spine(
     modifier: Modifier,
 ) {
     val s = strings(HomePageModule.ID)
-    val (hueA, hueB) = decorativePair(pack.id)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
     val shape = NxShapes.card
     // The open face fades in only once there is width to set it in, so the spring
     // never shows a name squeezed through a strip on its way out.

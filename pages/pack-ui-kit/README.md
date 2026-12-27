@@ -13,7 +13,8 @@ dependencies {
 ```kotlin
 val control = rememberLaunchControl(pack, session)   // what Play says and does now, and why not
 
-PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
+PackColours(coverSeed(pack), pack.bannerUrl, Modifier.fillMaxSize())
+NameCover(coverSeed(pack), pack.name, height)        // the cover of a pack with no picture
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
@@ -27,4 +28,5 @@ PackOperationLine(operation)                         // how far an update, a rep
 - **A launch that stands at the sign-in for more than a second can be stopped** by the same control, whether it waits for the person or for a slow provider.
 - **`PackFacts` lays out nothing.** It is called inside a row, and a row that ends drops the last facts, which are the least asked.
 - **`PackColours` is the banner asked for at a few dozen pixels**, so nothing is blurred on the GPU. The text over it is in `NxMedia`, never in the ink of the page.
+- **The colours of a pack go by `coverSeed`**, its id at its source, so the catalogue, the home and its own page draw one pack in one pair of colours, before it is installed and after. `CoverGround` is those colours alone, for a page that writes the name over them itself.
 - **A part has two sizes**, `StageControl` and `StageControlSmall`, and the page picks one for all of them by its window.

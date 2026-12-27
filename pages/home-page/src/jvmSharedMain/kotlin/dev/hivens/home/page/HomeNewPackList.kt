@@ -60,6 +60,7 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -290,7 +291,7 @@ private fun RowPlay(quickLaunch: QuickLaunchTarget, visible: Boolean) {
 /** The pack's icon when it has one, a square of its fill when it does not. */
 @Composable
 private fun PackMark(pack: PackView, modifier: Modifier) {
-    val (hueA, hueB) = decorativePair(pack.id)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
     Picture(pack.iconUrl, modifier.clip(NxShapes.mark)) {
         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
     }

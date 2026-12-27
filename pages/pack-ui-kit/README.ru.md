@@ -13,7 +13,8 @@ dependencies {
 ```kotlin
 val control = rememberLaunchControl(pack, session)   // что сейчас делает кнопка запуска, а если не запускает, то почему
 
-PackColours(pack.id, pack.bannerUrl, Modifier.fillMaxSize())
+PackColours(coverSeed(pack), pack.bannerUrl, Modifier.fillMaxSize())
+NameCover(coverSeed(pack), pack.name, height)        // обложка сборки без картинки
 BigLaunch(control)
 SquareAction(NxIcon.FolderOpen, name, onClick)
 PackFacts(lastPlayed, playtime, gameVersion, loader, loaderVersion, packVersion)
@@ -27,4 +28,5 @@ PackOperationLine(operation)                         // как идёт обно
 - **Запуск, который стоит на входе дольше секунды, можно остановить** той же кнопкой, ждёт ли он человека или медленного провайдера.
 - **`PackFacts` ничего не раскладывает.** Его вызывают внутри ряда, и если места не хватило, выпадают последние сведения, их спрашивают реже всего.
 - **`PackColours` это баннер, запрошенный шириной в несколько десятков пикселей**, поэтому размытия на видеокарте нет. Текст поверх него пишется цветами `NxMedia`, а не цветом текста страницы.
+- **Цвета сборки берутся по `coverSeed`**, её id у источника, поэтому каталог, главная и её собственная страница рисуют одну сборку одной парой цветов, до установки и после. `CoverGround` это одни цвета, для страницы, которая сама пишет имя поверх них.
 - **У деталей два размера**, `StageControl` и `StageControlSmall`, и страница выбирает один на все по своему окну.
