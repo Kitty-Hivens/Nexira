@@ -20,6 +20,9 @@ object JavaFlags {
         "AutoSharedArchiveAtExit" to IntRange.EMPTY,
     )
 
+    /** The options that some builds of an older Java have as well, by whoever built it. */
+    private val BACKPORTED: Set<String> = setOf("UseShenandoahGC", "ShenandoahGCHeuristics")
+
     /** Whether Java [javaMajor] has the option [name], which is true of every option not known to be bound to some. */
     fun has(name: String, javaMajor: Int): Boolean = HAD_BY[name]?.contains(javaMajor) ?: true
 
@@ -28,6 +31,9 @@ object JavaFlags {
         val name = nameOf(arg)
         name != null && !has(name, javaMajor) && !(name == "SharedArchiveFile" && UNLOCK_DIAGNOSTIC in args)
     }
+
+    /** Whether [arg], one a Java is held not to have, is in some builds of it, so that only the Java itself can tell. */
+    fun variesByBuild(arg: String): Boolean = nameOf(arg) in BACKPORTED
 
     private fun nameOf(arg: String): String? =
         if (arg.startsWith("-XX:")) arg.removePrefix("-XX:").trimStart('+', '-').substringBefore('=') else null

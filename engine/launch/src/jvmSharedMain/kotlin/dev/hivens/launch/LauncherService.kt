@@ -130,7 +130,8 @@ class LauncherService(
         // The arguments were written for the Java the pack had then, by hand or by the builder.
         val typedArgs = runtime.jvmArgs?.split(WHITESPACE)?.filter { it.isNotEmpty() } ?: mojangArgs(resolved, runtime, prepared.javaMajor)
         if (runtime.jvmArgs == null && typedArgs.isNotEmpty()) onLog("JVM arguments of Mojang for $mcVersion: ${typedArgs.joinToString(" ")}", LauncherLogType.INFO)
-        val refusedArgs = prepared.javaMajor?.let { JavaFlags.refusedBy(it, typedArgs) }.orEmpty()
+        val unknownArgs = prepared.javaMajor?.let { JavaFlags.refusedBy(it, typedArgs) }.orEmpty()
+        val refusedArgs = unknownArgs - prepared.acceptedOf(unknownArgs, typedArgs)
         if (refusedArgs.isNotEmpty()) {
             val left = "Left out of the JVM arguments, Java ${prepared.javaMajor} has no such option: ${refusedArgs.joinToString(" ")}"
             log.warn("{}: {}", displayName, left)
@@ -253,6 +254,13 @@ class LauncherService(
     private fun mojangArgs(resolved: ResolvedRuntime, runtime: InstanceRuntime, javaMajor: Int?): List<String> =
         resolved.mojangFlags?.takeIf { it.javaMajor == javaMajor && runtime.javaPath.isNullOrBlank() }?.args.orEmpty()
 
+    /** The ones of [unknown] that this build of its Java has all the same, asked of it with what [typed] allows them by. */
+    private suspend fun PreparedRuntime.acceptedOf(unknown: List<String>, typed: List<String>): Set<String> {
+        val varying = unknown.filter(JavaFlags::variesByBuild)
+        if (varying.isEmpty() || !accepts(typed.filter { it == UNLOCK_EXPERIMENTAL } + varying)) return emptySet()
+        return varying.toSet()
+    }
+
     /** What sends the game to [target] once it is up. Nothing, said in the log, where it has no way there. */
     private suspend fun argumentsTo(target: LaunchTarget, mcVersion: String, onLog: (String, LauncherLogType) -> Unit): List<String> {
         val args = runtimeProvisioner.targetArguments(mcVersion).let { withContext(Dispatchers.IO) { it.to(target) } }
@@ -317,6 +325,9 @@ class LauncherService(
 
     internal companion object {
         private val WHITESPACE = Regex("\\s+")
+
+        /** Without it a Java refuses an option it holds experimental, as one that has a backported collector may. */
+        private const val UNLOCK_EXPERIMENTAL = "-XX:+UnlockExperimentalVMOptions"
 
         /** Whether [session] has a token a game can join a server by. An offline one has none to send. */
         internal fun carriesSession(session: SessionData): Boolean = !session.offline && session.accessToken.isNotBlank()

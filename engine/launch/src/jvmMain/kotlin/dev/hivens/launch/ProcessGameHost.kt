@@ -11,6 +11,7 @@ import dev.hivens.launch.LaunchEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
+import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -74,13 +75,35 @@ class ProcessGameHost(
     }
 }
 
-private class ProcessRuntime(
+/** How long a Java has to answer what it was asked. A cold one on a plain disk takes about two. */
+private const val ANSWER_SECONDS = 10L
+
+internal class ProcessRuntime(
     private val javaExec: String,
     override val javaMajor: Int?,
     private val logHandler: ProcessLogHandler,
 ) : PreparedRuntime {
 
     override val description: String get() = javaExec
+
+    /** Started with nothing to run, it prints its version, or refuses an option it does not have. */
+    override suspend fun accepts(args: List<String>): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val process = ProcessBuilder(listOf(javaExec) + args + "-version")
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .start()
+            if (process.waitFor(ANSWER_SECONDS, TimeUnit.SECONDS)) {
+                process.exitValue() == 0
+            } else {
+                val _ = process.destroyForcibly()
+                false
+            }
+        } catch (_: IOException) {
+            // The start of the game meets the same and says it.
+            false
+        }
+    }
 
     /**
      * Builds, starts, and log-attaches the game process. The launch runs on the

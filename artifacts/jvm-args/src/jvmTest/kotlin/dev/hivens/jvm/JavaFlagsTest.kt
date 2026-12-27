@@ -22,6 +22,7 @@ class JavaFlagsTest {
             listOf("-XX:+UseShenandoahGC", "-XX:ShenandoahGCHeuristics=compact"),
             refused(8, "-XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCHeuristics=compact"),
         )
+        assertEquals(listOf("-XX:+UseShenandoahGC"), refused(8, "-XX:+UseShenandoahGC -XX:+UseZGC").filter(JavaFlags::variesByBuild), "some builds of it have this one alone")
         assertEquals(listOf("-XX:ArchiveClassesAtExit=/a.jsa"), refused(8, "-XX:ArchiveClassesAtExit=/a.jsa"))
         assertEquals(listOf("-XX:SharedArchiveFile=/a.jsa"), refused(8, "-XX:SharedArchiveFile=/a.jsa"))
         assertEquals(emptyList(), refused(8, "-XX:+UnlockDiagnosticVMOptions -XX:SharedArchiveFile=/a.jsa"), "there it is a diagnostic option")

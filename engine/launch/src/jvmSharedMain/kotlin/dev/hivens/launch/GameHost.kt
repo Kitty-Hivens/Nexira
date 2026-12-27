@@ -46,6 +46,9 @@ interface PreparedRuntime {
      */
     val javaMajor: Int?
 
+    /** Whether the runtime starts with [args], as the runtime itself answers. False where this host has no way to ask it. */
+    suspend fun accepts(args: List<String>): Boolean = false
+
     /**
      * Starts [launch] with [workDir] as the game directory. Output lines go to
      * [onLog], [onDrained] runs once both of the game's output streams have ended,

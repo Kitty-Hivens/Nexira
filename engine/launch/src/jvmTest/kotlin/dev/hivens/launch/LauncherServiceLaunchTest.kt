@@ -99,12 +99,21 @@ class LauncherServiceLaunchTest {
         /** The Java that runs, which is the one asked for unless the instance has its own. */
         var runs: (RuntimeRequest) -> Int? = { it.javaMajor }
 
+        /** What it answers for the options its major alone cannot tell of, and what it was asked. */
+        var accepts = false
+        val askedOf = mutableListOf<List<String>>()
+
         override suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime {
             requests += request
             refusePrepare?.let { throw it }
             return object : PreparedRuntime {
                 override val description: String = "fake-java"
                 override val javaMajor: Int? = runs(request)
+
+                override suspend fun accepts(args: List<String>): Boolean {
+                    askedOf += args
+                    return accepts
+                }
 
                 override fun start(
                     launch: GameLaunch,
@@ -324,6 +333,24 @@ class LauncherServiceLaunchTest {
         assertTrue("-XX:+ZGenerational" !in startedWith(25))
         assertTrue("-XX:+ZGenerational" in startedWith(21), "the Java of the instance itself has it, whatever its pack asked for")
         assertTrue("-XX:+ZGenerational" in startedWith(null), "one that cannot be told is left what was typed for it")
+    }
+
+    /** Red Hat's Java 8 has Shenandoah and most others do not, so the Java is asked where it is named, and only there. */
+    @Test
+    fun `a collector that some builds of Java 8 have stays where the Java itself takes it`() = runTest {
+        val unlocked = listOf("-XX:+UnlockExperimentalVMOptions", "-XX:+UseShenandoahGC")
+        suspend fun startedWith(args: String, accepts: Boolean): Pair<List<String>, List<List<String>>> {
+            val host = FakeHost().apply { runs = { 8 }; this.accepts = accepts }
+            service(host).launch(runtime = InstanceRuntime(jvmArgs = args))
+            return host.launches.single().jvmArgs to host.askedOf
+        }
+
+        val typed = "-Dmine=1 ${unlocked.joinToString(" ")} -XX:+UseZGC"
+        val (taken, asked) = startedWith(typed, accepts = true)
+        assertTrue(taken.containsAll(unlocked) && "-XX:+UseZGC" !in taken, "$taken")
+        assertEquals(listOf(unlocked), asked, "nothing else of what was typed is tried")
+        assertTrue(unlocked.last() !in startedWith(typed, accepts = false).first)
+        assertEquals(emptyList(), startedWith("-XX:+UseZGC", accepts = true).second, "no build of it has that one")
     }
 
     @Test
