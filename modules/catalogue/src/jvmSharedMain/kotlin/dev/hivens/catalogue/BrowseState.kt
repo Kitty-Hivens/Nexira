@@ -2,6 +2,7 @@ package dev.hivens.catalogue
 
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.catalogue.api.BROWSE_KINDS
+import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseTarget
 import dev.hivens.catalogue.api.BrowseView
@@ -79,7 +80,7 @@ class BrowseState(
         val sort: BrowseSort = BrowseSort.Relevance,
         val targetId: String? = null,
         val resolved: Resolved? = null,
-        val aimingAt: String? = null,
+        val aim: BrowseAim? = null,
         val chosen: Map<String, Set<SearchFilter>> = emptyMap(),
         val unlocked: Set<FilterField> = emptySet(),
         val hideInstalled: Boolean = false,
@@ -144,16 +145,16 @@ class BrowseState(
     }
 
     /**
-     * Opens a browse into [packId]: the pack becomes the target, and once it is read the
-     * search moves to a kind it takes. Each ask aims again, however many times the same
-     * pack's browse was visited.
+     * Opens a browse as [aim] asks: its pack becomes the target, and once it is read the
+     * search moves to the kind asked for, or to one the pack takes. Each ask aims again,
+     * however many times the same pack's browse was visited.
      */
-    fun aimAt(packId: String) {
+    fun aimAt(aim: BrowseAim) {
         change { s ->
-            val next = if (packId != s.targetId) s.copy(targetId = packId, unlocked = emptySet()) else s
-            next.copy(aimingAt = packId)
+            val next = if (aim.packId != s.targetId) s.copy(targetId = aim.packId, unlocked = emptySet()) else s
+            next.copy(aim = aim)
         }
-        read(packId)
+        read(aim.packId)
     }
 
     /** Asks for [pick]'s filter, or drops it when it is already chosen either way. */
@@ -253,9 +254,9 @@ class BrowseState(
         }
         change { s ->
             if (s.targetId != id) return@change s
-            val aimed = s.aimingAt == id
-            val kind = if (aimed && !resolved.view.takes(s.kind)) resolved.view.kinds.firstOrNull() ?: s.kind else s.kind
-            s.copy(resolved = resolved, kind = kind, aimingAt = if (aimed) null else s.aimingAt)
+            val aim = s.aim?.takeIf { it.packId == id } ?: return@change s.copy(resolved = resolved)
+            val kind = listOf(aim.kind, s.kind).firstOrNull { resolved.view.takes(it) } ?: resolved.view.kinds.firstOrNull() ?: s.kind
+            s.copy(resolved = resolved, kind = kind, aim = null)
         }
     }
 

@@ -149,8 +149,8 @@ internal fun ContentTabPane(
      * blocks live in the shell's right rail and a dialog has no rail beside it.
      */
     onOpenProject: (ProjectTarget) -> Unit,
-    /** Opens the launcher's browse aimed at this pack. */
-    onFindProjects: () -> Unit,
+    /** Opens the launcher's browse aimed at this pack, on the kind the tab shows, null where it shows every kind. */
+    onFindProjects: (ProjectKind?) -> Unit,
     modifier: Modifier = Modifier,
     /** Opens the pack's settings where detaching lives, offered from a locked row's menu. */
     onOpenPackSettings: () -> Unit = {},
@@ -222,10 +222,10 @@ internal fun ContentTabPane(
                 state.filter.kind == ContentKind.ResourcePack ||
                 state.filter.kind == ContentKind.ShaderPack,
             // A pack held to its build refuses the player's mods and still takes their resource
-            // packs and shaders, so the browse aimed at it opens on those.
+            // packs and shaders, so the browse aimed at it never opens on mods.
             canFindProjects = state.canAddContent || state.keepsMods,
             onAddFiles     = { state.addFiles(pick, s.text("contentAddFiles")) },
-            onFindProjects = onFindProjects,
+            onFindProjects = { onFindProjects(state.filter.kind?.toProjectKind()) },
             // Updating is offered wherever replacing a file is: on a tracked pack
             // the pack decides what its mods are, and a swap behind its back is
             // undone by the next sync.

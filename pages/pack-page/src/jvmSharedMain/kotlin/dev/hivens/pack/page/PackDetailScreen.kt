@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.page.api.PackPageKeys
@@ -72,8 +73,8 @@ fun PackDetailScreen(
     onOpenVersions: () -> Unit = {},
     /** Opens the project page for one of this instance's files. */
     onOpenProject: (ProjectTarget) -> Unit = {},
-    /** Opens the launcher's browse aimed at this pack. */
-    onFindProjects: () -> Unit = {},
+    /** Opens the launcher's browse aimed at this pack, on the kind the content shows, null where it shows every kind. */
+    onFindProjects: (ProjectKind?) -> Unit = {},
 ) {
 
     val state = rememberPackDetailState(instanceId)
@@ -177,7 +178,7 @@ private class SectionOf(
     val shown: PackSection,
     val content: ContentTabState,
     val onOpenProject: (ProjectTarget) -> Unit,
-    val onFindProjects: () -> Unit,
+    val onFindProjects: (ProjectKind?) -> Unit,
 )
 
 /**

@@ -105,6 +105,12 @@ data class BrowseTarget(
 }
 
 /**
+ * A browse to open into the pack [packId], on [kind] where the pack takes it. Without one the search stays on the kind it
+ * is on where the pack takes that, and goes to the first the pack takes otherwise.
+ */
+data class BrowseAim(val packId: String, val kind: ProjectKind? = null)
+
+/**
  * What Browse is searching in one window, in what order, and where an install from it
  * goes. The search box, the results, the filter rail and the pack header all read this
  * and change it through the browse commands, so none of them needs another.

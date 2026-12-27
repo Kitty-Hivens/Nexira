@@ -35,6 +35,7 @@ The keys stand at three levels, and the level says how many of a thing there are
 | To do this               | Fire                                                                                            |
 |--------------------------|-------------------------------------------------------------------------------------------------|
 | Change the search        | `SetKind`, `SetOrigin`, `SetQuery`, `SetSort`, `ToggleFilter`, `ExcludeFilter`, `ClearFilters`  |
+| Aim it at a pack         | `Aim`, with the pack and, where there is one, the kind to open on                               |
 | Read on, or again        | `MoreResults`, `RetryResults`                                                                   |
 | Keep the place in a list | `ScrollResults`                                                                                 |
 | Make a page open at once | `WarmPack`, `WarmProject` while the pointer rests on its card                                   |

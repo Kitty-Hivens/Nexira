@@ -150,10 +150,10 @@ object CatalogueKeys {
     val SetTarget: CommandKey<String?> = CommandKey(SET_TARGET_ID, ScopeLevel.Window)
 
     /**
-     * Opens a browse into the pack with this id: it becomes the target, and once it is
-     * read the search moves to a kind it takes.
+     * Opens a browse into a pack: it becomes the target, and once it is read the search
+     * moves to the kind asked for, or to one it takes, see [BrowseAim].
      */
-    val Aim: CommandKey<String> = CommandKey(AIM_ID, ScopeLevel.Window)
+    val Aim: CommandKey<BrowseAim> = CommandKey(AIM_ID, ScopeLevel.Window)
 
     /** Asks for a filter, or drops it when it is already chosen either way. */
     val ToggleFilter: CommandKey<FilterPick> = CommandKey(TOGGLE_FILTER_ID, ScopeLevel.Window)

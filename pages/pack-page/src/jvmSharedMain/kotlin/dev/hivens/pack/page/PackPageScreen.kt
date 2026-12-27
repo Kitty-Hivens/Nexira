@@ -3,6 +3,7 @@ package dev.hivens.pack.page
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import dev.hivens.browse.page.api.BrowsePage
+import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.pack.page.api.PackPage
@@ -44,8 +45,8 @@ fun PackScreenWidget() {
             show?.invoke(PackVersionsPage.show(pack))
         },
         onOpenProject          = { show?.invoke(ProjectPage.show(it)) },
-        onFindProjects         = {
-            aim?.invoke(pack)
+        onFindProjects         = { kind ->
+            aim?.invoke(BrowseAim(pack, kind))
             show?.invoke(BrowsePage.into(pack))
         },
     )
