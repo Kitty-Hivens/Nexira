@@ -8,9 +8,8 @@ import java.nio.file.StandardCopyOption
 
 /**
  * Installs a freedesktop `.desktop` entry so the running AppImage shows up in
- * the application menu (and registers the `nexira:` scheme handler). Linux +
- * AppImage only -- [isSupported] is false otherwise, and the manager hides the
- * action. Best-effort: the entry's `Exec` points at the live `$APPIMAGE`, the
+ * the application menu. Linux and AppImage only: [isSupported] is false
+ * otherwise, and the manager hides the action. Best-effort: the entry's `Exec` points at the live `$APPIMAGE`, the
  * embedded icon is copied into the user icon theme so the entry can name it,
  * and `update-desktop-database` is nudged but never required.
  */

@@ -51,9 +51,6 @@ data class BridgeConfig(
     /** A skin or a cape, by the part of the player it replaces. */
     fun pictureUrl(cape: Boolean): String = "$baseUrl/v1/player/" + if (cape) "cape" else "skin"
 
-    /** Per-server client files for a pack installed the old way, carried on as bytes. */
-    val clientFilesBase: String get() = "$baseUrl/launcher/clients"
-
     /**
      * The host the bridge answers at, out of [baseUrl]: the default one where [baseUrl] is malformed, so a caller
      * never gets an empty host.

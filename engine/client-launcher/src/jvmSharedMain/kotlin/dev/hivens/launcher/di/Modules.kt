@@ -200,8 +200,7 @@ fun Declarations.cache() {
 }
 
 /**
- * Hivens mirror: pack client + sync, the Smarty -> open-smrt interop swap, the
- * SC-bound authlib swap, the pack installers, and the digests of files.
+ * Hivens mirror: pack client and sync, the pack installers, and the digests of files.
  */
 fun Declarations.mirror() {
     // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
@@ -241,9 +240,6 @@ fun Declarations.mirror() {
     // tab's Modrinth browser + local-jar add fill it in.
     single { LocalPackCreator(runtimeProvisioner = get(), javaManager = get(), repository = get(), dataDir = get()) }
 
-
-    // SC-bound pack authlib swap: the patched jar is pulled from the SC client distribution, the same
-    // source the pack's own sync reads.
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
     // Update write side: moves an installed mirror instance to another build
     // (forward update or version switch) via the reconcile engine. Concrete

@@ -83,7 +83,6 @@ More engine names are imported than these. The ones above are the subjects, and 
 Worth knowing before planning anything, and none of it is a detail:
 
 - A compiled module cannot be switched off. The disabled set reaches the jar loader only, so a module in the build is a module that runs, and the document decides only whether anything places its widgets.
-- The list of compiled modules is a literal inside the assembly. Everything that consumes it already takes it as a parameter, so a different assembly is possible in shape, but the list lives in one file of `legacy-app` beside its own dependency declarations.
 - Nothing is published, so an outside author can neither compile against the kernel nor assemble their own launcher from these modules.
 - A domain's presentation cannot be reused. The packs contract is 873 lines and what draws it in the nx interface is 13716; the catalogue contract is 1616 against 10449. The pixel interface shows packs in 186 lines because it reuses the contract and reimplements everything else. There is no layer between a contract and a drawn widget, so the knowledge of what a page shows and in what order exists only fused to one design system.
 

@@ -160,7 +160,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The wardrobe does not decode and hash every stored skin again at each start.
 - The interface's sounds and those of the notices are heard on a phone: `audio-android` answers `audio-api` over `AudioTrack`, and the ringer on silent keeps them silent.
 - On Linux the process is listed as the application and not as java.
-- LWJGL reaches memory through `jdk.internal.misc`, which the launcher's JVM opens to it. It took `sun.misc.Unsafe`, which the JDK warned of at every start and is taking out.
+- LWJGL reaches memory through `jdk.internal.misc`, which the launcher's JVM opens to it, where its jar stands by itself: in a set the update brought and in a run from the sources. It took `sun.misc.Unsafe`, which the JDK warned of at every start and is taking out. The one merged jar of the AppImage and of the installers still takes it, since its manifest has no `Multi-Release: true`.
+- `NEXIRA_LOG_LEVEL` opens the debug lines of the launcher's own code. `logback.xml` named the logger `hivens`, and the packages are `dev.hivens`.
 - A linked badge that cannot be drawn on a phone shows the site it leads to.
 - Mottie starts the windowing system on its first thread.
 - 453 keys nothing read are gone from the launcher's own table of strings.

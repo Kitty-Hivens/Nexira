@@ -42,7 +42,7 @@
     MDC keys reserved for future Step-2: sessionId / launchId. The pattern
     already prints them — current code just doesn't put them yet.
 
-    Level: the launcher's own loggers (hivens.*) log at INFO unless the
+    Level: the launcher's own loggers (dev.hivens.*) log at INFO unless the
     environment says otherwise. NEXIRA_LOG_LEVEL=DEBUG (or TRACE) opens their
     debug lines for one run, `NEXIRA_LOG_LEVEL=DEBUG ./gradlew :legacy-app:run`.
     Third-party libraries and the game stream stay where they are.
@@ -184,7 +184,7 @@
     </logger>
 
     <!-- The launcher's own code, at the level the environment asks for. -->
-    <logger name="hivens" level="${OWN_LEVEL}"/>
+    <logger name="dev.hivens" level="${OWN_LEVEL}"/>
 
     <!-- Everything else: console + launcher.log + crash.log. -->
     <root level="INFO">
