@@ -246,13 +246,19 @@ private fun PillLayer(props: PillProps, presence: MutableTransitionState<Boolean
 }
 
 /**
- * The one of [activities] the pill names. A failure outranks live work, since it is the only record the user gets. Of
+ * The one of [activities] the pill names. A failure outranks the work that was running when it came, since it is the
+ * only record the user gets, and gives way to what was begun after it: a second try is what they are waiting for. Of
  * what is running it is the largest, whichever began last, and of equals the newest. By its whole size and not by what
  * is left of it: two of a size would take the name from each other with every file.
  */
-internal fun worthNaming(activities: List<Activity>): Activity? =
-    activities.lastOrNull { it.phase is ActivityPhase.Failed }
-        ?: activities.asReversed().maxByOrNull { (it.phase as? ActivityPhase.Running)?.total ?: -1L }
+internal fun worthNaming(activities: List<Activity>): Activity? {
+    val failure = activities.lastOrNull { it.phase is ActivityPhase.Failed } ?: return largest(activities)
+    val since = activities.filter { it.phase is ActivityPhase.Running && it.startedAtMillis > failure.updatedAtMillis }
+    return largest(since) ?: failure
+}
+
+private fun largest(activities: List<Activity>): Activity? =
+    activities.asReversed().maxByOrNull { (it.phase as? ActivityPhase.Running)?.total ?: -1L }
 
 /** Internal so a render sheet can exercise the presentation without the launcher's services. */
 @Composable

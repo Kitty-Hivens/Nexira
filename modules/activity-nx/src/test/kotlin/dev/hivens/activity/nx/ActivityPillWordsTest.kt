@@ -92,4 +92,15 @@ class ActivityPillWordsTest {
         assertEquals(ActivityPhase.Failed(reason), named(ActivityPhase.Failed(reason), pack))
         assertNull(named())
     }
+
+    /** A second import after one that failed went on unseen behind the failure, as "+1". */
+    @Test
+    fun `a failure gives way to work begun after it, and is named again once that is over`() {
+        val failure = activity(ActivityPhase.Failed(reason)).copy(key = "first", startedAtMillis = 1_000, updatedAtMillis = 2_000)
+        val beside = activity(ActivityPhase.Running(1, 900)).copy(key = "beside", startedAtMillis = 1_500, updatedAtMillis = 9_000)
+        val second = activity(ActivityPhase.Running(1, 10)).copy(key = "second", startedAtMillis = 3_000, updatedAtMillis = 9_000)
+        assertEquals("first", worthNaming(listOf(failure, beside))?.key)
+        assertEquals("second", worthNaming(listOf(failure, beside, second))?.key)
+        assertEquals("first", worthNaming(listOf(failure, beside, second.copy(phase = ActivityPhase.Succeeded)))?.key)
+    }
 }
