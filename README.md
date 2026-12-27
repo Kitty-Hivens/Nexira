@@ -61,9 +61,6 @@ A sign-in to SMARTYcraft goes through a service of this project, which passes it
 
 A SMARTYcraft account is needed for SMARTYcraft's servers and for nothing else. Any other pack plays as your own Microsoft account, and both can be signed in side by side: the launcher takes the one a pack needs.
 
-> [!IMPORTANT]
-> Microsoft lets only the launchers it has approved into Minecraft's services, and Nexira is not approved yet. Until it is, signing in with Microsoft stops at its last step, and a pack that needs a licence does not start.
-
 ## Installation
 
 Everything is on the page of the [**latest release**](https://github.com/Kitty-Hivens/Nexira/releases/latest).

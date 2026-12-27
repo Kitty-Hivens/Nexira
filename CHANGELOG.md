@@ -855,6 +855,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
 
+### Signing in with Microsoft works for everybody
+
+- The launcher signed in as an Azure application of its own that Microsoft has not approved for Minecraft, so `login_with_xbox` refused everybody who had no other id in `msa-config.json`. The default of `MsaConfig` is the application of Minecraft's own launcher now, as in Modrinth App. It is older than Azure and known to `login.live.com` alone, so `MsaFlow` holds both ways, Azure and that one, and picks by the shape of the id. An id of `msa-config.json` or `NEXIRA_MSA_CLIENT_ID` is taken as before.
+
 ### A picture in a description stands where its author put it
 
 - `ImageBlock` in `markup-compose` was given no alignment, so a picture that is a block of its own stood at the left edge in a centred block, beside a heading and badges in the middle, and one with `align="right"` stood there too. It takes its own alignment now, or that of the block it is in.
@@ -863,7 +867,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `compose-release-body.sh` lists the downloads by platform with the processor each is for, says which Minecraft and which loaders the launcher runs, and names the update parts, the indexes, the zsync files and the manifest, which stood in the assets with nothing about them.
 - `build_release.yml` has no default version for a manual run. The old one was `1.3.0`.
-- The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and Microsoft accounts with what they wait for. The comparison in full is a page of the site, `official-launcher.md`.
+- The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and what a Minecraft licence is for. The comparison in full is a page of the site, `official-launcher.md`.
 - The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it.
 - The installation page has a table of the Minecraft versions each platform starts. It said that everything from 1.6 on is complete and that older ones start without sound. On arm64 the versions from 1.13 to 1.18.2 have no LWJGL natives, Windows on arm64 has no Java 8, the installers of Forge before 1.12.2 are not read, and 1.5.2 and older do not start.
 - The privacy section lists what goes out by itself apart from what a person asks for, by the code: the sign-in again at start, the pictures of every installed pack, the download of the launcher's update, the word the mirror counts installs by.

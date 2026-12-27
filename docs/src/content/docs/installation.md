@@ -94,7 +94,7 @@ The app does not look for a new version of itself: take the next one from the re
 
 ## First launch
 
-1. Press the player on the left panel and sign in. SMARTYcraft's servers take a SMARTYcraft account, and every other pack takes a Microsoft one, [which is not open yet](../official-launcher/#with-a-minecraft-licence)
+1. Press the player on the left panel and sign in. SMARTYcraft's servers take a SMARTYcraft account, and every other pack takes a Microsoft one
 2. Pick a pack: the first tile of **All packs** at the bottom of the home opens the catalogue, where the packs of SMARTYcraft's servers are under the source **Hivens**. The same tile brings a pack in from a file or makes one of your own
 3. Hit **Play**. The launcher fetches the game, its files and the Java it needs by itself
 

@@ -44,7 +44,7 @@ What the launcher contacts by itself, without you asking:
 What the launcher contacts because you did something:
 
 - **The project's SMARTYcraft service**, when you sign in to SMARTYcraft, enter a second-factor code or put on a skin or a cape there. A game of a SMARTYcraft pack joins its servers through it as well. What passes through it is below.
-- **Mojang and Microsoft**: the game's files and libraries, Microsoft sign-in, and skins.
+- **Mojang and Microsoft**: the game's files and libraries, Microsoft sign-in, and skins. The sign-in goes to `login.live.com`, Xbox Live and Minecraft's services, and Microsoft is told that it is the launcher of Minecraft that asks, see [why](../official-launcher/#with-a-minecraft-licence). Your password is typed on Microsoft's page and never reaches Nexira.
 - **Modrinth and the project's mirror**, when you browse or install from them, and when you open a pack's content: the launcher asks which project each installed file is, by its SHA-1, to offer updates. A card you rest the pointer on is read ahead.
 - **Wherever a pack keeps its files**: a build names the address of each one, which is Modrinth, GitHub or CurseForge for most, and in an archive any address its author wrote.
 - **The repositories of mod loaders and of libraries** a version needs: Fabric, Quilt, Legacy Fabric, Forge, NeoForge, LiteLoader, Maven Central, and GitHub for Cleanroom and lwjgl3ify.

@@ -55,6 +55,4 @@ The official launcher has these and Nexira does not:
 
 A SMARTYcraft account is needed for SMARTYcraft's servers and for nothing else. Any other pack plays as your own Microsoft account.
 
-:::caution[Not open yet]
-Microsoft lets only the launchers it has approved into Minecraft's services, and Nexira is not approved yet. Until it is, signing in with Microsoft stops at its last step, and a pack that needs a licence does not start.
-:::
+The launcher signs in to Microsoft as the application of Minecraft's own launcher, the way Modrinth App and others do, since Microsoft lets no application into Minecraft's services that it has not approved. You type a code on Microsoft's own page, and your password never reaches the launcher.

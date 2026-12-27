@@ -69,7 +69,7 @@ What to know about it: SMARTYcraft ends the previous session every time an accou
 
 **"This pack needs a Minecraft licence"**
 
-A pack that is not bound to a SMARTYcraft server wants a licence, the ones from Modrinth and your own included. Sign in to a Microsoft account: press the player on the left rail, then **Add an account** if one is signed in already, and pick Microsoft. Until Microsoft approves the launcher for Minecraft's services that sign-in stops at its last step, and such a pack does not start. The packs of the project's servers start with a SMARTYcraft account.
+A pack that is not bound to a SMARTYcraft server wants a licence, the ones from Modrinth and your own included. Sign in to a Microsoft account: press the player on the left rail, then **Add an account** if one is signed in already, and pick Microsoft. The packs of the project's servers start with a SMARTYcraft account.
 
 **Offline mode**
 
