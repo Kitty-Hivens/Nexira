@@ -1,10 +1,13 @@
 package dev.hivens.title.bar
 
+import dev.hivens.app.information.api.AppInformation
+import dev.hivens.ui.nx.rememberMarkPainter
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.FrameRole
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.system.api.HostSystemKeys
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CornerSize
 import dev.hivens.ui.nx.NxVerticalDivider
 import dev.hivens.ui.theme.NxShapes
@@ -20,10 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.nx.NxIconButton
@@ -229,19 +234,24 @@ fun ShellTopRegion(instance: WidgetInstance) {
     }
 }
 
-/** App-identity mark anchoring the bar's left edge: a crescent moon in the accent
- *  colour, the Celestia/Nexira lunar motif. A fixed chrome glyph (not a slot widget)
- *  so it shows for everyone without a graph migration. */
+/** The application's mark at the bar's left edge, in the lead colour, or a crescent moon for an application that has none. No slot, so it stands there in every layout. */
 @Composable
 private fun AppGlyph() {
-    Symbol(
-        icon = NxIcon.DarkMode,
-        contentDescription = null,
-        modifier = Modifier.padding(start = 10.dp, end = 6.dp),
-        tint = NxColor.lead(),
-        size = 20.dp,
-    )
+    val mark = remember { runCatching { AppInformation.found.mark }.getOrNull() }
+    if (mark == null) {
+        Symbol(NxIcon.DarkMode, contentDescription = null, modifier = Modifier.padding(start = 10.dp, end = 6.dp), tint = NxColor.lead(), size = 20.dp)
+    } else {
+        Image(
+            rememberMarkPainter(mark, heavier = MARK_HEAVIER),
+            contentDescription = null,
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp).size(24.dp),
+            colorFilter = ColorFilter.tint(NxColor.lead()),
+        )
+    }
 }
+
+/** What brings the lines of a mark drawn this small up to those of the glyphs beside it. */
+private const val MARK_HEAVIER = 18f
 
 /** Hairline separating the app glyph (identity) from the navigation + breadcrumb
  *  cluster, so the two read as distinct zones rather than one crowded row. */

@@ -15,6 +15,7 @@ kotlin {
 dependencies {
     implementation(libs.compose.runtime)
     api(project(":kernel:widget-api"))
+    implementation(project(":modules:app-information-api"))
     implementation(project(":modules:rails-api"))
     implementation(project(":modules:i18n-api"))
     implementation(project(":modules:system-api"))

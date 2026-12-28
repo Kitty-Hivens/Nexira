@@ -102,6 +102,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("nexira.appInformationApi", providers.gradleProperty("nexira.appInformationApi").get())
     // What the test holds the provider's window class to: the desktop entry the packaging installs.
     systemProperty("nexira.desktopEntry", rootProject.file("resources/nexira.desktop").absolutePath)
+    // And its mark: the drawing the site has.
+    systemProperty("nexira.mark", rootProject.file("docs/src/assets/nexira-mark.svg").absolutePath)
 }
 
 // What this module says about itself, written into its artifact so a loader that never saw this project can read what

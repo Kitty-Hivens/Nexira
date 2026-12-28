@@ -20,6 +20,12 @@ public interface AppInformation {
     /** The icon name in the desktop's icon theme. */
     public val icon: String
 
+    /**
+     * The application's mark for whatever draws it in one colour: the data of one SVG path in a square of 1024. Null where
+     * the application has none.
+     */
+    public val mark: String? get() = null
+
     /** The desktop entry file name without `.desktop`. The media session names it. */
     public val desktopEntry: String
 

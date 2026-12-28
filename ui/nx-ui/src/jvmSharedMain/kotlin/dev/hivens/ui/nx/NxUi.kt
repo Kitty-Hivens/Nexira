@@ -47,7 +47,7 @@ object NxUi {
      *
      * 2.3: [NxModuleSetting], the control of a setting a module declares, and [NxPlayMark], the sign on a tile that starts
      * something. [FloatingRoom], what a list leaves under its last row for what floats over the window. [NxButton] keeps the
-     * width of what its label turns into.
+     * width of what its label turns into. [rememberMarkPainter], an application's mark.
      */
     val VERSION: ApiVersion = ApiVersion(2, 3)
 }

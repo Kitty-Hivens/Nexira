@@ -23,6 +23,11 @@ public class NexiraInformation : AppInformation {
 
     override val desktopEntry: String = "nexira"
 
+    // The feather of docs/src/assets/nexira-mark.svg, which a test of this module holds it to.
+    override val mark: String by lazy {
+        checkNotNull(NexiraInformation::class.java.getResourceAsStream("mark.txt")) { "the module lost its mark" }.use { it.readBytes().decodeToString() }
+    }
+
     override val version: String by lazy {
         checkNotNull(NexiraInformation::class.java.getResourceAsStream("version.txt")) { "the build stamped no version" }.use { it.readBytes().decodeToString() }
     }

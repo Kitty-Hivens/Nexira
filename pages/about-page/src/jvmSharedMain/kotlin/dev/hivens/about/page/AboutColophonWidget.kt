@@ -1,6 +1,5 @@
 package dev.hivens.about.page
 
-import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
@@ -41,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -52,8 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import dev.hivens.about.page.generated.resources.Res
-import dev.hivens.about.page.generated.resources.feather
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
@@ -80,7 +76,6 @@ import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.Widget
-import org.jetbrains.compose.resources.painterResource
 
 /**
  * The whole page about the launcher as one sheet, read from the top down the way the last page of a book is: who made
@@ -131,15 +126,10 @@ private fun Colophon() {
     }
 }
 
-/** The feather, the name, the motto in the hand it is written in, which build this is, and where the launcher lives. */
+/** The mark, the name, the motto in the hand it is written in, which build this is, and where the launcher lives. */
 @Composable
 private fun Masthead(s: Strings) {
-    Image(
-        painter            = painterResource(Res.drawable.feather),
-        contentDescription = s.text("aboutLogoDesc"),
-        modifier           = Modifier.size(112.dp),
-        colorFilter        = ColorFilter.tint(NxColor.lead()),
-    )
+    ApplicationMark(112.dp, s.text("aboutLogoDesc"))
     Spacer(Modifier.height(18.dp))
     NxText(
         text       = AppInformation.found.name,

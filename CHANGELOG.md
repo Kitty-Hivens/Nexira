@@ -83,6 +83,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A set starts on Windows without recording a class archive (`setJvmArgs`). While it records, the JVM compares the jar of every class with each of the 330 on the class path, and on Windows that opens both files. The first start of a set took 200 seconds on a virtual machine and takes under 50 now, where the installed launcher gives a set up after 90. This is in the set as well, so 2.5.2 starts it.
 - A launcher that hands over to a set waits 180 seconds for its first frame and not 90 (`SetHandOff`).
 - The task bar of Windows shows the launcher's icon after an update too. A set runs in `java.exe`, and the window appeared a moment before it was given its icon (`SdlWindows.open`).
+- The title bar has the launcher's feather at its left edge, in the lead colour, where a crescent moon stood in for a mark. `AppInformation.mark` is its path, and the about page and the page of licences draw it from there (`rememberMarkPainter`). An application with no mark keeps the moon.
 - The tray and the site's tab have the launcher's feather, light with a dark line, so it is seen on a dark bar and on a light one (`tray-icon.png`). It was a dark creeper, hardly seen on the bar of Windows.
 
 ### The profile, the size of the interface and the settings

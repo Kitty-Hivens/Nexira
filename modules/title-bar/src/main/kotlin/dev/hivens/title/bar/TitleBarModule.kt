@@ -1,5 +1,6 @@
 package dev.hivens.title.bar
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.system.api.SystemApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
@@ -23,8 +24,9 @@ object TitleBarModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(TitleBarModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
-    // The right rail it brings up where that lies over the content, its strings and the axes of the look. It draws without any of them.
+    // The application's mark, the right rail it brings up where that lies over the content, its strings and the axes of the look. It draws without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppInformationApi.ID to AppInformationApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         RailsApi.ID to RailsApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

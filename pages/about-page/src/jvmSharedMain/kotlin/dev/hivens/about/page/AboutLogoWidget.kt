@@ -5,7 +5,6 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,20 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.about.page.generated.resources.Res
-import dev.hivens.about.page.generated.resources.feather
 import dev.hivens.about.page.generated.resources.marck_script
 import dev.hivens.about.page.generated.resources.yuji_syuku_motto
 import org.jetbrains.compose.resources.Font
@@ -36,7 +32,6 @@ import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import org.jetbrains.compose.resources.painterResource
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -73,13 +68,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         modifier            = Modifier.fillMaxWidth().padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The feather in the theme's lead colour, so it follows a change of theme the way the rest of the page does.
-        Image(
-            painter            = painterResource(Res.drawable.feather),
-            contentDescription = s.text("aboutLogoDesc"),
-            modifier           = Modifier.size(86.dp),
-            colorFilter        = ColorFilter.tint(NxColor.lead()),
-        )
+        ApplicationMark(86.dp, s.text("aboutLogoDesc"))
         Spacer(Modifier.height(16.dp))
 
         NxText(
