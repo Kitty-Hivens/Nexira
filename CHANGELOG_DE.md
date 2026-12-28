@@ -91,6 +91,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Antwortet der Ton des Systems langsam, friert das Fenster beim Klick auf Wiedergabe nicht mehr ein.
 - Unter Linux beginnt ein Titel, ein Video oder ein Hintergrundbild mit der Lautstärke seines eigenen Reglers. Bisher begann es mitunter mit der Lautstärke dessen, was davor lief, oder mit voller.
 - Unter Windows haben Musik, Videos und Hintergrundbilder jeweils ihre eigene Lautstärke. Bisher änderte ein Regler die Lautstärke von allem, was der Launcher abspielte.
+- Ein Video-Hintergrundbild, das der Launcher für deinen Bildschirm verkleinert hat, hat seinen Ton. Bisher war die kleinere Kopie stumm.
 - Der Musikplayer öffnet auch Videodateien und spielt ihren Ton.
 - Ein mit dem Player verbundenes Video-Hintergrundbild hat ein Cover: das aus der Datei oder ein Bild aus dem Video. Der Pfad der Datei ist für andere Programme nicht mehr sichtbar.
 
@@ -107,6 +108,8 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Ein Update eines Packs löscht deine `options.txt` mit Tasten und Grafikeinstellungen nicht mehr, und eine Reparatur lässt sie in Ruhe. Auch deine Auswahl der Ressourcenpakete bleibt, bis eine neue Version des Packs andere auswählt. Ändert eine Version eines Modrinth-Packs die `options.txt` selbst, kommen die übrigen Zeilen aus ihr.
 - Update und Reparatur eines Packs lassen deine Welten und deine Serverliste in Ruhe. Ein Update von Modrinth konnte `servers.dat` ersetzen und eine Welt löschen, die das Pack nicht mehr mitliefert.
 - Eine Reparatur behält deine Fassung einer geänderten Datei neben der des Packs, mit der Endung `.old`, und ein Klick auf „Spielen“ setzt Konfigurationen nicht mehr zurück.
+- Bringt eine neue Version eines Packs vom Spiegel eine Datei mit, die du schon hattest, bleibt deine, und die des Packs liegt daneben, mit der Endung `.new`. Bisher wurde deine überschrieben.
+- Eine Datei, bei deren Namen eine neue Version des Packs nur Groß- und Kleinschreibung ändert, verschwindet unter Windows und macOS nach dem Update nicht mehr.
 - Eine Mod von CurseForge, deren Download abgebrochen ist, wird zu Ende geladen. Ihretwegen ließ sich ein Pack bisher weder installieren noch aktualisieren.
 - Ein großes Pack, das nach langer Spielzeit exportiert wurde, wird vollständig importiert. Bisher wurde ein Archiv mit mehr als 50.000 Dateien ganz am Ende abgelehnt. Eine beschädigte Datei wird als beschädigt benannt, und ein importiertes Pack hat ein Cover, wenn das Archiv eines enthält.
 - Packs mit Forge 1.12.2, in denen eine Mod ihre eigene Bibliothek entpackt, zum Beispiel RPG, werden nicht mehr als verändert geschlossen.
@@ -117,6 +120,9 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Ressourcenpakete und Shader lassen sich aus dem Katalog installieren, während das Spiel läuft.
 - Eine Mod für das Pack, das du gerade spielst, ist schon vor dem Klick mit „Nach dem Spiel“ markiert. Sie lässt sich installieren, sobald das Spiel geschlossen ist.
 - Ein Pack, das unter einer Version für mehrere Loader erscheint, wird auf den Build für deinen Loader aktualisiert. Bisher wurde der zuletzt erschienene angeboten, auch für einen anderen.
+- Ein Update eines Modrinth-Packs springt nicht mehr von einer fertigen Version auf eine Alpha oder Beta. Bisher wurde die neueste Version angeboten, egal welche.
+- Auf der Versionsseite kannst du zur selben Version eines Packs für einen anderen Loader wechseln. Vorher stehen dort die Mods, die du selbst hinzugefügt hast: Sie bleiben und funktionieren dann vielleicht nicht.
+- Ein Pack von Modrinth heißt wie sein Projekt. Bisher kam der Name aus dem Archiv, und in der Bibliothek konnte ein Pack 26.3-NeoForge heißen.
 - Ein neues Pack für ein Projekt aus dem Katalog kann jeden Loader nutzen, den der Launcher hat, auch Legacy Fabric.
 - Einstellungen, Notizen und die Liste der Module, die sich nicht lesen lassen, bleiben unter anderem Namen neben den neuen liegen und gehen nicht verloren.
 - Der Datenordner lässt sich nicht verschieben, während ein Spiel läuft.
@@ -158,6 +164,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Nach dem Schließen der Einstellungen bleibst du auf der Seite, von der aus du sie geöffnet hast.
 - Ein Bild in einer Beschreibung steht dort, wo sein Autor es hingesetzt hat, in der Mitte oder rechts.
 - Das Menü eines Textfelds ist in der Sprache der Oberfläche, und nicht verfügbare Einträge lassen sich nicht anklicken.
+- Die Konsole setzt keine eigenen Zeiten vor die Zeilen, denn das Spiel schreibt sie selbst. Du schaltest sie in den Einstellungen wieder ein: „Konsole“, „Zeitstempel“.
 - Knöpfe an Benachrichtigungen und Neuigkeiten in der rechten Leiste reagieren auch dann, wenn die Maus sich etwas bewegt.
 - Eine Installation, ein Import oder ein Update nach einem Fehlschlag ist sofort zu sehen. Bisher versteckte sich so etwas dahinter als „+1“.
 - Die letzte Zeile einer langen Liste lässt sich über die Anzeige einer laufenden Installation hinaus scrollen. Bisher verdeckte die Anzeige sie.
@@ -165,7 +172,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Unter NixOS funktionieren Tray, Benachrichtigungen, die Mediensteuerung des Desktops, die Tonausgabe und der Passwortspeicher des Systems.
 - Unter Windows kommt eine Benachrichtigung, wenn der Launcher abstürzt.
 - Die Feder des Launchers steht jetzt in der Titelleiste, in der Farbe des Designs, und im Tray, wo sie auf dunkler wie auf heller Leiste zu sehen ist.
-- Ein Hintergrundbild, das sich nicht lesen lässt, hindert den Launcher nicht mehr am Öffnen. Ein hochkant aufgenommenes Handyvideo als Hintergrund liegt nicht mehr auf der Seite.
+- Ein Hintergrundbild, das sich nicht lesen lässt, hindert den Launcher nicht mehr am Öffnen. Ein hochkant aufgenommenes Foto oder Video vom Handy liegt als Hintergrund nicht mehr auf der Seite.
 - Wird ein Hintergrundbild nicht angezeigt, steht der Grund unter dem Namen der Datei.
 
 ### Auf dem Handy

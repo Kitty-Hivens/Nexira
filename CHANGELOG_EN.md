@@ -99,6 +99,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - When the sound of the system is slow to answer, the window no longer freezes as you press play.
 - On Linux a track, a video or a wallpaper starts at the volume of its own slider. It could start at the volume of whatever played before, or at full.
 - On Windows music, videos and wallpapers each have a volume of their own. A slider used to change the volume of everything the launcher played.
+- A video wallpaper that the launcher made smaller for your screen has its sound. The smaller copy used to be mute.
 - The music player opens video files too and plays their sound.
 - A video wallpaper linked to the player has a cover: the one in the file, or a frame of the video. The path of the file is no longer visible to other programs.
 
@@ -115,6 +116,8 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - An update of a pack no longer deletes your `options.txt` with your keys and video settings, and a repair leaves it alone. Your choice of resource packs stays too, until a new version of the pack selects others. If a version of a Modrinth pack changes `options.txt` itself, the other lines come from it.
 - Updating and repairing a pack leave your worlds and your list of servers alone. An update from Modrinth could replace `servers.dat` and delete a world the pack no longer shipped.
 - A repair keeps your version of a changed file beside the pack's, ending in `.old`, and pressing Play no longer resets configs.
+- If a new version of a mirror pack brings a file you already had, yours stays and the pack's is put beside it, ending in `.new`. Yours used to be overwritten.
+- A file whose name a new version of a pack changed only between capital and small letters no longer disappears after an update on Windows and macOS.
 - A mod from CurseForge whose download was cut off is finished. Because of it a pack could neither be installed nor updated.
 - A large pack exported after a lot of play is imported whole. An archive with more than 50,000 files used to be refused at the very end. A damaged file is named as damaged, and an imported pack has a cover if the archive carries one.
 - Forge 1.12.2 packs in which a mod unpacks a library of its own, RPG for example, are no longer closed as modified.
@@ -125,6 +128,9 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - Resource packs and shaders can be installed from the catalogue while the game is running.
 - A mod for the pack you are playing is marked "After the game" before you press it. It can be installed once the game is closed.
 - A pack published for several loaders under one version is updated to the build for your loader. The one published last used to be offered, even for another loader.
+- An update of a Modrinth pack no longer goes from a release to an alpha or a beta. The newest version used to be offered, whatever it was.
+- The versions page lets you switch to the same version of a pack for another loader. Before that it lists the mods you added yourself: they stay, and may not work there.
+- A pack from Modrinth is called what its project is called. The name used to come from the archive, so a pack could stand in the library as 26.3-NeoForge.
 - A new pack for a project from the catalogue can use any loader the launcher has, Legacy Fabric included.
 - Settings, notes and the list of modules that cannot be read are kept beside the new ones under another name and are not lost.
 - The data folder cannot be moved while a game is running.
@@ -166,6 +172,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - Closing the settings leaves you on the page you opened them from.
 - A picture in a description stands where its author put it, in the middle or on the right.
 - The menu of a text field is in the language of the interface, and items that are not available cannot be pressed.
+- The console adds no times of its own to the lines, since the game prints them. To have them back, turn them on in the settings: Console, Timestamps.
 - Buttons on notifications and news in the right panel can be pressed even if the mouse moves a little.
 - An install, an import or an update started after one that failed is shown at once. It used to hide behind the failure as a "+1".
 - The last row of a long list can be scrolled clear of the pill that shows an install. The pill used to cover it.
@@ -173,7 +180,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - On NixOS the tray, notifications, media controls of the desktop, sound output and the system password store work.
 - On Windows you get a notification when the launcher crashes.
 - The feather of the launcher stands in the title bar, in the colour of the theme, and in the tray, where it is seen on a dark bar and on a light one.
-- A wallpaper that cannot be read no longer keeps the launcher from opening. An upright phone video set as the wallpaper does not lie on its side.
+- A wallpaper that cannot be read no longer keeps the launcher from opening. An upright photo or video from a phone set as the wallpaper does not lie on its side.
 - If a wallpaper is not shown, the reason stands under the name of the file.
 
 ### On a phone
