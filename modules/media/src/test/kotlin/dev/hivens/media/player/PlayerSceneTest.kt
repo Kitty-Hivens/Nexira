@@ -515,6 +515,24 @@ class PlayerSceneTest {
     }
 
     @Test
+    fun `the quicker drawing is a switch among them, and the video goes on with it from where it is`() = overWindow {
+        playback.seek(42_000)
+        playback.setRate(1.5f)
+        scene.sendPointerEvent(PointerEventType.Move, Offset(400f, 300f))
+        settle()
+        more()
+        pick("Experimental drawing")
+        assertTrue(quick.value)
+        assertEquals(listOf(false, true), engine.opened.map { it.quick })
+        assertEquals(listOf(42_000L, false, 1.5f), playback.want.let { listOf(it.startMs, it.paused, it.rate) })
+        assertEquals("close", engine.opened.first().playback.told.last())
+        pick("Stats for nerds")
+        assertTrue("Experimental" in texts(), "${texts()}")
+        pick("Experimental drawing")
+        assertEquals(listOf(false, true, false), engine.opened.map { it.quick })
+    }
+
+    @Test
     fun `another quality takes over from where the video is, and says how far it has come`() {
         val first = VideoFetch.Ready(Paths.get("a.mp4"), quality = 1080)
         Stand(1280, 720, fetch = first) { }.use { stand ->

@@ -38,6 +38,7 @@
 # media library, which the player reached through.
 :modules:video-api
 :modules:video-skinema
+:modules:video-quick
 :modules:video-fetch-api
 :modules:video-fetch
 :modules:video-fetch-ytdlp

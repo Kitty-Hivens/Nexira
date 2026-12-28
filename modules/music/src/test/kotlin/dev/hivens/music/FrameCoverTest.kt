@@ -26,7 +26,7 @@ class FrameCoverTest {
     private class Looked(val frame: (Long) -> Raster?) : VideoEngine {
         val asked = mutableListOf<Long>()
         var closed = false
-        override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean): Video = error("nothing is played for a cover")
+        override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean, quick: Boolean): Video = error("nothing is played for a cover")
         override fun stills(source: PlaybackSource): VideoStills = object : VideoStills {
             override suspend fun at(positionMs: Long, edge: Int): Raster? = frame(positionMs).also { asked += positionMs }
             override fun close() {

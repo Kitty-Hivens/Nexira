@@ -22,6 +22,7 @@ import dev.hivens.raster.api.RasterSize
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
+import dev.hivens.video.api.Video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -30,19 +31,19 @@ import kotlin.math.roundToInt
 
 /**
  * What the video is and how it is shown, for whoever wonders why it looks as it does: the size it has and the one it is drawn
- * at in [room], what decodes it, and the file it plays from.
+ * at in [room], what decodes it, how it is drawn where that is a choice, and the file it plays from.
  */
 @Composable
-internal fun Facts(size: RasterSize?, room: IntSize, settings: Settings, state: PlaybackState, sound: Sound, hardware: () -> Boolean, modifier: Modifier) {
+internal fun Facts(size: RasterSize?, room: IntSize, settings: Settings, state: PlaybackState, sound: Sound, video: Video, modifier: Modifier) {
     val s = strings(MediaApi.ID)
     val position by rememberPosition(state)
-    // Known once a picture is decoded, and it may fall back later.
-    val onGpu by produceState(false, hardware) {
+    // Known once a picture is decoded and drawn, and both may fall back later.
+    val (onGpu, quick) = produceState(false to false, video) {
         while (true) {
-            value = hardware()
+            value = video.hardware to video.quick
             delay(LOOK_MS)
         }
-    }
+    }.value
     val file = (state.source as PlaybackSource.File).path
     val bytes by produceState<Long?>(null, file) { value = withContext(Dispatchers.IO) { runCatching { Files.size(file) }.getOrNull() } }
     Column(
@@ -55,6 +56,7 @@ internal fun Facts(size: RasterSize?, room: IntSize, settings: Settings, state: 
         }
         if (settings.quality != null) Fact(s.text("videoQuality"), listOfNotNull(settings.quality, settings.qualities.firstOrNull()).distinct().joinToString(" / ", transform = ::qualityName))
         Fact(s.text("videoFactDecoder"), s.text(if (onGpu) "videoFactHardware" else "videoFactSoftware"))
+        if (settings.setQuick != null) Fact(s.text("videoFactDrawing"), s.text(if (quick) "videoFactQuick" else "videoFactOrdinary"))
         Fact(s.text("videoFactFile"), listOfNotNull(file.fileName.toString().substringAfterLast('.', "").uppercase().ifEmpty { null }, bytes?.let { sizeOf(it, s) }).joinToString(" "))
         Fact(s.text("videoSpeed"), rateName(state.playhead.rate))
         Fact(s.text("videoVolume"), "${(sound.heard * 100).roundToInt()}%")

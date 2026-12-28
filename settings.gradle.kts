@@ -358,6 +358,8 @@ include(":modules:playback-media3")
 // A playback with a picture, and skinema's answer to it.
 include(":modules:video-api")
 include(":modules:video-skinema")
+// The choice of the quicker drawing, on a desktop.
+include(":modules:video-quick")
 // The address of a video as a file: who keeps the files, and what fetches from a page of a video service.
 include(":modules:video-fetch-api")
 include(":modules:video-fetch")

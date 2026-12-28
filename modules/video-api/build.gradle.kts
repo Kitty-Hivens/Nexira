@@ -23,6 +23,8 @@ dependencies {
     api(project(":modules:playback-api"))
     api(project(":modules:raster-api"))
     api(project(":kernel:module-model"))
+    api(project(":kernel:scope"))
+    api(project(":kernel:services"))
 
     testImplementation(kotlin("test"))
 }

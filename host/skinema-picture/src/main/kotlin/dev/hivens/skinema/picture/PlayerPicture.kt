@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
+import dev.hivens.skinema.compose.DrawnFrom
 import dev.hivens.skinema.compose.RgbaPixels
 import dev.hivens.skinema.compose.VideoFrameHolder
 import dev.hivens.skinema.libav.MediaInput
@@ -19,13 +20,15 @@ import dev.hivens.skinema.player.VideoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import org.slf4j.LoggerFactory
 
 /**
  * The picture of [player] as a [painter], taken frame by frame while somebody runs [follow]. One to a player, which hands
  * each frame to one reader. Made on any thread and closed on any, by whoever made it, and the player is not closed with it.
  */
-class PlayerPicture private constructor(val player: VideoPlayer) : AutoCloseable {
-    private val frames = VideoFrameHolder()
+class PlayerPicture private constructor(val player: VideoPlayer, planes: Boolean) : AutoCloseable {
+    private val frames = VideoFrameHolder(planes)
+    private var gaveUp = false
 
     /** Held over a frame being drawn and over the teardown, never while a frame is copied. */
     private val drawing = Any()
@@ -36,6 +39,9 @@ class PlayerPicture private constructor(val player: VideoPlayer) : AutoCloseable
     /** The size as it is seen, a turned clip's sides swapped, or null before the first frame. */
     var size: Size? by mutableStateOf(null)
         private set
+
+    /** Whether the frame on screen was drawn from the planes it was decoded into. */
+    val fromPlanes: Boolean get() = frames.drawnFrom == DrawnFrom.Planes
 
     /** Draws the frame on screen over the whole of its bounds, and nothing before the first. A new frame asks for a draw and no composition. */
     val painter: Painter = object : Painter() {
@@ -55,6 +61,10 @@ class PlayerPicture private constructor(val player: VideoPlayer) : AutoCloseable
                 measure()
                 stamp++
                 drawn(withFrameNanos { it })
+                if (!gaveUp) frames.planesFailure?.let {
+                    gaveUp = true
+                    log.warn("Drawing from planes failed, {} goes on without it", player.source, it)
+                }
                 continue
             }
             if (player.state is VideoPlayer.State.Failed || player.state == VideoPlayer.State.Closed) return
@@ -109,8 +119,14 @@ class PlayerPicture private constructor(val player: VideoPlayer) : AutoCloseable
         /**
          * In a snapshot of its own. A state made outside of any cannot be read by a composition that was under way by then,
          * and a player opened on another thread comes in the middle of one.
+         *
+         * With [planes] a shader turns the planes of a frame into colour as it is drawn: less than half the bytes to the
+         * graphics card and nothing to convert before it. A driver that does not build the shader draws nothing and says
+         * nothing, so it is for whoever asked for it.
          */
-        operator fun invoke(player: VideoPlayer): PlayerPicture = Snapshot.withMutableSnapshot { PlayerPicture(player) }
+        operator fun invoke(player: VideoPlayer, planes: Boolean = false): PlayerPicture = Snapshot.withMutableSnapshot { PlayerPicture(player, planes) }
+
+        private val log = LoggerFactory.getLogger(PlayerPicture::class.java)
 
         /** How long one wait lasts before it is taken again. A change ends it at once. */
         private const val WAIT_NANOS = 1_000_000_000L

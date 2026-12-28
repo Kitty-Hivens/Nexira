@@ -339,6 +339,7 @@ kotlin {
                 runtimeOnly(project(":modules:video-fetch-ytdlp"))
                 runtimeOnly(project(":modules:backgrounds-skinema"))
                 runtimeOnly(project(":modules:video-skinema"))
+                runtimeOnly(project(":modules:video-quick"))
                 runtimeOnly(project(":modules:media-session"))
                 // Where decoded sound leaves, as a contract the host reads like any
                 // other module's and a provider the assembly names. The host owns

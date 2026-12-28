@@ -38,10 +38,13 @@ internal typealias ChangeSound = ((Sound) -> Sound) -> Unit
  * What a video is opened as, where nobody watches it yet. One left before stands or plays as it was left, and as [paused] says
  * where it is asked for [anew].
  */
-internal data class Opening(val url: String, val file: Path, val sound: Boolean, val paused: Boolean, val loop: Boolean, val name: String, val anew: Boolean = false)
+internal data class Opening(val url: String, val file: Path, val sound: Boolean, val paused: Boolean, val loop: Boolean, val name: String, val anew: Boolean = false, val quick: Boolean = false)
 
-/** One file of a video, which has several where it comes in several qualities. [sound] is whether it is opened with its sound. */
-internal data class ViewedFile(val url: String, val sound: Boolean, val file: Path) {
+/**
+ * One file of a video, which has several where it comes in several qualities. [sound] is whether it is opened with its sound,
+ * and [quick] whether with the quicker drawing, which an open one cannot be told.
+ */
+internal data class ViewedFile(val url: String, val sound: Boolean, val file: Path, val quick: Boolean = false) {
     fun sameVideo(other: ViewedFile) = url == other.url && sound == other.sound
 }
 
@@ -122,7 +125,7 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
     @Synchronized
     fun take(opening: Opening): Viewing? {
         val engine = engine ?: return null
-        val file = ViewedFile(opening.url, opening.sound, opening.file)
+        val file = ViewedFile(opening.url, opening.sound, opening.file, opening.quick)
         val place = held.getOrPut(file) { Held(open(engine, file, opening)) }
         place.places++
         return place.viewing
@@ -165,7 +168,7 @@ internal class Viewings(private val engine: VideoEngine? = VideoEngine.found, pr
             startMs = before?.positionMs ?: 0L,
             rate = before?.rate ?: 1f,
         )
-        return Viewing(file, engine.open(source, want, opening.sound), Previews(engine.stills(source)), want, before?.aside == true)
+        return Viewing(file, engine.open(source, want, opening.sound, opening.quick), Previews(engine.stills(source)), want, before?.aside == true)
     }
 }
 
@@ -186,8 +189,8 @@ private class Holding(private val viewings: Viewings, opening: Opening) : Rememb
 
 /** The viewing of [url], fetched into [file], or null in a build that shows no video. For [anew] see [Opening]. */
 @Composable
-internal fun rememberViewing(url: String, file: Path, sound: Boolean, paused: Boolean, loop: Boolean, anew: Boolean): Viewing? {
+internal fun rememberViewing(url: String, file: Path, sound: Boolean, paused: Boolean, loop: Boolean, anew: Boolean, quick: Boolean): Viewing? {
     val viewings = rememberScopedSource(ViewingsKey).valueOrNull() ?: return null
     val name = strings(MediaApi.ID).text("videoStream")
-    return remember(viewings, url, file, sound) { Holding(viewings, Opening(url, file, sound, paused, loop, name, anew)) }.viewing
+    return remember(viewings, url, file, sound, quick) { Holding(viewings, Opening(url, file, sound, paused, loop, name, anew, quick)) }.viewing
 }

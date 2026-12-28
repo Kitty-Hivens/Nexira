@@ -62,6 +62,7 @@ import dev.hivens.ui.press.onKeyDown
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
+import dev.hivens.video.api.VideoKeys
 import dev.hivens.video.fetch.api.VideoFetch
 import dev.hivens.video.fetch.api.VideoFetchKeys
 import dev.hivens.video.fetch.api.VideoQuality
@@ -113,8 +114,10 @@ internal fun WatchedVideo(
     // Saved with the page, so a place that is come back to shows its video as it was left, and one that begins anew plays it.
     var begun by rememberSaveable(url) { mutableStateOf(false) }
     val back = remember(url) { begun }
+    val quick = rememberScopedSource(VideoKeys.Quick).valueOrNull()
+    val setQuick = rememberScopedCommand(VideoKeys.SetQuick)
     val anew = if (place == Place.Page) !begun else asked
-    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused || back, showing.loop, anew) else null
+    val viewing = if (fetch is VideoFetch.Ready) rememberViewing(url, fetch.file, showing.sound, showing.paused || back, showing.loop, anew, quick == true) else null
     if (viewing != null) LaunchedEffect(url) { begun = true }
     val viewings = rememberScopedSource(ViewingsKey).valueOrNull()
     val video = viewing?.video
@@ -142,6 +145,8 @@ internal fun WatchedVideo(
         setLoop = viewing?.let { it::repeat },
         browse = browse?.let { { it(url) } },
         copyLink = copy?.let { { it(url) } },
+        quick = quick == true,
+        setQuick = setQuick?.takeIf { quick != null }?.let { set -> { on -> set(on) } },
         facts = facts,
         setFacts = { on: Boolean -> facts = on }.takeIf { place == Place.Window && state != null && !broken },
     )
@@ -241,7 +246,7 @@ internal fun WatchedVideo(
                 if (onClose != null && full?.entered != true) Fading(shown || state == null || broken, Modifier.align(Alignment.TopCenter)) { WayOut(onClose) }
                 if (facts && video != null && state != null && !broken) {
                     val size by video.size.collectAsState()
-                    Facts(size, room, settings, state, sound, remember(video) { { video.hardware } }, Modifier.align(Alignment.TopStart).padding(16.dp))
+                    Facts(size, room, settings, state, sound, video, Modifier.align(Alignment.TopStart).padding(16.dp))
                 }
             }
         }

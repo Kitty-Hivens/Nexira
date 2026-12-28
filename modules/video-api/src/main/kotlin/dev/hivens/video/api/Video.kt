@@ -15,9 +15,10 @@ import java.util.ServiceLoader
 interface VideoEngine {
     /**
      * Opens [source] and returns at once. What cannot be opened is a video whose playback [PlaybackPhase.Failed], never a
-     * throw. Without [sound] the desktop is not told of a stream that is never heard.
+     * throw. Without [sound] the desktop is not told of a stream that is never heard. With [quick] the picture is drawn the
+     * quicker way an engine has and does not vouch for on every graphics card. One without such a way draws as ever.
      */
-    fun open(source: PlaybackSource, want: PlaybackWant = PlaybackWant(), sound: Boolean = true): Video
+    fun open(source: PlaybackSource, want: PlaybackWant = PlaybackWant(), sound: Boolean = true, quick: Boolean = false): Video
 
     /** Looks into [source] beside whatever plays it. Opened by the first question, and closed by whoever asked for it. */
     fun stills(source: PlaybackSource): VideoStills
@@ -39,6 +40,9 @@ interface Video : AutoCloseable {
 
     /** Whether the picture is decoded by the machine's own decoder, as of now: one that gives up leaves it to the processor. */
     val hardware: Boolean
+
+    /** Whether the picture on screen was drawn the quicker way, as of now: a picture it does not take is drawn as ever. */
+    val quick: Boolean
 
     /**
      * The picture in the middle of its bounds, whole, or covering them with [fill] and cut at the edges. It draws nothing

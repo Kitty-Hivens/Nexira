@@ -16,6 +16,7 @@ dependencies {
     api(libs.compose.ui)
     api(libs.skinema.core)
     api(libs.skinema.compose)
+    implementation(libs.slf4j.api)
 
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.currentOs)

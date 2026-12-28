@@ -31,6 +31,8 @@ internal class Settings(
     val setLoop: ((Boolean) -> Unit)? = null,
     val browse: (() -> Unit)? = null,
     val copyLink: (() -> Unit)? = null,
+    val quick: Boolean = false,
+    val setQuick: ((Boolean) -> Unit)? = null,
     val facts: Boolean = false,
     val setFacts: ((Boolean) -> Unit)? = null,
 )
@@ -78,10 +80,9 @@ private fun Everything(settings: Settings, onLeaf: (Leaf) -> Unit, done: (() -> 
     if (settings.browse != null || settings.copyLink != null) NxMenuDivider()
     settings.browse?.let { NxMenuItem(s.text("videoOpenInBrowser"), icon = NxIcon.OpenInNew) { done(it) } }
     settings.copyLink?.let { NxMenuItem(s.text("videoCopyLink"), icon = NxIcon.ContentCopy) { done(it) } }
-    settings.setFacts?.let { set ->
-        NxMenuDivider()
-        NxMenuItem(s.text("videoFacts"), icon = FACTS, selected = settings.facts) { set(!settings.facts) }
-    }
+    if (settings.setQuick != null || settings.setFacts != null) NxMenuDivider()
+    settings.setQuick?.let { set -> NxMenuItem(s.text("videoQuick"), icon = QUICK, selected = settings.quick) { set(!settings.quick) } }
+    settings.setFacts?.let { set -> NxMenuItem(s.text("videoFacts"), icon = FACTS, selected = settings.facts) { set(!settings.facts) } }
 }
 
 /** One question with its answers, the one in force marked. */
@@ -99,3 +100,4 @@ internal fun rateName(rate: Float): String = if (rate == 1f) strings(MediaApi.ID
 
 private val RATES = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private val FACTS = IconKey.named("analytics")
+private val QUICK = IconKey.named("science")

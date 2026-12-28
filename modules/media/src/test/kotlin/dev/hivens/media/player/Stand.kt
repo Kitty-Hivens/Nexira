@@ -51,6 +51,7 @@ import dev.hivens.ui.layers.WindowLayers
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.video.api.Video
 import dev.hivens.video.api.VideoEngine
+import dev.hivens.video.api.VideoKeys
 import dev.hivens.video.api.VideoStills
 import dev.hivens.video.fetch.api.VideoAbout
 import dev.hivens.video.fetch.api.VideoFetch
@@ -105,7 +106,7 @@ internal class ToldPlayback(source: PlaybackSource, val want: PlaybackWant, dura
     }
 }
 
-internal class PretendedVideo(source: PlaybackSource, want: PlaybackWant, private val ground: Ground, seen: RasterSize, durationMs: Long) : Video {
+internal class PretendedVideo(source: PlaybackSource, want: PlaybackWant, private val ground: Ground, seen: RasterSize, durationMs: Long, override val quick: Boolean = false) : Video {
     private val shape = seen.width.toFloat() / seen.height
     override val playback = ToldPlayback(source, want, durationMs)
     override val size = MutableStateFlow<RasterSize?>(seen)
@@ -123,7 +124,7 @@ internal class PretendedVideo(source: PlaybackSource, want: PlaybackWant, privat
 
 internal class PretendedEngine(private val ground: Ground = Ground.Black, private val shape: RasterSize = RasterSize(1920, 1080), private val durationMs: Long = 100_000L) : VideoEngine {
     val opened = ArrayList<PretendedVideo>()
-    override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean): Video = PretendedVideo(source, want, ground, shape, durationMs).also { opened += it }
+    override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean, quick: Boolean): Video = PretendedVideo(source, want, ground, shape, durationMs, quick).also { opened += it }
     override fun stills(source: PlaybackSource): VideoStills = object : VideoStills {
         override suspend fun at(positionMs: Long, edge: Int): Raster = Raster(16, 9, ByteArray(16 * 9 * 4) { if (it % 4 == 2) 40 else -1 })
         override fun close() = Unit
@@ -163,6 +164,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
     val opened = ArrayList<String>()
     val chosen = ArrayList<VideoQuality>()
     val copied = ArrayList<String>()
+    val quick = MutableStateFlow(false)
 
     /** The addresses held now, once for each place that holds one. */
     val held = ArrayList<String>()
@@ -170,6 +172,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         register(ViewingsKey, flowSource(MutableStateFlow(viewings)))
         register(VideoFetchKeys.Fetches, flowSource(fetches))
         register(VideoFetchKeys.About, flowSource(MutableStateFlow(abouts)))
+        register(VideoKeys.Quick, flowSource(quick))
         registerFactory(MediaKeys.Playlist) { flowSource(playlist) }
         registerFactory(MediaKeys.Shown) { flowSource(shown.shown) }
         registerFactory(Expanded) { flowSource(shown.expanded) }
@@ -184,6 +187,7 @@ internal class Stand(width: Int, height: Int, val engine: PretendedEngine = Pret
         register(SystemKeys.OpenUrl, command<String> { opened += it })
         register(SystemKeys.CopyText, command<String> { copied += it })
         register(VideoFetchKeys.SetQuality, command<VideoQuality> { chosen += it })
+        register(VideoKeys.SetQuick, command<Boolean> { quick.value = it })
         registerFactory(MediaKeys.ShowVideo) { command<VideoShow>(shown::show) }
         registerFactory(TurnTo) { command<VideoShow>(shown::turnTo) }
         registerFactory(ExpandVideo) { command<VideoShow>(shown::expand) }

@@ -28,6 +28,7 @@ import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.HostTakenContributions
+import dev.hivens.video.api.VideoKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,8 +42,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A section a module brings to the launcher's settings, by a module made up here, since none the launcher ships has one:
- * the page is handed it with the module, and what the page sets comes back as what is set.
+ * A section a module brings to the launcher's settings, by a module made up here and by the one the launcher ships: the page
+ * is handed it with the module, and what the page sets comes back as what is set.
  */
 class BroughtSectionTest {
 
@@ -102,7 +103,7 @@ class BroughtSectionTest {
 
     @Test
     fun `the page is handed the section of a module, and what it sets is what is set`() = launcherOf(CompiledModules + ClockModule) { app ->
-        val section = assertNotNull(app.current(sections)).single()
+        val section = assertNotNull(app.current(sections)).single { it.moduleId == ClockModule.id }
         assertEquals("clock" to "clock.section", section.moduleId to section.item.id)
 
         fun values() = ModuleValues(section.item.settings, assertNotNull(app.current(section.item.values)))
@@ -113,7 +114,32 @@ class BroughtSectionTest {
     }
 
     @Test
-    fun `with no module bringing one the page has its own alone`() = launcherOf(CompiledModules) { app ->
-        assertEquals(emptyList(), app.current(sections))
+    fun `with no module bringing one the page has its own alone`() =
+        launcherOf(CompiledModules.filter { module -> module.contributions.none { it is SettingsSectionContribution } }) { app ->
+            assertEquals(emptyList(), app.current(sections))
+        }
+
+    @Test
+    fun `the quicker drawing of a video is set by the section and by the player alike, and kept`() {
+        val section = CompiledModules.single { it.id == "nexira.video.quick" }.contributions.filterIsInstance<SettingsSectionContribution>().single()
+        val key = section.settings.single().key
+        fun ModuleAppLevel.both() = ModuleValues(section.settings, value(section.values)).toggle(key) to value(VideoKeys.Quick)
+        ModuleAppLevel(dir, CompiledModules, scope).use { launcher ->
+            assertEquals(false to false, launcher.both(), "off until somebody turns it on")
+            launcher.fire(VideoKeys.SetQuick, true)
+            eventually(true to true) { launcher.both() }
+            launcher.fire(section.change, SettingValue(key, ModuleValues.encode(false)))
+            eventually(false to false) { launcher.both() }
+            launcher.fire(section.change, SettingValue(key, ModuleValues.encode(true)))
+            eventually(true to true) { launcher.both() }
+        }
+        ModuleAppLevel(dir, CompiledModules, scope).use { assertEquals(true to true, it.both(), "after a start anew") }
+    }
+
+    /** The two are told of a change on the scope of the app, one after the other. */
+    private fun <T> eventually(expected: T, read: () -> T) {
+        val until = System.nanoTime() + 5_000_000_000L
+        while (read() != expected && System.nanoTime() < until) Thread.sleep(5)
+        assertEquals(expected, read())
     }
 }

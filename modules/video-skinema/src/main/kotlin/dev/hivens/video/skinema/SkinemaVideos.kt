@@ -32,11 +32,11 @@ import kotlin.math.roundToInt
 
 /** Found by the video API through its service registration, so nothing names it. */
 class SkinemaVideos : VideoEngine {
-    override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean): Video = SkinemaVideo(source, want, sound)
+    override fun open(source: PlaybackSource, want: PlaybackWant, sound: Boolean, quick: Boolean): Video = SkinemaVideo(source, want, sound, quick)
     override fun stills(source: PlaybackSource): VideoStills = SkinemaStills(source)
 }
 
-private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private val sound: Boolean) : Video {
+private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private val sound: Boolean, private val planes: Boolean) : Video {
     /** Of the player there is now: a file the one before could not take is given another. */
     private val picture = MutableStateFlow<PlayerPicture?>(null)
     private val seen = MutableStateFlow<RasterSize?>(null)
@@ -45,12 +45,13 @@ private class SkinemaVideo(source: PlaybackSource, want: PlaybackWant, private v
     private var closed = false
     override val size: StateFlow<RasterSize?> = seen.asStateFlow()
     override val hardware: Boolean get() = picture.value?.player?.hardwareActive == true
+    override val quick: Boolean get() = picture.value?.fromPlanes == true
     override val playback: Playback = videoPlayback(source, want, ::openPlayer)
 
     private fun openPlayer(input: MediaInput, want: PlaybackWant): VideoPlayer {
         // The depth of a video by default: it is also how long the picture waits for its sound after a seek.
         val player = openSkinema(input, if (sound) AudioStream(AudioRole.Video, name = want.name) else null, want.loop, want.paused, want.volume)
-        val next = PlayerPicture(player)
+        val next = PlayerPicture(player, planes)
         picture.getAndUpdate { next }?.close()
         // The player is opened on another thread and may come after the close.
         if (closed) next.close()
