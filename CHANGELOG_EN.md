@@ -16,6 +16,199 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
+## [2.6.0] - 2026-12-29
+
+**If "Install and restart" opens the old version again, close the launcher and start it the usual way.** 2.6.0 is installed by then, and the button itself is mended from this version on.
+
+A big release. The home and the page of a pack are made anew, the library moved to the home, accounts open in a card beside the left panel, the video player is new, you can sign in with Microsoft and play with your own licence, a press on a server starts the game right on it, and SmartyCraft servers can now be joined from Minecraft 1.21.11 and later too, 26.3 included. Some of what you are used to is in another place now, so that comes first.
+
+### What moved where
+
+- The library is no longer a page of its own. Every pack is at the bottom of the home, under "All packs", with a search, filters and an order. The first tile creates a pack, imports one from a file or opens the catalogue.
+- Your player's face stands in the left panel in place of "Profile". A press opens a card with signing in, signing out, your other accounts and the SmartyCraft balance.
+- "Show as" is gone. Press an account in the card to make it the main one. A star marks the one that packs of that service start as.
+- A skin is uploaded in the Wardrobe.
+- Settings are at the bottom of the left panel now, next to the console.
+- The home and the page of a pack have no right panel any more. Its news are on the home, and the panel is still there on the other pages.
+- The old look of a pack's page is still available. Turn it on in the settings: Appearance, Pack page style, Card.
+- Resource packs and shaders are now switched on only in the game itself, the launcher has no switch for them. A pack you had switched off in the launcher gets its normal name back, but does not come on in the game. Mods keep their switch.
+
+### If you rearranged the interface
+
+- Your layout is kept as it is, so it has neither the new home nor the accounts card, and the library page is gone from it. To get the list of packs back, open the editor (Ctrl+E) and put the "All packs" widget on the home. The other way is to go back to the standard interface, which deletes your own layout. The same goes for presets saved earlier.
+- Before your first change in the editor, the interface as it was is saved as the preset "Before the last changes".
+- 2.5.2 does not read a layout saved in this version and shows the standard one instead.
+- The selection style of the left panel, if you chose it in 2.5.0 or earlier and have not changed it since, is a capsule again.
+- Modules from a jar have to be rebuilt for this version, old ones do not load. Settings of effects that came with such a module have to be set again.
+
+### The home
+
+- Recent packs are at the top. The one you pick is shown large, with its launch button, page, folder, time played and versions under it. The shelf can be dragged with the mouse.
+- Below are the worlds and servers of that pack, waiting updates, news and all your packs.
+- The news hold new versions of your packs, Minecraft releases and news, and SmartyCraft's news, in one row by date.
+
+### The page of a pack
+
+- The banner takes the whole width, with a large launch button and the facts of the pack under it. The header folds as you scroll, and the list gets almost the whole window.
+- On the Worlds tab a server shows how many people are playing, its latency, and who is on it if the server says so.
+- A world with a damaged file is read from the copy the game keeps. If that cannot be read either, the world stays in the list with a note, where it used to vanish without a word.
+- The logs have a sheet of their own, each level shows its number of lines, and a button takes you back to the latest ones.
+- The settings of a Modrinth pack also show the installed version, its channel and the latest version.
+- A pack with no picture has the same colours in the catalogue, on the home and on its own page. They used to change once it was installed.
+- "Find projects" on the Content tab opens the catalogue on what you were looking at: mods, resource packs or shaders.
+
+### Signing in and starting
+
+- You can sign in with Microsoft. Packs from Modrinth and your own start with your Minecraft licence. You type a code on Microsoft's page, so your password never reaches the launcher. To Microsoft it looks like the launcher of Minecraft itself signing in.
+- A press on a server or a world of a pack, on its page or on the home, starts the game right there. For a world this needs Minecraft 1.20 or later.
+- A pack can always go to one server: choose it in the pack's settings, on the Launch tab. Offline the game opens in its menu.
+- SmartyCraft servers can be joined from Minecraft 1.21.11 and later, 26.3 included. The game used to send the join to Mojang, and the server refused it.
+- SmartyCraft skins that the game loads by itself are visible again.
+- A pack for a SmartyCraft server that has no mods starts signed in. It used to count as unchecked every time.
+- The two-factor code is asked for once, and the launch waits for it. If a code came too late, you can enter a new one. A launch that is waiting at the sign-in can be cancelled with the pack's own button.
+- An account with two-factor sign-in starts a pack offline when there is no network. The launch button used to do nothing.
+- The launcher goes on with a SmartyCraft session while it is valid and does not sign in anew at every start. The two-factor code is no longer needed each time, and a launcher opened next to a running game does not end the session of that game.
+- A pack that needs a licence starts with a fresh Microsoft session. After a day without a new sign-in, the game's services used to refuse it.
+- With no network such a pack starts under your own UUID, so the statistics and advancements in your worlds stay yours.
+- With no network the launcher stays signed in as the saved SmartyCraft account. It used to sign out and ask for a sign-in to play, which needs the network too.
+- If your main account is refused at the start, after a changed password for example, the launcher goes on with your next saved account. It used to sign out altogether, and every pack asked for a sign-in.
+- Signing in without "Remember password" works next to a saved account. The form used to close and leave the launcher on the old account.
+- The reason for a refused sign-in is given in the language of the interface: a wrong password, an account that is not activated, no connection and others. If a session could not be renewed, the notice says that the game starts offline.
+- An account signed in without "Remember password" keeps working while its session is valid.
+- With nobody signed in, the launch button names the service this pack is played with and opens its form right away. It used to ask for a sign-in and no more, and you could sign in to the wrong one.
+- You can play offline only as an account you have signed in to before, with the service the pack needs. In offline mode any account used to do.
+- If a sign-in has run out, its notice has a "Play offline" button. If the launcher does not have the sign-in a pack needs, the pack does not start and the reason is given.
+- If passwords can only be kept in a file of the launcher, the sign-in form says so before you sign in.
+
+### Video
+
+- Videos from pages such as YouTube come in full quality, 1080p by default, and you can choose the quality. From YouTube you used to get 360p only. This needs ffmpeg installed on your computer, without it you still get 360p.
+- The player is new: title and author, a frame above the timeline, speed, repeat, and a way from one gallery video to the next. Full screen now uses the window itself.
+- A video in a pack's gallery plays in its own place and not over the window.
+- Videos take less of the processor where the graphics card decodes them, and one the card cannot handle goes on without it. Some files used to close the launcher on Intel graphics.
+- An experiment, off by default: the graphics card can draw a video from its original data. A 4K video at 60 frames a second plays smoothly that way and takes less memory. Turn it on in the settings under Video, or behind the three dots of the player. On some graphics cards the place of the video stays empty, turn it off then.
+
+### Sound and music
+
+- The interface has sounds. They are off by default. Turn them on in the settings: Appearance, Interface sounds. Their volume is there too. They are silent while a game runs.
+- A track in Ogg, be it Opus, Vorbis or FLAC, is shown by its title and artist. It used to be shown by the name of its file.
+- A video among your music has a cover: a frame of it, where the file carries none.
+- Music pauses when your headphones are disconnected.
+- Next, after a file that could not be opened, plays at once and does not wait for a press.
+- The repeat mode is kept after a restart.
+- When the sound of the system is slow to answer, the window no longer freezes as you press play.
+- On Linux a track, a video or a wallpaper starts at the volume of its own slider. It could start at the volume of whatever played before, or at full.
+- On Windows music, videos and wallpapers each have a volume of their own. A slider used to change the volume of everything the launcher played.
+- The music player opens video files too and plays their sound.
+- A video wallpaper linked to the player has a cover: the one in the file, or a frame of the video. The path of the file is no longer visible to other programs.
+
+### Launcher updates
+
+- From the next update on, only the files that changed are downloaded. Going from 2.5.1 to 2.5.2 took 34 MB for 1.2 MB of changes. The Java runtime still comes whole when it changes.
+- The restart button after an update opens the new version. On some AppImages it opened the one you once downloaded, again and again, and only starting the launcher anew helped.
+- A version that did not start is reported once, with the reason, and has a "Try again" button. It used to be shown as ready at every start.
+- Updates start on Windows. Since 2.5.0 a new version could fail to start there, and the launcher went back to the old one.
+- If a new version has no build for your computer, the About page says so. It used to say you were up to date.
+
+### Files and settings of packs
+
+- An update of a pack no longer deletes your `options.txt` with your keys and video settings, and a repair leaves it alone. Your choice of resource packs stays too, until a new version of the pack selects others. If a version of a Modrinth pack changes `options.txt` itself, the other lines come from it.
+- Updating and repairing a pack leave your worlds and your list of servers alone. An update from Modrinth could replace `servers.dat` and delete a world the pack no longer shipped.
+- A repair keeps your version of a changed file beside the pack's, ending in `.old`, and pressing Play no longer resets configs.
+- A mod from CurseForge whose download was cut off is finished. Because of it a pack could neither be installed nor updated.
+- A large pack exported after a lot of play is imported whole. An archive with more than 50,000 files used to be refused at the very end. A damaged file is named as damaged, and an imported pack has a cover if the archive carries one.
+- Forge 1.12.2 packs in which a mod unpacks a library of its own, RPG for example, are no longer closed as modified.
+- NeoForge packs on Minecraft 1.20.5 and later no longer list dependencies that a mod needs only on Forge.
+- A restore point asks for confirmation and says what will be lost. The pack used to be rolled back at once.
+- Going back to a restore point leaves worlds as they are and creates a restore point of its own, so it can be undone. A world that came with the pack used to go back to the day of the update.
+- A restore point keeps settings and configs as they were. The game used to change the restore point itself.
+- Resource packs and shaders can be installed from the catalogue while the game is running.
+- A mod for the pack you are playing is marked "After the game" before you press it. It can be installed once the game is closed.
+- A pack published for several loaders under one version is updated to the build for your loader. The one published last used to be offered, even for another loader.
+- A new pack for a project from the catalogue can use any loader the launcher has, Legacy Fabric included.
+- Settings, notes and the list of modules that cannot be read are kept beside the new ones under another name and are not lost.
+- The data folder cannot be moved while a game is running.
+- The first update of a pack after you move from an older launcher keeps your choice of resource packs.
+- A game that kept running after the launcher was closed is found when the launcher starts again: you can stop it, and its time is counted. A second one could be started into the same folder before.
+- Time played under an hour is shown too.
+- Before mods are updated you see the whole list: which files, and from which version to which.
+- Resource packs and shaders from the catalogue are listed by the name of the project and not of the file.
+- Resource packs and shaders that come with a pack have the name its author gave them, with a description and an icon where there is one.
+- Holding a row of the Content tab selects that very row. A press on its upper half used to select the one above.
+- The folder of a new pack keeps the letters of its name, whatever the alphabet.
+
+### Java and old versions of the game
+
+- Minecraft 1.7 to 1.18.1 starts with protection against Log4Shell (CVE-2021-44228), the flaw that let a chat message run somebody else's code.
+- Minecraft 1.17 and 1.17.1 start.
+- Minecraft 1.13 to 1.18.2 starts on computers with an ARM processor: Macs, Linux and Windows. It used to be refused there.
+- A pack with ZGC on Java 17 starts. Arguments that the chosen Java does not have are left out, and the console says which.
+- A pack from the mirror runs on the Java its author named, and lwjgl3ify on the one its version is made for.
+- If the author of a pack named a Java this version of the game does not run on, one that fits is taken.
+- The automatic memory of a pack no longer drops after a short first session.
+- Automatic memory starts at 6 GB at most and grows to 8, and the settings of a pack show the number its next start will use.
+- JVM arguments can be typed by hand. What you type wins over a preset and stays when you change it.
+- Minecraft older than 1.6 starts, back to the betas, with its sounds. It used to end at once.
+- Minecraft 1.6 to 1.7.2 has its sounds and languages.
+- Forge can be installed for Minecraft 1.6.1 to 1.12.2. Only its last builds for 1.12.2 could be before. LiteLoader, Cleanroom and lwjgl3ify are offered only for the versions they run.
+- A pack with no JVM arguments of its own starts with the ones Mojang recommends for its version, from Minecraft 26.1 on. The memory stays as the launcher sets it.
+
+### The window
+
+- If the graphics card refuses the window, the launcher draws it with the processor. It used to close with no window at all.
+- The size of the interface can be changed in the settings, under Appearance, from 80 to 150 percent.
+- Pages open faster, and with an HD skin the window no longer freezes when the wardrobe or the profile opens.
+- Going from the home to the catalogue no longer stalls. The launcher used to lay out the page you were leaving once more at that moment.
+- The list on the Content tab comes to rest on a whole row after a scroll.
+- Recovery mode shows its screen again. For anyone who had not changed the layout, the window stayed empty.
+- A press beside the settings closes them, a press beside the right panel where it slides over the page closes the panel, and a press on the title bar closes an open menu.
+- There are no window buttons in full screen.
+- Closing the settings leaves you on the page you opened them from.
+- A picture in a description stands where its author put it, in the middle or on the right.
+- The menu of a text field is in the language of the interface, and items that are not available cannot be pressed.
+- Buttons on notifications and news in the right panel can be pressed even if the mouse moves a little.
+- An install, an import or an update started after one that failed is shown at once. It used to hide behind the failure as a "+1".
+- The last row of a long list can be scrolled clear of the pill that shows an install. The pill used to cover it.
+- In a question about something that cannot be undone, the action is now a button of its own and the way out plain text. Only their colour used to tell them apart.
+- On NixOS the tray, notifications, media controls of the desktop, sound output and the system password store work.
+- On Windows you get a notification when the launcher crashes.
+- The feather of the launcher stands in the title bar, in the colour of the theme, and in the tray, where it is seen on a dark bar and on a light one.
+- A wallpaper that cannot be read no longer keeps the launcher from opening. An upright phone video set as the wallpaper does not lie on its side.
+- If a wallpaper is not shown, the reason stands under the name of the file.
+
+### On a phone
+
+- Minecraft 26.3 runs on a phone too. A gamepad does not work in it yet, and links in the game do not open.
+- The first start is in the language of the phone and not in English.
+- The stop button works while the game is still starting.
+- Music plays on while the launcher is in the background, with its controls in a notification.
+- Copying works. The buttons that open folders are gone, they did nothing on a phone.
+- The log of a pack takes almost the whole screen, and its buttons wrap onto a second line.
+- A video wallpaper can have its volume set and be linked to the player.
+- The sounds of the interface and of notifications are heard on a phone too. They are silent when the phone is.
+
+### What the launcher contacts now
+
+- For the Minecraft news the launcher reads two public files from `launchercontent.mojang.com`. It did not contact that site before. The request says nothing about you, but like any site it sees your IP address. If you do not want this, remove the news widget from the home in the editor. A phone has no editor, so it cannot be removed there yet.
+- For the news of your packs, their sources, the mirror or Modrinth, are asked about the versions of your ten latest packs.
+- Servers on the Worlds tab are asked directly, as in the game's own server list, without an account, and only while their tiles are on screen. The server sees your IP address.
+- When a mirror pack is installed or updated, the request carries one extra word, `install` or `update`, so that the mirror can count downloads. It says nothing about you or the launcher, and there is no separate request.
+- Signing in with Microsoft goes through `login.live.com`, Xbox Live and Minecraft's services. A kept sign-in is renewed at start and before a game.
+- Parts of an answer from the sign-in service, which could hold a piece of a token, no longer get into the log. The name of your home folder is removed from the crash report.
+- At its start and before a game the launcher asks the SmartyCraft bridge whether the session is still valid. It contacted the bridge before as well, but signed in anew every time.
+
+### Gone
+
+- The question about an untrusted certificate and the Network section of the settings. They were needed only for SmartyCraft's site, and the launcher does not contact it any more.
+- The switch for the visual builder of JVM arguments in the settings. It did nothing, and the builder itself is still in the settings of every pack.
+- The automatic archive in that builder. No Java has such an option, and with it the game might not start.
+- The "Reduce motion" setting. It changed nothing you could see.
+- The SmartyCraft section of the settings with its two switches. The network agent, without which the server does not let you in, is always on now, and the launcher keeps the session by itself.
+
+### Help wanted: Windows and a graphics card
+
+- Decoding video on the graphics card has been tried on one single computer with Windows so far. If you have Windows, [this small program](https://github.com/Kitty-Hivens/skinema/issues/133) checks your card in about five minutes. It sends nothing itself: it puts `gpu-report.txt` beside it, with the version of Windows, the number of processors, the graphics card, its driver and the results. Look through it and attach it on that page, which everybody can see. That takes a GitHub account, the download does not. Windows may warn of an unknown publisher, since the program is not signed.
+
 ## [2.5.2] - 2026-12-21
 
 A small update with fixes.

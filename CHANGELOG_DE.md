@@ -8,6 +8,199 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
+## [2.6.0] - 2026-12-29
+
+**Öffnet „Installieren und neustarten“ wieder die alte Version, schließe den Launcher und starte ihn wie gewohnt.** 2.6.0 ist dann schon installiert, und der Knopf selbst ist ab dieser Version repariert.
+
+Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, die Bibliothek ist auf die Startseite umgezogen, Konten öffnen sich in einer Karte neben der linken Leiste, der Videoplayer ist neu, du kannst dich mit Microsoft anmelden und mit deiner eigenen Lizenz spielen, ein Klick auf einen Server startet das Spiel direkt dort, und auf SmartyCraft-Server kommst du jetzt auch mit Minecraft 1.21.11 und neuer, 26.3 eingeschlossen. Manches Gewohnte liegt jetzt an einer anderen Stelle, deshalb steht das zuerst.
+
+### Was wohin umgezogen ist
+
+- Die Bibliothek ist keine eigene Seite mehr. Alle Packs stehen unten auf der Startseite unter „Alle Packs“, mit Suche, Filtern und Sortierung. Die erste Kachel erstellt ein Pack, importiert eines aus einer Datei oder öffnet den Katalog.
+- Statt „Profil“ steht in der linken Leiste das Gesicht deines Spielers. Ein Klick öffnet eine Karte mit Anmelden, Abmelden, deinen anderen Konten und dem SmartyCraft-Guthaben.
+- „Anzeigen als“ gibt es nicht mehr. Klicke in der Karte auf ein Konto, um es zum Hauptkonto zu machen. Ein Stern markiert das Konto, mit dem Packs dieses Dienstes starten.
+- Skins werden im „Kleiderschrank“ hochgeladen.
+- Die Einstellungen sind jetzt unten in der linken Leiste, neben der Konsole.
+- Die Startseite und die Seite eines Packs haben keine rechte Leiste mehr. Ihre Neuigkeiten stehen auf der Startseite, und auf den übrigen Seiten ist die Leiste noch da.
+- Das alte Aussehen der Pack-Seite gibt es weiterhin. Du schaltest es in den Einstellungen ein: „Erscheinungsbild“, „Stil der Pack-Seite“, „Karte“.
+- Ressourcenpakete und Shader werden jetzt nur noch im Spiel selbst eingeschaltet, der Launcher hat dafür keinen Schalter. Ein Paket, das du im Launcher ausgeschaltet hattest, bekommt seinen normalen Namen zurück, wird im Spiel aber nicht von selbst aktiv. Mods behalten ihren Schalter.
+
+### Wenn du die Oberfläche umgestellt hast
+
+- Deine Anordnung bleibt, wie sie ist. Deshalb fehlen darin die neue Startseite und die Kontokarte, und die Seite der Bibliothek ist weg. Um die Liste der Packs zurückzuholen, öffne den Editor (Strg+E) und setze das Widget „Alle Packs“ auf die Startseite. Der andere Weg ist die Rückkehr zur Standardoberfläche, die deine eigene Anordnung löscht. Das gilt auch für früher gespeicherte Presets.
+- Vor deiner ersten Änderung im Editor wird die bisherige Oberfläche als Preset „Vor den letzten Änderungen“ gespeichert.
+- 2.5.2 kann eine in dieser Version gespeicherte Anordnung nicht lesen und zeigt stattdessen die Standardoberfläche.
+- Der Auswahlstil der linken Leiste ist wieder eine Kapsel, wenn du ihn in 2.5.0 oder früher gewählt und seitdem nicht geändert hast.
+- Module aus einer jar-Datei müssen für diese Version neu gebaut werden, alte werden nicht geladen. Einstellungen von Effekten, die ein solches Modul mitgebracht hat, musst du neu setzen.
+
+### Die Startseite
+
+- Oben stehen die zuletzt gespielten Packs. Das ausgewählte ist groß zu sehen, darunter der Startknopf, die Seite, der Ordner, die Spielzeit und die Versionen. Das Regal lässt sich mit der Maus ziehen.
+- Darunter folgen die Welten und Server dieses Packs, wartende Updates, Neuigkeiten und alle deine Packs.
+- Die Neuigkeiten zeigen neue Versionen deiner Packs, Minecraft-Versionen und -Nachrichten sowie Neues von SmartyCraft, in einer Reihe nach Datum.
+
+### Die Seite eines Packs
+
+- Das Banner nimmt die ganze Breite ein, darunter stehen ein großer Startknopf und die Angaben zum Pack. Beim Scrollen klappt der Kopf zusammen, und die Liste bekommt fast das ganze Fenster.
+- Auf dem Tab „Welten“ zeigt ein Server, wie viele Leute spielen, wie hoch die Latenz ist und wer gerade dort ist, sofern der Server es mitteilt.
+- Eine Welt mit beschädigter Datei wird aus der Kopie gelesen, die das Spiel aufbewahrt. Ist auch die nicht lesbar, bleibt die Welt mit einem Hinweis in der Liste. Bisher verschwand sie wortlos.
+- Die Logs haben ein eigenes Blatt, jede Stufe zeigt ihre Zeilenzahl, und ein Knopf bringt dich zurück zu den neuesten Zeilen.
+- Auch die Einstellungen eines Modrinth-Packs zeigen die installierte Version, ihren Kanal und die neueste Version.
+- Ein Pack ohne Bild hat im Katalog, auf der Startseite und auf seiner eigenen Seite dieselben Farben. Bisher änderten sie sich mit der Installation.
+- „Projekte finden“ auf dem Tab „Inhalt“ öffnet den Katalog bei dem, was du gerade angesehen hast: Mods, Ressourcenpakete oder Shader.
+
+### Anmelden und Starten
+
+- Du kannst dich mit Microsoft anmelden. Packs von Modrinth und deine eigenen starten mit deiner Minecraft-Lizenz. Du gibst einen Code auf der Seite von Microsoft ein, dein Passwort erreicht den Launcher also nie. Für Microsoft sieht es so aus, als melde sich der Launcher von Minecraft selbst an.
+- Ein Klick auf einen Server oder eine Welt eines Packs, auf seiner Seite oder auf der Startseite, startet das Spiel direkt dort. Für eine Welt braucht es Minecraft 1.20 oder neuer.
+- Ein Pack kann immer auf denselben Server gehen: Wähle ihn in den Einstellungen des Packs auf dem Tab „Start“. Offline öffnet sich das Spiel im Menü.
+- Auf SmartyCraft-Server kommst du mit Minecraft 1.21.11 und neuer, 26.3 eingeschlossen. Bisher schickte das Spiel den Beitritt an Mojang, und der Server wies ihn ab.
+- SmartyCraft-Skins, die das Spiel selbst lädt, sind wieder zu sehen.
+- Ein Pack für einen SmartyCraft-Server ohne Mods startet angemeldet. Bisher galt es jedes Mal als ungeprüft.
+- Nach dem Zwei-Faktor-Code wird einmal gefragt, und der Start wartet darauf. Kam ein Code zu spät, kannst du einen neuen eingeben. Einen Start, der bei der Anmeldung wartet, brichst du mit dem Knopf des Packs ab.
+- Ein Konto mit Zwei-Faktor-Authentifizierung startet ein Pack ohne Netz offline. Bisher tat der Startknopf nichts.
+- Der Launcher nutzt eine SmartyCraft-Sitzung weiter, solange sie gültig ist, und meldet sich nicht bei jedem Start neu an. Der Zwei-Faktor-Code ist nicht mehr jedes Mal nötig, und ein Launcher, der neben einem laufenden Spiel geöffnet wird, beendet dessen Sitzung nicht.
+- Ein Pack, das eine Lizenz braucht, startet mit einer frischen Microsoft-Sitzung. Bisher lehnten die Dienste des Spiels sie nach einem Tag ohne neue Anmeldung ab.
+- Ohne Netz startet ein solches Pack unter deiner eigenen UUID, die Statistiken und Fortschritte in deinen Welten bleiben also deine.
+- Ohne Netz bleibt der Launcher im gespeicherten SmartyCraft-Konto angemeldet. Bisher meldete er sich ab und verlangte zum Spielen eine Anmeldung, die ebenfalls Netz braucht.
+- Wird das Hauptkonto beim Start abgelehnt, etwa nach einer Passwortänderung, macht der Launcher mit deinem nächsten gespeicherten Konto weiter. Bisher meldete er sich ganz ab, und jedes Pack verlangte eine Anmeldung.
+- Die Anmeldung ohne „Passwort speichern“ funktioniert auch neben einem gespeicherten Konto. Bisher schloss sich das Formular, und im Launcher blieb das alte Konto.
+- Der Grund für eine abgelehnte Anmeldung steht in der Sprache der Oberfläche: falsches Passwort, nicht aktiviertes Konto, keine Verbindung und andere. Ließ sich eine Sitzung nicht erneuern, sagt die Benachrichtigung, dass das Spiel offline startet.
+- Ein ohne „Passwort speichern“ angemeldetes Konto bleibt nutzbar, solange seine Sitzung gültig ist.
+- Ist niemand angemeldet, nennt der Startknopf den Dienst, mit dem dieses Pack gespielt wird, und öffnet gleich dessen Formular. Bisher verlangte er nur eine Anmeldung, und man konnte sich beim falschen anmelden.
+- Offline spielen kannst du nur mit einem Konto, in dem du schon einmal angemeldet warst, und zwar bei dem Dienst, den das Pack braucht. Bisher genügte im Offlinemodus jedes Konto.
+- Ist eine Anmeldung abgelaufen, hat ihre Benachrichtigung den Knopf „Offline spielen“. Fehlt dem Launcher die Anmeldung, die ein Pack braucht, startet das Pack nicht, und der Grund wird genannt.
+- Können Passwörter nur in einer Datei des Launchers gespeichert werden, sagt das Anmeldeformular es vor der Anmeldung.
+
+### Video
+
+- Videos von Seiten wie YouTube kommen in voller Qualität, standardmäßig 1080p, und du kannst die Qualität wählen. Von YouTube gab es bisher nur 360p. Dafür muss ffmpeg auf deinem Computer installiert sein, ohne ffmpeg bleibt es bei 360p.
+- Der Player ist neu: Titel und Autor, ein Bild über der Zeitleiste, Geschwindigkeit, Wiederholung und der Wechsel von einem Video der Galerie zum nächsten. Im Vollbild füllt jetzt das Fenster selbst den Bildschirm.
+- Ein Video in der Galerie eines Packs läuft an seinem Platz und nicht über dem Fenster.
+- Videos belasten den Prozessor weniger, wenn die Grafikkarte sie dekodiert, und eines, mit dem die Karte nicht zurechtkommt, läuft ohne sie weiter. Manche Dateien beendeten den Launcher auf Intel-Grafik.
+- Ein Versuch, standardmäßig aus: Die Grafikkarte kann ein Video aus seinen ursprünglichen Daten zeichnen. Ein 4K-Video mit 60 Bildern pro Sekunde läuft so flüssig und braucht weniger Speicher. Du schaltest es in den Einstellungen unter „Video“ ein oder hinter den drei Punkten des Players. Auf manchen Grafikkarten bleibt der Platz des Videos leer, dann schalte es aus.
+
+### Klänge und Musik
+
+- Die Oberfläche hat Klänge. Sie sind standardmäßig aus. Du schaltest sie in den Einstellungen ein: „Erscheinungsbild“, „Oberflächenklänge“. Dort ist auch ihre Lautstärke. Während ein Spiel läuft, schweigen sie.
+- Ein Titel in Ogg, ob Opus, Vorbis oder FLAC, wird mit Namen und Interpret angezeigt. Bisher stand dort der Dateiname.
+- Ein Video in deiner Musik hat ein Cover: ein Bild daraus, wenn die Datei selbst keines enthält.
+- Die Musik pausiert, wenn deine Kopfhörer getrennt werden.
+- „Nächster Titel“ spielt nach einer Datei, die sich nicht öffnen ließ, sofort weiter und wartet nicht auf einen Klick.
+- Der Wiederholmodus bleibt nach einem Neustart erhalten.
+- Antwortet der Ton des Systems langsam, friert das Fenster beim Klick auf Wiedergabe nicht mehr ein.
+- Unter Linux beginnt ein Titel, ein Video oder ein Hintergrundbild mit der Lautstärke seines eigenen Reglers. Bisher begann es mitunter mit der Lautstärke dessen, was davor lief, oder mit voller.
+- Unter Windows haben Musik, Videos und Hintergrundbilder jeweils ihre eigene Lautstärke. Bisher änderte ein Regler die Lautstärke von allem, was der Launcher abspielte.
+- Der Musikplayer öffnet auch Videodateien und spielt ihren Ton.
+- Ein mit dem Player verbundenes Video-Hintergrundbild hat ein Cover: das aus der Datei oder ein Bild aus dem Video. Der Pfad der Datei ist für andere Programme nicht mehr sichtbar.
+
+### Updates des Launchers
+
+- Ab dem nächsten Update werden nur die geänderten Dateien geladen. Von 2.5.1 auf 2.5.2 waren es 34 MB für 1,2 MB an Änderungen. Die Java-Laufzeit kommt weiterhin ganz, wenn sie sich ändert.
+- Der Neustart-Knopf nach einem Update öffnet die neue Version. Bei manchen AppImages öffnete er immer wieder die einst heruntergeladene, und nur ein gewöhnlicher Start half.
+- Eine Version, die nicht gestartet ist, wird einmal mit dem Grund gemeldet und hat den Knopf „Noch einmal versuchen“. Bisher galt sie bei jedem Start als bereit.
+- Updates starten unter Windows. Seit 2.5.0 konnte dort eine neue Version am Start scheitern, und der Launcher kehrte zur alten zurück.
+- Gibt es von einer neuen Version keinen Build für deinen Computer, steht das auf der Seite „Über den Launcher“. Bisher hieß es dort, du seist auf dem neuesten Stand.
+
+### Dateien und Einstellungen von Packs
+
+- Ein Update eines Packs löscht deine `options.txt` mit Tasten und Grafikeinstellungen nicht mehr, und eine Reparatur lässt sie in Ruhe. Auch deine Auswahl der Ressourcenpakete bleibt, bis eine neue Version des Packs andere auswählt. Ändert eine Version eines Modrinth-Packs die `options.txt` selbst, kommen die übrigen Zeilen aus ihr.
+- Update und Reparatur eines Packs lassen deine Welten und deine Serverliste in Ruhe. Ein Update von Modrinth konnte `servers.dat` ersetzen und eine Welt löschen, die das Pack nicht mehr mitliefert.
+- Eine Reparatur behält deine Fassung einer geänderten Datei neben der des Packs, mit der Endung `.old`, und ein Klick auf „Spielen“ setzt Konfigurationen nicht mehr zurück.
+- Eine Mod von CurseForge, deren Download abgebrochen ist, wird zu Ende geladen. Ihretwegen ließ sich ein Pack bisher weder installieren noch aktualisieren.
+- Ein großes Pack, das nach langer Spielzeit exportiert wurde, wird vollständig importiert. Bisher wurde ein Archiv mit mehr als 50.000 Dateien ganz am Ende abgelehnt. Eine beschädigte Datei wird als beschädigt benannt, und ein importiertes Pack hat ein Cover, wenn das Archiv eines enthält.
+- Packs mit Forge 1.12.2, in denen eine Mod ihre eigene Bibliothek entpackt, zum Beispiel RPG, werden nicht mehr als verändert geschlossen.
+- NeoForge-Packs mit Minecraft 1.20.5 und neuer führen keine Abhängigkeiten mehr auf, die eine Mod nur unter Forge braucht.
+- Ein Wiederherstellungspunkt fragt nach und sagt, was verloren geht. Bisher wurde das Pack sofort zurückgesetzt.
+- Die Rückkehr zu einem Wiederherstellungspunkt lässt Welten, wie sie sind, und legt selbst einen Punkt an, lässt sich also rückgängig machen. Bisher fiel eine mitgelieferte Welt auf den Tag des Updates zurück.
+- Ein Wiederherstellungspunkt bewahrt Einstellungen und Konfigurationen so, wie sie waren. Bisher veränderte das Spiel auch den Punkt selbst.
+- Ressourcenpakete und Shader lassen sich aus dem Katalog installieren, während das Spiel läuft.
+- Eine Mod für das Pack, das du gerade spielst, ist schon vor dem Klick mit „Nach dem Spiel“ markiert. Sie lässt sich installieren, sobald das Spiel geschlossen ist.
+- Ein Pack, das unter einer Version für mehrere Loader erscheint, wird auf den Build für deinen Loader aktualisiert. Bisher wurde der zuletzt erschienene angeboten, auch für einen anderen.
+- Ein neues Pack für ein Projekt aus dem Katalog kann jeden Loader nutzen, den der Launcher hat, auch Legacy Fabric.
+- Einstellungen, Notizen und die Liste der Module, die sich nicht lesen lassen, bleiben unter anderem Namen neben den neuen liegen und gehen nicht verloren.
+- Der Datenordner lässt sich nicht verschieben, während ein Spiel läuft.
+- Das erste Update eines Packs nach dem Umstieg von einem älteren Launcher behält deine Auswahl der Ressourcenpakete.
+- Ein Spiel, das nach dem Schließen des Launchers weiterlief, wird beim nächsten Start gefunden: Du kannst es beenden, und seine Zeit wird gezählt. Bisher ließ sich ein zweites in denselben Ordner starten.
+- Auch eine Spielzeit unter einer Stunde wird angezeigt.
+- Vor dem Aktualisieren von Mods siehst du die ganze Liste: welche Dateien und von welcher Version auf welche.
+- Ressourcenpakete und Shader aus dem Katalog heißen nach dem Projekt und nicht nach der Datei.
+- Ressourcenpakete und Shader, die mit einem Pack kommen, tragen den Namen, den sein Autor ihnen gegeben hat, mit Beschreibung und Symbol, wenn es sie gibt.
+- Hältst du eine Zeile auf dem Tab „Inhalt“ gedrückt, wird genau diese ausgewählt. Bisher wählte ein Druck auf ihre obere Hälfte die Zeile darüber.
+- Der Ordner eines neuen Packs behält die Buchstaben seines Namens, auch Umlaute.
+
+### Java und alte Versionen des Spiels
+
+- Minecraft 1.7 bis 1.18.1 startet mit Schutz vor Log4Shell (CVE-2021-44228), der Lücke, durch die eine Chatnachricht fremden Code ausführen konnte.
+- Minecraft 1.17 und 1.17.1 starten.
+- Minecraft 1.13 bis 1.18.2 startet auf Computern mit ARM-Prozessor: auf Macs, unter Linux und Windows. Bisher lehnte der Launcher das dort ab.
+- Ein Pack mit ZGC auf Java 17 startet. Argumente, die das gewählte Java nicht kennt, werden weggelassen, und die Konsole nennt sie.
+- Ein Pack vom Spiegel läuft auf dem Java, das sein Autor angegeben hat, und lwjgl3ify auf dem, für das seine Version gemacht ist.
+- Hat der Autor eines Packs ein Java angegeben, auf dem diese Version des Spiels nicht läuft, wird ein passendes genommen.
+- Der automatische Arbeitsspeicher eines Packs sinkt nach einer kurzen ersten Sitzung nicht mehr.
+- Der automatische Arbeitsspeicher beginnt bei höchstens 6 GB und wächst bis 8, und die Einstellungen eines Packs zeigen den Wert, mit dem es das nächste Mal startet.
+- JVM-Argumente lassen sich von Hand eingeben. Was du eintippst, geht vor und bleibt, wenn du das Preset wechselst.
+- Minecraft vor 1.6 startet, bis zurück zu den Betas, und mit Ton. Bisher beendete es sich sofort.
+- Minecraft 1.6 bis 1.7.2 hat seine Klänge und Sprachen.
+- Forge lässt sich für Minecraft 1.6.1 bis 1.12.2 installieren. Bisher gingen nur seine letzten Builds für 1.12.2. LiteLoader, Cleanroom und lwjgl3ify werden nur für die Versionen angeboten, auf denen sie laufen.
+- Ein Pack ohne eigene JVM-Argumente startet ab Minecraft 26.1 mit denen, die Mojang für seine Version empfiehlt. Der Arbeitsspeicher bleibt so, wie der Launcher ihn setzt.
+
+### Das Fenster
+
+- Verweigert die Grafikkarte das Fenster, zeichnet der Launcher es mit dem Prozessor. Bisher schloss er sich ganz ohne Fenster.
+- Die Größe der Oberfläche lässt sich in den Einstellungen unter „Erscheinungsbild“ ändern, von 80 bis 150 Prozent.
+- Seiten öffnen sich schneller, und mit einem HD-Skin friert das Fenster beim Öffnen von Kleiderschrank oder Profil nicht mehr ein.
+- Der Wechsel von der Startseite in den Katalog stockt nicht mehr. Bisher ordnete der Launcher in diesem Moment die Seite neu an, die du gerade verlässt.
+- Die Liste auf dem Tab „Inhalt“ bleibt nach dem Scrollen auf einer ganzen Zeile stehen.
+- Der Wiederherstellungsmodus zeigt seinen Bildschirm wieder. Wer die Anordnung nicht geändert hatte, sah ein leeres Fenster.
+- Ein Klick neben die Einstellungen schließt sie, ein Klick neben die rechte Leiste schließt sie dort, wo sie über die Seite gleitet, und ein Klick auf die Titelleiste schließt ein offenes Menü.
+- Im Vollbild gibt es keine Fensterknöpfe.
+- Nach dem Schließen der Einstellungen bleibst du auf der Seite, von der aus du sie geöffnet hast.
+- Ein Bild in einer Beschreibung steht dort, wo sein Autor es hingesetzt hat, in der Mitte oder rechts.
+- Das Menü eines Textfelds ist in der Sprache der Oberfläche, und nicht verfügbare Einträge lassen sich nicht anklicken.
+- Knöpfe an Benachrichtigungen und Neuigkeiten in der rechten Leiste reagieren auch dann, wenn die Maus sich etwas bewegt.
+- Eine Installation, ein Import oder ein Update nach einem Fehlschlag ist sofort zu sehen. Bisher versteckte sich so etwas dahinter als „+1“.
+- Die letzte Zeile einer langen Liste lässt sich über die Anzeige einer laufenden Installation hinaus scrollen. Bisher verdeckte die Anzeige sie.
+- Bei Fragen zu etwas, das sich nicht rückgängig machen lässt, ist die Aktion jetzt ein eigener Knopf und der Ausweg einfacher Text. Bisher unterschied sie nur die Farbe.
+- Unter NixOS funktionieren Tray, Benachrichtigungen, die Mediensteuerung des Desktops, die Tonausgabe und der Passwortspeicher des Systems.
+- Unter Windows kommt eine Benachrichtigung, wenn der Launcher abstürzt.
+- Die Feder des Launchers steht jetzt in der Titelleiste, in der Farbe des Designs, und im Tray, wo sie auf dunkler wie auf heller Leiste zu sehen ist.
+- Ein Hintergrundbild, das sich nicht lesen lässt, hindert den Launcher nicht mehr am Öffnen. Ein hochkant aufgenommenes Handyvideo als Hintergrund liegt nicht mehr auf der Seite.
+- Wird ein Hintergrundbild nicht angezeigt, steht der Grund unter dem Namen der Datei.
+
+### Auf dem Handy
+
+- Minecraft 26.3 läuft auch auf dem Handy. Ein Gamepad funktioniert darin noch nicht, und Links im Spiel öffnen sich nicht.
+- Der erste Start ist in der Sprache des Handys und nicht auf Englisch.
+- Der Stopp-Knopf wirkt auch, während das Spiel noch startet.
+- Musik läuft weiter, während der Launcher im Hintergrund ist, mit Steuerung in einer Benachrichtigung.
+- Kopieren funktioniert. Die Knöpfe zum Öffnen von Ordnern sind weg, sie taten auf dem Handy nichts.
+- Das Log eines Packs nimmt fast den ganzen Bildschirm ein, und seine Knöpfe brechen in eine zweite Zeile um.
+- Bei einem Video-Hintergrundbild lässt sich die Lautstärke einstellen, und es lässt sich mit dem Player verbinden.
+- Die Klänge der Oberfläche und der Benachrichtigungen sind auch auf dem Handy zu hören. Ist es stumm geschaltet, schweigen sie.
+
+### Womit sich der Launcher jetzt verbindet
+
+- Für die Minecraft-Nachrichten liest der Launcher zwei öffentliche Dateien von `launchercontent.mojang.com`. Bisher hat er diese Seite nicht aufgerufen. Die Anfrage sagt nichts über dich, aber wie jede Seite sieht sie deine IP-Adresse. Willst du das nicht, entferne im Editor das Widget mit den Neuigkeiten von der Startseite. Auf dem Handy gibt es keinen Editor, dort lässt es sich noch nicht entfernen.
+- Für die Neuigkeiten deiner Packs werden ihre Quellen, der Spiegel oder Modrinth, nach den Versionen deiner zehn letzten Packs gefragt.
+- Server auf dem Tab „Welten“ werden direkt gefragt, wie in der Serverliste des Spiels, ohne Konto und nur, solange ihre Kacheln zu sehen sind. Der Server sieht dabei deine IP-Adresse.
+- Wird ein Pack vom Spiegel installiert oder aktualisiert, trägt die Anfrage ein zusätzliches Wort, `install` oder `update`, damit der Spiegel Downloads zählen kann. Es sagt nichts über dich oder den Launcher, und eine eigene Anfrage dafür gibt es nicht.
+- Die Anmeldung mit Microsoft läuft über `login.live.com`, Xbox Live und die Dienste von Minecraft. Eine gespeicherte Anmeldung wird beim Start und vor einem Spiel erneuert.
+- Teile einer Antwort des Anmeldedienstes, in denen ein Stück eines Tokens stehen konnte, gelangen nicht mehr ins Log. Aus dem Absturzbericht wird der Name deines Benutzerordners entfernt.
+- Beim Start und vor einem Spiel fragt der Launcher die SmartyCraft-Brücke, ob die Sitzung noch gültig ist. Er hat die Brücke auch vorher angesprochen, sich aber jedes Mal neu angemeldet.
+
+### Entfernt
+
+- Die Frage nach einem nicht vertrauenswürdigen Zertifikat und der Abschnitt „Netzwerk“ der Einstellungen. Sie waren nur für die Website von SmartyCraft nötig, und die ruft der Launcher nicht mehr auf.
+- Der Schalter „Visueller JVM-Argument-Builder“ in den Einstellungen. Er bewirkte nichts, und der Builder selbst ist weiterhin in den Einstellungen jedes Packs.
+- Das „Auto-Archiv“ in diesem Builder. Kein Java hat eine solche Option, und mit ihr startete das Spiel womöglich nicht.
+- Die Einstellung „Weniger Bewegung“. Sie änderte nichts Sichtbares.
+- Der SmartyCraft-Abschnitt der Einstellungen mit seinen zwei Schaltern. Der Netzwerk-Agent, ohne den der Server dich nicht hineinlässt, ist jetzt immer an, und die Sitzung bewahrt der Launcher von selbst.
+
+### Hilfe gesucht: Windows und eine Grafikkarte
+
+- Das Dekodieren von Video auf der Grafikkarte wurde unter Windows bisher auf einem einzigen Computer ausprobiert. Hast du Windows, prüft [dieses kleine Programm](https://github.com/Kitty-Hivens/skinema/issues/133) deine Karte in etwa fünf Minuten. Es sendet selbst nichts, sondern legt `gpu-report.txt` neben sich ab: die Windows-Version, die Zahl der Prozessoren, die Grafikkarte, ihren Treiber und die Ergebnisse. Sieh dir die Datei an und hänge sie auf derselben Seite an, die alle sehen können. Dafür brauchst du ein GitHub-Konto, für den Download nicht. Windows warnt eventuell vor einem unbekannten Herausgeber, denn das Programm ist nicht signiert.
+
 ## [2.5.2] - 2026-12-21
 
 Ein kleines Update mit Korrekturen.

@@ -23,7 +23,7 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
-## [Unreleased]
+## [2.6.0] - 2026-12-29
 
 ### The game starts with the JVM options Mojang picked for it
 
