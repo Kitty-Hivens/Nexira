@@ -271,6 +271,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A video that is turned back to plays, unless the person paused it. One that had ended on its page is shown on the full screen, where it led on to the next at once.
 - The time of a video keeps clear of the name and the volume, and stands over the timeline where the row has no room for it.
 - `video-cache` holds to its 600 MB with what stopped and failed fetches left, which nothing counted or deleted. The file watched or written longest ago goes first, and a video that is shown stays (`VideoFetchKeys.Hold` and `Release`).
+- A video whose file is gone is fetched again when it is asked for, the moment it came included (`VideoFetches.fetch`). Its fetch was still ending then and took the question for one it answers already, so nothing came.
 - The qualities of a page are asked again once ffmpeg is there (`VideoFetcher.dependsOn`). They were kept as they were without it.
 - `extract-audio` and `write-thumbnail` in a person's own yt-dlp configuration put nothing in the place of a video. Cookies and a proxy named there still work.
 - A finger resting on a measure of a player, the closing strip of the right panel or a skin figure does not open the layout's menu.

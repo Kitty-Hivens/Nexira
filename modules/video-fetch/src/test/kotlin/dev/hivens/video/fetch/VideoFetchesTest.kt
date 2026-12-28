@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
@@ -224,6 +225,22 @@ class VideoFetchesTest {
         fetches.fetch(URL)
         assertIs<VideoFetch.Ready>(fetches.settled(URL)).file.deleteExisting()
         fetches.fetch(URL)
+        assertIs<VideoFetch.Ready>(fetches.settled(URL))
+        assertEquals(2, asked.get())
+    }
+
+    @Test
+    fun `it is fetched again though the fetch that brought it is still ending`() {
+        val fetches = fetches { it.write("video") }
+        val again = CompletableDeferred<Unit>()
+        // Unconfined, so this runs on the thread that says the video is there, before its fetch has ended.
+        scope.launch(Dispatchers.Unconfined) {
+            assertIs<VideoFetch.Ready>(fetches.all.first { it[URL] is VideoFetch.Ready }[URL]).file.deleteExisting()
+            fetches.fetch(URL)
+            again.complete(Unit)
+        }
+        fetches.fetch(URL)
+        runBlocking { withTimeout(10_000) { again.await() } }
         assertIs<VideoFetch.Ready>(fetches.settled(URL))
         assertEquals(2, asked.get())
     }
