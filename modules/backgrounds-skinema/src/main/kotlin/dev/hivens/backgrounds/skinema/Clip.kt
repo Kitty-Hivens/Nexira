@@ -50,7 +50,7 @@ private data class Opened(val file: Path, val audio: Boolean, val linked: Boolea
  */
 private class Clip(opened: Opened, loop: Boolean, speed: Float) : RememberObserver {
     /** Null where the natives do not load or the file does not open. */
-    val picture: PlayerPicture? = open(opened, loop)?.also { it.setRate(speed) }?.let(::PlayerPicture)
+    val picture: PlayerPicture? = open(opened, loop)?.also { it.setRate(speed) }?.let { PlayerPicture(it) }
 
     override fun onRemembered() = Unit
     override fun onForgotten() = release()

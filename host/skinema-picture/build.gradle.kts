@@ -1,3 +1,5 @@
+import dev.hivens.media.skinemaNatives
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose)
@@ -14,4 +16,12 @@ dependencies {
     api(libs.compose.ui)
     api(libs.skinema.core)
     api(libs.skinema.compose)
+
+    testImplementation(kotlin("test"))
+    testImplementation(compose.desktop.currentOs)
+    skinemaNatives(providers, libs.versions.skinemaNatives.get())?.let { testRuntimeOnly(it) }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }

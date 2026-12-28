@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,9 +22,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The picture of [player] as a [painter], taken frame by frame while somebody runs [follow]. One to a player, which hands
- * each frame to one reader. Closed by whoever made it, on any thread, and the player is not closed with it.
+ * each frame to one reader. Made on any thread and closed on any, by whoever made it, and the player is not closed with it.
  */
-class PlayerPicture(val player: VideoPlayer) : AutoCloseable {
+class PlayerPicture private constructor(val player: VideoPlayer) : AutoCloseable {
     private val frames = VideoFrameHolder()
 
     /** Held over a frame being drawn and over the teardown, never while a frame is copied. */
@@ -104,13 +105,19 @@ class PlayerPicture(val player: VideoPlayer) : AutoCloseable {
         rotate(turn.toFloat()) { with(frame) { drawInto(rect) } }
     }
 
-    private companion object {
-        /** How long one wait lasts before it is taken again. A change ends it at once. */
-        const val WAIT_NANOS = 1_000_000_000L
+    companion object {
+        /**
+         * In a snapshot of its own. A state made outside of any cannot be read by a composition that was under way by then,
+         * and a player opened on another thread comes in the middle of one.
+         */
+        operator fun invoke(player: VideoPlayer): PlayerPicture = Snapshot.withMutableSnapshot { PlayerPicture(player) }
 
-        val copies = Dispatchers.IO.limitedParallelism(4, "skinema-frames")
+        /** How long one wait lasts before it is taken again. A change ends it at once. */
+        private const val WAIT_NANOS = 1_000_000_000L
+
+        private val copies = Dispatchers.IO.limitedParallelism(4, "skinema-frames")
 
         /** Each holds a thread while its player has nothing new, so they are not counted against the rest of the IO. */
-        val waits = Dispatchers.IO.limitedParallelism(256, "skinema-waits")
+        private val waits = Dispatchers.IO.limitedParallelism(256, "skinema-waits")
     }
 }
