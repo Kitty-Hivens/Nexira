@@ -34,10 +34,16 @@ internal fun List<ArchiveBuild>.picked(target: String, instance: PackInstance): 
     return numbered.firstOrNull { it == installed } ?: numbered.firstOrNull { it.fits(instance.cachedManifest) } ?: numbered.firstOrNull()
 }
 
-/** The build [instance] moves to when nobody picks one: the newest its channel offers, by the rule its mods are updated by. */
+/**
+ * The build [instance] moves to when nobody picks one: the newest its channel offers, by the rule its mods are updated by. A
+ * pack may publish one number for several loaders, and then it is the one made for what [instance] runs, whichever of them
+ * came last. A number that brings another Minecraft version is told by its loader alone.
+ */
 internal fun List<ArchiveBuild>.followedBy(instance: PackInstance): ArchiveBuild? {
     val installed = maybeInstalledOn(instance).maxOfOrNull { it.channel }
-    return effectiveChannel(ModUpdateChannel.Release, installed?.wire).newestOf(this, { it.channel }, { it.datePublished })
+    val newest = effectiveChannel(ModUpdateChannel.Release, installed?.wire).newestOf(this, { it.channel }, { it.datePublished }) ?: return null
+    val alike = newestFirst().numberedAs(newest.versionNumber).filter { it.channel == newest.channel }
+    return alike.firstOrNull { it.fits(instance.cachedManifest) } ?: alike.firstOrNull { it.runsLoaderOf(instance.cachedManifest) } ?: newest
 }
 
 /** The Minecraft version the build has for a pack on [installed]: that pack's own where the build lists it. */
@@ -55,5 +61,7 @@ private val ArchiveBuild.channel: VersionChannel get() = VersionChannel.of(versi
 private fun List<ArchiveBuild>.numberedAs(number: String?): List<ArchiveBuild> = filter { it.versionNumber == number }
 
 private fun ArchiveBuild.fits(installed: CachedManifestSnapshot?): Boolean = installed == null ||
-    ((minecraftFor(installed) ?: installed.minecraftVersion) == installed.minecraftVersion &&
-        (loaderFor(installed) ?: NO_LOADER).equals(installed.loaderName, ignoreCase = true))
+    ((minecraftFor(installed) ?: installed.minecraftVersion) == installed.minecraftVersion && runsLoaderOf(installed))
+
+private fun ArchiveBuild.runsLoaderOf(installed: CachedManifestSnapshot?): Boolean = installed == null ||
+    (loaderFor(installed) ?: NO_LOADER).equals(installed.loaderName, ignoreCase = true)

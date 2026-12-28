@@ -272,6 +272,47 @@ class ArchivePackUpdaterTest {
     }
 
     @Test
+    fun `an update goes to the build for the pack's loader, whichever of its number was published last`() = runTest {
+        val w = World(
+            build("forge2", "2.0.0", "2026-03-02T00:00:00Z", loaders = listOf("forge")),
+            build("fabric2", "2.0.0", "2026-03-01T00:00:00Z"),
+            build("forge1", "1.0.0", "2026-01-02T00:00:00Z", loaders = listOf("forge")),
+            build("fabric1", "1.0.0", "2026-01-01T00:00:00Z"),
+        )
+        val fabric = w.installed("fabric1")
+        val check = assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(fabric))
+        assertEquals("fabric2" to CompatChange.Same, check.targetKey to check.compat)
+        assertEquals("fabric2", w.updater.availableBuilds(fabric).latest()?.id)
+        assertIs<UpdateOutcome.Applied>(w.updater.applyUpdate(fabric, null))
+        assertEquals(setOf("fabric2.jar"), w.mods(fabric))
+        assertEquals("fabric", w.now(fabric).cachedManifest?.loaderName)
+
+        assertEquals("forge2", assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(w.installed("forge1"))).targetKey)
+    }
+
+    @Test
+    fun `an update to another Minecraft keeps the loader, and one with no build for it goes to the newest`() = runTest {
+        val w = World(
+            build("forge2", "2.0.0", "2026-03-02T00:00:00Z", minecraft = listOf("1.21.1"), loaders = listOf("forge")),
+            build("fabric2", "2.0.0", "2026-03-01T00:00:00Z", minecraft = listOf("1.21.1")),
+            build("fabric1", "1.0.0", "2026-01-01T00:00:00Z"),
+            build("quilt1", "1.0.0", "2026-01-01T00:00:00Z", loaders = listOf("quilt")),
+        )
+        assertEquals("fabric2", assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(w.installed("fabric1"))).targetKey)
+        assertEquals("forge2", assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(w.installed("quilt1"))).targetKey)
+    }
+
+    @Test
+    fun `a build for the pack's loader that is less stable is not taken for its number`() = runTest {
+        val w = World(
+            build("forge2", "2.0.0", "2026-03-02T00:00:00Z", loaders = listOf("forge")),
+            build("fabric2", "2.0.0", "2026-03-01T00:00:00Z", type = "beta"),
+            build("fabric1", "1.0.0", "2026-01-01T00:00:00Z"),
+        )
+        assertEquals("forge2", assertIs<UpdateCheck.Available>(w.updater.checkForUpdate(w.installed("fabric1"))).targetKey)
+    }
+
+    @Test
     fun `newer and older are told from the installed build and not from another of its number`() = runTest {
         val w = World(
             build("late", "1.0.0", "2026-03-01T00:00:00Z", loaders = listOf("forge")),
