@@ -1,6 +1,6 @@
-package dev.hivens.pack.page.settings
+package dev.hivens.pack.ui.kit
 
-import dev.hivens.pack.page.PackPageModule
+import dev.hivens.launch.JvmHeapArgs
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -35,8 +35,8 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
- * The heap a pack launches with, as rows of a settings group. Represents a MODE,
- * not just a number:
+ * The heap a game launches with, as rows of a settings group: a pack's own, or the
+ * launcher's for every pack that sets none. Represents a MODE, not just a number:
  *  - [isAuto] true  -> "Auto": the machine-aware Automatic baseline, refined by the
  *    adaptive sizer when it is on. The row says what that comes to right now,
  *    [resolvedAutoMb], the heap the next launch will actually use.
@@ -56,6 +56,10 @@ import kotlin.math.roundToInt
  * Where the launcher's settings hold a heap for every pack, [onDefaultSelected] is
  * there and a third answer with it, "as in the launcher", taken while [isDefault].
  *
+ * What is typed by hand into [jvmArgs] wins, so a heap ceiling named there is the one
+ * the game gets, and a last row says that this setting does not apply. A typed minimum
+ * alone leaves the ceiling to this setting.
+ *
  * Stateless: the host owns the mode. Choosing "own" or moving a value calls
  * [onValueChanged] (pins the instance); "Auto" calls [onAutoSelected] (un-pins it).
  */
@@ -68,9 +72,12 @@ fun RamSelector(
     onValueChanged: (Int) -> Unit,
     isDefault: Boolean = false,
     onDefaultSelected: (() -> Unit)? = null,
+    jvmArgs: String? = null,
+    /** What Auto comes to, in the words of the page. The kit's own speak of one pack. */
+    autoDetail: String? = null,
 ) {
     val follows = isDefault && onDefaultSelected != null
-    val s = strings(PackPageModule.ID)
+    val s = strings(PackUiKitModule.ID)
     val systemRamMb = remember { SystemMemory.totalPhysicalMb() }
     // From what the game may take, not from the whole machine: on a phone the system and the launcher keep a share
     // the game cannot have, and a heap sized from the total gets the game killed.
@@ -78,10 +85,10 @@ fun RamSelector(
 
     NxSettingRow(
         title  = s.text("ramModeTitle"),
-        detail = if (follows) formatRam(currentMb, s) else if (isAuto) s.text("ramAutoDetail", formatRam(resolvedAutoMb, s)) else s.text("ramOwnDetail"),
+        detail = if (follows) formatRam(currentMb, s) else if (isAuto) autoDetail ?: s.text("ramAutoDetail", formatRam(resolvedAutoMb, s)) else s.text("ramOwnDetail"),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (onDefaultSelected != null) NxChoiceChip(s.text("packSettingsFromLauncher"), selected = follows) { if (!follows) onDefaultSelected() }
+            if (onDefaultSelected != null) NxChoiceChip(s.text("ramFromLauncher"), selected = follows) { if (!follows) onDefaultSelected() }
             NxChoiceChip(s.text("ramModeAuto"), selected = isAuto) { if (!isAuto) onAutoSelected() }
             // Leaving Auto starts from the number Auto was using, not from a constant.
             NxChoiceChip(s.text("ramModeOwn"), selected = !isAuto && !follows) { if (isAuto || follows) onValueChanged(if (follows) currentMb else resolvedAutoMb) }
@@ -152,6 +159,13 @@ fun RamSelector(
             )
         }
     }
+
+    val typedHeap = remember(jvmArgs) { JvmHeapArgs.maxIn(jvmArgs) }
+    if (typedHeap.isNotEmpty()) {
+        NxSettingBlock {
+            NxText(s.text("ramFromArgs", typedHeap.joinToString(" ")), style = NxType.bodySmall, color = NxInk.quiet)
+        }
+    }
 }
 
 /** Snapped to the slider's step, rounding down when a ceiling must not be crossed. */
@@ -166,7 +180,8 @@ private fun gbText(mb: Int): String {
     return if (gb % 1f == 0f) gb.toInt().toString() else String.format(Locale.ROOT, "%.1f", gb)
 }
 
-internal fun formatRam(mb: Int, s: Strings): String = when {
+/** An amount of memory in the kit's units, [s] being the kit's own strings. */
+fun formatRam(mb: Int, s: Strings): String = when {
     mb >= 1024 && mb % 1024 == 0 -> "${mb / 1024} ${s.text("ramUnitGb")}"
     mb >= 1024 -> String.format(Locale.ROOT, "%.1f %s", mb / MB_PER_GB, s.text("ramUnitGb"))
     else -> "$mb ${s.text("ramUnitMb")}"

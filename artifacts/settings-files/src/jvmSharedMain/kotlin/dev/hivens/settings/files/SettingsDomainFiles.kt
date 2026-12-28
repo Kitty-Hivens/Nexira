@@ -42,7 +42,9 @@ private val log = LoggerFactory.getLogger("SettingsDomains")
  * before the domain existed, and records what it wrote. A start that finds the former file holding
  * something else in those fields knows an older build changed them since, and takes that, laid over
  * what the domain's own file holds, so what the former file never held is kept. One that finds the fields gone, because the
- * former file was lost, puts them back.
+ * former file was lost, puts them back. A domain may also take a field over from the former file once it has a file of
+ * its own already: one with no record in it, and a field of the value missing, was written before that, and the former
+ * file is asked the same way.
  *
  * A file stamped with a schema newer than the domain's is read as far as it can be and never
  * written, for that domain alone, and the former file is left alone for it too.
@@ -120,11 +122,12 @@ class SettingsDomainFiles(
             return Loaded(fallback(), readOnly = newer)
         }
         val mirrored = root[MIRRORED] as? JsonObject
-        if (!newer && changedSince(mirrored, former)) {
+        val takenOverSince = mirrored == null && lacksAField(domain, value, root[VALUE])
+        if (!newer && (takenOverSince || changedSince(mirrored, former))) {
             // Laid over the domain's own value, so what the former file never held is kept.
             val taken = former?.let { imported(domain, it, current = value) }
             if (taken != null) {
-                log.info("Settings of '{}' were changed in the former settings file by an older build since they were last written, and are taken from there", domain.id)
+                log.info("Settings of '{}' are taken from the former settings file, which holds something newer than the file of their own", domain.id)
                 return Loaded(taken, readOnly = false, unsaved = true)
             }
         }
@@ -136,6 +139,12 @@ class SettingsDomainFiles(
     private fun changedSince(recorded: JsonObject?, former: JsonObject?): Boolean {
         if (recorded == null || former == null) return false
         return recorded.any { (field, written) -> former[field].let { it != null && it != written } }
+    }
+
+    /** Whether [stored], what [value] was read from, was written before the value had all the fields it has. */
+    private fun <T : Any> lacksAField(domain: SettingsDomain<T>, value: T, stored: JsonElement?): Boolean {
+        val whole = json.encodeToJsonElement(domain.serializer, value) as? JsonObject ?: return false
+        return stored is JsonObject && !stored.keys.containsAll(whole.keys)
     }
 
     private fun newerThan(domain: SettingsDomain<*>, stamp: Int?): Boolean {

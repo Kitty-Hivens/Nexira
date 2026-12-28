@@ -17,6 +17,8 @@ data class LaunchDefaults(
     /** The size the game's window opens at. Null for either leaves the size to the game. */
     val windowWidth: Int? = null,
     val windowHeight: Int? = null,
+    /** Whether memory nobody set is sized from what the pack used in its last sessions, and not from the machine alone. */
+    val adaptiveMemory: Boolean = true,
 ) {
     val hasWindowSize: Boolean get() = windowWidth != null && windowHeight != null
     val setsMemory: Boolean get() = memoryMb > AUTOMATIC_MEMORY

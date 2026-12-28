@@ -9,7 +9,7 @@ import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
 import dev.hivens.launch.JavaManagerService
-import dev.hivens.launch.JavaRuntimes
+import dev.hivens.launch.api.JavaRuntimes
 import dev.hivens.launch.ProcessLogHandler
 import dev.hivens.launcher.imports.FtbAppSource
 import dev.hivens.launcher.imports.ForeignInstanceImporter

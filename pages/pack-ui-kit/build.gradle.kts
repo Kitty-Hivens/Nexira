@@ -51,6 +51,8 @@ kotlin {
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":modules:system-api"))
                 implementation(project(":engine:launch"))
+                // How much memory the machine has, which the memory selector offers a share of.
+                implementation(project(":artifacts:machine"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))

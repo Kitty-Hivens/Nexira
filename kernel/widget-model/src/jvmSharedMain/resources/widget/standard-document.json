@@ -213,6 +213,14 @@
                                                                                                                                     {
                                                                                                                                         "kind": "theme.daynight",
                                                                                                                                         "instance_id": "theme-daynight-settings"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "kind": "theme.darkonly",
+                                                                                                                                        "instance_id": "theme-darkonly-settings"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "kind": "theme.mode",
+                                                                                                                                        "instance_id": "theme-mode-settings"
                                                                                                                                     }
                                                                                                                                 ]
                                                                                                                             }
@@ -351,22 +359,7 @@
                                                                                                                                     "kind": "scroll"
                                                                                                                                 }
                                                                                                                             },
-                                                                                                                            "theme": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "theme.daynight",
-                                                                                                                                        "instance_id": "theme-daynight-island"
-                                                                                                                                    },
-                                                                                                                                    {
-                                                                                                                                        "kind": "theme.darkonly",
-                                                                                                                                        "instance_id": "theme-darkonly-island"
-                                                                                                                                    },
-                                                                                                                                    {
-                                                                                                                                        "kind": "theme.mode",
-                                                                                                                                        "instance_id": "theme-mode-island"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            },
+                                                                                                                            "theme": {},
                                                                                                                             "theme.link": {
                                                                                                                                 "widgets": [
                                                                                                                                     {

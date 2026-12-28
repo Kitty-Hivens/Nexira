@@ -28,6 +28,15 @@ class StandardDocumentTest {
     }
 
     @Test
+    fun `what decides dark and light stands once, together, in the settings`() {
+        val all = document.compositions.values.flatMap { it.widgets().toList() }
+        val controls = listOf("theme.daynight", "theme.darkonly", "theme.mode")
+        controls.forEach { kind -> assertEquals(1, all.count { it.kind.value == kind }, kind) }
+        val settings = all.single { it.kind.value == "screen.settings" }
+        assertEquals(controls, settings.children.getValue(SlotId("theme.daynight")).widgets.map { it.kind.value })
+    }
+
+    @Test
     fun `the console is in a frame the system draws`() {
         val frame = assertNotNull(document.compositions[CompositionName("console")]).frame
         assertTrue(frame.systemChrome)

@@ -867,7 +867,7 @@ class LauncherController(
                     manifest             = manifestSnapshot,
                     runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
-                    adaptiveEnabled      = settings.adaptiveMemoryEnabled,
+                    adaptiveEnabled      = launchDefaults().adaptiveMemory,
                     terms                = terms,
                     // Same partition the roster sweep uses, and for the same
                     // reason: a bound launch is handed a token, so the loader

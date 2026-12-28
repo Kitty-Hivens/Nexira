@@ -4,6 +4,8 @@ import dev.hivens.files.UnpackBudget
 import dev.hivens.files.deleteTree
 import dev.hivens.files.UnpackLimits
 import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.api.JavaRuntime
+import dev.hivens.launch.api.JavaRuntimes
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine

@@ -282,7 +282,6 @@ class PackSettingsConceptsProbe {
                         range = 1f..17f,
                         valueText = "8 ГБ",
                         onValueChange = {},
-                        maxTrackWidth = 2000.dp,
                     )
                     NxText(
                         "В системе 23,2 ГБ. Больше 17 ГБ не даём: игре нужна память и вне кучи.",

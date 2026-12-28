@@ -1,10 +1,12 @@
-package dev.hivens.launch
+package dev.hivens.launch.api
 
 import java.nio.file.Path
 
 /**
- * The Javas the launcher keeps for games, one for each major. A launch brings the one it needs by itself, see
- * [IJavaManager]. This is for a person who wants to see them, to have one ahead of time or to have the room back.
+ * The Javas the launcher keeps for games, one for each major. A launch brings the one it needs by itself.
+ * This is for a person who wants to see them, to have one ahead of time or to have the room back.
+ *
+ * A service the host offers: `services.find<JavaRuntimes>()`, null on a phone, which starts games on the Java it ships.
  *
  * There is no one Java for every pack here on purpose. A loader is written against a major, and the old ones reach
  * into the insides of Java 8, which a newer one does not have.

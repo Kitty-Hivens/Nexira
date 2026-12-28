@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -52,7 +51,6 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
     /** The pictures of installed files, from the sources of their projects. Null in a build with no catalogue. */
     val projectIcons: ProjectIcons? by lazy { services.find<ProjectIcons>() }
     val profiles: ProfilerProfileStore by lazy { services.get<ProfilerProfileStore>() }
-    val settings: ISettingsService by lazy { services.get<ISettingsService>() }
     val runtimes: RuntimeChoices? by lazy { services.find<RuntimeChoices>() }
 
     /** What [loader] makes of mods on [mcVersion], as it answers now. A build with no launch brings no loader in. */

@@ -44,6 +44,8 @@ runtimes?.loadingScreen("neoforge", "1.21.1")    // the window it opens while mo
 
 `gameVersions` and `loaderVersions` ask the network and throw where it does not answer.
 
+`JavaRuntimes` is the Javas the launcher keeps for games, to list, to bring one ahead of a launch and to take one off the disk. `services.find<JavaRuntimes>()` is null on a phone.
+
 ## Worth knowing
 
 - **What a pack sets itself wins.** To show what a pack will be launched with, put its record and the defaults together rather than showing either.
@@ -90,4 +92,4 @@ override fun mods(mcVersion: String) = LoaderMods(
 
 ## Who answers it
 
-[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.6`.
+[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=2.0`.

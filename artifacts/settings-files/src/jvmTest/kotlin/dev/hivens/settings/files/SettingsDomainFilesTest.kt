@@ -195,6 +195,26 @@ class SettingsDomainFilesTest {
     }
 
     @Test
+    fun `a field a domain takes over once it has a file is asked of the former file, and the rest is kept`() {
+        Files.createDirectories(dir)
+        dir.resolve("test.moved.json").writeText("""{"schema":1,"value":{"name":"mine"}}""")
+        legacy.writeText("""{"volume":2}""")
+        assertEquals(Prefs(2, "mine"), files().of(MovedDomain).value.value)
+
+        // Written with a record then, so what the former file held is not asked again.
+        files().of(MovedDomain).update { it.copy(volume = 8) }
+        assertEquals(Prefs(8, "mine"), files().of(MovedDomain).value.value)
+    }
+
+    @Test
+    fun `a file that has every field and no record stays as it is`() {
+        Files.createDirectories(dir)
+        dir.resolve("test.moved.json").writeText("""{"schema":1,"value":{"volume":7,"name":"mine"}}""")
+        legacy.writeText("""{"volume":2}""")
+        assertEquals(Prefs(7, "mine"), files().of(MovedDomain).value.value)
+    }
+
+    @Test
     fun `a module loaded again with an older schema over a newer build's file writes nothing`() {
         val newer = object : SettingsDomain<Prefs>("test.prefs", Prefs.serializer()) {
             override fun defaults() = Prefs()

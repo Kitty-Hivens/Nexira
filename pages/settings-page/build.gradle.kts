@@ -64,7 +64,11 @@ kotlin {
                 implementation(project(":artifacts:action-ring"))
                 implementation(project(":modules:news-api"))
                 implementation(project(":modules:packs-api"))
-                // Whether a game is up, which the data is not moved from under.
+                // The selector of memory a pack's page has as well, and a size in words.
+                implementation(project(":pages:pack-ui-kit"))
+                implementation(project(":artifacts:machine"))
+                implementation(project(":artifacts:jvm-args"))
+                // Whether a game is up, which the data is not moved from under, and what a game is launched with.
                 implementation(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
@@ -79,6 +83,11 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // A scene drawn in one theme, on the event thread, in the page's own words.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":modules:i18n"))
+                implementation(compose.desktop.currentOs)
                 // Who this application is: what the code under test reads, answered the way an assembly answers it.
                 runtimeOnly(project(":modules:app-information"))
             }

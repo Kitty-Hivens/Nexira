@@ -40,6 +40,8 @@ object LaunchApi {
      * 1.6: what is peculiar to a loader is its own answer: `LoaderMods`, `LoaderStart`, `ScreenSwitch` and `LoaderLook`, with
      *    `LaunchKeys.Loaders`, the loaders brought in, for whoever names and draws one. `CurrentLaunch`, the state of the
      *    launch for a service, which reads no key. `MojangArguments.defaultUserJvm`.
+     * 2.0: `LaunchDefaults.adaptiveMemory`, which changes the `copy` a module compiled before it calls. `JavaRuntimes`, the
+     *    Javas the launcher keeps for games.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 6)
+    val VERSION: ApiVersion = ApiVersion(2, 0)
 }

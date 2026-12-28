@@ -8,6 +8,7 @@ import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
@@ -29,7 +30,7 @@ object PackUiKitModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PackUiKitModule::class.java, ID)
 
     // Offered by its id, so a page that draws with it requires it and brings it in.
-    override val version: ApiVersion = ApiVersion(1, 1)
+    override val version: ApiVersion = ApiVersion(1, 2)
 
     // Each read where it is brought in: the packs' launches and commands, the pages a part opens, the session a launch
     // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads. The
@@ -48,6 +49,7 @@ object PackUiKitModule : CompiledModule {
         CatalogueApi.ID to CatalogueApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
+        MotionApi.ID to MotionApi.VERSION,
         IconApi.ID to IconApi.VERSION,
     )
     override val contributions: List<ModuleContribution> = listOf(PackKitKeys)
