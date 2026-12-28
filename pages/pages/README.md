@@ -20,3 +20,4 @@ The screens come from the modules. A screen somebody arranged stands in the host
 - **What an overlay rewrites is its own.** The page under it keeps the values it had.
 - **A page whose screen goes away gives way to the start**. Under an overlay it leaves nothing there.
 - **A page comes after the press was answered.** One nobody has been to is made some frames later, since making it holds the thread that draws, and of pages asked for while another arrives only the last is made.
+- **A page being left keeps the size it had**, whatever stands beside the next one, and is cut at the room there is. Laid out for that room it would hold the press for longer than the next page takes to make.

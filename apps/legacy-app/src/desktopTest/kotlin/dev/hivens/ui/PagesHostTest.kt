@@ -3,6 +3,7 @@ package dev.hivens.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -15,6 +16,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.history.api.History
@@ -99,8 +101,12 @@ class PagesHostTest {
     private val states = HashMap<String, MutableList<Int>>()
     private var minted = 0
 
+    /** The widths each widget filling its page, by name, was measured for. */
+    private val rooms = HashMap<String, LinkedHashSet<Int>>()
+
     private val frame = WidgetKind("test.frame")
     private val leaf = WidgetKind("test.leaf")
+    private val filling = WidgetKind("test.filling")
     private val saving = WidgetKind("test.saving")
     private val reader = WidgetKind("test.reader")
     private val tracked = WidgetKind("test.tracked")
@@ -118,10 +124,10 @@ class PagesHostTest {
         PagesHost.KIND,
         "host",
         children = mapOf(
-            SlotId(HomePage.Screen.value) to leaf("on-home"),
+            SlotId(HomePage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-home"), WidgetInstance(filling, "home-filling"))),
             SlotId(ProfilePage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-profile"), WidgetInstance(tracked, "profile-saving"))),
             SlotId(PackPage.Screen.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
-            SlotId(PackVersionsPage.Screen.value) to leaf("on-versions"),
+            SlotId(PackVersionsPage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-versions"), WidgetInstance(filling, "versions-filling"))),
         ),
     )
 
@@ -176,6 +182,20 @@ class PagesHostTest {
         }
     }
 
+    private inner class Filling : WidgetDescriptor {
+        override val kind = filling
+        override val displayName = "filling"
+        override val removable = true
+
+        @Composable
+        override fun Render(instance: WidgetInstance) {
+            Layout { _, room ->
+                rooms.getOrPut(instance.instanceId) { LinkedHashSet() } += room.maxWidth
+                layout(room.maxWidth, 4) {}
+            }
+        }
+    }
+
     private inner class Saving : WidgetDescriptor {
         override val kind = saving
         override val displayName = "saving"
@@ -220,8 +240,10 @@ class PagesHostTest {
 
         @Composable
         override fun Render(instance: WidgetInstance) {
+            // As a rail on the right of some screens does: the pages have less room beside it.
+            val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
             Box(Modifier.fillMaxSize()) {
-                SlotRenderer(instance, SlotId("body"))
+                Box(Modifier.width(if (shown == HomePage.Screen) WIDE.dp else NARROW.dp)) { SlotRenderer(instance, SlotId("body")) }
                 SlotRenderer(instance, SlotId("side"))
                 SlotRenderer(instance, SlotId("bottom"))
             }
@@ -239,7 +261,7 @@ class PagesHostTest {
     }
 
     private val registry = object : WidgetRegistry {
-        private val kinds = listOf(Frame, Host, Counted(leaf), Saving(), Tracked(), Reader()).associateBy { it.kind }
+        private val kinds = listOf(Frame, Host, Counted(leaf), Filling(), Saving(), Tracked(), Reader()).associateBy { it.kind }
 
         override fun all(): Map<WidgetKind, WidgetDescriptor> = kinds
 
@@ -399,6 +421,14 @@ class PagesHostTest {
         assertTrue("on-versions" in settled.last().second, "${settled.last()}")
     }
 
+    // The room of a page
+
+    @Test
+    fun `a page left for another is not laid out again for the room beside that one`() {
+        assertEquals(emptyList(), visit({ show(PackVersionsPage.show("a")) }, { back() }))
+        assertEquals<Map<String, Set<Int>>>(mapOf("home-filling" to setOf(WIDE), "versions-filling" to setOf(NARROW)), rooms)
+    }
+
     // Pages of one screen
 
     // What the pages module and the history make of a page that rewrote its values: the entry shown carries them.
@@ -442,6 +472,10 @@ class PagesHostTest {
         assertEquals(1, seen.filter { it.first == noted.current }.map { it.second }.distinct().size, "no pass with the new entry read the old note")
     }
 }
+
+/** The room of the pages on the home screen, and beside what the other screens have. */
+private const val WIDE = 200
+private const val NARROW = 120
 
 /** Frames that outlast the wait for a page and its swap. */
 private const val SETTLED = 40

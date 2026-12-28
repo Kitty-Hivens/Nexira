@@ -1,16 +1,24 @@
 package dev.hivens.pages
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.PagesHostProps
 import dev.hivens.pages.api.PagesKeys
@@ -71,10 +79,14 @@ fun PagesHostWidget(instance: WidgetInstance) {
     // A screen shown over the page leaves the page it was opened from drawn under it.
     val screen = screens.firstOrNull { it.id == entry.screen }
     val over = screen?.presentation == ScreenPresentation.Overlay
-    val base = followed(if (over) rememberScopedSource(PagesKeys.Standing).valueOrNull() else entry)
+    val stood = if (over) rememberScopedSource(PagesKeys.Standing).valueOrNull() else entry
+    val asked by rememberUpdatedState(stood)
+    val base = followed(stood)
     if (base != null) {
         NxSwap(target = base, modifier = Modifier.fillMaxSize(), label = "page", contentKey = { it.page }) { page ->
-            Page(retention, pages, page) { ScreenContent(instance, page, screens.firstOrNull { it.id == page.screen }) }
+            Box(Modifier.keepsItsSize { asked.let { it != null && it.page != page.page } }, propagateMinConstraints = true) {
+                Page(retention, pages, page) { ScreenContent(instance, page, screens.firstOrNull { it.id == page.screen }) }
+            }
         }
     }
     val top = followed(entry.takeIf { over }) ?: return
@@ -110,6 +122,23 @@ private fun followed(asked: HistoryEntry?): HistoryEntry? {
         visits.lastCame = withFrameNanos { it }
     }
     return if (asked == null || asked.page == drawn?.page) asked else drawn
+}
+
+/**
+ * Measures a page for the room it had once it is [left] for another one, and cuts it at the room there is.
+ *
+ * What stands beside the pages is arranged for the next page with the press, some frames before that page comes, and the
+ * page on its way out was made to fit the room that was left: every line and column of it anew, for the moment it fades
+ * in, which held the press for longer than the next page takes to make.
+ */
+@Composable
+private fun Modifier.keepsItsSize(left: () -> Boolean): Modifier {
+    val had = remember { arrayOfNulls<Constraints>(1) }
+    return drawWithContent { if (left()) clipRect { this@drawWithContent.drawContent() } else drawContent() }
+        .layout { page, room ->
+            val drawn = page.measure(had[0]?.takeIf { left() } ?: room.also { had[0] = it })
+            layout(room.constrainWidth(drawn.width), room.constrainHeight(drawn.height)) { drawn.placeRelative(0, 0) }
+        }
 }
 
 /** The screens made so far, and the first frame after the last page came, null until that frame. */
