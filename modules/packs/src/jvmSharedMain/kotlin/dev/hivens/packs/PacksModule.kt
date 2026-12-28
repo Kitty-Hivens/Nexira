@@ -329,10 +329,8 @@ private fun launching(app: LevelContext): (String, LaunchTarget?) -> Unit {
     val notices = services.get<LaunchNotices>()
     val packs = services.get<PackRepository>()
     val actions = services.get<PackActions>()
-    return { id, target ->
-        val providers = app.find(AccountKeys.Providers)?.state?.value.orEmpty()
-        launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices, providers, target)
-    }
+    val providers = { app.find(AccountKeys.Providers)?.state?.value.orEmpty() }
+    return { id, target -> launchPack(id, services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody, packs, actions, notices, providers, target) }
 }
 
 /**

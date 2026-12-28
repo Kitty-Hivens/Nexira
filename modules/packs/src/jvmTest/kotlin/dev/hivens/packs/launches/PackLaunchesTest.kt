@@ -104,7 +104,7 @@ class PackLaunchesTest {
         val bound = pack("bound").copy(cachedManifest = build.copy(authRequirement = SignInNeed("server")))
         val free = pack("free").copy(cachedManifest = build)
         val packs = mockk<PackRepository>().also { every { it.observe() } returns MutableStateFlow(listOf(bound, free)) }
-        for (id in listOf("bound", "free")) launchPack(id, LaunchIdentity.Nobody, packs, mockk<PackActions>(), notices, providers)
+        for (id in listOf("bound", "free")) launchPack(id, LaunchIdentity.Nobody, packs, mockk<PackActions>(), notices, { providers })
         assertEquals(listOf(signInWith("server"), signInWith("licence")), board.posted.flatMap { p -> p.actions.map { it.call } })
         assertEquals(
             listOf(s.text("notifReasonMissingAuthProvider", "The Server", false), s.text("notifReasonMissingAuthProvider", "The Licence", true)),

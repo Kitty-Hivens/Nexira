@@ -311,7 +311,7 @@ internal fun launchPack(
     packs: PackRepository,
     actions: PackActions,
     notices: LaunchNotices,
-    providers: List<ProviderView> = emptyList(),
+    providers: () -> List<ProviderView> = { emptyList() },
     target: LaunchTarget? = null,
 ) {
     val pack = packs.observe().value.firstOrNull { it.id == packId }
@@ -323,7 +323,7 @@ internal fun launchPack(
     when (identity) {
         is LaunchIdentity.SignedIn -> if (actions.launch(pack, target = target)) notices.found(packId)
         LaunchIdentity.Resolving -> log.info("Not launching pack {}: the launcher is still signing in", packId)
-        LaunchIdentity.Nobody -> notices.nobody(pack, pack.playedBy()?.let { providers.toPlayWith(it.provider) })
+        LaunchIdentity.Nobody -> notices.nobody(pack, pack.playedBy()?.let { providers().toPlayWith(it.provider) })
     }
 }
 

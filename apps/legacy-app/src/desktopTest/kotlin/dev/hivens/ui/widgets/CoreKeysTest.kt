@@ -149,6 +149,7 @@ import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -569,13 +570,22 @@ class CoreKeysTest {
         /** Whether the notice [key] of the accounts is up. */
         fun tells(key: String): Boolean = center.groups.value.any { it.sourceKey == key }
 
+        /** What the sources read so far follow for as long as the app level lives, which [drain] does not wait for. */
+        private var following: Set<Job> = emptySet()
+
+        /** Reads [key], whose source follows something for good, ahead of the command that reads it. */
+        fun follow(key: SourceKey<*>) {
+            val _ = source(app, key)
+            following = app.coroutineScope.coroutineContext.job.children.toSet()
+        }
+
         /**
          * Waits for the work the app level's commands launched so far. The app level
          * runs on the test thread until its work suspends, and the commands return
          * nothing to wait on, so what they left running is joined here.
          */
         fun drain() = runBlocking {
-            withTimeout(5.seconds) { app.coroutineScope.coroutineContext.job.children.toList().forEach { it.join() } }
+            withTimeout(5.seconds) { (app.coroutineScope.coroutineContext.job.children.toList() - following).forEach { it.join() } }
         }
 
         /** What only the host tells the themes module, reached the way the host reaches it. */
@@ -904,6 +914,7 @@ class CoreKeysTest {
     fun `nothing is launched while nobody is signed in, whatever name is kept, and offline is asked for by its own command`() {
         val launcher = Launcher(withBoard = false)
         settled(launcher)
+        launcher.follow(AccountKeys.Providers)
 
         launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Steve")
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
