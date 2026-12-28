@@ -21,3 +21,4 @@ video.close()
 - **Draw it in one place at a time.** Going from one place to another moves nothing: it is the same video.
 - **While nobody draws it**, a video that can be heard goes on and a silent one stands.
 - **`glance` is for colours**: a small copy of the frame on screen.
+- **`open(quick = true)`** draws the quicker way an engine has and does not vouch for on every graphics card. `VideoKeys.Quick` is what the person chose, absent where nothing offers the choice, and `Video.quick` says how the frame on screen was drawn.

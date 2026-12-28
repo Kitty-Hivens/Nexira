@@ -433,6 +433,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The row is there while a video is on its way, with how far it has come. A ring stands in the middle of the picture, where a line of words and a bar stood.
 - A video on a page has its signs at the top right, over a shade that hangs from there.
 - `Playback.setRate` of `playback-api` plays faster and slower with the pitch kept, and `Video.hardware` of `video-api` says what decodes a picture.
+- A video can be drawn from the planes it was decoded into, as an experiment and off by default: under Video in the settings, and behind the three dots of the player. A shader makes the colour, so a 4K clip of 60 frames a second keeps them on an Iris Xe, where it had 38 to 40, and the launcher takes 290 MB less. A driver that does not build the shader leaves the place empty. `VideoEngine.open(quick)`, `Video.quick` and `VideoKeys` of `video-api` carry it, the choice is `video-quick`'s, a module of the desktop alone, and `PlayerPicture(planes)` draws it.
 
 ### A video comes in its full resolution
 
@@ -578,6 +579,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - libsound 0.4.1, libtray 0.5.0, libnotify 0.4.0 and libvault 0.4.2. On NixOS a launcher outside a wrapper found no system library by name, so it had no tray, no desktop notifications, no media session and no sound server, and it kept its secrets in a file. All four find them now, through `solibfinder`, a new dependency.
 - libsound 0.4.2. On PipeWire a track, a video and a wallpaper start at the volume of their own slider. `open` sent the volume before the stream had described its controls, where it is dropped, and WirePlumber then set what it remembers for the launcher, so a stream played at the volume of the one before it or at full while the slider showed its own.
+- libsound 0.5.0. On Windows the volume of a stream is its own. It moved the row of the launcher in the system's mixer, and with it the volume of everything else the launcher plays.
 - skinema 0.10.3. A track in Ogg has its title and its artist, Opus, Vorbis and FLAC alike, where it was listed by its file name. A recording joined of several plays to its end as one, and a damaged sound frame no longer ends the sound of the rest. A file whose picture changes size on the way no longer ends the process on an Intel GPU, `HwAccel.AUTO` goes on with the processor where the GPU takes a file and then cannot decode it, and a picture decoded on the GPU costs a quarter of the processor time. Another file is opened beside the one that plays, and a video that comes back into view paused shows its picture. `PlayerDeck` names `MediaInput.Apart`, which nothing here opens yet, and neither its planes nor its queue are used.
 - The tray icon is decoded by the desktop, and the tray loads no AWT.
 - Media3 1.11.2 and Activity Compose 1.13.1 on Android.
