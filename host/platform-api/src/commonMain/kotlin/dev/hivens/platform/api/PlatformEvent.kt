@@ -64,7 +64,7 @@ sealed interface PlatformEvent {
     /** The window moved to the display [display], a [Display.id]. */
     data class DisplayChanged(override val window: WindowHandle, val display: Long) : PlatformEvent
 
-    /** The window's pixels per logical unit changed, after a move to another display or a settings change. */
+    /** How large the window's content is drawn changed, after a move to another display or a settings change. */
     data class ScaleChanged(override val window: WindowHandle, val scale: Float) : PlatformEvent
 
     /** Pointer position, in window pixels. */
@@ -148,7 +148,7 @@ enum class PlatformKey {
  * - [bounds]: the whole display, in desktop coordinates shared by all displays.
  * - [workArea]: [bounds] without the desktop's panels and bars.
  * - [scale]: the content scale the desktop reports for the display. Not a conversion: on Wayland the scale is per
- *   surface and the display reports 1. Convert with [dev.hivens.window.api.WindowState.scale].
+ *   surface and the display reports 1. Convert with [dev.hivens.window.api.WindowState.density].
  * - [pixelDensity]: physical pixels per unit of [bounds] in the current mode, 1 where not reported. For content drawn
  *   at the display's full resolution, such as a wallpaper. Not for window sizes.
  * - [refreshHz]: refresh rate, 0 where not reported. Drawing more often than this is wasted.

@@ -146,11 +146,14 @@ class SdlWindows @JvmOverloads constructor(
     }
 }
 
-/** What the platform said about this window, folded into the state its holder watches. */
-internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
+/**
+ * What the platform said about this window, folded into the state its holder watches. No event carries the [density], so
+ * it is asked again with the two that can change it.
+ */
+internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent, density: () -> Float) {
     update { state ->
         when (event) {
-            is PlatformEvent.Resized -> state.copy(width = event.width, height = event.height)
+            is PlatformEvent.Resized -> state.copy(width = event.width, height = event.height, density = density())
             is PlatformEvent.Moved -> state.copy(x = event.x, y = event.y)
             is PlatformEvent.FocusChanged -> state.copy(focused = event.focused)
             is PlatformEvent.StateChanged -> state.copy(visibility = event.state)
@@ -159,7 +162,7 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
             // Zero or less is the system not having said, never an answer, so what was known is kept. Written in as
             // it came, one such report left the state saying the window drew no pixels per logical unit, and
             // everything that divides by it then divides by zero.
-            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) state.copy(scale = event.scale) else state
+            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) state.copy(scale = event.scale, density = density()) else state
             else -> state
         }
     }

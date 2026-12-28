@@ -134,7 +134,7 @@ class WindowSessionTest {
      */
     @Test
     fun `the frame written down is in the desktop's units, not the pixels the window reports`() {
-        val dense = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 2f))
+        val dense = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 2f, density = 2f))
         assertEquals(
             SavedWindow(maximized = false, x = 200, y = 100, width = 640, height = 400),
             WindowSessionRecorder(dense, initialNormal = null) {}.snapshot(),
@@ -145,6 +145,26 @@ class WindowSessionTest {
             SavedWindow(maximized = false, x = 200, y = 100, width = 1280, height = 800),
             WindowSessionRecorder(ordinary, initialNormal = null) {}.snapshot(),
         )
+    }
+
+    /** Windows and X11 at 150 percent: the content is drawn larger and the desktop still counts in pixels. */
+    @Test
+    fun `a scaled screen whose desktop counts in pixels keeps the window's size`() {
+        val scaled = WindowStand(WindowState(width = 1032, height = 800, x = 200, y = 100, scale = 1.5f, density = 1f))
+        assertEquals(
+            SavedWindow(maximized = false, x = 200, y = 100, width = 1032, height = 800),
+            WindowSessionRecorder(scaled, initialNormal = null) {}.snapshot(),
+        )
+    }
+
+    /** The density is a quotient of whole numbers, so cutting instead of rounding would lose a unit at a start. */
+    @Test
+    fun `a frame at a density between whole numbers is given back exactly`() {
+        for (width in 640..2560) {
+            val pixels = (width * 1.5f).toInt()
+            val stand = WindowStand(WindowState(width = pixels, height = 1200, scale = 1.5f, density = pixels / width.toFloat()))
+            assertEquals(width, WindowSessionRecorder(stand, initialNormal = null) {}.snapshot()?.width)
+        }
     }
 
     @Test
@@ -166,10 +186,10 @@ class WindowSessionTest {
         assertEquals(normal.copy(maximized = true), recorder.snapshot(), "closed from the taskbar it was maximized too")
     }
 
-    /** A scale the windowing system has not answered yet counts as one, never as zero. */
+    /** A density the windowing system has not answered yet counts as one, never as zero. */
     @Test
-    fun `a window that has not been told its scale is recorded as it stands`() {
-        val unsaid = WindowStand(WindowState(width = 1280, height = 800, x = 0, y = 0, scale = 0f))
+    fun `a window that has not been told its density is recorded as it stands`() {
+        val unsaid = WindowStand(WindowState(width = 1280, height = 800, x = 0, y = 0, density = 0f))
         assertEquals(
             SavedWindow(maximized = false, x = 0, y = 0, width = 1280, height = 800),
             WindowSessionRecorder(unsaid, initialNormal = null) {}.snapshot(),

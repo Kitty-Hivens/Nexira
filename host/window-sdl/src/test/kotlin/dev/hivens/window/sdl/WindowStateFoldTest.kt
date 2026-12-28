@@ -17,9 +17,9 @@ class WindowStateFoldTest {
 
     private val window = WindowHandle(3)
 
-    private fun fold(vararg events: PlatformEvent): WindowState {
+    private fun fold(vararg events: PlatformEvent, density: () -> Float = { 1f }): WindowState {
         val state = MutableStateFlow(WindowState())
-        events.forEach(state::took)
+        events.forEach { state.took(it, density) }
         return state.value
     }
 
@@ -47,6 +47,15 @@ class WindowStateFoldTest {
         assertEquals(WindowVisibility.Maximized, state.visibility)
         assertEquals(1.5f, state.scale)
         assertEquals(800, state.width, "a scale change is not a resize")
+    }
+
+    @Test
+    fun `the density is asked of the window as its size or its scale changes`() {
+        assertEquals(2f, fold(PlatformEvent.Resized(window, 800, 600), density = { 2f }).density)
+        val scaled = fold(PlatformEvent.ScaleChanged(window, 1.5f), density = { 1f })
+        assertEquals(1.5f, scaled.scale)
+        assertEquals(1f, scaled.density, "a desktop that counts in pixels does so at every scale")
+        assertEquals(1f, fold(PlatformEvent.Moved(window, 10, 10), density = { error("a move changes no density") }).density)
     }
 
     @Test

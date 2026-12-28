@@ -17,6 +17,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.math.roundToInt
 
 /**
  * How the window was left: filling the screen or not, and the frame it had the last time it was not, which is where
@@ -151,8 +152,11 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
             // On a dense one they are not, and recording pixels meant every start asked for a window the screen's
             // scale larger than the one before, so it grew each time until a work area stopped it. Measured at
             // scale 2, where a window left at 640 by 400 came back asking for 1280 by 800.
-            val scale = now.scale.takeIf { it > 0f } ?: 1f
-            normal = ScreenRect(now.x, now.y, (now.width / scale).toInt(), (now.height / scale).toInt())
+            //
+            // The density and not the scale: Windows and X11 count their desktop in pixels at every scale, and
+            // dividing by 1.5 there made the window smaller at every start.
+            val density = now.density.takeIf { it > 0f } ?: 1f
+            normal = ScreenRect(now.x, now.y, (now.width / density).roundToInt(), (now.height / density).roundToInt())
         }
         return normal?.let { SavedWindow.of(maximized, it) }
     }

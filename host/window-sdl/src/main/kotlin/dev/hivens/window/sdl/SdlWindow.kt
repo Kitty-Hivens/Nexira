@@ -98,7 +98,7 @@ internal class SdlWindow(
 
     /** Folds what the platform reported into the state its holder watches. */
     fun took(event: PlatformEvent) {
-        _state.took(event)
+        _state.took(event, ::density)
     }
 
     override fun resize(width: Int, height: Int) = onPlatform { SDL_SetWindowSize(pointer, width, height) }
@@ -239,6 +239,7 @@ internal class SdlWindow(
             x = a[0],
             y = b[0],
             scale = SDL_GetWindowDisplayScale(pointer).takeIf { it > 0f } ?: 1f,
+            density = density(),
             // Zero is SDL's way of saying it could not tell, which the contract calls not having been said yet.
             display = SDL_GetDisplayForWindow(pointer).takeIf { it != 0 }?.toLong(),
         )

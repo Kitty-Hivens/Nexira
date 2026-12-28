@@ -14,8 +14,8 @@ import java.util.ServiceLoader
  *   [WindowState.y];
  * - pixels: the size in [WindowState], [FrameArea], [PressTest] and pointer positions.
  *
- * They are equal at scale 1. [WindowState.scale] converts between them. A number added here is in the space of what
- * it is compared with.
+ * [WindowState.density] converts between them, and [WindowState.scale] does not: on Windows and X11 a desktop unit is a
+ * pixel at every scale. A number added here is in the space of what it is compared with.
  */
 interface Window {
 
@@ -89,9 +89,10 @@ interface Window {
 /**
  * The state of a window.
  *
- * - [width], [height]: size in pixels. Divide by [scale] for desktop units.
+ * - [width], [height]: size in pixels. Divide by [density] for desktop units.
  * - [x], [y]: position in desktop coordinates.
- * - [scale]: pixels per desktop unit.
+ * - [scale]: how large the content is drawn, 1.5 at 150 percent.
+ * - [density]: pixels per desktop unit. The [scale] on Wayland and macOS, 1 on Windows and X11.
  * - [visible]: whether the window is shown at all, apart from [visibility]. See [Window.visible].
  * - [display]: the [dev.hivens.platform.api.Display.id] the window is on, or null before the system reports it.
  * - [allows]: the actions actually allowed: what was requested, reduced to what the windowing system permits.
@@ -106,6 +107,7 @@ data class WindowState(
     val visible: Boolean = true,
     val focused: Boolean = false,
     val scale: Float = 1f,
+    val density: Float = 1f,
     val display: Long? = null,
     val allows: WindowAllows = WindowAllows(),
     val chrome: WindowChrome = WindowChrome.System,
