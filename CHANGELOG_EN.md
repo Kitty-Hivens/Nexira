@@ -108,7 +108,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - From the next update on, only the files that changed are downloaded. Going from 2.5.1 to 2.5.2 took 34 MB for 1.2 MB of changes. The Java runtime still comes whole when it changes.
 - The restart button after an update opens the new version. On some AppImages it opened the one you once downloaded, again and again, and only starting the launcher anew helped.
 - A version that did not start is reported once, with the reason, and has a "Try again" button. It used to be shown as ready at every start.
-- Updates start on Windows. Since 2.5.0 a new version could fail to start there, and the launcher went back to the old one.
+- Updates start on Windows. Since 2.5.0 a new version could fail to start there or take too long on a slow computer, and the launcher went back to the old one.
 - If a new version has no build for your computer, the About page says so. It used to say you were up to date.
 
 ### Files and settings of packs
@@ -163,6 +163,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 
 - If the graphics card refuses the window, the launcher draws it with the processor. It used to close with no window at all.
 - The size of the interface can be changed in the settings, under Appearance, from 80 to 150 percent.
+- On Windows with the screen scaled, to 150 percent for example, the window no longer opens smaller at every start.
 - Pages open faster, and with an HD skin the window no longer freezes when the wardrobe or the profile opens.
 - Going from the home to the catalogue no longer stalls. The launcher used to lay out the page you were leaving once more at that moment.
 - The list on the Content tab comes to rest on a whole row after a scroll.

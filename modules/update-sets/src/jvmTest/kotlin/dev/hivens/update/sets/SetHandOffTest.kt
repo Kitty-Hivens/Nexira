@@ -5,6 +5,7 @@ import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.spec.ECGenParameterSpec
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
@@ -281,6 +282,17 @@ class SetHandOffTest {
         } finally {
             child.destroyForcibly()
         }
+    }
+
+    /** The installed 2.5.2 waits 90 seconds and never tries again a set it gave up. */
+    @Test
+    fun `a slow start that moves answers inside the ninety seconds, and one that stands still does not`() {
+        fun answers(age: Long, still: Long) = SetHandOff.answersNow(Duration.ofSeconds(age), Duration.ofSeconds(still))
+
+        assertFalse(answers(age = 40, still = 1), "the first frame may still come in time")
+        assertTrue(answers(age = 79, still = 0), "the launcher's first line came after 79 seconds")
+        assertTrue(answers(age = 83, still = 5))
+        assertFalse(answers(age = 80, still = 70), "a start that hangs is given up")
     }
 
     @Test

@@ -4,10 +4,13 @@ import org.slf4j.LoggerFactory
 import sun.misc.Signal
 import sun.misc.SignalHandler
 import java.io.File
+import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.io.path.exists
 import kotlin.io.path.readBytes
 import kotlin.io.path.readLines
@@ -266,8 +269,7 @@ class SetHandOff(
          * own, and that one has to keep its mark. The signal's own handling goes on after it: the launcher still ends.
          */
         fun noteStopsFromOutside() {
-            val named = System.getProperty(HEALTH_PROPERTY) ?: System.getenv(HEALTH_ENV)
-            val healthy = named?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: return
+            val healthy = healthFile() ?: return
             for (name in OUTSIDE_STOPS) {
                 // A system without the signal, HUP on Windows, refuses its name.
                 val _ = runCatching {
@@ -286,11 +288,54 @@ class SetHandOff(
             val _ = runCatching { Files.deleteIfExists(healthy.resolveSibling(STARTING)) }
         }
 
+        /**
+         * In a set that was handed a start, answers for a start that is slow and still moving, so the wrapper does not
+         * end it. The first frame is the answer everywhere else ([reportUp]).
+         *
+         * A wrapper up to 2.5.2 waits 90 seconds, cannot be changed any more, and never tries a set again it once gave
+         * up. A cold start of Windows with an antivirus that reads every jar takes longer. So from [ANSWER_SECONDS] of
+         * the process on the set says it is up where the JVM loaded a class within the last [STILL_SECONDS], which a
+         * start does all along. A start that stands still says nothing and is given up as before.
+         */
+        fun answerWhileMoving() {
+            if (healthFile() == null) return
+            val begun = ProcessHandle.current().info().startInstant().orElseGet(Instant::now)
+            thread(name = "nexira-slow-start", isDaemon = true) {
+                val classes = ManagementFactory.getClassLoadingMXBean()
+                var loaded = classes.totalLoadedClassCount
+                var movedAt = System.nanoTime()
+                while (!answered) {
+                    val now = classes.totalLoadedClassCount
+                    if (now != loaded) {
+                        loaded = now
+                        movedAt = System.nanoTime()
+                    }
+                    val still = Duration.ofNanos(System.nanoTime() - movedAt)
+                    if (answersNow(Duration.between(begun, Instant.now()), still)) reportUp() else Thread.sleep(ANSWER_POLL_MS)
+                }
+            }
+        }
+
+        internal fun answersNow(age: Duration, still: Duration): Boolean =
+            age.seconds >= ANSWER_SECONDS && still.seconds < STILL_SECONDS
+
+        @Volatile
+        private var answered = false
+
+        /** Fifteen seconds short of the 90 the oldest wrapper waits. */
+        private const val ANSWER_SECONDS = 75L
+        private const val STILL_SECONDS = 20L
+        private const val ANSWER_POLL_MS = 500L
+
+        /** The file whoever started this launcher waits for, or null where nobody does. */
+        private fun healthFile(): Path? =
+            (System.getProperty(HEALTH_PROPERTY) ?: System.getenv(HEALTH_ENV))?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+
         /** Tells whoever started this launcher that it drew, where they asked to be told. Called on the first frame. */
         fun reportUp() {
-            val named = System.getProperty(HEALTH_PROPERTY) ?: System.getenv(HEALTH_ENV)
-            val file = named?.takeIf { it.isNotBlank() } ?: return
-            runCatching { Files.writeString(Path.of(file), Instant.now().toString()) }
+            answered = true
+            val file = healthFile() ?: return
+            runCatching { Files.writeString(file, Instant.now().toString()) }
                 .onFailure { log.warn("Could not tell the wrapper this launcher is up", it) }
         }
     }

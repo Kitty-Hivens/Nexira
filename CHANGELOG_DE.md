@@ -100,7 +100,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Ab dem nächsten Update werden nur die geänderten Dateien geladen. Von 2.5.1 auf 2.5.2 waren es 34 MB für 1,2 MB an Änderungen. Die Java-Laufzeit kommt weiterhin ganz, wenn sie sich ändert.
 - Der Neustart-Knopf nach einem Update öffnet die neue Version. Bei manchen AppImages öffnete er immer wieder die einst heruntergeladene, und nur ein gewöhnlicher Start half.
 - Eine Version, die nicht gestartet ist, wird einmal mit dem Grund gemeldet und hat den Knopf „Noch einmal versuchen“. Bisher galt sie bei jedem Start als bereit.
-- Updates starten unter Windows. Seit 2.5.0 konnte dort eine neue Version am Start scheitern, und der Launcher kehrte zur alten zurück.
+- Updates starten unter Windows. Seit 2.5.0 konnte dort eine neue Version am Start scheitern oder auf einem langsamen Computer zu lange brauchen, und der Launcher kehrte zur alten zurück.
 - Gibt es von einer neuen Version keinen Build für deinen Computer, steht das auf der Seite „Über den Launcher“. Bisher hieß es dort, du seist auf dem neuesten Stand.
 
 ### Dateien und Einstellungen von Packs
@@ -155,6 +155,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 
 - Verweigert die Grafikkarte das Fenster, zeichnet der Launcher es mit dem Prozessor. Bisher schloss er sich ganz ohne Fenster.
 - Die Größe der Oberfläche lässt sich in den Einstellungen unter „Erscheinungsbild“ ändern, von 80 bis 150 Prozent.
+- Unter Windows mit vergrößerter Anzeige, etwa 150 Prozent, wird das Fenster nicht mehr mit jedem Start kleiner.
 - Seiten öffnen sich schneller, und mit einem HD-Skin friert das Fenster beim Öffnen von Kleiderschrank oder Profil nicht mehr ein.
 - Der Wechsel von der Startseite in den Katalog stockt nicht mehr. Bisher ordnete der Launcher in diesem Moment die Seite neu an, die du gerade verlässt.
 - Die Liste auf dem Tab „Inhalt“ bleibt nach dem Scrollen auf einer ganzen Zeile stehen.
