@@ -135,7 +135,6 @@ kotlin {
                 implementation(project(":modules:background-api"))
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":modules:console-api"))
-                implementation(project(":modules:editor"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":modules:notices-api"))
                 implementation(project(":modules:packs-api"))
@@ -281,6 +280,8 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
 
+                // Arranging the interface wants a pointer and a wide window, so a phone has no editor.
+                runtimeOnly(project(":modules:editor"))
                 implementation(project(":engine:client-tray"))
                 implementation(project(":modules:app-instance"))
                 implementation(project(":host:client-window"))
@@ -429,6 +430,7 @@ kotlin {
                 implementation(project(":look:type"))
                 implementation(project(":look:type-api"))
                 implementation(project(":look:type-nx"))
+                implementation(project(":modules:editor"))
                 implementation(project(":modules:media-api"))
                 implementation(project(":modules:accounts"))
                 implementation(project(":modules:app-notices"))

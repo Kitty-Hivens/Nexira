@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import dev.hivens.editor.EditorSession
 
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
@@ -25,7 +24,7 @@ import dev.hivens.editor.EditorSession
 // it this name.
 // The launcher's sets are under `app` for the same reason: the folder the installed launcher reads them from, and a
 // launcher from before the update module kept them there.
-internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app", "news-curated.txt", "notifications.json", "background.json", "background-cache", "console.json", "media-session", "video-cache", "tools", "server-config.json", "msa-config.json", "credentials.json")
+internal val HandedOver: Set<String> = setOf("themes.json", "translations", "presets", "skins", "skin-cache", "app", "news-curated.txt", "notifications.json", "background.json", "background-cache", "console.json", "media-session", "video-cache", "tools", "server-config.json", "msa-config.json", "credentials.json")
 
 /**
  * The host's own file from before the modules that a module reads what it carries over from, never written through

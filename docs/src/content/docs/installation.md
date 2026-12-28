@@ -90,7 +90,7 @@ The Java of a version is the one its loader declares, then the one the author of
 
 It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 to 26.3, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.14 on and NeoForge are installed there by their own official installers, as on a desktop. From 26.3 on Minecraft opens its window through SDL, and the launcher brings a build of it for the phone. In those versions links in the game do not open, and the game draws through OpenGL, not Vulkan. A gamepad does not work on the phone yet.
 
-The app does not look for a new version of itself: take the next one from the releases page and install it over this one. Modules from a jar do not load on a phone.
+The app does not look for a new version of itself: take the next one from the releases page and install it over this one. Modules from a jar do not load on a phone, and the interface cannot be rearranged there.
 
 ## First launch
 
