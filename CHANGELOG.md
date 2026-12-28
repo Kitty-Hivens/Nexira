@@ -126,6 +126,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### What a press, a page and a window do
 
 - A press on the rail is answered at once and its page is made after. Rows of a list do not carry their closed menus, the Content tab is not composed anew at each step of a scroll, and the editor opens without making every tile of its palette.
+- A page that is left keeps its size until it is gone (`PagesHostWidget`). What stands beside the pages is arranged for the next one with the press, and the page on its way out was laid out anew for the room left: from the home to the catalogue about twice as long as making the catalogue.
+- What moves is drawn as often as the screen shows it (`SdlPlatform`). Each frame came up to a millisecond late and put off the next, 58 a second on a screen of 60 Hz.
+- The content of a pack comes to rest on a row after a scroll, the next one the way it went (`settleOnRows`). Settling took itself for a scroll by hand, broke off and began again, so the top row stayed cut and the launcher drew seven frames a second for as long as the list stood there.
 - The 3D figure of a skin is not copied where the graphics card draws it. With a skin in high definition the window stood still while the wardrobe or the profile opened, and the copy stayed in memory.
 - The game versions of the search filter are made as they come into view. With "All versions" on some nine hundred rows were made in the moment of the press.
 - A search in the packs of a source that finds nothing says so. It said that the source lists no pack at all.
