@@ -146,7 +146,8 @@ touchcontrollerProxy = "0.0.9"
 #
 # 0.10.1 carries native-image metadata in skinema-core and changes no API.
 # 0.10.2 has one more kind of `MediaInput`, `Apart`, and draws from planes only where it is asked to, which nothing here does.
-skinema           = "0.10.2"
+# 0.10.3 reads the tags of an Ogg file and plays joined recordings to their end, with no change of API.
+skinema           = "0.10.3"
 
 # The natives are versioned as the FFmpeg build they carry plus a repack
 # revision, not as the library, and spelled exactly as upstream names the FFmpeg
