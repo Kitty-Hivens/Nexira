@@ -319,6 +319,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - The volume and the repeat of a channel nobody holds are those of the player that opens files. With nothing loaded the slider moved nothing and stood at full.
 - A step off a track that cannot be played plays the next one. It was loaded and stayed silent.
+- A video among the music is heard without its picture being decoded (`SkinemaEngine`). Nothing shows it there, and a file in 4K took two processor cores and more for as long as it played.
 - The end of a queue gives the channel back to a linked wallpaper, as a stop does. The wallpaper stayed mute.
 - A play the system refuses without a word, as a phone does during a call, is shown as paused three seconds later. It stood as playing.
 - A wallpaper set to play once is shown so in the player. It was shown as one that repeats.
