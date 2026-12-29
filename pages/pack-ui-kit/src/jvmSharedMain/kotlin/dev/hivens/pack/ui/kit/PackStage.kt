@@ -100,7 +100,12 @@ fun BigLaunch(control: LaunchControl, modifier: Modifier = Modifier, height: Dp 
             Symbol(control.icon, contentDescription = null, tint = ink, size = if (large) 30.dp else 22.dp, fill = 1f)
             NxText(control.label, fontSize = if (large) 22.sp else 16.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        control.progress?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(it.coerceIn(0f, 1f)).height(5.dp).background(ink.copy(alpha = 0.9f))) }
+        // In a box of the control's size: measured beside the words, a share of the whole row's width widened the control to it.
+        control.progress?.let {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomStart) {
+                Box(Modifier.fillMaxWidth(it.coerceIn(0f, 1f)).height(5.dp).background(ink.copy(alpha = 0.9f)))
+            }
+        }
     }
 }
 
