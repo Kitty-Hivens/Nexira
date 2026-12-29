@@ -329,7 +329,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - A wallpaper set to play once is shown so in the player. It was shown as one that repeats.
 - `SoundMixer` asks for a line again ten seconds after none could be had, and a loop goes on in the new one. One start of the sound server anew took the interface's sounds away until the launcher was started again.
 - `Media3Playback` publishes what it saw only over what it saw it on. A file loaded at that moment could be hidden by the state of the one before for good.
-- On a phone `PlaybackLink` binds `PlaybackService` once something plays. Only a probe of the debug build did, so in a release music had no notification and stopped soon after the launcher left the screen.
+- On a phone `PlaybackLink` binds `PlaybackService` once something plays. Only a probe of the debug build did, so in a release music had no notification and stopped soon after the launcher left the screen. On a phone the service was seen not to come up all the same, so music still stops there.
 - A failure of a news feed names its host alone. The whole address went into the log, and the address of a private feed is the key to it.
 - The news of the packs fail where not one source answers. It was an empty page, held for an hour.
 

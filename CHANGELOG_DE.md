@@ -181,7 +181,7 @@ Ein großes Update. Die Startseite und die Seite eines Packs sind neu gemacht, d
 - Minecraft 26.3 läuft auch auf dem Handy. Ein Gamepad funktioniert darin noch nicht, und Links im Spiel öffnen sich nicht.
 - Der erste Start ist in der Sprache des Handys und nicht auf Englisch.
 - Der Stopp-Knopf wirkt auch, während das Spiel noch startet.
-- Musik läuft weiter, während der Launcher im Hintergrund ist, mit Steuerung in einer Benachrichtigung.
+- Videos von YouTube und anderen Videoseiten laufen auf dem Handy noch nicht, und Musik endet einige Zeit, nachdem der Launcher vom Bildschirm verschwunden ist. Beides ist geplant.
 - Kopieren funktioniert. Die Knöpfe zum Öffnen von Ordnern sind weg, sie taten auf dem Handy nichts.
 - Das Log eines Packs nimmt fast den ganzen Bildschirm ein, und seine Knöpfe brechen in eine zweite Zeile um.
 - Bei einem Video-Hintergrundbild lässt sich die Lautstärke einstellen, und es lässt sich mit dem Player verbinden.
